@@ -31,6 +31,7 @@ Para quem vai aprender ou ensinar a instalação do inversor: força, comando po
 | Osciloscópio | Arraste as ponteiras até os bornes: amarelas = CH1, azuis = CH2; a de corpo colorido é o + e a preta com anel é o −. Os botões e as teclas do osciloscópio em 3D funcionam (os mesmos ajustes estão na aba Medições). Clicar na tela do osciloscópio abre essa aba. |
 | Câmera | Arraste o fundo para girar; botão direito ou dois dedos para deslocar; roda do mouse ou pinça para aproximar. Os botões embaixo levam a cada parte. |
 | Campo girante | Botão **Campo girante**, no topo: tela à parte com o motor em corte, o escorregamento e o memorial de cálculo. **Voltar à bancada** ou Esc fecha. |
+| Motor por dentro | Clique no motor (ou botão **Motor por dentro**, no topo): ele abre no ar, com vista explodida, corte e as peças girando na rotação do inversor. |
 | Explicação de um componente | Botão direito nele (em tela de toque, um toque rápido). |
 | Ver a bancada em tela cheia | Botão **«** no canto da barra de abas oculta o painel lateral; o botão **» Painel**, no canto da bancada, traz de volta. Clicar no display do inversor em 3D também reabre o painel na aba Inversor. |
 
@@ -45,6 +46,7 @@ As cinco abas da lateral:
 | Parâmetros | A lista completa com busca e filtro por grupo. Clique no valor para alterar. |
 | Medições | O multímetro e o osciloscópio em tamanho grande e o que o inversor enxerga em cada entrada e saída. |
 | Bancada | Rede 220 ou 380 V, fechamento do motor, cor do fio, montagens prontas, componentes, freio de carga, volante de inércia, chave S1.1 do plug-in e o registro de acontecimentos. |
+| Etiqueta do motor (M1 · rpm · A) | Clique nela para ocultar; para mostrar de novo, aba **Bancada** › Etiqueta do motor. A escolha fica guardada no navegador. |
 
 ![Aba Inversor](guia/aba-inversor.png) ![Aba Medições](guia/aba-medicoes.png)
 
@@ -624,6 +626,89 @@ O botão **Campo girante**, no topo da tela, abre uma **janela flutuante** sobre
 O que observar: com V/f constante e a mesma carga, o rotor fica sempre a mesma distância atrás do campo. A 60 Hz são 75 rpm (4,2 %); a 30 Hz, cerca de 80 rpm, que já são 8,9 %. Em vazio o escorregamento quase some (0,2 %) e as barras do rotor apagam: sem diferença de velocidade não há corrente induzida nem conjugado. Com o rotor travado, s = 100 % e f2 = 60 Hz: é a condição da partida direta.
 
 O conjugado segue a fórmula de Kloss na faixa de trabalho (erro menor que 1 %). Com escorregamento alto o modelo soma o efeito de barra profunda da gaiola, que dá o conjugado de partida de um motor real (cerca de 1,5 × o nominal com a queda de tensão no estator); a tela mostra esse fator quando ele pesa.
+
+### Motor por dentro (o motor da bancada aberto, girando)
+
+O motor da bancada é o modelo CAD de um motor de indução de gaiola, com 28 peças diferentes (46 corpos, contando parafusos e pontes repetidos), reduzido a 80 % para ficar no tamanho de um motor de 1 cv. Os seis bornes e o terra ficam numa placa didática sobre a caixa de ligação.
+
+**Clique no motor** (ou no botão **Motor por dentro**, no topo) para abri-lo. As peças sobem e se abrem no ar, sobre a mesa, e o que gira de verdade (eixo, rotor, gaiola, chaveta e ventilador) gira na rotação que o inversor estiver dando naquele momento, em câmera lenta. Mude a frequência no inversor e o motor aberto acompanha na hora.
+
+![Motor da bancada aberto no ar, com os números das peças](guia/motor-pecas.png)
+
+| Controle da barra | Para que serve |
+|---|---|
+| Montado / Meio aberto / Explodido e o controle deslizante | Abre o motor aos poucos e monta de volta |
+| ☑ Números das peças | Liga e desliga os balões numerados (aparecem com o motor aberto). A escolha fica guardada no navegador |
+| ☑ Campo magnético | Liga a camada do campo sobre o próprio motor: faixa vermelha (polo N) e azul (polo S) girando no furo do estator e em volta do rotor, bobinas acendendo na cor de cada fase, barras da gaiola acendendo com a corrente induzida e as letras N e S dos polos. Com o motor fechado, liga o corte junto para dar para ver |
+| ☑ Corte | Corta ao meio a carcaça, as tampas e o estator; o rotor e os rolamentos ficam inteiros. Funciona com o motor montado, no lugar dele na bancada. Com o corte ligado, a placa de dados sai da frente e volta quando o corte é desligado |
+| Câmera lenta 1/1, 1/6, 1/30, 1/100 | Quanto o giro é desacelerado na tela. A barra mostra a frequência, a rotação real e a rotação na tela. Na **1/1** (velocidade real) a tela, com cerca de 60 quadros por segundo, não acompanha um motor que dá quase 29 voltas por segundo: aparece o efeito estroboscópico, e o rotor pode parecer parado, lento ou girando para trás, como roda de carro em filme. É um bom gancho para explicar o estroboscópio e por que não se mede rotação a olho |
+| Clicar em uma peça ou em um número | Destaca a peça e mostra o que ela é e para que serve. A ficha tem o botão **Esconder esta peça** |
+| Personalizar | Abre as opções de montar a vista do seu jeito (tabela abaixo) |
+| Fechar (ou Esc) | Monta o motor e volta para a bancada |
+| Mover e diminuir a janela | Arraste pela linha do título para tirá-la de cima do motor; o botão **–** deixa só essa linha (o **▢** abre de novo); o canto de baixo à direita muda a largura; duplo clique no título volta ao lugar. A posição fica guardada no navegador |
+
+Ao abrir, o motor primeiro sai para a frente e só depois sobe e se abre: a placa de bornes fica no suporte dela, com os fios ligados. Arrastar sobre as peças gira a câmera.
+
+A **placa de dados** fica nas aletas da carcaça e acompanha a carcaça na vista explodida. Ela traz os dados do motor e os dois esquemas de ligação, com o nome e o número de cada ponta: U1 (1), V1 (2), W1 (3), U2 (4), V2 (5), W2 (6). Triângulo 220 V: 1-6, 2-4, 3-5. Estrela 380 V: 4-5-6 juntos. A rede entra em 1, 2 e 3. A placa de bornes mostra os mesmos números.
+
+**Personalizar.** Tudo liga e desliga ao vivo, com o motor montado, meio aberto ou explodido, e as opções se combinam:
+
+| Opção | O que faz |
+|---|---|
+| Prontos: Só as peças | Tudo à vista, sem campo, sem corte |
+| Prontos: Peças + campo | Liga a camada inteira do campo (com o motor fechado, deixa a carcaça transparente) |
+| Prontos: Só a parte elétrica | Ficam núcleo do estator, enrolamento, gaiola, núcleo do rotor e eixo |
+| Prontos: Só o que gira | Ficam eixo, rotor, gaiola, chaveta, ventilador, anel elástico e V-ring |
+| Prontos: Mostrar tudo | Traz de volta as peças escondidas |
+| Peças (grupos) | Estrutura, Parte elétrica, Parte girante, Mancais, Ventilação, Fixação, Vedação e Ligação elétrica: clique para esconder ou mostrar o grupo |
+| Campo: Polos N/S no entreferro, Bobinas por fase, Corrente nas barras, Letras N e S, Setas do fluxo | Cada parte da camada do campo liga e desliga sozinha. As setas amarelas atravessam o entreferro: saem do rotor no polo N e entram no polo S |
+| Carcaça transparente | Deixa carcaça, tampas e núcleo do estator transparentes: dá para ver o campo e o rotor com o motor fechado, sem cortar |
+| Peças girando | Desmarcado, congela o giro para olhar com calma |
+
+![Motor fechado com a carcaça transparente e o campo ligado](guia/motor-transparente.png)
+
+As escolhas de números, câmera lenta e partes do campo ficam guardadas no navegador. As peças escondidas voltam ao fechar o motor.
+
+![Camada do campo magnético no motor aberto](guia/motor-campo.png)
+
+Com o **campo magnético** ligado, a barra mostra a rotação do campo, a do rotor e o escorregamento. Campo e rotor são desacelerados pelo mesmo fator: o campo anda sempre um pouco à frente do rotor, na proporção exata do escorregamento. O modelo tem 36 ranhuras no estator e 28 barras na gaiola (4 polos, 3 ranhuras por polo e fase); como o enrolamento e a gaiola são peças únicas no CAD, as cores aparecem por região. As contas (ns, s, f2, conjugado) estão na tela **Campo girante**.
+
+As três **pontes de ligação** dentro da caixa mostram o fechamento que o aluno fez nos bornes: em pé no triângulo, em linha na estrela e fora quando não há fechamento. A ficha das peças 22 e 23 diz qual é o fechamento naquele momento.
+
+![Motor montado em corte, com o rotor girando](guia/motor-corte.png)
+
+| Nº | Peça | Grupo | O que é e para que serve |
+|---|---|---|---|
+| 1 | Carcaça | Estrutura | Corpo de ferro fundido com aletas e pés. Sustenta o estator, alinha as tampas e joga para o ar o calor das perdas do motor. |
+| 2 | Núcleo do estator | Parte elétrica | Pacote de chapas finas de aço-silício com as ranhuras do enrolamento. Conduz o fluxo magnético; as chapas isoladas entre si reduzem as perdas no ferro. |
+| 3 | Enrolamento do estator | Parte elétrica | Bobinas de cobre esmaltado das três fases, alojadas nas ranhuras. Alimentadas pela rede ou pelo inversor, criam o campo magnético girante. As pontas vão para a placa de bornes. |
+| 4 | Gaiola de esquilo | Parte elétrica | Barras de alumínio fechadas em curto por dois anéis. O campo girante induz corrente nelas (por isso "motor de indução") e essa corrente, dentro do campo, produz o conjugado. Não tem escovas nem ligação elétrica externa. |
+| 5 | Núcleo do rotor | Parte elétrica | Chapas de aço-silício prensadas no eixo, com as ranhuras onde ficam as barras da gaiola. Fecha o caminho do fluxo do outro lado do entreferro. |
+| 6 | Eixo | Parte girante | Aço. Leva o conjugado do rotor até a carga, apoiado nos dois rolamentos. A ponta com rasgo de chaveta recebe a polia ou o acoplamento. |
+| 7 | Chaveta | Parte girante | Trava a polia ou o acoplamento no eixo e transmite o conjugado. |
+| 8 | Rolamento dianteiro 6206 | Mancais | Rolamento de esferas do lado do acionamento. É o maior dos dois porque recebe o esforço da ponta do eixo (correia, acoplamento). |
+| 9 | Rolamento traseiro 6205 | Mancais | Rolamento de esferas do lado do ventilador. Junto com o dianteiro mantém o rotor centrado: o entreferro tem só décimos de milímetro. |
+| 10 | Tampa dianteira | Estrutura | Fecha a carcaça do lado do acionamento e aloja o rolamento dianteiro. O encaixe na carcaça é o que centraliza o rotor dentro do estator. |
+| 11 | Ventilador | Ventilação | Preso na ponta traseira do eixo, sopra ar sobre as aletas da carcaça. Como gira junto com o motor, em baixa rotação com inversor ele ventila pouco: por isso a proteção de sobrecarga é mais baixa em baixa velocidade (P0157, P0158) ou usa-se ventilação independente (P0406). |
+| 12 | Anel elástico | Ventilação | Anel de retenção que trava o ventilador no eixo. |
+| 13 | Arruela ondulada | Mancais | Mola que dá pré-carga axial no rolamento traseiro. Tira a folga, reduz ruído e deixa o eixo dilatar com o calor. |
+| 14 | Tampa traseira | Estrutura | Fecha a carcaça do lado do ventilador e aloja o rolamento traseiro. |
+| 15 | Parafusos M6 das tampas | Fixação | Oito parafusos que prendem as duas tampas na carcaça. |
+| 16 | Tampa defletora | Ventilação | Chapa que protege o ventilador e direciona o ar para as aletas. A grade traseira é a entrada de ar: não pode ficar obstruída. |
+| 17 | Parafusos M5 da defletora | Fixação | Quatro parafusos que prendem a tampa defletora. |
+| 18 | Anel V-ring | Vedação | Vedação de borracha no eixo. Impede a entrada de pó e respingos pelo rolamento (grau de proteção IP55). |
+| 19 | Olhal M8 | Estrutura | Ponto de içamento para transportar o motor. |
+| 20 | Caixa de ligação | Ligação elétrica | Abriga a placa de bornes, no topo da carcaça. É aqui que chegam os cabos U, V, W e o terra. |
+| 21 | Parafusos M5 da caixa | Fixação | Prendem a caixa de ligação na carcaça. |
+| 22 | Placa de bornes | Ligação elétrica | Seis bornes: U1, V1, W1 de um lado e W2, U2, V2 do outro, que são o começo e o fim de cada fase do enrolamento. A ordem cruzada é para as pontes de triângulo ficarem retas. |
+| 23 | Pontes de ligação | Ligação elétrica | Três chapinhas de latão. Ligadas na vertical (U1–W2, V1–U2, W1–V2) fecham o motor em triângulo, para a menor tensão da placa. As três em linha, juntando W2, U2 e V2, fecham em estrela, para a maior tensão. |
+| 24 | Junta de vedação | Vedação | Veda a tampa da caixa de ligação contra pó e umidade. |
+| 25 | Tampa da caixa | Ligação elétrica | Fecha a caixa de ligação. Só se abre com o motor desenergizado. |
+| 26 | Parafusos da tampa da caixa | Fixação | Quatro parafusos M5 que prendem a tampa da caixa de ligação. |
+| 27 | Prensa-cabo M20 | Ligação elétrica | Entrada do cabo de alimentação. Aperta o cabo, veda a caixa e alivia o esforço nos bornes. |
+| 28 | Placa de identificação | Estrutura | Traz os dados que vão para o inversor: potência, tensões de triângulo e estrela, corrente, rotação, frequência, cos φ e rendimento (P0399 a P0407). |
+
+O modelo CAD original é de um motor de carcaça maior (200 mm de diâmetro); na bancada ele aparece a 80 %. Os dados elétricos continuam sendo os da placa do motor de 0,75 kW.
 
 ### Osciloscópio
 

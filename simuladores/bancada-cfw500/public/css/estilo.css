@@ -165,3 +165,46 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
 .campo.popup .cg-corpo { flex-direction: column; overflow-y: auto; } .campo.popup .cg-esq { width: 100%; min-width: 0; overflow: visible; padding: 8px; } .campo.popup .cg-dir { overflow: visible; padding: 2px 10px 18px; flex: none; }
 .campo.popup .cg-n b { font-size: 17px; } .campo.popup .cg-n { padding: 5px 8px; } .campo.popup .cg-leg { display: none; } .campo.popup .cg-linha > span { min-width: 70px; } .campo.popup #cgOndas { height: 96px; }
 @media (max-width: 700px) { .campo.popup { right: 2vw; width: 96vw; top: auto; bottom: 2vh; height: 62vh; } }
+
+/* tela "Motor por dentro" (modelo CAD em peças) */
+.mp-corpo { flex: 1; min-height: 0; display: flex; }
+.mp-esq { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 12px; gap: 10px; }
+.mp-palco { position: relative; flex: 1; min-height: 220px; border-radius: 10px; border: 1px solid var(--borda); overflow: hidden; background: #10161b; }
+#mpCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.mp-rotulos { position: absolute; inset: 0; pointer-events: none; }
+.mp-balao { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; border: 1.5px solid #10161b; background: #ffc400; color: #10161b; font: 700 11.5px/1 Arial, sans-serif; cursor: pointer; }
+.mp-balao.sel { background: #fff; box-shadow: 0 0 0 3px #ffc400; z-index: 2; } .mp-balao[hidden] { display: none; }
+.mp-ctl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; } .mp-ctl .seg { margin: 0; flex: none; } .mp-ctl .seg button { padding: 7px 12px; white-space: nowrap; } .mp-rg { flex: 1; min-width: 200px; margin: 0; }
+.mp-dir { width: 380px; max-width: 42vw; flex: none; display: flex; flex-direction: column; min-height: 0; padding: 12px 14px 12px 2px; gap: 10px; }
+.mp-info { margin: 0; min-height: 132px; } .mp-info b { display: block; font-size: 15px; } .mp-info small { color: #9fd0ff; } .mp-info p { margin: 6px 0 0; color: #d4dde5; font-size: 13.5px; }
+.mp-lista { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.mp-lista button { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; text-align: left; background: var(--painel2); border: 1px solid var(--borda); border-radius: 7px; padding: 6px 9px; cursor: pointer; color: var(--texto); font-size: 13px; }
+.mp-lista button b { background: #ffc400; color: #10161b; border-radius: 10px; text-align: center; font: 700 11.5px/20px Arial, sans-serif; } .mp-lista button small { color: var(--fraco); font-size: 11px; }
+.mp-lista button:hover { border-color: var(--azul); } .mp-lista button.sel { border-color: #ffc400; background: #2f2a14; }
+@media (max-width: 900px) { .mp-corpo { flex-direction: column; overflow-y: auto; } .mp-esq { flex: none; height: 62vh; } .mp-dir { width: 100%; max-width: none; padding: 0 12px 20px; } .mp-lista { overflow: visible; } }
+
+/* motor aberto na bancada: barra de controle e ficha da peça */
+.barraMotor { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(54px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: min(680px, calc(100% - 20px)); display: flex; flex-direction: column; gap: 6px; background: rgba(23, 29, 35, .95); border: 1px solid #55657a; border-radius: 12px; padding: 9px 11px; color: #e6ebf0; box-shadow: 0 10px 26px rgba(0, 0, 0, .45); }
+.barraMotor[hidden] { display: none; }
+.bm-linha { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; } .bm-linha > span { font-size: 12.5px; color: var(--fraco); } .bm-linha .seg { margin: 0; flex: none; } .bm-linha .seg button { padding: 5px 10px; font-size: 12.5px; white-space: nowrap; }
+.bm-linha input[type=range] { flex: 1; min-width: 120px; } .bm-tit { font-size: 14px; } .bm-vivo { flex: 1; font: 500 12.5px var(--mono); color: #8ff0bd !important; } .barraMotor .botao { padding: 5px 11px; }
+.bm-peca { background: #2f2a14; border: 1px solid #ffc400; border-radius: 8px; padding: 7px 10px; } .bm-peca[hidden] { display: none; } .bm-peca b { font-size: 14px; } .bm-peca small { color: #ffe08a; margin-left: 8px; } .bm-peca p { margin: 3px 0 0; font-size: 13px; color: #e6ebf0; }
+
+.bm-ck .ck { margin: 0; font-size: 13px; color: #e6ebf0; white-space: nowrap; } .bm-ck { gap: 14px; }
+.bm-leg { display: flex; flex-wrap: wrap; gap: 3px 5px; align-items: center; font-size: 11.5px; color: var(--fraco); } .bm-leg[hidden] { display: none; } .bm-leg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 8px; }
+
+.bm-pers { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--borda); padding-top: 7px; } .bm-pers[hidden] { display: none; } .bm-pers .bm-linha > span:first-child { min-width: 52px; }
+.bm-pers .botao { padding: 4px 9px; font-size: 12.5px; } .bm-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.bm-chips button { background: var(--painel2); border: 1px solid var(--borda); color: var(--fraco); border-radius: 13px; padding: 3px 10px; font-size: 12px; cursor: pointer; text-decoration: line-through; } .bm-chips button.ativa { background: #1f3a5c; border-color: var(--azul); color: #fff; text-decoration: none; }
+.bm-peca .botao { float: right; margin-left: 8px; padding: 3px 9px; font-size: 12px; }
+.barraMotor { max-height: calc(100% - 120px); overflow-y: auto; }
+
+/* janela do motor aberto: arrasta pelo título, diminui para uma linha e muda de largura pelo canto */
+.barraMotor { resize: horizontal; overflow: auto; min-width: 300px; max-width: calc(100% - 8px); }
+.bm-topo { cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; } .bm-topo .botao { cursor: pointer; } #bmMin { min-width: 30px; font-weight: 700; }
+.barraMotor.mini { width: fit-content !important; min-width: 0; resize: none; padding: 6px 9px; } .barraMotor.mini > :not(.bm-topo), .barraMotor.mini #bmBtnPers { display: none !important; }
+.barraMotor.mini .bm-topo { flex-wrap: nowrap; } .barraMotor.mini .bm-tit { white-space: nowrap; } .barraMotor.mini .bm-vivo { flex: 0 1 auto; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .barraMotor.movida { transform: none; bottom: auto; }
+
+#rotMotor { pointer-events: auto; cursor: pointer; } #rotMotor:hover::after { content: ' ×'; color: #ff9b9b; }
+
+#toast { max-width: min(640px, 92vw); }

@@ -58,7 +58,7 @@
     rede: 'Tomada trifásica da bancada, 60 Hz. A tensão é escolhida na aba Bancada: 220 V entre fases (127 V fase-neutro) ou 380 V entre fases (220 V fase-neutro). A chave geral tem proteção: curto-circuito ou 220 V em borne de comando desarmam a bancada e o motivo aparece na tela. Para rearmar, corrija a ligação e gire a chave de novo.',
     disj: 'Disjuntor tripolar (curva C, 10 A). Entra entre a rede e o inversor: bornes 1-3-5 em cima (entrada) e 2-4-6 embaixo (saída). Clique na alavanca para ligar e desligar.',
     cfw: 'Inversor WEG CFW500A04P3B2 (200-240 V, 4,3 A, mecânica A) com o módulo plug-in CFW500-IOS: 4 entradas digitais, 1 entrada analógica, 1 saída analógica, 1 saída a relé, 1 saída a transistor e RS-485. Os bornes da placa têm a mesma numeração do produto. As teclas da HMI funcionam no 3D e na aba Inversor. De fábrica as DIs são NPN: ficam ativas quando ligadas ao GND (bornes 4 ou 16).',
-    motor: 'O botão “Campo girante”, no topo da tela, mostra o motor em corte com o campo do estator girando, o escorregamento e o memorial de cálculo. Motor de indução trifásico WEG W22, 0,75 kW (1 cv), 4 polos, de 6 pontas: o fechamento é feito por você na caixa de ligação. Triângulo (220 V, 2,98 A): U1–W2, V1–U2, W1–V2. Estrela (380 V, 1,72 A): W2–U2–V2 juntos. Em qualquer dos dois, cada enrolamento trabalha com 220 V. Placa: 1725 rpm, 60 Hz, cos φ 0,80, rendimento 82,6 %, FS 1,25. No eixo há um disco com freio de carga (aba Bancada) e um volante de inércia opcional. Trocar duas fases inverte o sentido.',
+    motor: 'Clique no motor (ou no botão “Motor por dentro”) para abri-lo no ar: vista explodida, corte e as peças girando na rotação que o inversor estiver dando. O botão “Campo girante”, no topo da tela, mostra o motor em corte com o campo do estator girando, o escorregamento e o memorial de cálculo. Motor de indução trifásico WEG W22, 0,75 kW (1 cv), 4 polos, de 6 pontas: o fechamento é feito por você na caixa de ligação. Triângulo (220 V, 2,98 A): U1–W2, V1–U2, W1–V2. Estrela (380 V, 1,72 A): W2–U2–V2 juntos. Em qualquer dos dois, cada enrolamento trabalha com 220 V. Placa: 1725 rpm, 60 Hz, cos φ 0,80, rendimento 82,6 %, FS 1,25. No eixo há um disco com freio de carga (aba Bancada) e um volante de inércia opcional. Trocar duas fases inverte o sentido.',
     bot: 'Botão pulsador de 22 mm com um contato NA (13-14) e um NF (21-22). Fica acionado só enquanto você segura.',
     chave: 'Chave seletora de 2 posições fixas com um contato NA (13-14) e um NF (21-22). Clique para mudar de posição.',
     emerg: 'Botão de emergência tipo cogumelo com trava: NF (11-12) e NA (23-24). Clique para acionar e clique de novo para destravar.',
@@ -79,6 +79,75 @@
     const b = $('#jRemover'); if (b) b.onclick = () => { cena.removerComp(id); gravar(); $('#janela').hidden = true; toast(`${id} removido`); };
   }
   // ---- tela à parte: campo girante (também abre pelo endereço com #campo-girante)
+  const pecas = SIM.criaPecas($('#pecas')); SIM.pecas = pecas;                    // tela à parte: motor por dentro (modelo CAD)
+  $('#btnPecas').onclick = () => { if (cena.motor.estado().on) cena.motor.fechar(); else cena.motor.abrir(0.5); };     // abre o motor da própria bancada (o mesmo que clicar nele)
+  // ---- motor aberto na bancada: barra com vista explodida, corte, números e câmera lenta
+  const GRUPOS_M = [...new Set(Object.keys(SIM.PECAS_INFO).sort().map((id) => SIM.PECAS_INFO[id][1]))], idsDoGrupo = (g) => Object.keys(SIM.PECAS_INFO).filter((id) => SIM.PECAS_INFO[id][1] === g);
+  const soEstes = (ids) => { const o = {}; Object.keys(SIM.PECAS_INFO).forEach((id) => { if (!ids.includes(id)) o[id] = 1; }); return o; };
+  /** combinações prontas do motor aberto */
+  const PRONTOS = {
+    pecas: () => ({ campo: false, oculto: {}, fantasma: false, corte: false }),
+    campo: (m) => ({ campo: true, faixa: true, bobinas: true, barras: true, letras: true, setas: true, oculto: {}, fantasma: m.alvo < 0.2 && !m.corte }),
+    eletrica: () => ({ oculto: soEstes(['02', '03', '04', '05', '06']), fantasma: false, corte: false }),
+    gira: () => ({ oculto: soEstes(Object.keys(SIM.PECAS_GIRA)), fantasma: false, corte: false }),
+    tudo: () => ({ oculto: {} }),
+  };
+  const CHAVE_MOTOR = 'bancada-cfw500/v2/motor';        // preferências do motor aberto (números ligados ou não, câmera lenta): valem para todas as sessões deste navegador
+  function barraMotor(m) {
+    const b = $('#barraMotor'), abriu = b.hidden && m.on; b.hidden = !m.on; $('#btnPecas').classList.toggle('destaque', m.on); if (!m.on) return; $('#barraSel').hidden = true; if (abriu) janelaMotor();
+    b.querySelectorAll('[data-m=t]').forEach((x) => x.classList.toggle('ativa', +x.dataset.v === m.alvo)); b.querySelectorAll('[data-m=lento]').forEach((x) => x.classList.toggle('ativa', +x.dataset.v === m.lento));
+    b.querySelectorAll('[data-mc]').forEach((x) => { x.checked = !!m[x.dataset.mc]; }); $('#bmLeg').hidden = !m.campo; if (document.activeElement !== $('#bmT')) $('#bmT').value = Math.round(m.alvo * 100);
+    try { localStorage.setItem(CHAVE_MOTOR, JSON.stringify({ numeros: m.numeros, lento: m.lento, faixa: m.faixa, bobinas: m.bobinas, barras: m.barras, letras: m.letras, setas: m.setas, pers: !$('#bmPers').hidden })); } catch (e) { /* sem armazenamento */ }
+    $('#bmGrupos').innerHTML = GRUPOS_M.map((g) => { const ids = idsDoGrupo(g), vis = ids.filter((id) => !m.oculto[id]).length; return `<button data-grupo="${esc(g)}" class="${vis ? 'ativa' : ''}" title="${ids.map((id) => SIM.PECAS_INFO[id][0]).join(', ')}">${esc(g)}${vis && vis < ids.length ? ` (${vis}/${ids.length})` : ''}</button>`; }).join('');
+    $('#bmBtnPers').classList.toggle('ativa', !$('#bmPers').hidden);
+    const p = m.sel && SIM.PECAS_INFO[m.sel], cx = $('#bmPeca'); cx.hidden = !p;
+    if (p) cx.innerHTML = `<button class="botao" data-m="esconder" title="Tira esta peça da vista (volta em Personalizar › Mostrar tudo)">Esconder esta peça</button><b>${+m.sel} · ${esc(p[0])}</b><small>${esc(p[1])}</small><p>${esc(p[2])}${m.sel === '23' || m.sel === '22' ? ` <b>Na bancada agora: ${m.fecho === 'Δ' ? 'fechado em triângulo (pontes em pé)' : m.fecho === 'Y' ? 'fechado em estrela (pontes em linha)' : 'sem fechamento (pontes fora)'}.</b>` : ''}</p>`;
+    motorVivo();
+  }
+  function motorVivo() {
+    const m = cena.motor.estado(); if (!m.on) return; const al = banc.alim, f = al.via === 'inv' ? Math.abs(banc.inv.sai.f) : al.via === 'rede' ? 60 : 0, n = Math.abs(banc.motor.rpm);
+    const ns = 30 * f, br = (v, d) => v.toFixed(d).replace('.', ',');
+    $('#bmVivo').textContent = n < 1 && f < 0.05 ? 'motor parado: ligue pelo inversor para ver as peças girando' : m.campo && m.tem ? `${br(f, 1)} Hz · campo a ${br(ns, 0)} rpm · rotor a ${br(n, 0)} rpm · escorregamento ${br((ns - n) / ns * 100, 1)} %` : `${br(f, 1)} Hz · rotor a ${br(n, 0)} rpm · ${m.lento === 1 ? 'na tela: velocidade real' : `na tela ${br(n / m.lento, 0)} rpm`}`;
+  }
+  setInterval(motorVivo, 300);
+  // ---- etiqueta do motor (M1 · rpm · A): pode ser ocultada clicando nela ou na aba Bancada; a escolha fica guardada neste navegador
+  const CHAVE_ROT = 'bancada-cfw500/v2/etiqueta-motor'; let rotMotorVis = arm.get(CHAVE_ROT) !== '0';
+  const rotMotorSet = (v) => { rotMotorVis = v; $('#bRotMotor').checked = v; arm.set(CHAVE_ROT, v ? '1' : '0'); if (!v) $('#rotMotor').hidden = true; };
+  rotMotorSet(rotMotorVis);
+  $('#bRotMotor').onchange = (e) => rotMotorSet(e.target.checked);
+  $('#rotMotor').onclick = () => { rotMotorSet(false); toast('Etiqueta do motor oculta. Para mostrar de novo: aba Bancada.'); };
+  $('#barraMotor').onchange = (e) => { const k = e.target.dataset.mc; if (k) cena.motor.set({ [k]: e.target.checked }); };
+  function restauraPrefMotor() { try { const g0 = JSON.parse(localStorage.getItem(CHAVE_MOTOR) || 'null'); if (g0) { $('#bmPers').hidden = !g0.pers; cena.motor.set({ numeros: g0.numeros !== false, lento: [1, 6, 30, 100].includes(g0.lento) ? g0.lento : 30, faixa: g0.faixa !== false, bobinas: g0.bobinas !== false, barras: g0.barras !== false, letras: g0.letras !== false, setas: g0.setas !== false }); } } catch (e) { /* sem armazenamento */ } }      // chamada depois que a cena existe
+  $('#barraMotor').onclick = (e) => {
+    const m = cena.motor.estado(), bp = e.target.closest('button[data-pre]'), bg = e.target.closest('button[data-grupo]');
+    if (bp) return cena.motor.set(PRONTOS[bp.dataset.pre](m));
+    if (bg) { const ids = idsDoGrupo(bg.dataset.grupo), o = Object.assign({}, m.oculto), algum = ids.some((id) => !o[id]); ids.forEach((id) => { if (algum) o[id] = 1; else delete o[id]; }); return cena.motor.set({ oculto: o, sel: o[m.sel] ? null : m.sel }); }
+    const b = e.target.closest('button[data-m]'); if (!b) return; const k = b.dataset.m;
+    if (k === 'pers') { $('#bmPers').hidden = !$('#bmPers').hidden; return barraMotor(m); }
+    if (k === 'min') return janelaMotor({ mini: !$('#barraMotor').classList.contains('mini') });
+    if (k === 'esconder' && m.sel) return cena.motor.set({ oculto: Object.assign({}, m.oculto, { [m.sel]: 1 }), sel: null });
+    if (k === 'fechar') cena.motor.fechar(); else if (k === 't') cena.motor.set({ alvo: +b.dataset.v }); else if (k === 'lento') { cena.motor.set({ lento: +b.dataset.v }); if (+b.dataset.v === 1) toast('Velocidade real: a tela desenha cerca de 60 quadros por segundo e o motor dá quase 29 voltas por segundo a 60 Hz. O rotor pode parecer parado, lento ou girando para trás (efeito estroboscópico).'); } void m;
+  };
+  $('#bmT').oninput = (e) => cena.motor.set({ alvo: e.target.value / 100 });
+  // ---- a janela do motor aberto se move (arrastando pelo título), diminui para uma linha e muda de largura; o jeito escolhido fica guardado
+  const CHAVE_JAN = 'bancada-cfw500/v2/motor-janela', jan = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_JAN) || '{}') || {}; } catch (e) { return {}; } })();
+  function janelaMotor(o) {
+    const b = $('#barraMotor'), pai = b.parentElement.getBoundingClientRect(); Object.assign(jan, o || {});
+    b.classList.toggle('mini', !!jan.mini); $('#bmMin').textContent = jan.mini ? '▢' : '–'; $('#bmMin').title = jan.mini ? 'Abrir a janela inteira' : 'Diminuir a janela: fica só esta linha';
+    if (jan.w && !jan.mini) b.style.width = Math.min(jan.w, pai.width - 8) + 'px'; else if (!jan.w) b.style.width = '';
+    if (jan.x !== undefined && pai.width) { b.classList.add('movida'); b.style.left = lim(jan.x, 4, Math.max(4, pai.width - b.offsetWidth - 4)) + 'px'; b.style.top = lim(jan.y, 4, Math.max(4, pai.height - b.offsetHeight - 4)) + 'px'; }      // o título (por onde se arrasta) nunca sai da área da bancada
+    else { b.classList.remove('movida'); b.style.left = b.style.top = ''; }
+    try { localStorage.setItem(CHAVE_JAN, JSON.stringify(jan)); } catch (e) { /* sem armazenamento */ }
+  }
+  { const b = $('#barraMotor'), topo = b.querySelector('.bm-topo'); let mv = null;
+    topo.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const r = b.getBoundingClientRect(), p = b.parentElement.getBoundingClientRect(); mv = { dx: e.clientX - r.left, dy: e.clientY - r.top, px: p.left, py: p.top }; topo.setPointerCapture(e.pointerId); e.preventDefault(); });
+    topo.addEventListener('pointermove', (e) => { if (mv) janelaMotor({ x: e.clientX - mv.px - mv.dx, y: e.clientY - mv.py - mv.dy }); });
+    const fim = () => { mv = null; }; topo.addEventListener('pointerup', fim); topo.addEventListener('pointercancel', fim);
+    topo.addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; delete jan.x; delete jan.y; delete jan.w; janelaMotor(); });      // duplo clique no título: volta ao lugar e ao tamanho de fábrica
+    if (g.ResizeObserver) new ResizeObserver(() => { if (!b.hidden && !jan.mini && b.style.width && Math.abs(parseFloat(b.style.width) - (jan.w || 0)) > 2) { jan.w = parseFloat(b.style.width); try { localStorage.setItem(CHAVE_JAN, JSON.stringify(jan)); } catch (e) { /* sem armazenamento */ } } }).observe(b); }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && cena.motor.estado().on && !campo.aberto && !pecas.aberto) cena.motor.fechar(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && pecas.aberto) pecas.fechar(); });
+  if (location.hash === '#motor-por-dentro') pecas.abrir({ t: 1 });
   const campo = SIM.criaCampo($('#campo'), banc); SIM.campo = campo;
   $('#btnCampo').onclick = () => { if (campo.aberto) campo.fechar(); else campo.abrir(banc.alim.via ? 'banc' : 'demo', 'popup'); };      // abre em janela flutuante, junto com a bancada
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && campo.aberto) campo.fechar(); });
@@ -103,7 +172,9 @@
     dica(t, x, y) { const e = $('#dicaT'); e.hidden = !t; if (t) { e.textContent = t; e.style.left = Math.min(x + 14, innerWidth - 330) + 'px'; e.style.top = (y + 16) + 'px'; } },
     modo(t) { const e = $('#modo'); e.hidden = !t; e.textContent = t; },
     selecao(s) { barraSel(s); },
+    motor(m) { barraMotor(m); },
   });
+  restauraPrefMotor();
   SIM.cena = cena;
   // ---- ocultar e mostrar o painel lateral (a bancada ocupa a tela toda); a escolha fica guardada neste navegador
   function painel(ver) { document.body.classList.toggle('sem-lado', !ver); $('#btnMostrar').hidden = ver; arm.set(BASE + '/painel', ver ? '1' : '0'); }
@@ -368,7 +439,7 @@
     chip('#chHz', br(inv.vivo ? Math.abs(inv.fOut) : 0, 1) + ' Hz'); chip('#chA', br(banc.iLinha, 1) + ' A'); chip('#chRpm', br(banc.motor.rpm, 0) + ' rpm');
     const al = $('#alerta'); if (r.st.desarmada && banc.erros.length) { al.hidden = false; al.className = 'alerta'; al.innerHTML = `<b>A proteção da bancada desarmou</b>${esc(banc.erros[0])}<br>Corrija a ligação e gire a chave geral de novo.`; }
     else if (banc.avisos.length) { al.hidden = false; al.className = 'alerta av'; al.innerHTML = `<b>Atenção</b>${esc(banc.avisos[0])}`; } else al.hidden = true;
-    const mt = banc.porTipo('motor'), p = cena.tela(mt.x - 0.06, 0.80 + 0.31, mt.y), rot = $('#rotMotor'); rot.style.left = p.x + 'px'; rot.style.top = p.y + 'px'; rot.textContent = `${mt.id} · ${br(banc.motor.rpm, 0)} rpm · ${br(banc.iLinha, 1)} A${banc.alim.lig ? ' · ' + banc.alim.lig : ''}`; rot.hidden = !p.visivel;
+    const mt = banc.porTipo('motor'), p = cena.tela(mt.x - 0.06, 0.80 + 0.31, mt.y), rot = $('#rotMotor'); rot.style.left = p.x + 'px'; rot.style.top = p.y + 'px'; rot.textContent = `${mt.id} · ${br(banc.motor.rpm, 0)} rpm · ${br(banc.iLinha, 1)} A${banc.alim.lig ? ' · ' + banc.alim.lig : ''}`; rot.hidden = !p.visivel || !rotMotorVis;
     if (ganho) ganho.gain.value = banc.leitura.bip ? 0.05 : 0;
     confereMissoes();
     if (est.aba === 'inversor') atualizaInversor(); else if (est.aba === 'parametros') atualizaParams(); else if (est.aba === 'medicoes') atualizaMedicoes(); else if (est.aba === 'missoes' && est.aberta) atualizaResp();
@@ -378,8 +449,9 @@
   function quadro(agora) {
     const dt = Math.min(0.25, (agora - ult) / 1000); ult = agora; acum += dt; let n = 0;          // PC lento: a simulação continua em tempo real até ~4 quadros/s
     while (acum >= 0.002 && n < 140) { banc.passo(0.002); acum -= 0.002; n++; } if (n >= 140) acum = 0;
-    if (!campo.aberto || campo.popup) cena.quadro(dt);            // em tela cheia a bancada não precisa ser redesenhada
-    if (campo.aberto) campo.quadro(dt);
+    if (pecas.aberto) pecas.quadro(dt);
+    else { if (!campo.aberto || campo.popup) cena.quadro(dt);   // em tela cheia a bancada não precisa ser redesenhada
+      if (campo.aberto) campo.quadro(dt); }
     if (est.aba === 'inversor') SIM.desenhaHMI(hmiCtx, 648, 400, banc.inv.hmi.display());
     tUI += dt; if (tUI >= 0.1) { tUI = 0; atualiza(false); }
     requestAnimationFrame(quadro);

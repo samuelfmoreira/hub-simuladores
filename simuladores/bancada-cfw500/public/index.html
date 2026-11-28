@@ -20,6 +20,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <div class="chip num" id="chRpm">0 rpm</div>
   </div>
   <button class="chip" id="chSessao" title="Sessões independentes: cada aba tem a sua bancada">Sessão</button>
+  <button class="botao" id="btnPecas" title="Abre o motor da bancada no ar: vista explodida, corte e as peças girando com a rotação do inversor (ou clique no motor)">Motor por dentro</button>
   <button class="botao" id="btnCampo" title="Tela à parte: campo magnético girante, escorregamento e memorial de cálculo">Campo girante</button>
   <button class="botao" id="btnAjuda">Como usar</button>
 </header>
@@ -93,6 +94,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       <p class="dica">O fechamento é feito com fios na caixa de ligação do motor: triângulo = U1–W2, V1–U2, W1–V2 · estrela = W2–U2–V2. Os botões acima fazem isso por você.</p>
       <label class="rg">Freio de carga <output id="bCargaV">30 %</output><input type="range" id="bCarga" min="0" max="150" step="5" value="30"></label>
       <label class="ck"><input type="checkbox" id="bVolante"> Volante de inércia acoplado</label>
+      <label class="ck"><input type="checkbox" id="bRotMotor" checked> Etiqueta do motor sobre a bancada (rpm e corrente)</label>
       <label class="ck"><input type="checkbox" id="bTravado"> Eixo travado</label>
       <h3>Plug-in CFW500-IOS</h3>
       <label class="ck"><input type="checkbox" id="bS1"> Chave S1.1: AI1 em corrente (mA). Desmarcada = tensão (0–10 V)</label>
@@ -113,11 +115,44 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     </div>
     <div class="paleta" id="paleta" hidden></div>
     <div class="barraSel" id="barraSel" hidden></div>
-    <div class="rotulo" id="rotMotor"></div>
+    <div class="barraMotor" id="barraMotor" hidden>
+      <div class="bm-peca" id="bmPeca" hidden></div>
+      <div class="bm-linha bm-topo" title="Arraste por aqui para mover a janela; duplo clique volta ao lugar"><b class="bm-tit">Motor aberto</b><span class="bm-vivo" id="bmVivo"></span><button class="botao" data-m="min" id="bmMin" title="Diminuir a janela: fica só esta linha">–</button><button class="botao" data-m="pers" id="bmBtnPers" title="Escolha o que aparece: peças, partes do campo, carcaça transparente">Personalizar</button><button class="botao" data-m="fechar" title="Monta o motor de volta e sai (Esc)">Fechar</button></div>
+      <div class="bm-linha"><div class="seg"><button data-m="t" data-v="0">Montado</button><button data-m="t" data-v="0.5">Meio aberto</button><button data-m="t" data-v="1">Explodido</button></div><input type="range" id="bmT" min="0" max="100" step="1" value="0" aria-label="Vista explodida"></div>
+      <div class="bm-linha bm-ck"><label class="ck"><input type="checkbox" data-mc="numeros"> Números das peças</label><label class="ck" title="Mostra o campo girando no entreferro, as bobinas na cor de cada fase e a corrente induzida nas barras da gaiola"><input type="checkbox" data-mc="campo"> Campo magnético</label><label class="ck" title="Corta a carcaça, as tampas e o estator ao meio; o rotor fica inteiro"><input type="checkbox" data-mc="corte"> Corte</label><span>Câmera lenta</span><div class="seg"><button data-m="lento" data-v="1" title="Velocidade real: a tela não acompanha e aparece o efeito estroboscópico">1/1</button><button data-m="lento" data-v="6">1/6</button><button data-m="lento" data-v="30">1/30</button><button data-m="lento" data-v="100">1/100</button></div></div>
+      <div class="bm-pers" id="bmPers" hidden>
+        <div class="bm-linha"><span>Prontos</span><button class="botao" data-pre="pecas">Só as peças</button><button class="botao" data-pre="campo">Peças + campo</button><button class="botao" data-pre="eletrica">Só a parte elétrica</button><button class="botao" data-pre="gira">Só o que gira</button><button class="botao" data-pre="tudo">Mostrar tudo</button></div>
+        <div class="bm-linha"><span>Peças</span><div class="bm-chips" id="bmGrupos"></div></div>
+        <div class="bm-linha bm-ck"><span>Campo</span><label class="ck"><input type="checkbox" data-mc="faixa"> Polos N/S no entreferro</label><label class="ck"><input type="checkbox" data-mc="bobinas"> Bobinas por fase</label><label class="ck"><input type="checkbox" data-mc="barras"> Corrente nas barras</label><label class="ck"><input type="checkbox" data-mc="letras"> Letras N e S</label><label class="ck" title="Setas amarelas atravessando o entreferro: saem do rotor no polo N e entram no polo S"><input type="checkbox" data-mc="setas"> Setas do fluxo</label></div>
+        <div class="bm-linha bm-ck"><span>Vista</span><label class="ck" title="Deixa carcaça, tampas e núcleo do estator transparentes para ver o campo e o rotor sem cortar"><input type="checkbox" data-mc="fantasma"> Carcaça transparente</label><label class="ck" title="Desmarque para congelar o giro e olhar com calma"><input type="checkbox" data-mc="gira"> Peças girando</label></div>
+      </div>
+      <div class="bm-leg" id="bmLeg" hidden><i style="background:#ff5a5f"></i>polo N · fase U<i style="background:#4f9dff"></i>polo S · fase W<i style="background:#f5c542"></i>fase V<i style="background:#ff9f43"></i><i style="background:#35d0ff"></i>corrente induzida nas barras<i style="background:#ffc400"></i>setas: fluxo saindo do rotor (N) e entrando (S)</div>
+    </div>
+    <div class="rotulo" id="rotMotor" title="Clique para ocultar (volta na aba Bancada)"></div>
     <div class="dicaT" id="dicaT" hidden></div>
     <div class="toast" id="toast" hidden></div>
   </section>
 </main>
+<section class="campo mp" id="pecas" hidden aria-label="Motor por dentro">
+  <header class="cg-topo">
+    <div class="cg-tit"><b>Motor por dentro</b><span>Motor de indução trifásico de gaiola: 28 peças, do modelo CAD</span></div>
+    <button class="botao" id="mpFechar">Voltar à bancada</button>
+  </header>
+  <div class="mp-corpo">
+    <div class="mp-esq">
+      <div class="mp-palco"><canvas id="mpCanvas"></canvas><div class="mp-rotulos" id="mpRotulos" hidden></div></div>
+      <div class="mp-ctl">
+        <div class="seg"><button data-ex="0">Montado</button><button data-ex="0.5">Meio aberto</button><button data-ex="1">Explodido</button></div>
+        <label class="rg mp-rg">Vista explodida <output id="mpExplV">0 %</output><input type="range" id="mpExpl" min="0" max="100" step="1" value="0"></label>
+        <div class="seg"><button id="mpCorte" title="Corta a carcaça, as tampas e o estator ao meio para ver o rotor por dentro">Corte</button><button id="mpGira" title="Gira o eixo, o rotor e o ventilador">Girar rotor</button><button id="mpBal" title="Mostra os números das peças quando o motor está aberto">Números</button></div>
+      </div>
+    </div>
+    <div class="mp-dir">
+      <div class="bloco mp-info" id="mpInfo"></div>
+      <div class="mp-lista" id="mpLista"></div>
+    </div>
+  </div>
+</section>
 <section class="campo" id="campo" hidden aria-label="Campo magnético girante">
   <header class="cg-topo">
     <div class="cg-tit"><b>Campo magnético girante</b><span>Motor de indução de 4 polos em corte: estator, entreferro e rotor de gaiola</span></div>
@@ -158,7 +193,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <script type="module">
   import * as THREE from './vendor/three/three.module.min.js';
   window.THREE = THREE;
-  for (const s of ['core/params.js', 'core/hmi.js', 'core/cfw500.js', 'core/bancada.js', 'core/missoes.js', 'js/lcd.js', 'js/cena.js', 'js/campo.js', 'js/app.js']) {
+  for (const s of ['core/params.js', 'core/hmi.js', 'core/cfw500.js', 'core/bancada.js', 'core/missoes.js', 'js/lcd.js', 'js/cena.js', 'js/campo.js', 'js/motorcad.js', 'js/pecas.js', 'js/app.js']) {
     await new Promise((ok, erro) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = erro; document.body.appendChild(e); });
   }
 </script>

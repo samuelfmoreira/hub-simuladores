@@ -9,6 +9,7 @@
     const T = THREE, V3 = T.Vector3, TIPOS = SIM.TIPOS;
     const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(g.devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.localClippingEnabled = true;                     // para o corte do motor aberto
     renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
     el.appendChild(renderer.domElement); const dom = renderer.domElement; dom.style.touchAction = 'none'; dom.style.display = 'block';
     const scene = new T.Scene(); scene.background = new T.Color(0xe9ece8); scene.fog = new T.Fog(0xe9ece8, 7, 16);
@@ -66,6 +67,9 @@
     // ---------------------------------------------------------------- componentes
     const gComp = new T.Group(), gFios = new T.Group(), gPontas = new T.Group(); scene.add(gComp, gFios, gPontas);
     let vistas = {}, termos = {}, alvos = [], fiosV = {};
+    // modo "motor aberto": clicar no motor leva a câmera até ele; as peças do CAD sobem, abrem no ar sobre a mesa e giram com a rotação do motor da bancada
+    const MOTOR_ESC = 0.0008, motorM = { on: false, t: 0, alvo: 0, corte: false, numeros: true, campo: false, lento: 30, sel: null, ang: 0, angF: 0, fecho: '', tem: false, f: 0,
+      faixa: true, bobinas: true, barras: true, letras: true, setas: true, fantasma: false, gira: true, oculto: {} /* personalização: partes do campo, carcaça transparente, giro e peças escondidas */ }, planoCorte = new T.Plane(new V3(0, 0, -1), 0);
     const CURTO = { rede: 'Alimentação 3~ 220 V', disj: 'Disjuntor 3P', cfw: 'Inversor CFW500 + plug-in CFW500-IOS', bot: 'Pulsador', chave: 'Seletora', emerg: 'Emergência', pot: 'Pot. 5 kΩ', sinal: '24 Vcc', gerador: 'Gerador V / mA', lamp: '220 Vca', cont: 'Contatora 24 Vcc', fonte: 'Fonte 24 Vcc' };
     const corT = (c) => mat(CORES[c] || CORES.preto, { roughness: 0.45 });
     function borne(gr, ref, t, x, y, z, normal, rHit) {
@@ -223,41 +227,47 @@
         return { gr, upd: (s) => { const k = s.modo + s.valor.toFixed(2); if (k !== ult) { ult = k; SIM.desenhaGerador(lcd.x, 160, 70, s); lcd.t.needsUpdate = true; } kn.rotation.z = -s.valor / (s.modo === 'V' ? 10 : 20) * 4.7; } };
       },
       motor(c) {
-        const gr = new T.Group(), azul = mat(0x1f5fb4, { roughness: 0.5, metalness: 0.15 }), d = TIPOS.motor, cy = 0.112;
-        const base = poe(gr, caixa(0.47, 0.014, 0.25, mat(0x4a5057, { metalness: 0.5, roughness: 0.5 })), 0, 0.007, 0); base.userData = { kind: 'corpo', id: c.id }; alvos.push(base);
+        // motor da bancada = modelo CAD (28 peças) a 80 % do tamanho, sobre a base com o freio de carga. O eixo fica em X, a 112 mm da mesa.
+        const gr = new T.Group(), d = TIPOS.motor, cy = 0.112, X0 = -0.05, corpoU = { kind: 'corpo', id: c.id };
+        const base = poe(gr, caixa(0.47, 0.014, 0.25, mat(0x4a5057, { metalness: 0.5, roughness: 0.5 })), 0, 0.007, 0); base.userData = corpoU; alvos.push(base);
+        poe(gr, caixa(0.2, 0.018, 0.2, mat(0x3a4046, { metalness: 0.4 })), X0, 0.023, 0);                      // calço sob os pés
         const eixoX = (m) => { m.rotation.z = Math.PI / 2; return m; };
-        const corpo = poe(gr, eixoX(cil(0.072, 0.2, azul, 40)), -0.06, cy, 0); corpo.userData = { kind: 'corpo', id: c.id }; alvos.push(corpo);
-        for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; if (Math.abs(Math.cos(a)) > 0.93 && Math.cos(a) > 0) continue; const f = poe(gr, caixa(0.18, 0.011, 0.0035, azul), -0.06, cy + Math.cos(a) * 0.075, Math.sin(a) * 0.075); f.rotation.x = a; }
-        poe(gr, eixoX(cil(0.076, 0.022, azul, 40)), 0.048, cy, 0); poe(gr, eixoX(cil(0.076, 0.016, azul, 40)), -0.165, cy, 0);
-        // tampa defletora (traseira): chapa azul com a grade de ventilação; pelas frestas aparece a ventoinha cinza, não um buraco preto
-        poe(gr, eixoX(cil(0.078, 0.064, azul, 40)), -0.202, cy, 0);
-        const aba = poe(gr, eixoX(cil(0.072, 0.012, azul, 40, 0.078)), -0.240, cy, 0); void aba;                                  // borda arredondada da tampa
-        for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, nerv = poe(gr, caixa(0.06, 0.006, 0.004, azul), -0.205, cy + Math.cos(a) * 0.079, Math.sin(a) * 0.079); nerv.rotation.x = a; }   // nervuras de fixação
-        const grade = placaTex(144, 144, (x) => {
-          x.fillStyle = '#2a63b6'; x.beginPath(); x.arc(0, 0, 72, 0, 7); x.fill();
-          x.fillStyle = '#9aa3ac';                                                                                                   // frestas com a ventoinha atrás
-          for (const [r0, r1, n] of [[20, 33, 10], [37, 50, 14], [54, 64, 18]]) for (let i = 0; i < n; i++) {
-            const a0 = (i + 0.12) / n * Math.PI * 2, a1 = (i + 0.88) / n * Math.PI * 2; x.beginPath(); x.arc(0, 0, r1, a0, a1); x.arc(0, 0, r0, a1, a0, true); x.closePath(); x.fill();
-          }
-          x.fillStyle = '#6f7882'; for (let i = 0; i < 9; i++) { x.save(); x.rotate(i / 9 * Math.PI * 2); x.globalAlpha = 0.55; x.fillRect(-2, 18, 4, 46); x.restore(); } x.globalAlpha = 1;   // pás da ventoinha vistas pela grade
-          x.fillStyle = '#2a63b6'; for (const r of [35, 52]) { x.beginPath(); x.arc(0, 0, r, 0, 7); x.arc(0, 0, r - 2, 0, 7, true); x.fill(); }
-          x.fillStyle = '#245aa8'; x.beginPath(); x.arc(0, 0, 17, 0, 7); x.fill(); x.fillStyle = '#1f4f95'; x.beginPath(); x.arc(0, 0, 9, 0, 7); x.fill();
-        }, 4);
-        const tampaT = poe(gr, new T.Mesh(new T.CircleGeometry(0.072, 48), new T.MeshStandardMaterial({ map: grade, roughness: 0.5, metalness: 0.15 })), -0.2465, cy, 0); tampaT.rotation.y = -Math.PI / 2;
-        for (const x of [-0.14, 0.02]) poe(gr, caixa(0.03, 0.045, 0.19, azul), x, 0.036, 0);
-        // caixa de ligação com os bornes no topo
-        const cl = poe(gr, caixa(0.16, 0.05, 0.09, azul), -0.05, cy + 0.092, 0);
-        // placa de bornes de 6 pontas, como no motor: U1 V1 W1 atrás, W2 U2 V2 na frente. O fechamento (triângulo ou estrela) é do aluno.
+        const cad = SIM.motorCadPartes(T), gCad = new T.Group(); cad.raiz.rotation.x = -Math.PI / 2; cad.raiz.scale.setScalar(MOTOR_ESC); gCad.add(cad.raiz); poe(gr, gCad, X0, cy, 0);
+        for (const m of cad.malhas) { m.castShadow = true; m.receiveShadow = true; m.userData = { kind: 'corpo', id: c.id, peca: m.userData.id }; alvos.push(m); }
+        const campoL = campoMotor(cad);
+        // placa didática de bornes de 6 pontas sobre a caixa de ligação: U1 V1 W1 atrás, W2 U2 V2 na frente. O fechamento (triângulo ou estrela) é do aluno.
         const tampa = placaTex(160, 90, (x) => {
           x.fillStyle = '#e9ebe6'; x.beginPath(); x.roundRect(-78, -43, 156, 86, 4); x.fill(); x.fillStyle = '#d3d7d1'; x.beginPath(); x.roundRect(-62, -33, 96, 66, 3); x.fill();
-          for (const t of d.term) { const cxm = t.x - 10; if (t.id === 'PE') txt(x, 'PE', 7.5, cxm, 15, '#2e8b3d'); else txt(x, t.nome, 7.5, cxm, t.y + (t.y < 0 ? -13.5 : 13.5), '#1c2530'); }
-          txt(x, 'Δ 220 V: U1-W2 · V1-U2 · W1-V2', 3.9, -14, -2.2, '#3a4753'); txt(x, 'Y 380 V: W2-U2-V2 juntos', 3.9, -14, 3, '#3a4753');
+          for (const t of d.term) { const cxm = t.x - 10; if (t.id === 'PE') txt(x, 'PE', 7.5, cxm, 15, '#2e8b3d'); else txt(x, `${t.nome} (${{ U1: 1, V1: 2, W1: 3, U2: 4, V2: 5, W2: 6 }[t.id]})`, 6.4, cxm, t.y + (t.y < 0 ? -13.5 : 13.5), '#1c2530'); }
+          txt(x, 'Δ 220 V: 1-6 · 2-4 · 3-5', 3.9, -14, -2.2, '#3a4753'); txt(x, 'Y 380 V: 4-5-6 juntos', 3.9, -14, 3, '#3a4753');
         }, 5);
-        const tp = poe(gr, plano(0.16, 0.09, tampa), -0.05, cy + 0.1175, 0); tp.rotation.x = -Math.PI / 2; tp.userData = { kind: 'corpo', id: c.id }; alvos.push(tp); cl.userData = tp.userData; alvos.push(cl);
-        for (const t of d.term) borne(gr, c.id + '.' + t.id, t, -0.06 + t.x / 1000, cy + 0.117, t.y / 1000, new V3(0, 1, 0));
-        const pl = placaTex(70, 44, (x) => { x.fillStyle = '#cfd3d6'; x.fillRect(-35, -22, 70, 44); txt(x, 'weg  W22 IR3 Premium', 5, 0, -16, '#111'); const P = SIM.PLACA; x.textAlign = 'left';
-          [`3~  ${P.kw} kW (${P.cv} cv)  ${P.polos} polos`, `Δ ${P.v} V  ${String(P.i).replace('.', ',')} A`, `Y ${P.vY} V  ${String(P.iY).replace('.', ',')} A`, `${P.rpm} rpm   ${P.hz} Hz`, `cos φ ${P.cos.toFixed(2).replace('.', ',')}  η ${String(P.rend).replace('.', ',')} %  FS ${String(P.fs).replace('.', ',')}`].forEach((l, i) => txt(x, l, 4.6, -32, -8 + i * 6.6, '#111', 700)); }, 6);
-        poe(gr, plano(0.07, 0.044, pl, { metalness: 0.5, roughness: 0.4 }), -0.06, cy - 0.005, 0.0735).castShadow = false;
+        poe(gr, caixa(0.16, 0.005, 0.09, mat(0xe9ebe6)), X0, cy + 0.1245, 0).userData = corpoU;
+        const tp = poe(gr, plano(0.16, 0.09, tampa), X0, cy + 0.1272, 0); tp.rotation.x = -Math.PI / 2; tp.userData = corpoU; alvos.push(tp);
+        for (const t of d.term) borne(gr, c.id + '.' + t.id, t, -0.06 + t.x / 1000, cy + 0.1267, t.y / 1000, new V3(0, 1, 0));
+        const NUMB = { U1: 1, V1: 2, W1: 3, U2: 4, V2: 5, W2: 6 };      // numeração dos cabos (1 a 6) ao lado do nome de cada ponta
+        const pl = placaTex(120, 76, (x) => {
+          const P = SIM.PLACA, br = (v) => String(v).replace('.', ','), cl = '#e1e5e8', fr = '#9aa3aa';
+          const campo = (rot, val, x0, x1, cy) => { x.strokeStyle = '#7f878e'; x.lineWidth = 0.35; x.strokeRect(x0, cy - 4.3, x1 - x0, 8.6); x.textAlign = 'left'; txt(x, rot, 2.5, x0 + 1, cy - 2.5, fr, 700); x.textAlign = 'center'; txt(x, val, 4.5, (x0 + x1) / 2, cy + 1.5, cl, 700); };
+          x.fillStyle = '#17191c'; x.beginPath(); x.roundRect(-60, -38, 120, 76, 3); x.fill(); x.strokeStyle = '#6b7279'; x.lineWidth = 0.6; x.strokeRect(-58, -36, 116, 72);
+          for (const [rx, ry] of [[-55, -33], [55, -33], [-55, 33], [55, 33]]) { x.fillStyle = '#b3262b'; x.beginPath(); x.arc(rx, ry, 1.8, 0, 7); x.fill(); }
+          x.textAlign = 'left'; txt(x, 'WEG', 8, -50, -30.5, cl, 800); txt(x, 'W22', 7, -28, -30.5, cl, 800); txt(x, 'IR3 Premium', 3.2, -10, -31.5, fr, 700); txt(x, '3 ~ MOTOR DE INDUÇÃO · GAIOLA', 2.8, -10, -27.6, fr, 700); x.textAlign = 'right'; txt(x, 'IP55 · ISOL. F · S1', 2.8, 50, -31.5, fr, 700); txt(x, 'IEC 60034', 2.8, 50, -27.6, fr, 700);
+          campo('kW (cv)', `${br(P.kw)} (${br(P.cv)},0)`, -56, -22, -19.6); campo('CARC.', '80', -20, -4, -19.6); campo('rpm', String(P.rpm), -2, 20, -19.6); campo('Hz', String(P.hz), 22, 38, -19.6); campo('FS', br(P.fs), 40, 56, -19.6);
+          campo('V  (Δ/Y)', `${P.v}/${P.vY}`, -56, -22, -10); campo('A  (Δ/Y)', `${br(P.i)}/${br(P.iY)}`, -20, 14, -10); campo('cos φ', P.cos.toFixed(2).replace('.', ','), 16, 35, -10); campo('REND. %', br(P.rend), 37, 56, -10);
+          // esquemas de ligação com o nome e o número (1 a 6) de cada ponta
+          const esquema = (x0, x1, titulo, estrela) => {
+            x.strokeStyle = '#7f878e'; x.lineWidth = 0.35; x.strokeRect(x0, -4.2, x1 - x0, 38.4); x.save(); x.translate(x0 + 4.2, 15); x.rotate(-Math.PI / 2); x.textAlign = 'center'; txt(x, titulo, 4, 0, 0, '#ffd98a', 800); x.restore();
+            const larg = x1 - x0 - 9, cols = [0, 1, 2].map((k) => x0 + 9 + larg * (k + 0.5) / 3), cima = ['W2', 'U2', 'V2'], baixo = ['U1', 'V1', 'W1']; x.strokeStyle = cl; x.lineWidth = 0.6; x.textAlign = 'center';
+            cols.forEach((cx, k) => { txt(x, `${cima[k]} (${NUMB[cima[k]]})`, 3.5, cx, 0.6, cl, 700); txt(x, `${baixo[k]} (${NUMB[baixo[k]]})`, 3.5, cx, 23.4, cl, 700); txt(x, 'L' + (k + 1), 3.6, cx, 30.6, '#ffd98a', 800);
+              for (const y of [6.5, 17.5]) { x.beginPath(); x.arc(cx, y, 1.4, 0, 7); x.stroke(); }
+              if (!estrela) { x.beginPath(); x.moveTo(cx, 7.9); x.lineTo(cx, 16.1); x.stroke(); } x.beginPath(); x.moveTo(cx, 18.9); x.lineTo(cx, 20.6); x.moveTo(cx, 25.8); x.lineTo(cx, 27.8); x.stroke(); });
+            if (estrela) { x.beginPath(); x.moveTo(cols[0] + 1.4, 6.5); x.lineTo(cols[1] - 1.4, 6.5); x.moveTo(cols[1] + 1.4, 6.5); x.lineTo(cols[2] - 1.4, 6.5); x.stroke(); }
+          };
+          esquema(-56, -1, `Δ  ${P.v} V`, false); esquema(1, 56, `Y  ${P.vY} V`, true);
+        }, 9);
+        // presa nas aletas da carcaça (peça 01 do CAD), do lado do aluno: vai junto com a carcaça quando o motor abre
+        const plM = plano(126, 80, pl, { metalness: 0.35, roughness: 0.45 }); plM.rotation.x = Math.PI / 2; plM.position.set(-4, -101.2, 2); plM.castShadow = false; plM.userData = corpoU; cad.partes['01'].grupo.add(plM);
+        // suporte da placa de bornes: quando o motor sai para abrir, a placa e os fios ficam no lugar
+        poe(gr, caixa(0.016, cy + 0.108, 0.016, mat(0x4a5057, { metalness: 0.5 })), X0, 0.014 + (cy + 0.108) / 2, -0.108); poe(gr, caixa(0.03, 0.006, 0.075, mat(0x4a5057, { metalness: 0.5 })), X0, cy + 0.1205, -0.078);
         // eixo, acoplamento e disco de freio (giram)
         const rot = new T.Group(); poe(gr, rot, 0, cy, 0);
         poe(rot, eixoX(cil(0.011, 0.16, aco, 20)), 0.13, 0, 0); poe(rot, eixoX(cil(0.024, 0.04, mat(0xd0621a, { roughness: 0.5 }), 24)), 0.098, 0, 0);
@@ -268,7 +278,7 @@
         const vol = som(new T.Mesh(new T.CylinderGeometry(0.095, 0.095, 0.034, 48), [mat(0x565c63, { metalness: 0.7, roughness: 0.35 }), face, face])); eixoX(vol); poe(rot, vol, 0.185, 0, 0);
         // freio (pinça) e mancal
         poe(gr, caixa(0.04, 0.045, 0.05, mat(0x8a1f1f)), 0.155, cy + 0.07, 0); poe(gr, caixa(0.02, cy + 0.02, 0.05, mat(0x4a5057, { metalness: 0.5 })), 0.215, (cy + 0.02) / 2, 0); poe(gr, caixa(0.016, cy + 0.05, 0.016, mat(0x4a5057, { metalness: 0.5 })), 0.155, (cy + 0.05) / 2 + 0.055, -0.06).visible = false;
-        return { gr, rot, upd: () => { rot.rotation.x = -banc.motor.ang / 6; vol.visible = banc.motor.volante; } };
+        return { gr, rot, cad, gCad, campoL, placaDados: plM, upd: () => { rot.rotation.x = -motorM.ang; cad.rotor.rotation.x = -motorM.ang; vol.visible = banc.motor.volante; } };
       },
       multi(c) {
         const gr = new T.Group(), inc = new T.Group(); poe(gr, inc, 0, 0.012, 0); inc.rotation.x = -1.0;
@@ -349,7 +359,7 @@
       if (TIPOS[c.tipo].plano === 'painel') v.gr.position.set(c.x, MESA_Y + c.y, 0); else v.gr.position.set(c.x, MESA_Y, c.y);
       v.gr.updateMatrixWorld(true);
     }
-    function reconstruir() {
+    function reconstruir() { motorM.pontesOk = false; setTimeout(motorAparencia, 0);
       gComp.clear(); gFios.clear(); vistas = {}; termos = {}; alvos = alvos.filter((a) => a.userData.kind === 'ponta'); fiosV = {};
       for (const c of banc.comps) addVista(c);
       for (const f of banc.fios) fazFio(f);
@@ -529,6 +539,104 @@
     function adicionar(tipo, cor) { const c = banc.add(tipo, undefined, undefined, cor); if (!c) return null; addVista(c); sel = { comp: c.id }; marcaSel(); return c; }
     function removerComp(id) { const c = banc.comp(id); if (!c || TIPOS[c.tipo].unico) return false; banc.remover(id); tiraVista(id); if (sel && sel.comp === id) sel = null; sincFios(); return true; }
     function seleciona(s2) { sel = s2; marcaSel(); }
+    // ---------------------------------------------------------------- motor aberto (vista explodida no ar, girando com o motor da bancada)
+    const EXPL_CX = 0.389, EXPL_Z = 0.34, EXPL_Y = 0.44;        // centro em X do motor explodido (m, na escala da bancada), profundidade e altura em que ele abre
+    // véu escuro entre o painel e o motor aberto, para as peças não se confundirem com os componentes de trás
+    const veu = new T.Mesh(new T.PlaneGeometry(6, 3), new T.MeshBasicMaterial({ color: 0x0d1216, transparent: true, opacity: 0, depthWrite: false })); veu.position.set(0, MESA_Y + 0.9, 0.1); veu.visible = false; veu.renderOrder = 3; scene.add(veu);
+    const baloes = document.createElement('div'); baloes.className = 'mp-rotulos'; baloes.hidden = true; el.appendChild(baloes);
+    baloes.addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) motorSet({ sel: motorM.sel === b.dataset.id ? null : b.dataset.id }); });
+    /** Camada do campo magnético sobre o motor CAD (36 ranhuras, 28 barras, 4 polos). Ângulos "para a frente" (psi) crescem no sentido de giro positivo do motor.
+     *  Faixa N/S no furo do estator e em volta do rotor, enrolamento na cor da fase de cada grupo de 3 ranhuras, barras da gaiola com a corrente induzida, letras dos polos. */
+    function campoMotor(cad) {
+      const N = new T.Color(0xff5a5f), S = new T.Color(0x4f9dff), esc = new T.Color(0x10161b), tmp = new T.Color(), FASE = [new T.Color(0xff5a5f), new T.Color(0x4f9dff), new T.Color(0xf5c542)];   // U, W, V na ordem das ranhuras
+      const faixa = (r, L, op) => { const geo = new T.CylinderGeometry(r, r, L, 96, 1, true); geo.rotateZ(Math.PI / 2); const n = geo.attributes.position.count, cor = new T.BufferAttribute(new Float32Array(n * 3), 3), psi = new Float32Array(n);
+        for (let i = 0; i < n; i++) psi[i] = -Math.atan2(geo.attributes.position.getZ(i), geo.attributes.position.getY(i)); geo.setAttribute('color', cor);
+        const m = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false })); m.renderOrder = 2; m.visible = false; return { m, cor, psi, n }; };
+      const fEst = faixa(45.2, 120, 0.72), fRot = faixa(46.4, 121, 0.5), gRot = new T.Group(), gPolos = new T.Group(); cad.partes['02'].grupo.add(fEst.m, gPolos); cad.raiz.add(gRot); gRot.add(fRot.m);
+      for (let k = 0; k < 4; k++) { const cvL = document.createElement('canvas'); cvL.width = cvL.height = 96; const xl = cvL.getContext('2d'); xl.fillStyle = k % 2 ? '#4f9dff' : '#ff5a5f'; xl.strokeStyle = '#0d1216'; xl.lineWidth = 8; xl.font = '800 76px Arial, sans-serif'; xl.textAlign = 'center'; xl.textBaseline = 'middle'; xl.strokeText(k % 2 ? 'S' : 'N', 48, 52); xl.fillText(k % 2 ? 'S' : 'N', 48, 52);
+        const tx = new T.CanvasTexture(cvL); tx.colorSpace = T.SRGBColorSpace; const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: false, transparent: true })); sp.scale.set(34, 34, 1); sp.position.set(0, 88 * Math.cos(-k * Math.PI / 2), 88 * Math.sin(-k * Math.PI / 2)); sp.renderOrder = 6; gPolos.add(sp); }
+      gPolos.visible = false;
+      // setas do fluxo: âmbar com contorno escuro, atravessando o entreferro. No polo N o fluxo sai do rotor para o estator; no polo S volta.
+      const matS = new T.MeshBasicMaterial({ color: 0xffc400 }), matSB = new T.MeshBasicMaterial({ color: 0x0d1216, side: T.BackSide }), gHa = new T.CylinderGeometry(3, 3, 20, 10), gHaB = new T.CylinderGeometry(4.4, 4.4, 21.5, 10), gCo = new T.ConeGeometry(8, 17, 14), gCoB = new T.ConeGeometry(10.2, 21, 14);
+      const seta = () => { const g2 = new T.Group(); for (const [geo, m, y] of [[gHa, matS, -8.5], [gHaB, matSB, -8.5], [gCoB, matSB, 10], [gCo, matS, 10]]) { const q = new T.Mesh(geo, m); q.position.y = y; g2.add(q); } return g2; };   // aponta para +Y, 37 mm
+      const coroa = (r, xs) => { const g2 = new T.Group(); for (let k = 0; k < 4; k++) for (const xx of xs) { const a = -k * Math.PI / 2, st = seta(), fora = k % 2 === 0; st.position.set(xx, r * Math.cos(a), r * Math.sin(a)); st.rotation.x = a + (fora ? 0 : Math.PI); g2.add(st); } g2.visible = false; return g2; };
+      const sRot = coroa(66, [-36, 0, 36]), sEst = coroa(24, [-36, 0, 36]); gRot.add(sRot); cad.partes['02'].grupo.add(sEst);          // em volta do rotor e por dentro do furo do estator
+      // cor por vértice no enrolamento (grupo de 3 ranhuras = 30°) e na gaiola (ângulo de cada barra)
+      const prepara = (id) => { const P = cad.partes[id], geo = P.grupo.children[0].geometry, n = geo.attributes.position.count, psi = new Float32Array(n); for (let i = 0; i < n; i++) psi[i] = -Math.atan2(geo.attributes.position.getZ(i), geo.attributes.position.getY(i));
+        if (!geo.attributes.color) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); return { P, geo, n, psi, base: P.mat.color.clone() }; };
+      const enr = prepara('03'), gai = prepara('04'), grupoPsi = new Float32Array(enr.n), grupoFase = new Uint8Array(enr.n);
+      for (let i = 0; i < enr.n; i++) { const b = Math.floor((((enr.psi[i] % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 6)) % 12; grupoPsi[i] = (b + 0.5) * Math.PI / 6; grupoFase[i] = b % 3; }
+      const lar = new T.Color(0xff9f43), cia = new T.Color(0x35d0ff); let ligE = false, ligG = false;
+      return {
+        /** e = { on, faixa, bobinas, barras, letras, t, angF, ang, phi, x, tem, amp }: cada parte da camada liga e desliga sozinha */
+        atualiza(e) {
+          const on = e.on, vE = on && e.bobinas, vG = on && e.barras;
+          if (vE !== ligE) { ligE = vE; enr.P.mat.vertexColors = vE; enr.P.mat.color.copy(vE ? tmp.set(0xffffff) : enr.base); enr.P.mat.needsUpdate = true; }
+          if (vG !== ligG) { ligG = vG; gai.P.mat.vertexColors = vG; gai.P.mat.color.copy(vG ? tmp.set(0xffffff) : gai.base); gai.P.mat.needsUpdate = true; }
+          fEst.m.visible = fRot.m.visible = on && e.faixa; gPolos.visible = on && e.tem && e.letras; sRot.visible = on && e.tem && e.setas; sEst.visible = on && e.tem && e.setas && e.t > 0.3; if (!on) return;
+          sRot.rotation.x = sEst.rotation.x = -e.angF;
+          gRot.position.copy(cad.partes['05'].off).multiplyScalar(e.t); gRot.visible = cad.partes['05'].grupo.visible; gPolos.rotation.x = -e.angF;
+          if (e.faixa) for (const fx of [fEst, fRot]) { for (let i = 0; i < fx.n; i++) { const B = e.tem ? e.phi * Math.cos(2 * (fx.psi[i] - e.angF)) : 0; tmp.copy(esc).lerp(B > 0 ? N : S, Math.min(1, Math.abs(B))); fx.cor.setXYZ(i, tmp.r, tmp.g, tmp.b); } fx.cor.needsUpdate = true; }
+          if (vE) { const ce = enr.geo.attributes.color; for (let i = 0; i < enr.n; i++) { const ib = e.tem ? -Math.sin(2 * (grupoPsi[i] - e.angF)) * e.amp : 0; tmp.copy(enr.base).multiplyScalar(0.35).lerp(FASE[grupoFase[i]], Math.min(1, Math.abs(ib))); ce.setXYZ(i, tmp.r, tmp.g, tmp.b); } ce.needsUpdate = true; }
+          if (vG) { const gx = e.x / Math.sqrt(1 + e.x * e.x), atx = Math.atan(e.x), cg = gai.geo.attributes.color;
+            for (let i = 0; i < gai.n; i++) { const ib = e.tem ? gx * e.phi * Math.cos(2 * (gai.psi[i] + e.ang - e.angF) + atx) : 0; tmp.copy(gai.base).multiplyScalar(0.55).lerp(ib > 0 ? lar : cia, Math.min(1, Math.abs(ib) * 3.2)); cg.setXYZ(i, tmp.r, tmp.g, tmp.b); } cg.needsUpdate = true; }
+        },
+      };
+    }
+    /** Fechamento que o aluno fez nos bornes do motor, lido só pelos fios entre os bornes: 'Δ', 'Y' ou '' */
+    function fechoFios(id) {
+      const T6 = ['U1', 'V1', 'W1', 'U2', 'V2', 'W2'], pai = {}; T6.forEach((t) => { pai[t] = t; }); const acha = (t) => (pai[t] === t ? t : (pai[t] = acha(pai[t])));
+      for (const f of banc.fios) { const [ca, ta] = f.a.split('.'), [cb2, tb] = f.b.split('.'); if (ca === id && cb2 === id && pai[ta] && pai[tb]) pai[acha(ta)] = acha(tb); }
+      const g = (t) => acha(t), junto = (a, b) => g(a) === g(b), ini = ['U1', 'V1', 'W1'], fim = ['U2', 'V2', 'W2'];
+      for (const [x, y] of [[ini, fim], [fim, ini]]) if (junto(x[0], x[1]) && junto(x[1], x[2]) && !junto(y[0], y[1]) && !junto(y[1], y[2]) && !junto(y[0], y[2]) && !junto(x[0], y[0])) return 'Y';
+      const par = { U: null, V: null, W: null }; for (const a of ini) for (const b of fim) if (junto(a, b) && a[0] !== b[0]) par[a[0]] = b[0];
+      return par.U && par.V && par.W && new Set([par.U, par.V, par.W]).size === 3 && !junto('U1', 'V1') && !junto('V1', 'W1') ? 'Δ' : '';
+    }
+    /** As três pontes de latão do CAD mostram o fechamento: em pé (triângulo), em linha num dos lados (estrela) ou guardadas (aberto). */
+    function pontesMotor(cad, lig) {
+      const ms = cad.partes['23'].grupo.children, c = new V3();
+      ms.forEach((m, k) => { m.geometry.boundingBox.getCenter(c); m.visible = lig !== '';
+        if (lig === 'Y') { const alvoY = k === 0 ? -11 : 11, z = c.z + (k === 2 ? 1.7 : 0); m.rotation.z = Math.PI / 2; m.position.set(11 + c.y, alvoY - c.x, z - c.z); }
+        else { m.rotation.z = 0; m.position.set(0, 0, 0); } });
+    }
+    function motorVista() { const c = banc.porTipo('motor'), v = c && vistas[c.id]; return v && v.cad ? { c, v } : null; }
+    function motorCam(t) { const m = motorVista(); if (!m) return; camD.alvo.set(m.c.x - 0.03, MESA_Y + 0.15, m.c.y).lerp(new V3(0, MESA_Y + EXPL_Y + 0.1, Math.min(0.6, m.c.y + 0.27)), t); camD.r = 0.95 + 1.85 * t; camD.az = 0.42 * (1 - t); camD.el = 0.5 - 0.32 * t; }
+    const FANT = { '01': 0.14, '10': 0.14, '14': 0.14, '16': 0.14, '19': 0.3, '20': 0.14, '25': 0.14, '02': 0.26, '15': 0.3, '17': 0.3, '21': 0.3, '26': 0.3, '24': 0.3, '27': 0.3, '28': 0.3 };
+    const semRaio = () => {};
+    function motorAparencia() {
+      const m = motorVista(); if (!m) return; const cad = m.v.cad;
+      for (const id in cad.partes) { const P = cad.partes[id], some = motorM.on && !!motorM.oculto[id], fant = motorM.on && motorM.fantasma && FANT[id] !== undefined;
+        P.grupo.visible = !some; for (const q of P.grupo.children) q.raycast = some ? semRaio : T.Mesh.prototype.raycast;
+        if (P.mat.transparent !== fant) { P.mat.transparent = fant; P.mat.depthWrite = !fant; P.mat.needsUpdate = true; } P.mat.opacity = fant ? FANT[id] : 1; for (const q of P.grupo.children) q.castShadow = !fant; }
+    }
+    function motorSet(o) {
+      const antes = motorM.alvo, ligado = motorM.on; if (o.campo && !motorM.campo) { if (motorM.alvo < 0.2 && !motorM.corte && !motorM.fantasma && o.corte === undefined && o.fantasma === undefined) o.fantasma = true; if (motorM.lento < 30 && o.lento === undefined) o.lento = 30; } /* motor fechado: carcaça transparente para o campo aparecer */ Object.assign(motorM, o); if (motorM.on && (motorM.alvo !== antes || !ligado)) motorCam(motorM.alvo);
+      const m = motorVista(); if (m) m.v.placaDados.visible = !(motorM.on && motorM.corte);           // com o corte, a placa de dados sai da frente; sem o corte, volta
+      if (m) for (const id in m.v.cad.partes) { const P = m.v.cad.partes[id]; P.mat.clippingPlanes = motorM.on && motorM.corte && !m.v.cad.INTEIRO[id] ? [planoCorte] : []; P.mat.emissiveIntensity = motorM.on && motorM.sel === id ? 0.55 : 0; }
+      motorAparencia(); cb.motor && cb.motor(Object.assign({}, motorM));
+    }
+    function motorAbrir(t) { if (!motorVista()) return; sel = null; marcaSel(); motorSet({ on: true, alvo: t || 0, sel: null }); }
+    function motorFechar() { if (!motorM.on) return; motorSet({ on: false, alvo: 0, corte: false, sel: null }); vista('geral'); }
+    const c3 = new V3(), tmpV = new V3();
+    function motorQuadro(dt) {
+      const lento = motorM.on ? motorM.lento : 6, al = banc.alim, inv = banc.inv; let f = 0, seq = 1, tem = false;                // câmera lenta: 1/6 na bancada; 1/6, 1/30 ou 1/100 com o motor aberto
+      if (al.via === 'inv') { f = Math.abs(inv.sai.f); seq = al.seq * (inv.sai.f < 0 ? -1 : 1); tem = !!inv.sai.pwm && !inv.sai.cc && al.fases >= 2 && f > 0.05; } else if (al.via === 'rede') { f = 60; seq = al.seq; tem = al.fases >= 2; }
+      const anda = !motorM.on || motorM.gira; if (anda) motorM.ang += banc.motor.w * dt / lento; if (tem && anda) motorM.angF += seq * Math.PI * f * dt / lento; motorM.tem = tem; motorM.f = f;          // campo: velocidade síncrona de 4 polos = 2π·f/2
+      const m = motorVista(); if (!m) { baloes.hidden = true; return; } const alvoT = motorM.on ? motorM.alvo : 0;
+      if (motorM.t !== alvoT) { motorM.t += (alvoT - motorM.t) * Math.min(1, dt * 4.5); if (Math.abs(alvoT - motorM.t) < 0.0005) motorM.t = alvoT; }
+      // caminho: primeiro o motor sai para a frente (assim não atravessa a placa de bornes, que fica no suporte), depois sobe, centraliza e abre
+      const t = motorM.t, cad = m.v.cad, X0 = -0.05, cy = 0.112, suave = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, sai = suave(t / 0.22), u = suave((t - 0.18) / 0.82), zF = Math.min(0.6, m.c.y + 0.27) - m.c.y;
+      m.v.gCad.position.set(X0 + u * (-EXPL_CX - (m.c.x + X0)), cy + EXPL_Y * u, zF * sai);
+      for (const id in cad.partes) cad.partes[id].grupo.position.copy(cad.partes[id].off).multiplyScalar(u);
+      if ((motorM.nq = (motorM.nq || 0) + 1) % 5 === 1) { const fe = fechoFios(m.c.id); if (fe !== motorM.fecho || !motorM.pontesOk) { motorM.fecho = fe; motorM.pontesOk = true; pontesMotor(cad, fe); cb.motor && cb.motor(Object.assign({}, motorM)); } }
+      m.v.campoL.atualiza({ on: motorM.on && motorM.campo, faixa: motorM.faixa, bobinas: motorM.bobinas, barras: motorM.barras, letras: motorM.letras, setas: motorM.setas, t: u, angF: motorM.angF, ang: motorM.ang, phi: banc.motor.phi || 0, x: (banc.motor.fs || 0) / SIM.MOTOR_K.FK, tem, amp: Math.max(0.35, Math.min(1.3, (banc.motor.i || 0) / SIM.PLACA.i)) });
+      planoCorte.constant = m.c.y + zF * sai; veu.visible = u > 0.02; veu.material.opacity = 0.62 * Math.min(1, u * 2);
+      const mostra = motorM.on && motorM.numeros && u > 0.3; baloes.hidden = !mostra; if (!mostra) return;
+      const w = dom.clientWidth, h = dom.clientHeight; cad.raiz.updateWorldMatrix(true, false);
+      for (const id in cad.partes) { const P = cad.partes[id], b = P.balao || (P.balao = baloes.appendChild(Object.assign(document.createElement('button'), { className: 'mp-balao', textContent: String(+id) }))); b.dataset.id = id;
+        P.caixa.getCenter(c3); c3.z = P.caixa.max.z + 26; if (cad.GIRA[id]) c3.y = 0; c3.add(tmpV.copy(P.off).multiplyScalar(u)); cad.raiz.localToWorld(c3).project(cam);
+        b.style.left = ((c3.x + 1) / 2 * w) + 'px'; b.style.top = ((1 - c3.y) / 2 * h) + 'px'; b.classList.toggle('sel', motorM.sel === id); b.hidden = c3.z > 1 || !!motorM.oculto[id]; }
+    }
     function tamanhoPainel(nome) { const n = banc.tamanhoPainel(nome); if (n < 0) return n; montaEstrutura(); for (const c of banc.comps) posiciona(c); for (const id in fiosV) acorda(id, 200); vista('geral'); return n; }
     // miniatura de um componente para a paleta: o MESMO modelo 3D da bancada, fotografado num canto do canvas e copiado
     const miniCache = {};
@@ -606,6 +714,7 @@
       else if (u.kind === 'ctl') { gesto.tipo = 'ctl'; if (u.tipo === 'btn' || u.tipo === 'tecla') { acionar(u, true); gesto.fim = () => acionar(u, false); } else if (u.z0 && h.object) { const o = h.object; o.position.z = u.z0 - 0.0015; gesto.fim = () => { o.position.z = u.z0; }; } }
       else if (u.kind === 'fio') gesto.tipo = 'fio';
       else if (u.kind === 'pino') gesto.tipo = 'pino';
+      else if (u.kind === 'corpo' && motorM.on && banc.comp(u.id).tipo === 'motor') { gesto.tipo = 'corpo'; gesto.c = null; gesto.orbita = true; }
       else if (u.kind === 'corpo') { const c = banc.comp(u.id), painel = TIPOS[c.tipo].plano === 'painel'; const p = noPlano(painel ? new V3(0, 0, 1) : new V3(0, 1, 0), h.point); gesto.tipo = 'corpo'; gesto.c = c; gesto.painel = painel; gesto.pt = h.point.clone(); gesto.dx = c.x - p.x; gesto.dy = c.y - (painel ? p.y - MESA_Y : p.z); }
     });
     dom.addEventListener('pointermove', (ev) => {
@@ -623,6 +732,7 @@
       gesto.moveu = true;
       if (gesto.tipo === 'orbita') { camD.az = Math.max(-1.35, Math.min(1.35, camD.az - dx * 0.005)); camD.el = Math.max(-0.12, Math.min(1.45, camD.el + dy * 0.005)); }
       else if (gesto.tipo === 'pan') { const k = camD.r * 0.0011, dir = new V3(Math.cos(camS.az), 0, -Math.sin(camS.az)); camD.alvo.addScaledVector(dir, -dx * k); camD.alvo.y = Math.max(0.3, Math.min(2.4, camD.alvo.y + dy * k)); }
+      else if (gesto.tipo === 'corpo' && gesto.orbita) { camD.az = Math.max(-1.35, Math.min(1.35, camD.az - dx * 0.005)); camD.el = Math.max(-0.12, Math.min(1.45, camD.el + dy * 0.005)); }
       else if (gesto.tipo === 'corpo') {
         raio(ev); const c = gesto.c, q = noPlano(gesto.painel ? new V3(0, 0, 1) : new V3(0, 1, 0), gesto.pt); if (!q) return;
         const L = LIMS()[gesto.painel ? 'painel' : 'mesa'], d = TIPOS[c.tipo], mw = gesto.painel ? d.w / 2000 : 0.05, mh = gesto.painel ? d.h / 2000 : 0;
@@ -679,7 +789,7 @@
       if (cancelado) return;
       if (gg.tipo === 'ctl' && !gg.moveu) { acionar(u, false, ev); return; }
       if (gg.tipo === 'fio' && !gg.moveu) { if (gg.botao === 2) { banc.removerFio(u.id); sel = null; sincFios(); } else { sel = { fio: u.id }; marcaSel(); } return; }
-      if (gg.tipo === 'corpo' && !gg.moveu) { sel = { comp: u.id }; marcaSel(); return; }
+      if (gg.tipo === 'corpo' && !gg.moveu) { const cc = banc.comp(u.id); if (cc && cc.tipo === 'motor') { if (!motorM.on) motorAbrir(); else if (u.peca) motorSet({ sel: motorM.sel === u.peca ? null : u.peca }); return; } sel = { comp: u.id }; marcaSel(); return; }
       if ((gg.tipo === 'orbita' || gg.tipo === 'pan') && !gg.moveu) { if (gg.botao === 2 && u && u.kind === 'pino') { soltaPresilha(u); return; } if (gg.botao === 2 && u && u.kind === 'corpo') { cb.info && cb.info(u.id, true); return; } if (gg.botao === 2 && u && u.kind === 'fio') { banc.removerFio(u.id); sel = null; sincFios(); return; } if (pend || armada) cancela(); if (sel) { sel = null; marcaSel(); } }
     }
     dom.addEventListener('pointerup', (e) => solta(e, false)); dom.addEventListener('pointercancel', (e) => solta(e, true));
@@ -700,7 +810,9 @@
     return {
       reconstruir, sincFios, vista, removerSel, cancela, renderer, dom, corDoFio, adicionar, removerComp, seleciona, miniatura, tamanhoPainel,
       set corFio(v) { corFio = v; }, get corFio() { return corFio; }, get selecao() { return sel; },
+      motor: { abrir: motorAbrir, fechar: motorFechar, set: motorSet, estado: () => Object.assign({}, motorM) },
       quadro(dt) {
+        motorQuadro(dt);
         for (const c of banc.comps) { const v = vistas[c.id]; if (v && v.upd) v.upd(c.st); }
         if (sel && sel.comp && vistas[sel.comp]) { caixaSel.setFromObject(vistas[sel.comp].gr); caixaSel.visible = true; } else caixaSel.visible = false;
         atualizaPontas(); animaFios(); aplicaCam(Math.min(1, dt * 7)); renderer.render(scene, cam);

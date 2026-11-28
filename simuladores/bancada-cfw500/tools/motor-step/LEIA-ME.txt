@@ -1,0 +1,16 @@
+Conversão do modelo CAD do motor (arquivos STEP) para o simulador
+=================================================================
+O arquivo public/js/motorcad.js é gerado a partir de dois arquivos STEP do mesmo motor:
+  motor_inducao_gaiola_montado.step    (posição de cada peça no motor montado)
+  motor_inducao_gaiola_explodido.step  (posição de cada peça na vista explodida)
+Os arquivos STEP não vão no pacote do simulador (são grandes); guarde-os junto do projeto do CAD.
+
+Para gerar de novo (só se o modelo CAD mudar), num computador com Python:
+  1. pip install cadquery-ocp numpy
+  2. Ajuste nos quatro scripts o caminho dos arquivos STEP.
+  3. python offs.py          -> offs.json (quanto cada peça se desloca do montado para o explodido)
+  4. python conv.py 0.5 0.45 -> malhas (0,5 mm de desvio, 0,45 rad de ângulo)
+  5. python empac.py         -> public/js/motorcad.js
+
+Os nomes das peças no CAD precisam começar com o número (01_CARCACA, 02_NUCLEO_ESTATOR...): é por ele que
+public/js/pecas.js liga cada peça ao nome e à explicação mostrados na tela "Motor por dentro".

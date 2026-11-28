@@ -2,6 +2,15 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.18.5
+- Bancada didática WEG CFW500 atualizada para a 1.11.4 (1.11.4.1 no HUB): ajustes na tela, no estilo e no guia. Porta da tela mantida na 3053. Ajuste do HUB mantido: o topo e a aba do navegador mostram "Bancada didática WEG CFW500".
+
+## 1.18.4
+- Bancada didática WEG CFW500 atualizada para a 1.11.3 (1.11.3.1 no HUB): ajustes na tela, no 3D e no guia. Porta da tela mantida na 3053. Ajuste do HUB mantido: o topo e a aba do navegador mostram "Bancada didática WEG CFW500".
+
+## 1.18.3
+- Bancada didática WEG CFW500 atualizada para a 1.11.1 (1.11.1.1 no HUB): motor em 3D a partir do modelo CAD, "Motor por dentro" e "Campo girante", montagem e parametrização automáticas em cada missão, guia com imagens novas. Porta da tela mantida na 3053. Ajuste do HUB mantido: o topo e a aba do navegador mostram "Bancada didática WEG CFW500".
+
 ## 1.18.2
 - Varredura de portas: nenhuma porta de tela repetida, nenhuma na faixa reservada do HUB (3100–3299) nem nas portas do CODESYS. Corrigida a sobreposição dos endereços dos CLPs de teste: o CLP virtual do Sistema de Incêndio (2.0.3.5) passa a usar 127.0.0.100 a .149 e o CLP de demonstração do sensor VEGA (1.3.0.2) 127.0.0.150 a .199, sempre na porta 502 (antes, 127.0.0.70–99 e 127.0.0.80–99 se cruzavam). Cada bloco comporta 50 sessões. O mapa de portas do CONTRATO.md foi atualizado.
 
