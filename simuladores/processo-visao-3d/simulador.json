@@ -32,7 +32,7 @@
     "modbus-tcp"
   ],
   "cor": "#2F8A57",
-  "icone": "processo",
-  "versao": "1.0.1",
+  "icone": "icone.svg",
+  "versao": "1.1.0",
   "pacote": "simulador-processo-visao-3d"
 }

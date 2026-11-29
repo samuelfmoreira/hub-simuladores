@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.19.0
+- Processo com visão 3D (1.1.0) com o 3D repaginado, no visual de uma fábrica de verdade: galpão claro com piso epóxi e faixas de corredor; esteira com perfis de alumínio, correia que dá a volta nos tambores, mancais e pés niveladores; motorredutor WEG com aletas e ventoinha girando; robô industrial de 6 eixos com garra de 3 ventosas; câmera numa coluna em balanço com iluminação em anel; painel elétrico com o monitor da inspeção na porta e o sinaleiro no topo; fotocélulas com refletor; cilindro pneumático ISO com válvula e mangueiras; caixas plásticas industriais. Só a aparência mudou: sinais, endereços Modbus, lógica e física são os mesmos. O cartão ganhou um desenho próprio.
+
 ## 1.18.5
 - Bancada didática WEG CFW500 atualizada para a 1.11.4 (1.11.4.1 no HUB): ajustes na tela, no estilo e no guia. Porta da tela mantida na 3053. Ajuste do HUB mantido: o topo e a aba do navegador mostram "Bancada didática WEG CFW500".
 

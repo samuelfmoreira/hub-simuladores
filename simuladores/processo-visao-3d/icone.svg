@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Processo com visão 3D: esteira, câmera de inspeção e robô">
+  <defs>
+    <linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ea"/><stop offset=".5" stop-color="#b9c0c6"/><stop offset="1" stop-color="#8d959c"/></linearGradient>
+    <linearGradient id="aluV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa2a9"/><stop offset=".5" stop-color="#d7dce0"/><stop offset="1" stop-color="#8d959c"/></linearGradient>
+    <linearGradient id="correia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4a42"/><stop offset="1" stop-color="#202a25"/></linearGradient>
+    <linearGradient id="lar" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset=".55" stop-color="#ec6a1b"/><stop offset="1" stop-color="#b94b0e"/></linearGradient>
+    <linearGradient id="weg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a8bd8"/><stop offset=".5" stop-color="#1f5fb4"/><stop offset="1" stop-color="#173f78"/></linearGradient>
+    <radialGradient id="disco" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cfd5db"/><stop offset="1" stop-color="#8e979f"/></radialGradient>
+    <radialGradient id="brilho" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6" stop-opacity=".95"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>
+    <linearGradient id="verde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34a065"/><stop offset="1" stop-color="#1b5e39"/></linearGradient>
+  </defs>
+  <g transform="translate(9 6) scale(0.95)">
+  <!-- sombras no piso -->
+  <ellipse cx="128" cy="212" rx="118" ry="8" fill="#000" opacity=".14"/>
+  <ellipse cx="276" cy="212" rx="38" ry="6" fill="#000" opacity=".15"/>
+
+  <!-- coluna em balanço da câmera (atrás da esteira) -->
+  <rect x="146" y="58" width="10" height="94" fill="url(#aluV)"/>
+  <rect x="98" y="54" width="60" height="9" rx="1.5" fill="url(#alu)"/>
+  <rect x="140" y="148" width="22" height="4" fill="#7c8689"/>
+  <!-- câmera e iluminação em anel -->
+  <rect x="100" y="63" width="18" height="22" rx="3" fill="#15171b"/>
+  <rect x="100" y="70" width="18" height="3" fill="#c81e24"/>
+  <rect x="104" y="85" width="10" height="9" rx="2" fill="#2e333a"/>
+  <path d="M 98 92 L 99 112 M 120 92 L 119 112" stroke="#9aa2a9" stroke-width="1.6"/>
+  <ellipse cx="109" cy="114" rx="22" ry="6" fill="#2e333a"/>
+  <ellipse cx="109" cy="114.5" rx="14" ry="3.4" fill="#f4f7fa"/>
+  <ellipse cx="109" cy="126" rx="26" ry="12" fill="url(#brilho)"/>
+  <path d="M 118 64 C 132 58 140 66 147 74" stroke="#141619" stroke-width="2" fill="none"/>
+
+  <!-- esteira: correia, longarina e pernas -->
+  <path d="M 22 142 L 214 142 L 232 128 L 40 128 Z" fill="url(#correia)"/>
+  <path d="M 214 142 Q 222 142 226 136 L 232 128" fill="none" stroke="#1a221e" stroke-width="2"/>
+  <rect x="18" y="142" width="200" height="12" rx="2" fill="url(#alu)"/>
+  <line x1="20" y1="146" x2="216" y2="146" stroke="#8d959c" stroke-width="1"/>
+  <line x1="20" y1="150" x2="216" y2="150" stroke="#8d959c" stroke-width="1"/>
+  <g fill="url(#aluV)">
+    <rect x="30" y="154" width="7" height="50"/><rect x="104" y="154" width="7" height="50"/><rect x="190" y="154" width="7" height="50"/>
+  </g>
+  <rect x="30" y="182" width="167" height="5" fill="url(#alu)"/>
+  <g fill="#25292e"><rect x="27" y="204" width="13" height="4" rx="1.5"/><rect x="101" y="204" width="13" height="4" rx="1.5"/><rect x="187" y="204" width="13" height="4" rx="1.5"/></g>
+  <!-- plaqueta TC-01 -->
+  <rect x="150" y="144" width="26" height="8" rx="1" fill="#eef0f2"/>
+  <text x="163" y="150.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="6" fill="#1e2328">TC-01</text>
+
+  <!-- peças (discos furados) -->
+  <g>
+    <ellipse cx="62" cy="134" rx="17" ry="6.5" fill="#8e979f"/>
+    <ellipse cx="62" cy="132" rx="17" ry="6.5" fill="url(#disco)"/>
+    <ellipse cx="62" cy="132" rx="7" ry="2.6" fill="#2a332e"/>
+    <ellipse cx="109" cy="134" rx="17" ry="6.5" fill="#8e979f"/>
+    <ellipse cx="109" cy="132" rx="17" ry="6.5" fill="url(#disco)"/>
+    <ellipse cx="109" cy="132" rx="7" ry="2.6" fill="#2a332e"/>
+    <ellipse cx="160" cy="134" rx="17" ry="6.5" fill="#8e979f"/>
+    <ellipse cx="160" cy="132" rx="17" ry="6.5" fill="url(#disco)"/>
+    <ellipse cx="160" cy="132" rx="7" ry="2.6" fill="#2a332e"/>
+  </g>
+  <!-- feixe da fotocélula -->
+  <line x1="134" y1="139" x2="146" y2="128" stroke="#ff3030" stroke-width="1.2" opacity=".8"/>
+  <rect x="130" y="138" width="7" height="9" rx="1.5" fill="#2e333a"/><rect x="130" y="138" width="7" height="2.5" fill="#f2c200"/>
+
+  <!-- motorredutor WEG na ponta da esteira -->
+  <rect x="18" y="156" width="20" height="18" rx="3" fill="url(#weg)"/>
+  <rect x="-2" y="158" width="22" height="14" rx="3" fill="url(#weg)"/>
+  <g stroke="#173f78" stroke-width="1"><line x1="0" y1="161" x2="18" y2="161"/><line x1="0" y1="165" x2="18" y2="165"/><line x1="0" y1="169" x2="18" y2="169"/></g>
+  <rect x="4" y="153" width="9" height="5" rx="1" fill="url(#weg)"/>
+
+  <!-- caixa de aprovadas -->
+  <path d="M 262 176 L 314 176 L 310 206 L 266 206 Z" fill="url(#verde)"/>
+  <rect x="260" y="172" width="56" height="5" rx="1.5" fill="#2f8f58"/>
+  <g stroke="#1b5e39" stroke-width="1.4"><line x1="275" y1="179" x2="276" y2="204"/><line x1="288" y1="179" x2="288" y2="204"/><line x1="301" y1="179" x2="300" y2="204"/></g>
+  <rect x="280" y="181" width="16" height="4" rx="2" fill="#0f2a1b"/>
+
+  <!-- robô industrial -->
+  <rect x="234" y="190" width="34" height="18" rx="2" fill="#3b4048"/>
+  <rect x="230" y="186" width="42" height="5" rx="1.5" fill="#8e959d"/>
+  <ellipse cx="251" cy="186" rx="18" ry="4" fill="#22c55e" opacity=".9"/>
+  <path d="M 238 186 L 264 186 L 260 172 L 242 172 Z" fill="url(#lar)"/>
+  <rect x="241" y="150" width="20" height="26" rx="6" fill="url(#lar)"/>
+  <circle cx="251" cy="152" r="11" fill="url(#lar)"/>
+  <circle cx="251" cy="152" r="5" fill="#2e333a"/>
+  <circle cx="262" cy="156" r="5" fill="#15171b"/>
+  <!-- braço superior -->
+  <path d="M 243 146 L 222 92 Q 224 82 234 84 L 259 150 Z" fill="url(#lar)"/>
+  <circle cx="228" cy="88" r="9" fill="url(#lar)"/>
+  <circle cx="228" cy="88" r="4" fill="#2e333a"/>
+  <!-- antebraço e motores traseiros -->
+  <rect x="226" y="80" width="14" height="12" rx="3" fill="#15171b"/>
+  <path d="M 228 82 L 196 94 L 199 101 L 231 94 Z" fill="url(#lar)"/>
+  <circle cx="196" cy="99" r="6" fill="url(#lar)"/>
+  <!-- ferramenta com ventosas -->
+  <rect x="194" y="103" width="4.5" height="14" fill="#c9ced3"/>
+  <rect x="184" y="116" width="25" height="3" rx="1" fill="#9ea5ad"/>
+  <g fill="#141619"><path d="M 184 119 L 189 119 L 190 124 L 183 124 Z"/><path d="M 194 119 L 199 119 L 200 124 L 193 124 Z"/><path d="M 204 119 L 209 119 L 210 124 L 203 124 Z"/></g>
+  <path d="M 198 104 C 210 96 222 92 226 86" stroke="#141619" stroke-width="2" fill="none"/>
+  </g>
+</svg>
