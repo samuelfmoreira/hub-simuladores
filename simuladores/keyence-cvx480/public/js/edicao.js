@@ -38,7 +38,7 @@ const ED = (() => {
         corpo: h("div", { class: "juiz" }, h("div", { class: "tit" }, f.rotulo || f.nome),
           L("Limite superior", "Upper Limit"), campoValor({ valor: lim.max, min: 0, max: 999, dec }, (v) => { lim.max = v; }),
           L("Limite inferior", "Lower Limit"), campoValor({ valor: lim.min, min: 0, max: 999, dec }, (v) => { lim.min = v; })),
-        botoes: [{ texto: "OK", primario: true, acao: () => { L0[k] = lim; emitir("set_limites", L0); } }, { texto: L("Cancelar", "Cancel") }] });
+        botoes: [{ texto: "OK", acao: () => { L0[k] = lim; emitir("set_limites", L0); } }, { texto: L("Cancelar", "Cancel") }] });
       return;
     }
     DLG.mensagem(L("Esta ferramenta do programa da aula anterior não tem ajustes na tela. Use o Painel do simulador para mudar a peça e simular falhas.", "This tool of the previous class program has no settings. Use the simulator panel to change the part and simulate failures."));
@@ -111,18 +111,18 @@ const ED = (() => {
     const e = APP.edicao, f = e.f, cfg = f.cfg;
     const cat = V.CATALOGO[f.chave] || {};
     const corpo = h("div", { class: "ed-corpo" });
-    const nomeIn = h("button", { type: "button", class: "val", style: { textAlign: "left", flex: 1, borderColor: "#889", fontFamily: "inherit", color: "#111" } }, Ln(f.nome));
+    const nomeIn = h("button", { type: "button", class: "nome" }, Ln(f.nome));
     nomeIn.addEventListener("click", () => tecladoTexto({ titulo: L("Nome da ferramenta", "Tool Name"), valor: Ln(f.nome), maiusculas: false, max: 40 }, (v) => { if (v) { f.nome = APP.idioma === "en" ? { ...f.nome, en: v } : { ...f.nome, pt: v }; nomeIn.textContent = v; } }));
     const refs = Object.keys(G_CFG().referencias || {}).map(Number).sort((a, b) => a - b);
-    const btRef = h("button", { type: "button", class: "b-claro" }, `1 - ${pad3(cfg.refImg ?? 0)}`);
+    const btRef = h("button", { type: "button", class: "b-claro btref" }, `1  -  ${pad3(cfg.refImg ?? 0)}`);
     btRef.addEventListener("click", () => DLG.menu(btRef, [
-      ...refs.map((n) => ({ texto: `1 - ${pad3(n)}`, acao: () => { cfg.refImg = n; btRef.textContent = `1 - ${pad3(n)}`; e.vista = "ref"; TELA.render(true); previa(); } })),
-      { sep: true }, { texto: L("Registrar imagem...", "Register Image..."), acao: dlgRegistrarImagem },
-    ]));
+      ...refs.map((n) => ({ texto: `1 - ${pad3(n)}`, acao: () => { cfg.refImg = n; btRef.textContent = `1  -  ${pad3(n)}`; e.vista = "ref"; TELA.render(true); previa(); } })),
+      { texto: L("Registrar imagem...", "Register Image..."), acao: dlgRegistrarImagem },
+    ], { semIcone: true, largura: 150 }));
     const cab = h("div", { class: "ed-cab" },
-      h("div", { class: "l1" }, f.id, nomeIn),
-      h("div", { class: "l2" }, svg(icFerr(f.motor, f.chave), 22, 16), APP.idioma === "en" ? cat.en : cat.pt),
-      h("div", { class: "l3" }, L("Imagem de referência", "Reference Image"), btRef));
+      h("span", { class: "id" }, f.id), nomeIn,
+      h("div", { class: "tipo" }, h("span", { class: "mi" }, svg(icFerr(f.motor, f.chave), 20, 14)), APP.idioma === "en" ? cat.en : cat.pt),
+      h("span", { class: "ref" }, L("Imagem de referência", "Reference Image")), btRef);
 
     // 1) Região / Extrair cores / Realçar imagem
     const padraoTool = f.motor === "padrao" || f.motor === "shapetrax";
@@ -145,30 +145,29 @@ const ED = (() => {
     for (const c of campos) det.append(campoDet(c));
     if (!f.ajuste) {
       const ajs = G_CFG().ferramentas.filter((x) => x.ajuste && x.id !== f.id);
-      const sel = h("select", { class: "val" }, h("option", { value: "" }, L("Nenhum", "None")), ajs.map((x) => h("option", { value: x.id }, `${x.id} ${nomeFerr(x)}`)));
-      sel.value = f.ajustePos || "";
-      sel.addEventListener("change", () => { f.ajustePos = sel.value || null; previa(); });
-      det.append(h("label", { class: "campo-ed" }, h("span", null, L("Ajuste de posição", "Position Adjustment")), sel));
+      det.append(h("div", { class: "campo-ed" }, h("span", null, L("Ajuste de posição", "Position Adjustment")),
+        seletor([["", L("Nenhum", "None")], ...ajs.map((x) => [x.id, `${x.id}: ${nomeFerr(x)}`])], f.ajustePos || "", (v) => { f.ajustePos = v || null; previa(); })));
     }
-    if (f.motor === "ocr") det.append(h("button", { type: "button", class: "b-claro", style: { height: "26px" }, onclick: dlgBiblioteca }, L("Ajustes da biblioteca...", "Library Settings...")));
+    if (f.motor === "ocr") det.append(h("button", { type: "button", class: "b-claro", style: { height: "26px", alignSelf: "flex-end", padding: "0 14px" }, onclick: dlgBiblioteca }, L("Ajustes da biblioteca...", "Library Settings...")));
     if (campos.length || !f.ajuste) corpo.append(secao(L("Condições de detecção", "Detection Conditions"), det, true));
     // 5) Julgamento
     corpo.append(secao(L("Condições de julgamento", "Judgment Conditions"), secaoJuiz(), true));
 
     const rod = h("div", { class: "ed-rodape" },
-      h("button", { type: "button", class: "b-laranja", onclick: () => fechar(true) }, "OK"),
-      h("button", { type: "button", class: "b-claro", onclick: () => fechar(false) }, L("Cancelar", "Cancel")));
-    return h("div", { class: "ed-painel", id: "edPainel" }, cab, corpo, rod);
+      h("button", { type: "button", class: "b-claro disp", disabled: true }, L("Exibição", "Display")),
+      h("button", { type: "button", class: "b-escuro ok", onclick: () => fechar(true) }, "OK"),
+      h("button", { type: "button", class: "b-escuro canc", onclick: () => fechar(false) }, L("Cancelar", "Cancel")));
+    return h("div", { class: "ed-painel", id: "edPainel" }, cab, h("div", { class: "ed-linha" }), corpo, rod);
   }
 
   function btIcone(icone, texto, acao, desab) {
-    const b = h("button", { type: "button", disabled: desab }, h("span", { class: "q" }, svg(icone, 40, 40)), h("span", { style: { whiteSpace: "pre-line" } }, texto));
+    const b = h("button", { type: "button", disabled: desab }, h("span", { class: "q" }, svg(icone, 40, 40)), h("span", { class: "r" }, texto));
     b.addEventListener("click", acao);
     return b;
   }
   function secao(titulo, conteudo, cont) {
     const s = h("div", { class: "ed-sec" });
-    if (titulo) s.append(h("h4", null, titulo));
+    if (titulo) s.append(h("h4", { class: "b" }, titulo));
     s.append(cont ? conteudo : h("div", null, conteudo));
     return s;
   }
@@ -179,9 +178,7 @@ const ED = (() => {
     let ctrl;
     if (c.t === "num") ctrl = campoValor({ valor: alvo[c.k], min: c.min, max: c.max, titulo: APP.idioma === "en" ? c.en : c.pt }, (v) => { alvo[c.k] = v; previa(); TELA.renderEdicaoRegioes(); });
     else if (c.t === "sel") {
-      ctrl = h("select", { class: "val" }, c.op.map(([v, pt, en]) => h("option", { value: v }, APP.idioma === "en" ? en : pt)));
-      ctrl.value = String(alvo[c.k]);
-      ctrl.addEventListener("change", () => { alvo[c.k] = typeof c.op[0][0] === "number" ? Number(ctrl.value) : ctrl.value; previa(); TELA.renderEdicaoRegioes(); if (c.k === "sistema") reconstruir(); });
+      ctrl = seletor(c.op.map(([v, pt, en]) => [v, APP.idioma === "en" ? en : pt]), alvo[c.k], (val) => { alvo[c.k] = typeof c.op[0][0] === "number" ? Number(val) : val; previa(); TELA.renderEdicaoRegioes(); if (c.k === "sistema") reconstruir(); });
     } else if (c.t === "radio") {
       ctrl = h("div", { class: "radios" }, c.op.map(([v, pt, en]) => {
         const r = h("input", { type: "radio", name: "r_" + c.k, checked: alvo[c.k] === v });
@@ -193,10 +190,10 @@ const ED = (() => {
       ctrl.addEventListener("change", () => { alvo[c.k] = ctrl.checked; previa(); });
       ctrl = h("div", null, ctrl);
     } else {
-      ctrl = h("button", { type: "button", class: "val", style: { textAlign: "left" } }, alvo[c.k] || "--------");
+      ctrl = h("button", { type: "button", class: "campo-txt" }, alvo[c.k] || "--------");
       ctrl.addEventListener("click", () => tecladoTexto({ titulo: APP.idioma === "en" ? c.en : c.pt, valor: alvo[c.k] }, (v) => { alvo[c.k] = v; ctrl.textContent = v || "--------"; previa(); }));
     }
-    return h("label", { class: "campo-ed" }, rot, ctrl);
+    return h("div", { class: "campo-ed" }, rot, ctrl);
   }
 
   function secaoBinario() {
@@ -223,7 +220,7 @@ const ED = (() => {
     const chaves = Object.keys(juiz).filter((k) => itens.some((x) => x[0] === k) && k !== "texto" && k !== "confere");
     if (f.motor === "ocr") {
       const alvo = juiz.texto || (juiz.texto = { texto: "" });
-      const bt = h("button", { type: "button", class: "val", style: { textAlign: "left" } }, alvo.texto || "--------");
+      const bt = h("button", { type: "button", class: "campo-txt" }, alvo.texto || "--------");
       bt.addEventListener("click", () => tecladoTexto({ titulo: L("String registrada", "Registered String"), valor: alvo.texto, max: 40 }, (v) => { alvo.texto = v; bt.textContent = v || "--------"; previa(); }));
       box.append(h("div", { class: "juiz" }, h("div", { class: "tit", id: "edJtexto" }, L("String registrada", "Registered String")), L("Comparar com", "Check against"), bt,
         L("Lido", "Detected"), h("span", { class: "med", id: "edMtexto" }, "")));
@@ -239,8 +236,8 @@ const ED = (() => {
     }
     const livres = itens.filter((x) => !chaves.includes(x[0]) && x[0] !== "texto" && x[0] !== "confere");
     if (livres.length) {
-      const bt = h("button", { type: "button", class: "b-claro", style: { height: "24px" } }, L("+ Item de julgamento", "+ Judgment Item"));
-      bt.addEventListener("click", () => DLG.menu(bt, livres.map((x) => ({ texto: APP.idioma === "en" ? x[2] : x[1], acao: () => { juiz[x[0]] = { min: null, max: null }; reconstruir(); } }))));
+      const bt = h("button", { type: "button", class: "b-claro", style: { height: "24px", alignSelf: "flex-end", padding: "0 14px" } }, L("+ Item de julgamento", "+ Judgment Item"));
+      bt.addEventListener("click", () => DLG.menu(bt, livres.map((x) => ({ texto: APP.idioma === "en" ? x[2] : x[1], acao: () => { juiz[x[0]] = { min: null, max: null }; reconstruir(); } })), { semIcone: true }));
       box.append(bt);
     }
     return box;
@@ -257,25 +254,58 @@ const ED = (() => {
   }
 
   // ------------------------------------------------------------------
-  // Região: forma, valores, conversão
+  // Subpainéis: abrem por cima do painel da direita, como no CV-X
+  // (título "... > Região de inspeção", OK / Cancelar embaixo)
   // ------------------------------------------------------------------
+  function subPainel(nome, corpo, botoes, aoFechar) {
+    const p = $("#edPainel");
+    if (p) p.style.pointerEvents = "none";
+    return DLG.abrir({ titulo: `. . .  >  ${nome}`, classe: "sub", x: 664, y: 90, largura: 350, altura: 616, livre: true, semPad: true, corpo, botoes,
+      aoFechar: () => { const q = $("#edPainel"); if (q) q.style.pointerEvents = ""; APP.visor.aoClicar = null; $("#cvImg").classList.remove("pegar"); if (aoFechar) aoFechar(); } });
+  }
+  const subTit = (t, ...extra) => h("div", { class: "sub-tit" }, t, h("span", { style: { flex: 1 } }), ...extra);
+  const subCont = (...c) => h("div", { class: "sub-cont" }, ...c);
+  const linha = (rot, ctrl) => h("div", { class: "sub-lin" }, h("span", null, rot), ctrl);
+
+  // Região: forma e valores (manual 1-40)
+  const IC_FORMA = {
+    ret: '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" fill="#fff" stroke="#1d4fb0" stroke-width="2"/></svg>',
+    retRot: '<svg viewBox="0 0 16 16"><rect x="3" y="4" width="10" height="8" fill="#fff" stroke="#1d4fb0" stroke-width="2" transform="rotate(-25 8 8)"/></svg>',
+    circ: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#fff" stroke="#1d4fb0" stroke-width="2"/></svg>',
+    anel: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#fff" stroke="#1d4fb0" stroke-width="2"/><circle cx="8" cy="8" r="2.5" fill="#fff" stroke="#1d4fb0" stroke-width="1.5"/></svg>',
+    elipse: '<svg viewBox="0 0 16 16"><ellipse cx="8" cy="8" rx="7" ry="4.5" fill="#fff" stroke="#1d4fb0" stroke-width="2"/></svg>',
+  };
+  const CAMPOS_REG = () => ({
+    ret: [["x", "X"], ["y", "Y"], ["w", L("Largura", "Width")], ["h", L("Altura", "Height")]],
+    retRot: [["cx", L("Centro X", "Center X")], ["cy", L("Centro Y", "Center Y")], ["w", L("Largura", "Width")], ["h", L("Altura", "Height")], ["ang", L("Ângulo", "Angle")]],
+    circ: [["cx", L("Centro X", "Center X")], ["cy", L("Centro Y", "Center Y")], ["r", L("Raio", "Radius")]],
+    anel: [["cx", L("Centro X", "Center X")], ["cy", L("Centro Y", "Center Y")], ["r1", L("Raio interno", "Inner Radius")], ["r2", L("Raio externo", "Outer Radius")]],
+    elipse: [["cx", L("Centro X", "Center X")], ["cy", L("Centro Y", "Center Y")], ["rx", L("Raio X", "Radius X")], ["ry", L("Raio Y", "Radius Y")], ["ang", L("Ângulo", "Angle")]],
+  });
   function menuRegiao(qual) {
-    const f = APP.edicao.f;
-    if (qual === "padrao") {
-      DLG.menu({ x: 660, y: 200 }, [
-        { texto: L("Retângulo", "Rectangle"), ic: "▭", acao: () => {} },
-        { texto: L("Editar por valores...", "Edit by values..."), acao: () => editarValores(f.cfg.padrao, (r) => { f.cfg.padrao = r; TELA.renderEdicaoRegioes(); previa(); }) },
-      ]);
-      return;
-    }
-    const tipos = V.REGIOES[f.motor] || ["ret"];
+    const e = APP.edicao, f = e.f;
+    const padrao = qual === "padrao";
+    const antes = copia(padrao ? f.cfg.padrao : f.regiao);
+    const ler = () => (padrao ? { tipo: "ret", ...f.cfg.padrao } : f.regiao);
+    const gravar = (r) => { if (padrao) f.cfg.padrao = { x: r.x, y: r.y, w: r.w, h: r.h }; else f.regiao = r; TELA.renderEdicaoRegioes(); previa(); };
     const nomes = { ret: L("Retângulo", "Rectangle"), retRot: L("Retângulo girado", "Rotated Rectangle"), circ: L("Círculo", "Circle"), anel: L("Anel", "Ring"), elipse: L("Oval", "Oval") };
-    const icos = { ret: "▭", retRot: "◇", circ: "○", anel: "◎", elipse: "⬭" };
-    DLG.menu({ x: 660, y: 200 }, [
-      ...tipos.map((t) => ({ texto: nomes[t], ic: icos[t], acao: () => { f.regiao = converter(f.regiao, t); TELA.renderEdicaoRegioes(); previa(); } })),
-      { sep: true },
-      { texto: L("Editar por valores...", "Edit by values..."), acao: () => editarValores(f.regiao, (r) => { f.regiao = r; TELA.renderEdicaoRegioes(); previa(); }) },
-    ]);
+    const tipos = padrao ? ["ret"] : V.REGIOES[f.motor] || ["ret"];
+    const corpo = h("div");
+    const nome = padrao ? L("Região do padrão", "Pattern Region") : (f.motor === "padrao" || f.motor === "shapetrax") ? L("Região de busca", "Search Region") : L("Região de inspeção", "Inspection Region");
+    const montar = () => {
+      const r = ler();
+      corpo.innerHTML = "";
+      const forma = h("span", { class: "sub-forma" }, svg(IC_FORMA[r.tipo] || IC_FORMA.ret, 16, 16), seletor(tipos.map((t) => [t, nomes[t]]), r.tipo, (t) => { gravar(converter(ler(), t)); montar(); }, 142, tipos.length < 2));
+      const g = h("div", { class: "sub-grade" });
+      (CAMPOS_REG()[r.tipo] || []).forEach(([k, t]) => g.append(h("span", null, t), campoValor({ valor: r[k], min: k === "ang" ? -180 : -640, max: k === "ang" ? 180 : 1280, dec: 1, largura: 86, titulo: t }, (v) => { const n = { ...ler(), [k]: v }; gravar(n); })));
+      corpo.append(subTit(nome), subCont(linha(nome, forma)), subTit(L("Valores", "Values")), subCont(g,
+        h("div", { class: "sub-nota" }, L("Você também pode ajustar na imagem: alças verdes mudam o tamanho, a vermelha gira e arrastar por dentro move.", "You can also adjust on the image: green handles resize, the red handle rotates, dragging inside moves."))),
+        subTit(L("Região de máscara", "Mask Region")), subCont(h("div", { class: "sub-nota" }, L("Não simulada neste simulador.", "Not simulated in this simulator."))));
+    };
+    montar();
+    // os valores acompanham o arrasto na imagem
+    const t = setInterval(() => { if (!document.activeElement || !corpo.contains(document.activeElement)) { const r = ler(); const k = JSON.stringify(r); if (k !== montar.k) { montar.k = k; montar(); } } }, 400);
+    subPainel(nome, corpo, [{ texto: "OK" }, { texto: L("Cancelar", "Cancel"), acao: () => { if (padrao) f.cfg.padrao = antes; else f.regiao = antes; TELA.renderEdicaoRegioes(); previa(); } }], () => clearInterval(t));
   }
   function converter(r, t) {
     const b = V.caixa(r), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, w = b[2] - b[0], hh = b[3] - b[1];
@@ -286,96 +316,102 @@ const ED = (() => {
     if (t === "anel") return { tipo: "anel", cx: R(cx), cy: R(cy), r1: R(Math.min(w, hh) / 4), r2: R(Math.min(w, hh) / 2) };
     return { tipo: "elipse", cx: R(cx), cy: R(cy), rx: R(w / 2), ry: R(hh / 2), ang: 0 };
   }
-  function editarValores(r, cb) {
-    const o = copia(r);
-    const campos = { ret: [["x", "X"], ["y", "Y"], ["w", L("Largura", "Width")], ["h", L("Altura", "Height")]], retRot: [["cx", L("Centro X", "Center X")], ["cy", L("Centro Y", "Center Y")], ["w", L("Largura", "Width")], ["h", L("Altura", "Height")], ["ang", L("Ângulo", "Angle")]],
-      circ: [["cx", L("Centro X", "Center X")], ["cy", L("Centro Y", "Center Y")], ["r", L("Raio", "Radius")]], anel: [["cx", L("Centro X", "Center X")], ["cy", L("Centro Y", "Center Y")], ["r1", L("Raio interno", "Inner Radius")], ["r2", L("Raio externo", "Outer Radius")]],
-      elipse: [["cx", L("Centro X", "Center X")], ["cy", L("Centro Y", "Center Y")], ["rx", L("Raio X", "Radius X")], ["ry", L("Raio Y", "Radius Y")], ["ang", L("Ângulo", "Angle")]] }[r.tipo] || [];
-    const g = h("div", { class: "grade-form" });
-    campos.forEach(([k, t]) => g.append(h("label", null, t), campoValor({ valor: o[k], min: k === "ang" ? -180 : -640, max: k === "ang" ? 180 : 1280, dec: 1 }, (v) => { o[k] = v; })));
-    DLG.abrir({ titulo: L("Edição da região", "Region Edit"), largura: 480, altura: 330, corpo: g, botoes: [{ texto: "OK", primario: true, acao: () => cb(o) }, { texto: L("Cancelar", "Cancel") }] });
-  }
 
   // ------------------------------------------------------------------
   // Extrair cores (manual 1-46) e Realçar imagem (1-47)
   // ------------------------------------------------------------------
   function dlgExtrair() {
     const f = APP.edicao.f;
+    const antes = copia(f.cfg.extrair || { modo: "cinza" });
     const ex = { modo: "cinza", h: 0, s: 180, b: 200, tolH: 20, tolS: 80, tolB: 90, r: 255, g: 0, bl: 0, ganho: 1.5, ...(f.cfg.extrair || {}) };
     const corpo = h("div");
-    const amostra = h("span", { style: { display: "inline-block", width: "60px", height: "24px", border: "1px solid #444", verticalAlign: "middle" } });
-    const pintar = () => { amostra.style.background = ex.modo === "corCinza" ? `rgb(${ex.r},${ex.g},${ex.bl})` : `hsl(${ex.h},${Math.round(ex.s / 2.55)}%,${Math.round(ex.b / 5.1)}%)`; };
+    const aplicar = () => { f.cfg.extrair = ex.modo === "cinza" ? { modo: "cinza" } : { ...ex }; previa(); };
+    const faixa = (grad, a, b, max) => {
+      const lo = Math.max(0, a) / max * 100, hi = Math.min(max, b) / max * 100;
+      return h("div", { class: "sub-faixa", style: { background: grad } }, h("i", { style: { left: lo + "%", width: Math.max(1, hi - lo) + "%" } }));
+    };
     const montar = () => {
       corpo.innerHTML = "";
-      const sel = h("select", { class: "val", style: { width: "220px" } }, h("option", { value: "cinza" }, L("Cinza", "Gray")), h("option", { value: "corBin" }, L("Cor para binário", "Color to Binary")), h("option", { value: "corCinza" }, L("Cor para escala de cinza", "Color to Grayscale")), h("option", { value: "fina", disabled: true }, L("Cor fina (só Defeito)", "Fine Color (Defect only)")));
-      sel.value = ex.modo; sel.addEventListener("change", () => { ex.modo = sel.value; montar(); });
-      const g = h("div", { class: "grade-form" }, h("label", null, L("Modo", "Mode")), sel);
+      const cor = ex.modo !== "cinza";
+      const amostra = h("span", { class: "sub-amostra", style: { background: !cor ? "#f0f0f0" : ex.modo === "corCinza" ? `rgb(${ex.r},${ex.g},${ex.bl})` : `hsl(${ex.h},${Math.round(ex.s / 2.55)}%,${Math.max(8, Math.round(ex.b / 5.1))}%)` } });
+      const pegar = h("button", { type: "button", class: "b-claro", disabled: !cor, style: { width: "74px", height: "34px" } }, L("Pegar", "Pick"));
+      pegar.addEventListener("click", () => {
+        pegar.classList.add("on");
+        $("#cvImg").classList.add("pegar");
+        APP.visor.aoClicar = (x, y) => {
+          const fonte = imagemEdicao(); if (!fonte || !fonte.img) return;
+          const i = (Math.max(0, Math.min(479, Math.round(y))) * 640 + Math.max(0, Math.min(639, Math.round(x)))) * 3, d = fonte.img.d;
+          const [hh, ss, bb] = V.rgbParaHsb(d[i], d[i + 1], d[i + 2]);
+          Object.assign(ex, { h: Math.round(hh), s: Math.round(ss), b: Math.round(bb), r: d[i], g: d[i + 1], bl: d[i + 2] });
+          APP.visor.aoClicar = null; $("#cvImg").classList.remove("pegar");
+          aplicar(); montar();
+        };
+      });
+      const p3 = (n) => String(n).padStart(3, "0");
+      corpo.append(subTit(L("Selecionar cor", "Select Color")),
+        subCont(linha(L("Modo", "Mode"), seletor([["cinza", L("Cinza", "Gray")], ["corBin", L("Cor para binário", "Color to Binary")], ["corCinza", L("Cor para cinza", "Color to Gray")]], ex.modo, (v) => { ex.modo = v; aplicar(); montar(); }, 180)),
+          h("div", { style: { display: "flex", gap: "30px", alignItems: "center", margin: "8px 0 10px 14px" } }, amostra, h("span", { style: { display: "flex" } }, pegar, h("button", { type: "button", class: "b-claro", disabled: true, style: { width: "66px", height: "34px" } }, L("Omitir", "Omit"))),
+            h("button", { type: "button", class: "b-claro", disabled: true, style: { width: "66px", height: "34px", marginLeft: "-16px" } }, L("Voltar", "Back"))),
+          h("div", { style: { marginLeft: "14px", lineHeight: "24px" } }, "H,  S,  B", h("br"), cor ? `=  ( ${p3(ex.h)} ,  ${p3(ex.s)} ,  ${p3(ex.b)} )` : "=  ( - - - ,  - - - ,  - - - )")));
+      const cont = subCont();
+      const num = (k, t, a, b, dec) => linha(t, campoValor({ valor: ex[k], min: a, max: b, dec: dec || 0, largura: 70, titulo: t }, (v) => { ex[k] = v; aplicar(); montar(); }));
       if (ex.modo === "corBin") {
-        [["h", "H (0-359)", 0, 359], ["tolH", L("Tolerância H", "H tolerance"), 0, 180], ["s", "S (0-255)", 0, 255], ["tolS", L("Tolerância S", "S tolerance"), 0, 255], ["b", "B (0-255)", 0, 255], ["tolB", L("Tolerância B", "B tolerance"), 0, 255]]
-          .forEach(([k, t, a, b]) => g.append(h("label", null, t), campoValor({ valor: ex[k], min: a, max: b }, (v) => { ex[k] = v; pintar(); })));
+        cont.append(h("div", { class: "sub-hsb" }, L("Matiz", "Hue"), faixa("linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)", ex.h - ex.tolH, ex.h + ex.tolH, 359)),
+          num("h", L("Matiz H (0-359)", "Hue H (0-359)"), 0, 359), num("tolH", L("Tolerância de H (±)", "H tolerance (±)"), 0, 180),
+          h("div", { class: "sub-hsb" }, L("Saturação", "Saturation"), faixa(`linear-gradient(90deg,#fff,hsl(${ex.h},100%,50%))`, ex.s - ex.tolS, ex.s + ex.tolS, 255)),
+          num("s", L("Saturação S (0-255)", "Saturation S (0-255)"), 0, 255), num("tolS", L("Tolerância de S (±)", "S tolerance (±)"), 0, 255),
+          h("div", { class: "sub-hsb" }, L("Brilho", "Brightness"), faixa(`linear-gradient(90deg,#000,hsl(${ex.h},100%,50%))`, ex.b - ex.tolB, ex.b + ex.tolB, 255)),
+          num("b", L("Brilho B (0-255)", "Brightness B (0-255)"), 0, 255), num("tolB", L("Tolerância de B (±)", "B tolerance (±)"), 0, 255));
       } else if (ex.modo === "corCinza") {
-        [["r", "R", 0, 255], ["g", "G", 0, 255], ["bl", "B", 0, 255]].forEach(([k, t, a, b]) => g.append(h("label", null, t), campoValor({ valor: ex[k], min: a, max: b }, (v) => { ex[k] = v; pintar(); })));
-        g.append(h("label", null, L("Ganho", "Gain")), campoValor({ valor: ex.ganho, min: 0.1, max: 10, dec: 2 }, (v) => { ex.ganho = v; }));
-      }
-      corpo.append(g);
-      if (ex.modo !== "cinza") {
-        pintar();
-        corpo.append(h("div", { style: { marginTop: "10px", display: "flex", gap: "10px", alignItems: "center" } }, L("Cor escolhida", "Selected color"), amostra,
-          h("button", { type: "button", class: "b-claro", style: { height: "26px", padding: "0 10px" }, onclick: () => {
-            APP.visor.aoClicar = (x, y) => {
-              const fonte = imagemEdicao(); if (!fonte || !fonte.img) return;
-              const i = (Math.round(y) * 640 + Math.round(x)) * 3, d = fonte.img.d;
-              const [hh, ss, bb] = V.rgbParaHsb(d[i], d[i + 1], d[i + 2]);
-              Object.assign(ex, { h: Math.round(hh), s: Math.round(ss), b: Math.round(bb), r: d[i], g: d[i + 1], bl: d[i + 2] });
-              APP.visor.aoClicar = null;
-              dlg.hidden = false; $$(".dlg-fundo").forEach((x) => { x.hidden = false; });
-              montar();
-            };
-            dlg.hidden = true; $$(".dlg-fundo").forEach((x) => { x.hidden = true; });
-          } }, L("Escolher na imagem (toque)", "Pick on image (click)"))));
-      }
-      corpo.append(h("div", { class: "aviso-cv", style: { marginTop: "10px" } }, L("Cinza: média de R, G e B (256 tons). Cor para binário: a cor escolhida vira branco e o resto preto. Cor para escala de cinza: quanto mais perto da cor, mais claro.", "Gray: average of R, G and B. Color to Binary: the specified color becomes white and other colors black. Color to Grayscale: the closer to the color, the brighter.")));
+        cont.append(num("r", "R (0-255)", 0, 255), num("g", "G (0-255)", 0, 255), num("bl", "B (0-255)", 0, 255), num("ganho", L("Ganho", "Gain"), 0.1, 10, 2));
+      } else cont.append(h("div", { class: "sub-nota" }, L("Cinza: usa a média de R, G e B (256 tons). Escolha um modo de cor para separar a peça pela cor.", "Gray: uses the average of R, G and B (256 levels). Select a color mode to separate the part by color.")));
+      if (cor) cont.append(h("div", { class: "sub-nota" }, ex.modo === "corBin" ? L("A cor dentro da faixa vira branco e o resto, preto. Toque em Pegar e depois na imagem.", "The color inside the range becomes white, the rest black. Click Pick, then the image.") : L("Quanto mais parecida com a cor escolhida, mais claro fica o ponto.", "The closer to the specified color, the brighter the pixel.")));
+      corpo.append(subTit(L("Faixa de cor", "Color Range")), cont);
     };
     montar();
-    const dlg = DLG.abrir({ titulo: L("Extrair cores", "Extract Colors"), largura: 560, altura: 470, corpo, botoes: [{ texto: "OK", primario: true, acao: () => { f.cfg.extrair = ex.modo === "cinza" ? { modo: "cinza" } : ex; previa(); } }, { texto: L("Cancelar", "Cancel") }] });
+    if (APP.vista.tipo === "raw1" || APP.vista.tipo === "raw2") { APP.vista.tipoAntes = APP.vista.tipo; }
+    subPainel(L("Extrair cores", "Extract Colors"), corpo, [{ texto: "OK", acao: aplicar }, { texto: L("Cancelar", "Cancel"), acao: () => { f.cfg.extrair = antes; previa(); } }]);
   }
 
   const FILTROS = [["binario", "Binário", "Binary"], ["contraste", "Conversão de contraste", "Contrast Conversion"], ["expandir", "Expandir", "Expand"], ["contrair", "Contrair", "Shrink"],
     ["removerEscuro", "Remover ruído escuro", "Remove Dark Noise"], ["removerClaro", "Remover ruído claro", "Remove Bright Noise"], ["mediana", "Mediana", "Median"], ["media", "Média", "Average"]];
   function dlgRealce() {
     const f = APP.edicao.f;
+    const antes = copia(f.cfg.realce || []);
     const lista = copia(f.cfg.realce || []);
     let sel = -1;
-    const corpo = h("div");
-    const montar = () => {
-      corpo.innerHTML = "";
-      const tb = h("tbody");
-      lista.forEach((fl, i) => {
-        const cb = h("input", { type: "checkbox", checked: fl.ativo !== false });
-        cb.addEventListener("change", () => { fl.ativo = cb.checked; });
-        const nome = FILTROS.find((x) => x[0] === fl.tipo);
-        const tr = h("tr", { class: i === sel ? "sel" : "", style: { cursor: "pointer" } }, h("td", { style: { width: "30px" } }, cb), h("td", null, `${i + 1}. ${nome ? (APP.idioma === "en" ? nome[2] : nome[1]) : fl.tipo}`), h("td", null, parametros(fl)));
-        tr.addEventListener("click", (e) => { if (e.target !== cb && !e.target.closest(".val")) { sel = i; montar(); } });
-        tb.append(tr);
-      });
-      corpo.append(h("div", { style: { display: "flex", gap: "6px", marginBottom: "6px" } },
-        h("button", { type: "button", class: "b-claro", style: { height: "26px", padding: "0 10px" }, onclick: (ev) => DLG.menu(ev.currentTarget, FILTROS.map(([id, pt, en]) => ({ texto: APP.idioma === "en" ? en : pt, acao: () => { lista.push(id === "binario" ? { tipo: id, lo: 128, up: 255 } : id === "contraste" ? { tipo: id, offset: 0, span: 1.5 } : { tipo: id, tam: 3, vezes: 1 }); sel = lista.length - 1; montar(); } }))) }, L("Adicionar filtro", "Add Filter")),
-        h("button", { type: "button", class: "b-claro", style: { width: "32px" }, onclick: () => { if (sel > 0) { [lista[sel - 1], lista[sel]] = [lista[sel], lista[sel - 1]]; sel--; montar(); } } }, "▲"),
-        h("button", { type: "button", class: "b-claro", style: { width: "32px" }, onclick: () => { if (sel >= 0 && sel < lista.length - 1) { [lista[sel + 1], lista[sel]] = [lista[sel], lista[sel + 1]]; sel++; montar(); } } }, "▼"),
-        h("button", { type: "button", class: "b-claro", style: { width: "32px" }, onclick: () => { if (sel >= 0) { lista.splice(sel, 1); sel = -1; montar(); } } }, "🗑")));
-      corpo.append(h("table", { class: "tab-cv" }, h("thead", null, h("tr", null, h("th", null, ""), h("th", null, L("Filtro", "Filter")), h("th", null, L("Parâmetros", "Parameters")))), tb));
-      if (!lista.length) corpo.append(h("div", { class: "nsim-aviso" }, L("Nenhum filtro. Os filtros são aplicados em ordem, de cima para baixo.", "No filter. Filters are applied in order, from top to bottom.")));
-    };
+    const corpo = h("div", { style: { height: "100%", display: "flex", flexDirection: "column" } });
+    const aplicar = () => { f.cfg.realce = copia(lista); previa(); };
+    const bt = (c, tit, acao, w) => h("button", { type: "button", class: "b-claro", title: tit, style: { width: (w || 26) + "px", height: "25px", padding: "0", marginLeft: "3px" }, onclick: acao }, c);
     const parametros = (fl) => {
-      const box = h("span", { style: { display: "flex", gap: "6px", alignItems: "center" } });
-      const num = (k, t, a, b, dec = 0) => box.append(t, campoValor({ valor: fl[k], min: a, max: b, dec, largura: 60 }, (v) => { fl[k] = v; }));
-      if (fl.tipo === "binario") { num("lo", "LO", 0, 255); num("up", "UP", 0, 255); }
+      const box = h("div", { class: "sub-grade", style: { padding: "6px 0 2px 26px" } });
+      const num = (k, t, a, b, dec = 0) => box.append(h("span", null, t), campoValor({ valor: fl[k], min: a, max: b, dec, largura: 70, titulo: t }, (v) => { fl[k] = v; aplicar(); }));
+      if (fl.tipo === "binario") { num("lo", L("Limite inferior", "Lower"), 0, 255); num("up", L("Limite superior", "Upper"), 0, 255); }
       else if (fl.tipo === "contraste") { num("offset", "Offset", -255, 255); num("span", "Span", 0, 10, 2); }
-      else { num("tam", L("Tamanho", "Size"), 3, 9); num("vezes", L("Vezes", "Count"), 1, 9); }
+      else { num("tam", L("Tamanho (3 a 9)", "Size (3 to 9)"), 3, 9); num("vezes", L("Vezes", "Count"), 1, 9); }
       return box;
     };
+    const montar = () => {
+      corpo.innerHTML = "";
+      const add = bt(h("span", { style: { display: "flex", alignItems: "center", gap: "5px", justifyContent: "center" } }, h("b", { style: { fontSize: "16px", lineHeight: "1" } }, "+"), L("Adic.", "Add")), "", (ev) => DLG.menu(ev.currentTarget, FILTROS.map(([id, pt, en]) => ({ texto: APP.idioma === "en" ? en : pt, acao: () => { lista.push(id === "binario" ? { tipo: id, lo: 128, up: 255 } : id === "contraste" ? { tipo: id, offset: 0, span: 1.5 } : { tipo: id, tam: 3, vezes: 1 }); sel = lista.length - 1; aplicar(); montar(); } })), { semIcone: true, largura: 190 }), 60);
+      corpo.append(subTit(L("Tipo de filtro a executar", "Execute Filter Type"), add,
+        bt(svg(IC.lixo, 14, 14), L("Excluir", "Delete"), () => { if (sel >= 0) { lista.splice(sel, 1); sel = -1; aplicar(); montar(); } }),
+        bt("▲", L("Subir", "Up"), () => { if (sel > 0) { [lista[sel - 1], lista[sel]] = [lista[sel], lista[sel - 1]]; sel--; aplicar(); montar(); } }),
+        bt("▼", L("Descer", "Down"), () => { if (sel >= 0 && sel < lista.length - 1) { [lista[sel + 1], lista[sel]] = [lista[sel], lista[sel + 1]]; sel++; aplicar(); montar(); } })));
+      const cx = h("div", { class: "sub-filtros" });
+      lista.forEach((fl, i) => {
+        const cb = h("input", { type: "checkbox", checked: fl.ativo !== false });
+        cb.addEventListener("change", () => { fl.ativo = cb.checked; aplicar(); });
+        const nome = FILTROS.find((x) => x[0] === fl.tipo);
+        const it = h("div", { class: "it" + (i === sel ? " sel" : "") }, h("div", { class: "l" }, cb, `${i + 1}.  ${nome ? (APP.idioma === "en" ? nome[2] : nome[1]) : fl.tipo}`), i === sel ? parametros(fl) : null);
+        it.addEventListener("click", (e) => { if (e.target !== cb && i !== sel) { sel = i; montar(); } });
+        cx.append(it);
+      });
+      if (!lista.length) cx.append(h("div", { class: "sub-nota", style: { padding: "14px" } }, L("Nenhum filtro. Toque em + Adic. Os filtros são aplicados em ordem, de cima para baixo, sobre a imagem já convertida pelo Extrair cores.", "No filter. Click + Add. Filters are applied in order, from the top, on the image converted by the color extraction.")));
+      corpo.append(cx);
+    };
     montar();
-    DLG.abrir({ titulo: L("Realçar imagem", "Image Enhance"), largura: 700, altura: 460, corpo, botoes: [{ texto: "OK", primario: true, acao: () => { f.cfg.realce = lista; previa(); } }, { texto: L("Cancelar", "Cancel") }] });
+    subPainel(L("Realçar imagem", "Image Enhance"), corpo, [{ texto: "OK", acao: aplicar }, { texto: L("Cancelar", "Cancel"), acao: () => { f.cfg.realce = antes; previa(); } }]);
   }
 
   // ------------------------------------------------------------------
@@ -383,13 +419,13 @@ const ED = (() => {
   // ------------------------------------------------------------------
   function dlgBiblioteca() {
     const e = APP.edicao;
-    const corpo = h("div");
+    const corpo = h("div", { style: { height: "100%", display: "flex", flexDirection: "column" } });
+    const recarregar = () => setTimeout(() => emitir("pedir_biblioteca", (x) => { bibUsuario = x || []; montar(); previa(); }), 150);
     const montar = () => {
       corpo.innerHTML = "";
       const ext = e.res && e.res.extraidos ? e.res.extraidos : [];
-      corpo.append(h("div", { class: "aviso-cv" }, L("Biblioteca 0: fonte matricial da impressora da cena (fixa) + os caracteres que você registrar. Para fotos próprias, registre os caracteres da sua imagem em lote.", "Library 0: printer dot-matrix font of the scene (fixed) + characters you register. For your own photos, register the characters in batch.")));
-      corpo.append(h("div", { style: { margin: "6px 0" } }, L(`Caracteres extraídos agora: ${ext.length}`, `Characters extracted now: ${ext.length}`)));
-      corpo.append(h("button", { type: "button", class: "b-laranja", style: { height: "28px", padding: "0 14px" }, disabled: !ext.length, onclick: () => {
+      const reg = h("button", { type: "button", class: "b-claro", style: { height: "28px", padding: "0 14px" }, disabled: !ext.length }, L("Registrar em lote", "Register (Batch)"));
+      reg.addEventListener("click", () => {
         tecladoTexto({ titulo: L(`Digite os ${ext.length} caracteres na ordem (sem espaços)`, `Type the ${ext.length} characters in order (no spaces)`), valor: (e.res.valores.texto || "").replace(/\n/g, "").replace(/\?/g, ""), max: 60 }, (v) => {
           const t = (v || "").replace(/\s/g, "");
           if (t.length !== ext.length) { DLG.mensagem(L(`Foram digitados ${t.length} caracteres, mas há ${ext.length} extraídos.`, `${t.length} characters typed, but ${ext.length} extracted.`)); return; }
@@ -398,17 +434,20 @@ const ED = (() => {
             DLG.mensagem(L(`${n} caractere(s) registrado(s).`, `${n} character(s) registered.`));
           });
         });
-      } }, L("Registrar em lote (Batch)", "Register (Batch)")));
-      const tb = h("tbody");
-      bibUsuario.forEach((b, i) => tb.append(h("tr", null, h("td", { class: "end" }, i), h("td", null, b.c), h("td", null, b.ativo === false ? L("desabilitado", "disabled") : ""),
-        h("td", null, h("button", { type: "button", class: "b-claro", onclick: () => { emitir("ocr_biblioteca", "alternar", i); setTimeout(() => emitir("pedir_biblioteca", (x) => { bibUsuario = x || []; montar(); previa(); }), 150); } }, L("Hab./Desab.", "Enable/Disable")),
-          h("button", { type: "button", class: "b-claro", onclick: () => { emitir("ocr_biblioteca", "excluir", i); setTimeout(() => emitir("pedir_biblioteca", (x) => { bibUsuario = x || []; montar(); previa(); }), 150); } }, L("Excluir", "Delete"))))));
-      corpo.append(h("div", { style: { height: "220px", overflow: "auto", marginTop: "8px" } }, h("table", { class: "tab-cv" }, h("thead", null, h("tr", null, h("th", null, "#"), h("th", null, L("Caractere", "Character")), h("th", null, ""), h("th", null, ""))), tb)));
+      });
+      corpo.append(subTit(L("Biblioteca 0", "Library 0")),
+        subCont(h("div", { class: "sub-nota" }, L("Fonte matricial da impressora da cena (fixa) + os caracteres que você registrar. Para fotos próprias, registre os caracteres da sua imagem em lote.", "Printer dot-matrix font of the scene (fixed) + characters you register. For your own photos, register the characters in batch.")),
+          linha(L(`Caracteres extraídos agora: ${ext.length}`, `Characters extracted now: ${ext.length}`), reg)),
+        subTit(L(`Caracteres registrados: ${bibUsuario.length}`, `Registered characters: ${bibUsuario.length}`),
+          h("button", { type: "button", class: "b-claro", style: { height: "25px", padding: "0 8px" }, disabled: !bibUsuario.length, onclick: () => DLG.confirmar(L("Excluir todos os caracteres registrados?", "Delete all registered characters?"), () => { emitir("ocr_biblioteca", "limpar"); recarregar(); }) }, L("Excluir todos", "Delete All"))));
+      const cx = h("div", { class: "sub-filtros" });
+      bibUsuario.forEach((b, i) => cx.append(h("div", { class: "it" }, h("div", { class: "l" }, h("span", { style: { width: "30px", color: "#555" } }, i), h("b", { style: { width: "34px", fontSize: "14px" } }, b.c), h("span", { style: { flex: 1, color: "#888" } }, b.ativo === false ? L("desabilitado", "disabled") : ""),
+        h("button", { type: "button", class: "b-claro", style: { height: "22px", padding: "0 8px" }, onclick: () => { emitir("ocr_biblioteca", "alternar", i); recarregar(); } }, L("Hab./Desab.", "On/Off")),
+        h("button", { type: "button", class: "b-claro", style: { height: "22px", width: "26px", padding: 0, marginLeft: "3px" }, onclick: () => { emitir("ocr_biblioteca", "excluir", i); recarregar(); } }, svg(IC.lixo, 13, 13))))));
+      corpo.append(cx);
     };
     montar();
-    DLG.abrir({ titulo: L("Ajustes da biblioteca", "Library Settings"), largura: 640, altura: 480, corpo, botoes: [
-      { texto: L("Excluir todos", "Delete All"), esq: true, acao: () => { DLG.confirmar(L("Excluir todos os caracteres registrados?", "Delete all registered characters?"), () => { emitir("ocr_biblioteca", "limpar"); setTimeout(() => emitir("pedir_biblioteca", (x) => { bibUsuario = x || []; previa(); }), 150); }); return false; } },
-      { texto: L("Fechar", "Close") }] });
+    subPainel(L("Ajustes da biblioteca", "Library Settings"), corpo, [{ texto: L("Fechar", "Close") }]);
   }
 
   // ------------------------------------------------------------------
@@ -423,7 +462,7 @@ const ED = (() => {
     const info = $("#edInfo");
     if (info) {
       info.innerHTML = "";
-      info.append(h("span", null, L("Tempo unitário", "Unit Time")), h("span", { class: "v" }, r ? (r.tempoMs * 0.25).toFixed(1) + "ms" : "--"));
+      info.append(h("span", null, L("Tempo unitário", "Unit Time")), h("span", { class: "v" }, r ? (r.tempoMs * 0.25).toFixed(1).replace(".", ". ") + "ms" : "- - . - ms"), h("span"), h("span"));
       if (r && r.erro) info.append(h("span", { class: "ng" }, L("Erro", "Error")), h("span", { class: "v ng" }, r.erro === "padrao" ? L("registre a imagem de referência e a região do padrão", "register reference image and pattern region") : r.erro));
       for (const [k, pt, en, dec] of V.itensDe(f.motor, f.cfg)) {
         const v = r && r.valores ? r.valores[k] : undefined;

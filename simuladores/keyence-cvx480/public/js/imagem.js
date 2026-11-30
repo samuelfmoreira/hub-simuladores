@@ -125,7 +125,9 @@ class Visor {
   ajustar() {
     const w = this.caixa.clientWidth, hh = this.caixa.clientHeight;
     if (!w || !hh) return;
-    this.zoom = Math.min(w / 640, hh / 480);
+    let z = Math.min(w / 640, hh / 480);
+    if (z > 0.96 && z < 1.08) z = 1;                       // tela do CV-X: a imagem VGA aparece a 100 %
+    this.zoom = z; this.zFit = z;
     this.px = (w - 640 * this.zoom) / 2; this.py = (hh - 480 * this.zoom) / 2;
     this.auto = true;
     this._aplicar();
@@ -163,16 +165,16 @@ class Visor {
     }, { passive: false });
     this.caixa.addEventListener("pointerdown", (e) => {
       if (e.target.closest("button")) return;
-      const alvo = e.target.closest("[data-al]");
       const [ix, iy, x, y] = this._pt(e);
+      if (this.aoClicar) { this.aoClicar(ix, iy); e.preventDefault(); return; }     // escolher cor na imagem
+      const alvo = e.target.closest("[data-al]");
       if (alvo && this.editaveis.length) {
         const ed = this.editaveis[Number(alvo.dataset.ed)];
         arraste = { tipo: alvo.dataset.al, ed, ini: [ix, iy], reg0: copia(ed.reg) };
-      } else if (e.button === 1 || this.zoom > (Math.min(this.caixa.clientWidth / 640, this.caixa.clientHeight / 480) * 1.01) || !this.editaveis.length) {
+      } else if (e.button === 1 || this.zoom > (this.zFit || 1) * 1.01) {
         arraste = { tipo: "pan", ini: [x, y], p0: [this.px, this.py] };
       }
       if (arraste) { this.caixa.setPointerCapture(e.pointerId); e.preventDefault(); }
-      if (this.aoClicar && !alvo) this.aoClicar(ix, iy);
     });
     this.caixa.addEventListener("pointermove", (e) => {
       if (!arraste) return;
@@ -275,9 +277,9 @@ function desenharRegiaoEd(el, ed, i, traco) {
   const r = ed.reg;
   if (!r) return;
   const cor = ed.cor || "#1e78ff";
-  el("path", { d: caminhoRegiao(r), fill: "rgba(30,120,255,.06)", "fill-rule": "evenodd", stroke: cor, "stroke-width": traco(2), "data-al": "mover", "data-ed": i, style: "cursor:move" });
+  el("path", { d: caminhoRegiao(r), fill: "rgba(30,120,255,.04)", "fill-rule": "evenodd", stroke: cor, "stroke-width": traco(1.4), "data-al": "mover", "data-ed": i, style: "cursor:move" });
   if (ed.rotulo) el("text", { x: (V.caixa(r)[0]) + 2 * traco(1), y: V.caixa(r)[1] - 4 * traco(1), fill: cor, "font-size": 12 * traco(1) }).textContent = ed.rotulo;
-  const al = (x, y, tipo, vermelho) => el("rect", { x: x - 5 * traco(1), y: y - 5 * traco(1), width: 10 * traco(1), height: 10 * traco(1), fill: vermelho ? "#e3262b" : "#3ccf3c", stroke: "#fff", "stroke-width": traco(1), "data-al": tipo, "data-ed": i, style: "cursor:pointer" });
+  const al = (x, y, tipo, vermelho) => { el("rect", { x: x - 9 * traco(1), y: y - 9 * traco(1), width: 18 * traco(1), height: 18 * traco(1), fill: "transparent", "data-al": tipo, "data-ed": i, style: "cursor:pointer" }); return el("rect", { x: x - 3.5 * traco(1), y: y - 3.5 * traco(1), width: 7 * traco(1), height: 7 * traco(1), fill: vermelho ? "#ff2020" : "#00ff00", stroke: "none", "data-al": tipo, "data-ed": i, style: "cursor:pointer" }); };
   if (r.tipo === "ret") {
     const x0 = r.x, y0 = r.y, x1 = r.x + r.w, y1 = r.y + r.h, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
     [[x0, y0, "nw"], [xm, y0, "n"], [x1, y0, "ne"], [x1, ym, "e"], [x1, y1, "se"], [xm, y1, "s"], [x0, y1, "sw"], [x0, ym, "w"]].forEach(([x, y, t]) => al(x, y, t));

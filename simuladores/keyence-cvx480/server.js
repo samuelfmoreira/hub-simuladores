@@ -515,6 +515,7 @@ io.on("connection", (socket) => {
   socket.on("ocr_biblioteca", naSessao((s, acao, i) => s.cvx.editarBiblioteca(acao, i)));
   socket.on("pedir_biblioteca", naSessao((s, cb) => responder(cb, s.cvx.bibliotecaCompleta())));
   socket.on("pedir_estat", naSessao((s, cb) => responder(cb, s.cvx.estatistica())));
+  socket.on("estat_limpar", naSessao((s, cb) => { s.cvx.estat = {}; responder(cb, true); }));
 });
 
 // ---------------------------------------------------------------------

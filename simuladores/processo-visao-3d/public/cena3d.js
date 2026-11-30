@@ -882,8 +882,16 @@ export class Cena3D {
     for (const [dy, dz] of [[0.08, -0.07], [0.08, 0.07], [-0.01, 0]]) this.cotovelo.add(cilindro(0.04, 0.1, M.preto, 'x', 20).translateX(-0.37).translateY(0.04 + dy - 0.04).translateZ(dz));
     // antebraço cilíndrico afunilado
     const L2 = R.L2;
-    const ante = cilindro(0.075, L2 - 0.22, M.laranja, 'x', 32, 0.095); ante.position.x = (L2 - 0.22) / 2 + 0.06; this.cotovelo.add(ante);
+    const xTubo = L2 - 0.14;                                                                         // o tubo vai até o garfo do punho
+    const ante = cilindro(0.075, xTubo - 0.06, M.laranja, 'x', 32, 0.095); ante.position.x = (xTubo + 0.06) / 2; this.cotovelo.add(ante);
     this.cotovelo.add(cilindro(0.1, 0.05, M.laranja, 'x', 32).translateX(0.08));
+    // garfo do punho: ponte + duas chapas que abraçam a carcaça do eixo 5 (fica no antebraço, não gira com o punho)
+    this.cotovelo.add(rcaixa(0.07, 0.13, 0.24, 0.025, M.laranja, L2 - 0.15, 0, 0));
+    for (const s of [-1, 1]) {
+      this.cotovelo.add(rcaixa(0.16, 0.12, 0.022, 0.008, M.laranja, L2 - 0.07, 0, s * 0.106));
+      this.cotovelo.add(cilindro(0.06, 0.022, M.laranja, 'z', 32).translateX(L2).translateZ(s * 0.106));
+      this.cotovelo.add(cilindro(0.032, 0.026, M.grafite, 'z', 24).translateX(L2).translateZ(s * 0.108));     // tampa do mancal do eixo 5
+    }
 
     // punho (eixos 5 e 6): sempre com a ferramenta na vertical
     this.punho = new THREE.Group(); this.punho.position.x = L2; this.cotovelo.add(this.punho);
@@ -903,7 +911,9 @@ export class Cena3D {
       braco3.rotation.y = a; this.punho.add(braco3);
       const vx = Math.cos(a) * 0.24, vz = -Math.sin(a) * 0.24;
       this.punho.add(cilindro(0.008, 0.04, M.cromo, 'y', 8).translateX(vx).translateY(yF + 0.06).translateZ(vz));
-      this.punho.add(torno([[0.012, 0.04], [0.026, 0.03], [0.02, 0.02], [0.034, 0.008], [0.04, 0]], M.borracha, 24).translateX(vx).translateY(yF).translateZ(vz));   // ventosa de fole
+      this.punho.add(cilindro(0.016, 0.03, M.borracha, 'y', 20, 0.02).translateX(vx).translateY(yF + 0.026).translateZ(vz));   // fole da ventosa
+      for (const dy of [0.018, 0.03]) this.punho.add(cilindro(0.022, 0.004, M.borracha, 'y', 20).translateX(vx).translateY(yF + dy).translateZ(vz));
+      this.punho.add(cilindro(0.04, 0.012, M.borracha, 'y', 28, 0.024).translateX(vx).translateY(yF + 0.006).translateZ(vz));   // boca da ventosa
     }
     this.punho.add(cilindro(0.03, 0.03, M.aluminioEsc, 'y', 16).translateY(yF + 0.085));
     this.rotRobo = this._rotulo('Robô', G.ROBO_BASE.x, 0.95, G.ROBO_BASE.z - 0.5);

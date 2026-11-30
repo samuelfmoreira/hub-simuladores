@@ -29,18 +29,18 @@ CV-X, e se ajusta ao tamanho da janela (mouse ou tela de toque).
 |---|---|---|
 | **Conf.043 VALIDADE_LOTE ▼** | menu do programa: Trocar programa, Novo, Copiar, Excluir, Editar nome. Um `*` amarelo indica alteração ainda não salva | 1-23, 1-54 |
 | **Salvar** | grava o programa (no simulador: pasta `data/`). Sem salvar, a alteração some ao fechar | 1-54 |
-| **Edit. ▼** | editar, excluir, copiar e colar ferramenta | 1-16 |
+| **Edit ▼** | editar, excluir, copiar e colar ferramenta | 1-16 |
 | **Global ▼** | Comunicação e E/S (Rede, EtherNet/IP), Sistema (idioma PT/EN, nome do controlador) | 5-1 |
 | **Lista de erros** | aparece quando falta algo (ex.: imagem de referência não registrada) | 1-6 |
 | **Prog. Hora / Interv** | tempo da última inspeção e intervalo entre triggers | 1-7 |
 | **Executar / Saída / Utilidade** | condições de execução, saída EtherNet/IP, monitores e estatística | 3-95, 3-98, 4-2 |
 | **Ir p/ Modo Execução** | liga o RUN: a câmera passa a aceitar o TRG1 do CLP | 1-18 |
 | **Status Total** | OK (verde) ou NG (vermelho) da última inspeção | 1-6 |
-| **Conf. câmera** | obturador, sensibilidade, shift/span, iluminação | 3-4 |
+| **Aj. câmera** | obturador, sensibilidade, shift/span, iluminação | 3-4 |
 | **Adic. ferram. / Ajuste pos.** | abre o Catálogo de ferramentas / a ferramenta de ajuste de posição | 1-32, 1-53 |
 | **Faixa de ferramentas** | uma miniatura por ferramenta (barra verde OK, vermelha NG). Toque = seleciona, toque duplo = edita, botão direito (ou segurar o dedo) = menu | 1-6 |
 | **Barra de vista** | Imagem atual / de referência; Raw 1 (sem gráficos), Raw 2, Imagem extraída, Filtrada; mostrar todas as regiões; medir de novo; zoom | 1-13 |
-| **Imagem** | roda do mouse = zoom; arrastar = mover a imagem; engrenagem = perfil de intensidade (1-15) | 1-14 |
+| **Imagem** | roda do mouse = zoom; com zoom, arrastar = mover a imagem; botão direito = menu da ferramenta; engrenagem = perfil de intensidade (1-15) | 1-14 |
 | **Resultado** | itens medidos com os limites inferior e superior; ◀ ▶ passa de ferramenta | 1-6 |
 | **Faixa de imagens** (ícone de filme) | as últimas 60 imagens; no Setup, tocar numa imagem mede de novo com os ajustes atuais | 1-19 |
 | **Registrar imagem** | grava a imagem exibida como referência (1 - 000 a 1 - 899) | 1-26 |
@@ -97,9 +97,10 @@ os cenários e as falhas de antes.
 ## 4. Montando um programa do zero (o fluxo do manual)
 
 1. Toque em **Ir p/ Modo Config.** (no Run) para ir ao modo de configuração (Setup).
-2. Menu do programa **▼ > Novo**: escolha o número e o nome. Ele já é carregado.
+2. Toque no nome do programa (**▼**) **> Novo**: escolha o número (**No.**) e o nome e toque em **Executar**. Ele já
+   é carregado e a tela mostra o **Guia de criação** (capturar, ajustar a câmera, adicionar ferramentas).
 3. No **Painel do simulador**, escolha a cena **sem defeitos** e toque em **Exec** para capturar uma peça boa.
-4. **Registrar imagem > Registrar** (número 0). Essa é a imagem de referência: as regiões e os padrões são
+4. **Registrar imagem > Salvar >>** (em "Salvar em", 1 - 000). Essa é a imagem de referência: as regiões e os padrões são
    desenhados nela.
 5. **Adic. ferram.**: escolha a categoria e a ferramenta no **Catálogo de ferramentas** e toque em **Adicionar**.
    Os itens com o traço vermelho existem no CV-X real, mas não estão simulados.
@@ -109,16 +110,20 @@ os cenários e as falhas de antes.
 6. A tela de edição abre (manual 1-32, passo 3). Siga as seções de cima para baixo, como o "Fluxo de ajuste" de
    cada ferramenta no capítulo 2:
    - **Região de inspeção**: arraste as alças **verdes** (tamanho), a **vermelha** (ângulo, no retângulo girado)
-     ou o meio (mover). O ícone abre a troca de forma (retângulo, retângulo girado, círculo, anel, oval) e a
-     edição por valores.
-   - **Extrair cores** (Cinza, Cor para binário, Cor para escala de cinza; dá para escolher a cor tocando na
-     imagem) e **Realçar imagem** (Binário, Contraste, Expandir, Contrair, Mediana, Média, Remover ruído).
+     ou o meio (mover). O ícone abre, no próprio painel da direita, a forma (retângulo, retângulo girado, círculo,
+     anel, oval) e os valores da região.
+   - **Extrair cores** (Cinza, Cor para binário, Cor para escala de cinza; botão **Pegar** e depois toque na
+     imagem para escolher a cor) e **Realçar imagem** (Binário, Contraste, Expandir, Contrair, Mediana, Média, Remover ruído).
    - **Binário** (Área e Blob): histograma da região com LO e UP, e **Ajuste automático**.
    - **Gráfico de bordas** (ferramentas de borda): a curva da derivada e a linha da sensibilidade.
    - **Condições de detecção** e **Ajuste de posição** (qual ferramenta de ajuste a região segue).
    - **Condições de julgamento**: limite superior e inferior (toque no campo; "Sem limite" = `--------`).
      **+ Item de julgamento** acrescenta outro item medido.
-   No topo aparecem o tempo e os valores medidos ao vivo.
+   No topo aparecem o tempo e os valores medidos ao vivo. Os ícones da primeira caixa abrem os ajustes por cima do
+   painel da direita (**. . . > Região de inspeção**, **. . . > Extrair cores**, **. . . > Realçar imagem**), com
+   **OK** e **Cancelar** próprios, como no equipamento:
+
+   ![Região por valores no painel da direita](guia/edicao-regiao.webp)
 
    ![Edição do OCR](guia/edicao-ocr.webp)
 
@@ -131,7 +136,7 @@ os cenários e as falhas de antes.
 9. **Saída > EtherNet/IP**: escolha o que vai para o CLP (seção 6).
 10. **Salvar** e **Ir p/ Modo Execução**.
 
-O botão **Executar** define quando cada ferramenta roda: Sempre, Nunca ou "Seguir o resultado de" outra ferramenta
+O botão **Executar** define quando cada ferramenta roda: Sempre, Nunca ou "Seguir o julgamento de" outra ferramenta
 (OK ou NG). Ferramenta pulada não entra no julgamento e, na área de bytes, sai 0 ou mantém o valor anterior
 (Saída > EtherNet/IP > "Saída quando a ferramenta é pulada").
 
@@ -169,7 +174,7 @@ Como os algoritmos funcionam (o suficiente para explicar em aula):
 - **Ajuste de posição**: mede onde o padrão está agora e onde estava na imagem de referência; as regiões das outras
   ferramentas são deslocadas e giradas pela diferença. Se o ajuste falhar, as ferramentas que dependem dele dão NG.
 
-**Câmera** (Conf. câmera): obturador mais rápido escurece a imagem; sensibilidade maior clareia e aumenta o ruído;
+**Câmera** (Aj. câmera): obturador mais rápido escurece a imagem; sensibilidade maior clareia e aumenta o ruído;
 Shift e Span são o controle de ganho (página 3-5). A **intensidade da iluminação** é do simulador.
 
 **Tempo**: o Prog. Hora mostra um tempo de controlador (o processamento real em JavaScript é ~4 vezes mais lento e
@@ -223,10 +228,22 @@ partir do byte 48, 4 bytes cada.
 ![Área de bytes](guia/saida-bytes.webp)
 
 O **mapa de cada programa** aparece no Painel do simulador ("Mapa da área de bytes") com o número de bytes que o
-scanner precisa ler. O **Monitor de memória EtherNet/IP** (Utilidade) mostra os dados enviados e recebidos em hexa,
-decimal ou DINT.
+scanner precisa ler. O **Monitor de memória EtherNet/IP** (Utilidade) tem a mesma organização do equipamento: a
+primeira tela mostra as áreas e o estado da comunicação cíclica (Conectado, em verde, quando o CLP abre a conexão), e
+**Ver lista** abre os dados recebidos ou enviados, bit a bit e de 4 em 4 bytes (decimal sem sinal, com sinal ou hexa).
 
 ![Monitor de memória EtherNet/IP](guia/monitor-eip.webp)
+
+![Lista de dados enviados ao CLP: bits de estado, Tool Judge Value e Result Data](guia/monitor-eip-lista.webp)
+
+**Utilidade** mostra todas as funções do CV-X, na mesma ordem do equipamento. As que estão em cinza existem no
+controlador real, mas não neste simulador (seção 10). **Estatística** guarda os valores medidos de cada inspeção dos
+programas genéricos: lista de medidas, acumulado (executadas, OK, NG, rendimento), dados estatísticos (máx., mín.,
+desvio, média, Cpk) e gráfico de tendência com os limites.
+
+![Utilidade](guia/utilidade.webp)
+
+![Estatística](guia/estatistica.webp)
 
 ### Mapas dos programas de exemplo
 
@@ -470,3 +487,14 @@ cálculo, gráficos, Color Grouping...), multirregião, máscaras, várias captu
 calibração e escala em mm, telas de operação S01 a S09, menu personalizado, PLC-Link, PROFINET, EtherCAT, comandos de
 comunicação (o Command request é recusado) e exportar/importar programas. As telas desses itens existem quando o
 manual as mostra, com o aviso "não simulado".
+
+Alguns controles estão na tela só para ela ficar igual à do equipamento e você se localizar, mas não fazem nada aqui:
+a caixa **Modo multirregião**, o botão **Menu personaliz.**, **Exibição** (na edição), **Exportar** (faixa de
+imagens), **Achar tolerância**, **Histograma** e **Monitor de processo** (Estatística), os tipos de câmera e de
+programa do **Novo** (só existe o programa genérico de câmera de área) e os parâmetros de comando do Monitor de
+memória (ficam em zero).
+
+As telas foram desenhadas a partir das figuras do manual do CV-X (posições, tamanhos e cores medidos nas capturas de
+tela de 1024 x 768). Os ícones e as fotos de exemplo são desenhos próprios: lembram os do equipamento, mas não são
+cópias. Os textos em português são tradução minha das telas em inglês do manual; **Global > Sistema > Idioma** mostra
+os textos originais em inglês.

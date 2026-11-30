@@ -2,6 +2,12 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.20.3
+- Sistema de visão CV‑X480 (modo avançado) atualizado para a 1.1.0 (1.1.0.1 no HUB): estatística da inspeção (com "limpar"), utilidades, monitor EtherNet/IP em lista, edição de região e guia com imagens novas. Ajustes do HUB mantidos: nome do cartão, tipo "Ferramentas de imagem", ordem logo depois da básica, desenho do cartão feito a partir do catálogo e "(modo avançado)" no topo da tela e no guia. Porta 3061 e IP 192.168.100.25 sem mudança.
+
+## 1.20.2
+- Processo com visão 3D (1.1.1): corrigido o punho do robô, que aparecia solto (o antebraço terminava antes da carcaça do punho). Agora o antebraço chega a um garfo que abraça o eixo do punho, como nos robôs reais. As ventosas da garra viraram ventosas de fole fechadas (antes apareciam com as bordas "rasgadas").
+
 ## 1.20.1
 - Cartões novos para as duas Keyence, desenhados a partir do catálogo da Série CV-X: controlador vertical com dissipador lateral, plaqueta KEYENCE, faixa vermelha, bornes e portas de câmera. Modo básico (CV-X400, 1.0.4): o controlador com a câmera iluminando a peça e o mouse. Modo avançado (CV-X480, 1.0.0.2): o controlador com os módulos de expansão (câmera e iluminação), o monitor com a inspeção, a câmera de alta resolução e o mouse.
 
