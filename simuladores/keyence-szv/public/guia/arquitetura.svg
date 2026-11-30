@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" font-family="Arial, Helvetica, sans-serif" font-size="13">
+  <rect width="900" height="430" fill="#fbfbf9"/>
+  <defs><marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker>
+  <marker id="sv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+  <marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f5fb4"/></marker></defs>
+  <text x="20" y="30" font-size="17" font-weight="700" fill="#222">Quem fala com quem</text>
+  <text x="20" y="50" fill="#555">Vermelho = segurança por fios (sempre). Azul = rede (só no modo "com comunicação").</text>
+  <!-- SZ-V -->
+  <rect x="30" y="90" width="190" height="120" rx="10" fill="#F2B705" stroke="#9C7000"/>
+  <text x="125" y="118" text-anchor="middle" font-weight="700" font-size="15">SZ-V32N</text>
+  <text x="125" y="138" text-anchor="middle">192.168.100.24 (HUB)</text>
+  <text x="125" y="158" text-anchor="middle">OSSD1/2 · AUX1..4</text>
+  <text x="125" y="176" text-anchor="middle">Input1 reset · Input2 EDM</text>
+  <text x="125" y="196" text-anchor="middle" font-size="12">EtherNet/IP 44818/2222</text>
+  <!-- relé -->
+  <rect x="320" y="90" width="180" height="70" rx="8" fill="#fff" stroke="#c62828" stroke-width="1.6"/>
+  <text x="410" y="118" text-anchor="middle" font-weight="700">Relé de segurança</text>
+  <text x="410" y="138" text-anchor="middle">K1 + K2 (EDM = NF em série)</text>
+  <line x1="220" y1="120" x2="318" y2="120" stroke="#c62828" stroke-width="2.2" marker-end="url(#sv)"/><text x="268" y="112" text-anchor="middle" fill="#c62828" font-size="12">OSSD1/2</text>
+  <line x1="318" y1="148" x2="222" y2="148" stroke="#c62828" stroke-width="1.6" marker-end="url(#sv)"/><text x="268" y="166" text-anchor="middle" fill="#c62828" font-size="12">EDM (NF)</text>
+  <!-- robô -->
+  <rect x="600" y="90" width="260" height="70" rx="8" fill="#eef1f4" stroke="#555"/>
+  <text x="730" y="118" text-anchor="middle" font-weight="700">Robô (potência)</text>
+  <text x="730" y="138" text-anchor="middle">para na hora se K1/K2 abrirem</text>
+  <line x1="500" y1="125" x2="598" y2="125" stroke="#c62828" stroke-width="2.2" marker-end="url(#sv)"/>
+  <!-- coluna -->
+  <rect x="30" y="250" width="190" height="80" rx="8" fill="#e8eaec" stroke="#555"/>
+  <text x="125" y="276" text-anchor="middle" font-weight="700">Coluna de comando</text>
+  <text x="125" y="296" text-anchor="middle">PARTIDA · PARADA · RESET</text>
+  <text x="125" y="314" text-anchor="middle">EMERGÊNCIA · torre</text>
+  <line x1="110" y1="248" x2="110" y2="212" stroke="#c62828" stroke-width="1.6" marker-end="url(#sv)"/><text x="40" y="232" fill="#c62828" font-size="12">RESET → Input1</text>
+  <!-- CLP -->
+  <rect x="320" y="250" width="200" height="120" rx="10" fill="#fff" stroke="#1f5fb4" stroke-width="1.8"/>
+  <text x="420" y="278" text-anchor="middle" font-weight="700" font-size="15">CLP (CODESYS)</text>
+  <text x="420" y="298" text-anchor="middle">192.168.100.10</text>
+  <text x="420" y="318" text-anchor="middle">Scanner EtherNet/IP</text>
+  <text x="420" y="336" text-anchor="middle">Mestre Modbus TCP</text>
+  <text x="420" y="356" text-anchor="middle" font-size="12">PRG_Celula (20 ms)</text>
+  <path d="M222 200 C280 230 300 250 318 262" fill="none" stroke="#1f5fb4" stroke-width="2" marker-end="url(#sa)"/>
+  <text x="236" y="236" fill="#1f5fb4" font-size="12">Status data (100) · Measurement (101/111)</text>
+  <path d="M318 300 L224 300" fill="none" stroke="#1f5fb4" stroke-width="2" marker-end="url(#sa)"/>
+  <path d="M224 316 L318 316" fill="none" stroke="#1f5fb4" stroke-width="2" marker-end="url(#sa)"/>
+  <text x="270" y="345" text-anchor="middle" fill="#1f5fb4" font-size="12">Modbus TCP 502</text>
+  <text x="270" y="360" text-anchor="middle" fill="#1f5fb4" font-size="11">coils 0..6 · discretas 0..6</text>
+  <path d="M522 280 C600 250 640 200 700 162" fill="none" stroke="#1f5fb4" stroke-width="2" marker-end="url(#sa)"/>
+  <text x="600" y="235" fill="#1f5fb4" font-size="12">Robo_Habilita · Robo_VelReduzida</text>
+  <text x="600" y="400" fill="#555" font-size="12">O CLP nunca liga a potência do robô:</text>
+  <text x="600" y="416" fill="#555" font-size="12">ele só habilita o ciclo. Quem corta é a OSSD.</text>
+</svg>

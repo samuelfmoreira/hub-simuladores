@@ -1,0 +1,31 @@
+{
+  "id": "keyence-szv",
+  "nome": "Scanner de segurança Keyence SZ-V",
+  "fabricante": "Keyence",
+  "tipo": "Scanner laser de segurança",
+  "versao": "1.0.0",
+  "descricao": "SZ-V32N protegendo uma célula de robô: display e SZ-V Configurator fiéis ao manual, zonas de proteção e aviso, interlock, EDM, bancos e erros. Use sem rede (OSSD por fios) ou com o CLP: EtherNet/IP com o EDS oficial e E/S da célula em Modbus TCP.",
+  "protocolos": ["EtherNet/IP", "Modbus TCP"],
+  "papel": "Adapter EtherNet/IP (SZ-V) e servidor Modbus TCP (E/S da célula)",
+  "iniciar": { "comando": "node", "args": ["server.js"] },
+  "web": { "porta": 3240, "caminho": "/" },
+  "rede": {
+    "precisaIp": true,
+    "ipSugerido": "192.168.100.24",
+    "portas": [
+      { "proto": "tcp", "porta": 44818, "uso": "EtherNet/IP explícito" },
+      { "proto": "udp", "porta": 44818, "uso": "ListIdentity" },
+      { "proto": "udp", "porta": 2222, "uso": "I/O cíclico EtherNet/IP" },
+      { "proto": "tcp", "porta": "{modbus}", "uso": "Modbus TCP (E/S da célula)" }
+    ],
+    "seSemIp": { "modbus": 5020 }
+  },
+  "variaveis": { "modbus": 502 },
+  "arquivos": { "guia": "GUIA.md", "eds": ["docs/Keyence_2600_0101.eds", "docs/codesys/GVL_SZV.st", "docs/codesys/PRG_Celula.st"] },
+  "preservarAoAtualizar": ["data/"],
+  "aprender": ["ethernetip-cip", "arquivo-eds", "modbus-tcp", "diagnostico"],
+  "cor": "#E0A800",
+  "icone": "icone.svg",
+  "ordem": 850,
+  "pacote": "simulador-keyence-szv"
+}

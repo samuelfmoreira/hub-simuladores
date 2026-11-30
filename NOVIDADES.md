@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.21.0
+- Novo: **Scanner de segurança Keyence SZ-V** (1.0.0). Scanner laser SZ-V32N protegendo uma célula de robô: display e SZ-V Configurator fiéis ao manual, zonas de proteção e aviso, interlock, EDM, bancos e erros. Funciona sem rede (OSSD por fios) ou com o CLP: adapter EtherNet/IP com o EDS oficial (de fábrica ele fala o protocolo UDP da Keyence; o EtherNet/IP liga depois de configurado pelo Configurator, como no equipamento real) e as E/S da célula em Modbus TCP (porta 502). IP 192.168.100.24, tela na porta 3240; traz o programa do CLP (GVL_SZV e PRG_Celula) e o guia.
+
 ## 1.20.3
 - Sistema de visão CV‑X480 (modo avançado) atualizado para a 1.1.0 (1.1.0.1 no HUB): estatística da inspeção (com "limpar"), utilidades, monitor EtherNet/IP em lista, edição de região e guia com imagens novas. Ajustes do HUB mantidos: nome do cartão, tipo "Ferramentas de imagem", ordem logo depois da básica, desenho do cartão feito a partir do catálogo e "(modo avançado)" no topo da tela e no guia. Porta 3061 e IP 192.168.100.25 sem mudança.
 

@@ -1,0 +1,756 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Guia - SZ-V32N</title><style>body{margin:0;background:#fff;color:#1d2125;font:15px/1.55 'Segoe UI',Arial,sans-serif}.g-body{max-width:980px;margin:0 auto;padding:18px 26px 60px}
+h1{font-size:24px;border-bottom:3px solid #F2B705;padding-bottom:6px}h2{font-size:19px;margin-top:30px;border-bottom:1px solid #ddd;padding-bottom:4px}h3{font-size:16px}
+.g-body img{max-width:100%;height:auto;border:1px solid #d6d9dc;border-radius:6px;margin:6px 0}table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0;display:block;overflow-x:auto}
+td,th{border:1px solid #d3d7da;padding:5px 8px;text-align:left;vertical-align:top}th{background:#f1f3f4}code{background:#f3f3f1;padding:1px 4px;border-radius:3px}blockquote{margin:10px 0;padding:6px 14px;border-left:4px solid #F2B705;background:#fffbe9}</style></head><body><div class="g-body"><h1>Scanner de segurança Keyence SZ-V32N: guia passo a passo</h1>
+<p>O simulador coloca um SZ-V32N protegendo o posto de carga de uma célula de robô. Você configura o scanner pelo <strong>SZ-V Configurator</strong>, opera pelo <strong>display</strong> do aparelho e, se quiser, liga tudo a um <strong>CLP no CODESYS</strong>: o CLP lê o scanner por <strong>EtherNet/IP</strong> (com o EDS oficial da Keyence) e comanda a célula por <strong>Modbus TCP</strong>.</p>
+<p><img alt="Tela do simulador com a célula em ciclo e o carrinho na zona de aviso" src="guia/tela-geral.png" /></p>
+<h2>Dois jeitos de usar</h2>
+<table>
+<thead>
+<tr>
+<th>Modo (aba <strong>Célula</strong>)</th>
+<th>O que acontece</th>
+<th>Para que serve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sem comunicação</strong></td>
+<td>O SZ-V age só pelos fios: OSSD → relé de segurança → K1/K2 → potência do robô. Botoeiras, torre e robô têm lógica interna.</td>
+<td>Aprender o scanner: zonas, display, Configurator, interlock, EDM, erros. Não precisa de CLP.</td>
+</tr>
+<tr>
+<td><strong>Com comunicação (CLP)</strong></td>
+<td>A segurança continua por fios. O CLP lê o estado do SZ-V por EtherNet/IP e liga torre, lâmpada do reset, habilitação e velocidade do robô por Modbus TCP.</td>
+<td>Programar o CLP com dados reais de um scanner de segurança.</td>
+</tr>
+</tbody>
+</table>
+<p>Nos dois modos, <strong>quem para o robô é a OSSD</strong>. O CLP nunca liga a potência do robô; ele só habilita o ciclo.</p>
+<h2>Visão geral</h2>
+<ul>
+<li>O scanner fica embaixo da mesa de carga, com o plano de detecção a 14 cm do piso, olhando para a área do operador.</li>
+<li>A <strong>zona de proteção</strong> (vermelha) desliga a OSSD. A <strong>zona de aviso</strong> (amarela) só avisa: a OSSD continua ligada e o robô passa para 30 % da velocidade.</li>
+<li>No piso há dois objetos que você arrasta com o mouse: o <strong>corpo de prova Ø70 mm</strong> (a peça de teste que o manual usa nos testes de verificação) e um <strong>carrinho</strong>. A coluna de comando, a coluna de aço, o palete e as paredes também refletem o laser.</li>
+</ul>
+<p><img alt="O SZ-V32N de perto" src="guia/cena-szv.png" /></p>
+<p><img alt="Vista de cima: zonas no piso e os pontos medidos pelo laser" src="guia/cena-cima.png" /></p>
+<h2>Arquitetura</h2>
+<p><img alt="Quem fala com quem" src="guia/arquitetura.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Quem</th>
+<th>IP</th>
+<th>Papel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CODESYS (CLP)</td>
+<td>192.168.100.10</td>
+<td>Scanner EtherNet/IP e mestre Modbus TCP</td>
+</tr>
+<tr>
+<td>SZ-V32N</td>
+<td>192.168.100.24 (o IP do cartão no HUB)</td>
+<td>Adapter EtherNet/IP: TCP/UDP 44818, UDP 2222</td>
+</tr>
+<tr>
+<td>E/S da célula</td>
+<td>mesmo IP, porta 502</td>
+<td>Servidor Modbus TCP (botoeiras, torre, robô)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>O SZ-V real só fala EtherNet/IP depois que o <strong>protocolo EtherNet/IP</strong> e o <strong>IP</strong> são transferidos pelo SZ-V Configurator (Communications Manual, item 1-5). O simulador faz igual: de fábrica ele não responde na rede.</p>
+</blockquote>
+<h2>Como o SZ-V funciona (o essencial do manual)</h2>
+<p><strong>Feixes.</strong> O SZ-V varre 190° (de -5° a 185°). Na rede, os feixes vão de <strong>0 a 952</strong>, a cada 0,2°: feixe 0 = -5,2°, <strong>26 = 0°</strong> (direita), <strong>476 = 90°</strong> (frente), <strong>926 = 180°</strong> (esquerda). Em High Speed são 0 a 476, a cada 0,4°.</p>
+<p><strong>Objeto mínimo e alcance da zona de proteção</strong> (manual 5-3):</p>
+<table>
+<thead>
+<tr>
+<th>Objeto mínimo</th>
+<th>Standard: proteção / aviso</th>
+<th>High Speed: proteção / aviso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20 mm</td>
+<td>1,6 m / 21 m</td>
+<td>1,1 m / 15 m</td>
+</tr>
+<tr>
+<td>30 mm</td>
+<td>2,9 m / 23 m</td>
+<td>2,0 m / 18 m</td>
+</tr>
+<tr>
+<td>40 mm</td>
+<td>4,3 m / 24 m</td>
+<td>2,9 m / 20 m</td>
+</tr>
+<tr>
+<td>50 mm</td>
+<td>5,6 m / 25 m</td>
+<td>3,8 m / 21 m</td>
+</tr>
+<tr>
+<td>70 e 150 mm</td>
+<td>8,4 m / 26 m</td>
+<td>5,7 m / 23 m</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tempo de resposta</strong> (5-4): de 2 a 16 varreduras. Uma varredura dura 80/84/88 ms (Standard, ciclo A/B/C) ou 40/42/44 ms (High Speed). Para religar (OFF → ON) soma 150 ms. No exemplo (160 ms = 2 varreduras), o simulador desligou a OSSD entre <strong>88 e 118 ms</strong> depois de o corpo de prova entrar na zona (depende de em que ponto da varredura ele entra; nunca passa de 160 ms) e religou cerca de <strong>300 ms</strong> depois de ele sair (160 + 150 ms, contados em varreduras de 80 ms), com Automatic/Automatic.</p>
+<p><strong>Interlock</strong> (5-7): <em>Automatic/Automatic</em>, <em>Manual/Automatic</em> (trava só na partida) ou <em>Manual/Manual</em> (trava também a cada detecção). Para sair do interlock: zona livre e pulso de <strong>pelo menos 100 ms</strong> no <strong>Input 1</strong> (fio amarelo, botão RESET). O SZ-V libera quando você <strong>solta</strong> o botão.</p>
+<p><strong>EDM</strong> (5-8): os contatos NF de K1 e K2 em série voltam no <strong>Input 2</strong> (fio vermelho). Com a OSSD desligada o EDM tem que estar ligado, e o contrário, dentro do tempo de tolerância (0,15 / 0,3 / 0,6 / 3 s). Se não estiver: <strong>erro 001A</strong>. Se o EDM estiver "Not used" e o fio continuar ligado: <strong>erro 0028</strong>.</p>
+<p><strong>Saídas AUX</strong> (7-x): não são de segurança. No exemplo: AUX1 = estado da OSSD, AUX2 = erro ou alerta, AUX3 = detecção na zona de aviso (vale 1 quando <strong>não</strong> há nada), AUX4 = interlock-reset-ready.</p>
+<h2>Parte 1: o display do SZ-V</h2>
+<p><img alt="Telas do display: partida, aguardando configuração, PC Connection, interlock, operação normal, monitor, câmera, menu, configuração, histórico, erro e Help" src="guia/display-telas.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Botão</th>
+<th>Tela básica</th>
+<th>Troca de vista (depois de <strong>View</strong>)</th>
+<th>Menu e listas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>View</td>
+<td>View sel. (estado → monitor → câmera)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>2</td>
+<td>History</td>
+<td>Head / Head</td>
+<td>▼</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Error ou Alert (quando houver)</td>
+<td>Zoom (5 níveis) / Mirror</td>
+<td>▲</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Menu</td>
+<td>Rot. (90°) / Angle (centro, esquerda, direita)</td>
+<td>Enter</td>
+</tr>
+<tr>
+<td>BACK</td>
+<td>—</td>
+<td>volta à tela básica (ou sozinho depois de 10 s)</td>
+<td>volta um nível</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Menu</strong>: Detection History, Error History, Configuration (todos os ajustes, só leitura), Zone Config., IO Monitor (entradas 1 a 10, OSSD e AUX) e Other (brilho em 5 níveis e "Restart Request").</li>
+<li><strong>Erro</strong>: o display fica vermelho com o nome do erro. <strong>Error</strong> mostra o detalhe e <strong>Help</strong> mostra o código (ex.: 0410) e o que fazer.</li>
+<li><strong>Travar as teclas</strong>: segure o 1º e o 4º botão juntos por 3 s (aparece um cadeado). Repita para destravar.</li>
+<li>Os <strong>LEDs</strong> à esquerda da tela são OSSD, S-COM, INTERLOCK, COM, WARNING A, WARNING B, MUTING e LINK (manual 9-8). O COM acende quando o CLP abre uma conexão EtherNet/IP.</li>
+</ul>
+<h2>Parte 2: configurar pelo SZ-V Configurator (sem CLP)</h2>
+<ol>
+<li>Espere o SZ-V partir (cerca de 8 s). De fábrica ele mostra <strong>WAITING FOR CONFIGURATION</strong> e a OSSD fica desligada.</li>
+<li>Clique em <strong>SZ-V Configurator</strong>, no topo da tela. Escolha <strong>b) Create a new configuration file</strong> e <strong>USB</strong>. Na janela do modelo, deixe <strong>SZ-V32N</strong> e escolha o protocolo (pode mudar depois).</li>
+<li><strong>Unit Config.</strong>: preencha departamento e responsável (vão no impresso).</li>
+</ol>
+<p><img alt="Unit Config." src="guia/cfg-unit.png" /></p>
+<ol>
+<li><strong>Operation</strong>: escolha <strong>PNP</strong> (sem isso a transferência é recusada), o <strong>Interlock</strong> (o exemplo usa Manual/Manual), <strong>EDM = Apply</strong> (0,3 s), objeto mínimo <strong>70 mm</strong> e tempo de resposta <strong>160 ms</strong>.</li>
+</ol>
+<p><img alt="Operation" src="guia/cfg-operation.png" /></p>
+<ol>
+<li><strong>Zone</strong>: clique em <strong>Start real-time ranging</strong> (botão verde da barra) para ver em azul as paredes, a cerca, a coluna de comando e o palete. Escolha <strong>Prot. A</strong> à direita e desenhe com <strong>Set a rectangle</strong>. A zona de proteção não pode encostar em nada fixo, senão a OSSD nunca liga. Depois escolha <strong>Warn. A</strong> e desenhe a zona de aviso. <strong>Automatic</strong> desenha a zona sozinho a partir da medição, com 100 mm de folga.</li>
+</ol>
+<p><img alt="Zone com a medição em tempo real" src="guia/cfg-zona.png" /></p>
+<ol>
+<li><strong>Others</strong>: escolha a função de cada AUX e o modo do histórico. O botão <strong>Wire color and assigned function</strong> mostra a cor de cada fio com a função escolhida.</li>
+</ol>
+<p><img alt="Others" src="guia/cfg-others.png" /></p>
+<ol>
+<li><strong>Communication</strong>: para o modo sem CLP, deixe como está.</li>
+<li><strong>Transfer</strong>: confirme, faça <strong>Log-in</strong> com a senha <strong>1111</strong>, espere a escrita (o display mostra <strong>PC Connection</strong>), role a tabela de confirmação até o fim, clique <strong>Accept</strong>, marque <strong>Confirm all zones</strong> e <strong>Accept</strong> de novo. Se você clicar <strong>Not accept</strong>, o SZ-V apaga a configuração e volta a <strong>WAITING FOR CONFIGURATION</strong>, como o real.</li>
+<li>Com interlock manual, o display pede <strong>Interlock / Reset Ready</strong>: aperte <strong>RESET</strong> (aba Célula ou o botão azul no 3D) e solte. A OSSD liga.</li>
+<li>Aba <strong>Célula</strong> → <strong>PARTIDA</strong>: o robô começa o ciclo.</li>
+</ol>
+<p>Confira: ponha o corpo de prova na zona de proteção (botão na aba Célula ou arrastando no 3D). A OSSD desliga, K1/K2 abrem, o robô para e o histórico guarda a posição. O monitoramento do Configurator mostra as câmeras e os pontos em vermelho dentro da zona:</p>
+<p><img alt="Monitoring" src="guia/cfg-monitor.png" /></p>
+<p>O menu <strong>Monitoring tools → I/O monitoring</strong> mostra a cor, a função e o estado de cada fio e faz o teste das saídas AUX:</p>
+<p><img alt="I/O monitoring" src="guia/cfg-io.png" /></p>
+<p>A aba <strong>History</strong> lista as detecções com a foto da câmera (tirada pela tela aberta no momento), posição, hora e duração:</p>
+<p><img alt="History" src="guia/cfg-historico.png" /></p>
+<h2>Mapa de dados</h2>
+<h3>EtherNet/IP: "Status data" (assembly 100, entrada, 40 bytes, Input Only)</h3>
+<p>Fonte: SZ-V32N Communications Manual, item 3-4, e o EDS Keyence_2600_0101.eds.</p>
+<table>
+<thead>
+<tr>
+<th>Palavra</th>
+<th>Bit</th>
+<th>Nome no EDS</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>OSSD1/2</td>
+<td>1 = OSSD ligada</td>
+</tr>
+<tr>
+<td>0</td>
+<td>8</td>
+<td>Interlock conditon</td>
+<td>1 = em interlock</td>
+</tr>
+<tr>
+<td>0</td>
+<td>9</td>
+<td>Interlock reset ready</td>
+<td>1 = pode dar reset</td>
+</tr>
+<tr>
+<td>0</td>
+<td>10</td>
+<td>—</td>
+<td>1 = em ON-delay</td>
+</tr>
+<tr>
+<td>0</td>
+<td>15</td>
+<td>Error/Alarm</td>
+<td>1 = erro ou alerta</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>Protection Zone A Head1</td>
+<td><strong>1 = NÃO detectando</strong>; 0 = detectando ou detecção impossível</td>
+</tr>
+<tr>
+<td>1</td>
+<td>2</td>
+<td>Warning Zone A Head1</td>
+<td>1 = não detectando</td>
+</tr>
+<tr>
+<td>1</td>
+<td>3</td>
+<td>Warning Zone B Head1</td>
+<td>1 = não detectando</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0..11</td>
+<td>input</td>
+<td>bit 0 reset, 1 EDM, 2 banco A, 3 a, 4 B, 5 b, 6 C, 7 c, 8 D, 9 d</td>
+</tr>
+<tr>
+<td>4</td>
+<td>0..3</td>
+<td>AUX output</td>
+<td>AUX1 a AUX4</td>
+</tr>
+<tr>
+<td>6</td>
+<td>—</td>
+<td>SZ-V state</td>
+<td>0 partindo, 1 normal, 2 esperando banco, 3 outro estado, 4 erro</td>
+</tr>
+<tr>
+<td>7</td>
+<td>—</td>
+<td>Error/Alarm number</td>
+<td>o código do display em hexadecimal (16#0410 = Window Error)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>—</td>
+<td>Bank number</td>
+<td>0 a 31; 255 = esperando entrada de banco</td>
+</tr>
+<tr>
+<td>9</td>
+<td>—</td>
+<td>Setting reference code</td>
+<td>o Configuration Code (CRC) do display; 16#FFFF = sem configuração</td>
+</tr>
+<tr>
+<td>10, 11</td>
+<td>—</td>
+<td>Encoder speed Ch.1/Ch.2</td>
+<td>0 (encoder não simulado)</td>
+</tr>
+</tbody>
+</table>
+<h3>EtherNet/IP: "Measurement data (Head1)" (O→T 111 = 68 bytes, T→O 101 = 100 bytes, Exclusive Owner)</h3>
+<table>
+<thead>
+<tr>
+<th>Sentido</th>
+<th>Palavra</th>
+<th>Nome no EDS</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLP → SZ-V</td>
+<td>0</td>
+<td>Measurement set number Head1</td>
+<td>número que identifica o pedido</td>
+</tr>
+<tr>
+<td>CLP → SZ-V</td>
+<td>1..32</td>
+<td>Optical axis 1..32</td>
+<td>número do feixe pedido (0 a 952)</td>
+</tr>
+<tr>
+<td>SZ-V → CLP</td>
+<td>0 bit 0</td>
+<td>Data status Head1</td>
+<td>1 = dado válido (0 com erro ou feixe fora da faixa)</td>
+</tr>
+<tr>
+<td>SZ-V → CLP</td>
+<td>0 bit 8</td>
+<td>Resolution Head1</td>
+<td>1 = Standard (953 feixes), 0 = High Speed</td>
+</tr>
+<tr>
+<td>SZ-V → CLP</td>
+<td>4</td>
+<td>Scan frequency Head1</td>
+<td>contador de varreduras 0..255</td>
+</tr>
+<tr>
+<td>SZ-V → CLP</td>
+<td>10</td>
+<td>Measurement set number Head1</td>
+<td>eco do número pedido</td>
+</tr>
+<tr>
+<td>SZ-V → CLP</td>
+<td>11..42</td>
+<td>Measured value 1..32</td>
+<td>distância em mm; 65534 = sem eco; 0 = laser desligado; 2 = interferência</td>
+</tr>
+</tbody>
+</table>
+<p>Distâncias conferidas no simulador, sem nada na área: feixe 476 (frente) = <strong>7000 mm</strong>, feixe 26 (0°) = <strong>6000 mm</strong>, feixe 926 (180°) = <strong>6000 mm</strong>, feixe 301 (55°) = <strong>8544 mm</strong>.</p>
+<p>Mensagem explícita: classe <strong>0x6D</strong>, instância 0, atributos 100 (OSSD) a 114; instância 1 atributo 200 (zonas) e 201 (varreduras). Ex.: atributo 106 = Operating Status.</p>
+<h3>Modbus TCP: E/S da célula (porta 502, Unit ID 1, endereços base 0)</h3>
+<table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Endereço</th>
+<th>Variável</th>
+<th>Vale 1 quando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coil</td>
+<td>0</td>
+<td>Torre_Verde</td>
+<td>CLP acende o verde</td>
+</tr>
+<tr>
+<td>Coil</td>
+<td>1</td>
+<td>Torre_Amarela</td>
+<td>CLP acende o amarelo</td>
+</tr>
+<tr>
+<td>Coil</td>
+<td>2</td>
+<td>Torre_Vermelha</td>
+<td>CLP acende o vermelho</td>
+</tr>
+<tr>
+<td>Coil</td>
+<td>3</td>
+<td>Buzzer</td>
+<td>CLP toca o bip</td>
+</tr>
+<tr>
+<td>Coil</td>
+<td>4</td>
+<td>Lampada_Reset</td>
+<td>CLP acende a lâmpada do RESET</td>
+</tr>
+<tr>
+<td>Coil</td>
+<td>5</td>
+<td>Robo_Habilita</td>
+<td>o robô pode fazer ciclos</td>
+</tr>
+<tr>
+<td>Coil</td>
+<td>6</td>
+<td>Robo_VelReduzida</td>
+<td>o robô anda a 30 %</td>
+</tr>
+<tr>
+<td>Discrete input</td>
+<td>0</td>
+<td>S1_Partida</td>
+<td>botão verde apertado</td>
+</tr>
+<tr>
+<td>Discrete input</td>
+<td>1</td>
+<td>S2_Parada_NF</td>
+<td>botão vermelho <strong>solto</strong></td>
+</tr>
+<tr>
+<td>Discrete input</td>
+<td>2</td>
+<td>S0_Emergencia_NF</td>
+<td>emergência <strong>livre</strong></td>
+</tr>
+<tr>
+<td>Discrete input</td>
+<td>3</td>
+<td>S3_Reset</td>
+<td>botão azul apertado</td>
+</tr>
+<tr>
+<td>Discrete input</td>
+<td>4</td>
+<td>KM_Potencia</td>
+<td>K1 e K2 fechados</td>
+</tr>
+<tr>
+<td>Discrete input</td>
+<td>5</td>
+<td>Robo_EmCiclo</td>
+<td>robô se movendo</td>
+</tr>
+<tr>
+<td>Discrete input</td>
+<td>6</td>
+<td>Robo_NaHome</td>
+<td>robô na posição inicial</td>
+</tr>
+<tr>
+<td>Input register</td>
+<td>0</td>
+<td>Robo_Ciclos</td>
+<td>ciclos completos</td>
+</tr>
+</tbody>
+</table>
+<p>Se o CLP ficar <strong>1 s</strong> sem mandar telegrama Modbus, o simulador desliga todas as coils (estado seguro) e o robô para o ciclo.</p>
+<h2>Parte 3: preparar o SZ-V para o CLP</h2>
+<ol>
+<li>No Configurator, <strong>Communication</strong>: marque <strong>EtherNet/IP</strong>.</li>
+<li>Marque <strong>Apply communication settings</strong>, deixe <strong>Static IP</strong> e clique <strong>Copy</strong>: ele copia o IP que o HUB reservou (192.168.100.24) e a máscara 255.255.255.0.</li>
+<li><strong>Transfer</strong> (login 1111, Accept, Confirm all zones, Accept).</li>
+<li>Aba <strong>Rede / CLP</strong> do simulador: "EtherNet/IP <strong>pronto</strong>". Se aparecer "não responde", a linha de baixo diz o porquê (protocolo, IP não configurado ou IP diferente do HUB).</li>
+<li>Teste sem o CODESYS: <strong>Ligar CLP de teste</strong>. Ele abre as duas conexões com RPI de 20 ms, o LED <strong>COM</strong> do display acende e a tabela mostra as distâncias dos feixes.</li>
+</ol>
+<p><img alt="Comunicação" src="guia/cfg-comunicacao.png" /></p>
+<p><img alt="Aba Rede / CLP com a Status data decodificada" src="guia/aba-rede.png" /></p>
+<h2>Parte 4: no CODESYS, passo a passo</h2>
+<ol>
+<li><strong>File → New Project → Standard project</strong>, device <strong>CODESYS Control Win V3 x64</strong>.</li>
+<li>Botão direito em <strong>Device → Add Device → Ethernet Adapter → Ethernet</strong>. Interface <strong>SIM-HUB (192.168.100.10)</strong>. Desmarque "Adjust operating system settings".</li>
+<li><strong>Tools → Device Repository → Install</strong> → escolha <strong>Keyence_2600_0101.eds</strong> (no HUB: cartão → Arquivos para o CLP; ou o botão "Baixar EDS" da aba Rede).</li>
+<li>Botão direito em <strong>Ethernet → Add Device → EtherNet/IP Scanner</strong>.</li>
+<li>Botão direito em <strong>EtherNet_IP_Scanner → Add Device → SZ-V Series</strong> (Keyence Corporation). Aba <strong>General</strong>: <strong>IP Address = 192.168.100.24</strong>. Deixe o Electronic Keying como veio (vendor 367, produto 2600, revisão 1.1).</li>
+<li>Aba <strong>Connections</strong>: apague o que vier e adicione <strong>Status data</strong> (Input Only, T→O 40 bytes) e <strong>Measurement data (Head1)</strong> (O→T 68 bytes, T→O 100 bytes). <strong>RPI = 20 ms</strong> nas duas.</li>
+<li>Botão direito em <strong>Ethernet → Add Device → Modbus TCP Master</strong>; nele, <strong>Add Device → Modbus TCP Slave</strong>. IP <strong>192.168.100.24</strong>, porta <strong>502</strong>, Unit ID <strong>1</strong>.</li>
+<li>Aba <strong>Modbus Slave Channel</strong> do escravo, três canais:</li>
+<li><strong>Read Discrete Inputs (FC02)</strong>, offset 0, length 7, ciclo 100 ms;</li>
+<li><strong>Write Multiple Coils (FC15)</strong>, offset 0, length 7, ciclo 100 ms;</li>
+<li><strong>Read Input Registers (FC04)</strong>, offset 0, length 1, ciclo 500 ms.</li>
+<li>Adicione a <strong>GVL_SZV</strong> (arquivo GVL_SZV.st) e o programa <strong>PRG_Celula</strong> (PRG_Celula.st).</li>
+<li>Aba <strong>EtherNet/IP I/O Mapping</strong> do SZ-V: ligue cada canal (os nomes são os do EDS, como "OSSD1/2", "Protection Zone A Head1", "Measured value 1") à variável de mesmo significado da GVL. Faça o mesmo na aba <strong>ModbusGenericSlave I/O Mapping</strong>, bit a bit.</li>
+<li><strong>MainTask</strong>: cíclica, 20 ms, <strong>Add Call → PRG_Celula</strong>.</li>
+<li><strong>Build</strong> (F11), <strong>Login</strong> (Alt+F8), <strong>Start</strong> (F5).</li>
+<li>No simulador, aba <strong>Célula → Com comunicação (CLP)</strong>.</li>
+</ol>
+<p>Confira: o LED <strong>COM</strong> acende, o chip "EtherNet/IP" mostra as conexões e o chip "Célula" mostra "CLP Modbus OK".</p>
+<h2>Parte 5: a GVL e o programa em ST</h2>
+<p>A GVL tem uma variável com nome próprio por sinal, sem vetores (arquivo <strong>GVL_SZV.st</strong>). O programa completo está em <strong>PRG_Celula.st</strong>. Bloco a bloco:</p>
+<table>
+<thead>
+<tr>
+<th>Bloco</th>
+<th>O que faz</th>
+<th>Por que é assim</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Base de tempo</td>
+<td>TON de 500 ms que inverte <code>xPisca</code></td>
+<td>piscar a lâmpada do reset e o vermelho em erro</td>
+</tr>
+<tr>
+<td>2. Partida e parada</td>
+<td><code>R_TRIG</code> no S1; memória <code>xCiclo</code> cai com perda de potência, parada ou emergência</td>
+<td>segurar o botão não repete; depois de uma detecção o operador dá RESET no SZ-V <strong>e</strong> PARTIDA de novo</td>
+</tr>
+<tr>
+<td>3. Velocidade reduzida</td>
+<td><code>Robo_VelReduzida := NOT SZV_AvisoA_Livre</code></td>
+<td>o bit vale 1 quando <strong>não</strong> há detecção (Communications Manual)</td>
+</tr>
+<tr>
+<td>4. Torre e buzzer</td>
+<td>verde = robô em ciclo; amarela = aviso; vermelha = OSSD OFF (pisca com erro); bip curto ao entrar no aviso</td>
+<td></td>
+</tr>
+<tr>
+<td>5. Lâmpada do reset</td>
+<td>pisca em "Reset Ready", acesa no interlock</td>
+<td>o operador sabe quando o reset vai funcionar</td>
+</tr>
+<tr>
+<td>6. Distâncias</td>
+<td>pede os feixes 476, 26, 926 e 301; troca o número do conjunto a cada 300 ms; só usa quando <code>SZV_ConjuntoLido = SZV_ConjuntoPedido</code> e <code>SZV_DadoValido</code></td>
+<td>garante que a resposta é do pedido atual</td>
+</tr>
+<tr>
+<td>7. Código do erro</td>
+<td>converte o número para o texto do display ("0410")</td>
+<td>mostrar na IHM igual ao display</td>
+</tr>
+</tbody>
+</table>
+<p>A lógica foi conferida ciclo a ciclo (20 ms) contra o simulador (<code>tools/teste-programa.js</code>): partida, botão segurado, aviso, proteção, objeto saindo, reset, nova partida e emergência.</p>
+<h2>Parte 6: testar</h2>
+<table>
+<thead>
+<tr>
+<th>Ação</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ligar o simulador</td>
+<td>"SZ-V series Start Up" por cerca de 8 s; depois "WAITING FOR CONFIGURATION"</td>
+</tr>
+<tr>
+<td>Transferir o exemplo (Manual/Manual)</td>
+<td>"PC Connection" na escrita; depois "Interlock / Reset Ready"</td>
+</tr>
+<tr>
+<td>RESET de 50 ms</td>
+<td>nada (precisa de 100 ms)</td>
+</tr>
+<tr>
+<td>RESET de 300 ms</td>
+<td>OSSD ON, K1/K2 fecham, LED OSSD verde</td>
+</tr>
+<tr>
+<td>PARTIDA</td>
+<td>robô em ciclo, torre verde</td>
+</tr>
+<tr>
+<td>Corpo de prova na zona de proteção</td>
+<td>OSSD OFF em até 160 ms (medido: 88 a 118 ms); robô para; histórico com X ≈ 300 e Y ≈ 865 mm</td>
+</tr>
+<tr>
+<td>Corpo de prova sai (Manual/Manual)</td>
+<td>continua "Interlock / Reset Ready" até o RESET</td>
+</tr>
+<tr>
+<td>Carrinho na zona de aviso</td>
+<td>OSSD continua ON, LED WARNING A laranja, torre amarela, robô a 30 %</td>
+</tr>
+<tr>
+<td>Janela 60 % suja (Instrutor)</td>
+<td>alerta 0400, OSSD continua ON</td>
+</tr>
+<tr>
+<td>Janela 90 % suja</td>
+<td>erro 0410 Window Error, OSSD OFF; some sozinho quando limpa</td>
+</tr>
+<tr>
+<td>K1 soldado + uma parada</td>
+<td>erro 001A EDM; consertar e dar RESET</td>
+</tr>
+<tr>
+<td>CLP para de falar Modbus por 1 s</td>
+<td>coils zeradas, robô para o ciclo</td>
+</tr>
+<tr>
+<td>Feixe 2000 pedido</td>
+<td>Data status = 0 (dado inválido)</td>
+</tr>
+</tbody>
+</table>
+<h2>Erros e alertas simulados</h2>
+<table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Display</th>
+<th>Tipo</th>
+<th>Como sai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0400</td>
+<td>Window Pollution (Head1)</td>
+<td>alerta</td>
+<td>limpar a janela</td>
+</tr>
+<tr>
+<td>0401</td>
+<td>Light Interference</td>
+<td>alerta</td>
+<td>tirar a interferência</td>
+</tr>
+<tr>
+<td>0402</td>
+<td>High Reflection</td>
+<td>alerta</td>
+<td>tirar o fundo reflexivo</td>
+</tr>
+<tr>
+<td>0003</td>
+<td>AUX Over Current</td>
+<td>alerta</td>
+<td>tirar a sobrecorrente</td>
+</tr>
+<tr>
+<td>0410</td>
+<td>Window Error (Head1)</td>
+<td>erro 1</td>
+<td>volta sozinho ao limpar</td>
+</tr>
+<tr>
+<td>0421</td>
+<td>Window Error (janela quebrada)</td>
+<td>erro 3</td>
+<td>trocar a janela e desligar/ligar</td>
+</tr>
+<tr>
+<td>0010</td>
+<td>OSSD 1 Error</td>
+<td>erro 2</td>
+<td>tirar o curto e dar RESET</td>
+</tr>
+<tr>
+<td>001A</td>
+<td>EDM (OSSD 1/2) Error</td>
+<td>erro 2</td>
+<td>consertar K1/K2 e dar RESET</td>
+</tr>
+<tr>
+<td>001C</td>
+<td>BANK Input Error</td>
+<td>erro 2</td>
+<td>combinação de banco válida e RESET</td>
+</tr>
+<tr>
+<td>0028</td>
+<td>Incorrect Wiring Error (input2)</td>
+<td>erro 2</td>
+<td>EDM "Not used" com o fio ligado: desligue o fio (aba Fiação) ou use EDM</td>
+</tr>
+</tbody>
+</table>
+<h2>Bancada, fiação e missões</h2>
+<ul>
+<li><strong>Fiação</strong>: cada fio do cabo do SZ-V32N com a cor, a função da configuração transferida e o estado. Ali você liga/desliga o EDM, a chave "Laser OFF", o cabo USB do Configurator e as entradas de banco (Input 3 a 10).</li>
+</ul>
+<p><img alt="Fiação" src="guia/aba-fiacao.png" /></p>
+<ul>
+<li><strong>Célula</strong>: modo de uso, botoeiras (PARTIDA, PARADA, RESET, EMERGÊNCIA), estado da torre, do robô e de K1/K2, objetos prontos para testar.</li>
+</ul>
+<p><img alt="Célula" src="guia/aba-celula.png" /></p>
+<ul>
+<li><strong>Instrutor</strong>: sujeira na janela, luz interferindo, fundo reflexivo, janela quebrada, OSSD em curto, sobrecorrente nas AUX e K1 soldado; desligar e ligar o SZ-V.</li>
+<li><strong>Missões</strong>: dez desafios em ordem, do primeiro "WAITING FOR CONFIGURATION" até comandar a célula pelo CLP.</li>
+</ul>
+<h2>O que não está simulado</h2>
+<p>Muting e override, encoder (AGV), pontos de referência, mais de uma cabeça, multi-OSSD (é do SZ-V04), PROFINET/PROFIsafe, CIP Safety e o protocolo UDP de medição. Eles aparecem no Configurator, mas ficam desabilitados ou só configuráveis. O desenho dinâmico (folha refletiva) também não está simulado. As telas e os textos seguem o manual K60GB, mas os ícones e o desenho do aparelho são próprios do simulador.</p>
+<h2>Problemas comuns</h2>
+<table>
+<thead>
+<tr>
+<th>Sintoma</th>
+<th>Causa provável</th>
+<th>Solução</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OSSD nunca liga, display vermelho "NORMAL OPERATION"</td>
+<td>a zona de proteção pega algo fixo (cerca, mesa, coluna)</td>
+<td>ligue o real-time ranging e recorte a zona</td>
+</tr>
+<tr>
+<td>"Interlock" sem "Reset Ready"</td>
+<td>ainda há algo na zona de proteção</td>
+<td>tire o objeto; aí aparece "Reset Ready"</td>
+</tr>
+<tr>
+<td>RESET não funciona</td>
+<td>pulso curto (menos de 100 ms) ou zona ocupada</td>
+<td>segure meio segundo e solte</td>
+</tr>
+<tr>
+<td>Erro 0028 logo depois de transferir</td>
+<td>EDM "Not used" mas o fio vermelho está nos contatos de K1/K2</td>
+<td>aba Fiação: desmarque o EDM, ou use EDM = Apply</td>
+</tr>
+<tr>
+<td>Transferência recusada</td>
+<td>PNP/NPN não escolhido, zona vazia ou maior que o alcance</td>
+<td>leia a lista do aviso e corrija</td>
+</tr>
+<tr>
+<td>CODESYS não acha o SZ-V</td>
+<td>protocolo não é EtherNet/IP, IP não transferido ou diferente de 192.168.100.24</td>
+<td>aba Rede / CLP mostra o motivo; refaça a Parte 3</td>
+</tr>
+<tr>
+<td>Forward Open recusado 0x0109</td>
+<td>tamanho da conexão errado</td>
+<td>Status data = 40 bytes; Measurement data = 68 (O→T) e 100 (T→O)</td>
+</tr>
+<tr>
+<td>Distâncias "65534"</td>
+<td>o feixe não tem eco (nada até 60 m) ou aponta para fora do galpão</td>
+<td>escolha outro feixe</td>
+</tr>
+<tr>
+<td>Coils voltam a zero sozinhas</td>
+<td>o CLP parou de mandar Modbus por mais de 1 s</td>
+<td>confira o canal FC15 e o ciclo</td>
+</tr>
+<tr>
+<td>Robô não parte no modo CLP</td>
+<td><code>Robo_Habilita</code> = 0 ou K1/K2 abertos</td>
+<td>dê RESET no SZ-V e PARTIDA</td>
+</tr>
+</tbody>
+</table>
+<h2>Instalar e usar fora do HUB</h2>
+<ol>
+<li>Rode <strong>INSTALAR.bat</strong> (instala o Node.js se precisar).</li>
+<li>Rode <strong>INICIAR_SIMULADOR.bat</strong>: a tela abre em http://localhost:3240. Sem o HUB, o Modbus usa a porta 5020 e o EtherNet/IP escuta em todas as placas.</li>
+<li><strong>TESTAR.bat</strong> roda os testes do núcleo e do programa; a última linha deve dizer "0 falha(s)".</li>
+</ol></div></body></html>

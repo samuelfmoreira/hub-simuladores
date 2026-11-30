@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Scanner de segurança Keyence SZ-V">
+  <!-- Cartão do HUB: 320x240, fundo transparente. À esquerda a célula de robô (processo); à direita o SZ-V32N
+       desenhado conforme o manual (2-2 Part Description), com a zona de proteção no piso e o cabo até a célula. -->
+  <defs>
+    <linearGradient id="am" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C98F00"/><stop offset=".22" stop-color="#F7C21A"/><stop offset=".55" stop-color="#F2B600"/><stop offset="1" stop-color="#BF8700"/></linearGradient>
+    <linearGradient id="amV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD84D"/><stop offset=".5" stop-color="#F2B600"/><stop offset="1" stop-color="#C98F00"/></linearGradient>
+    <linearGradient id="jan" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050607"/><stop offset=".17" stop-color="#2B3238"/><stop offset=".26" stop-color="#4A545D"/><stop offset=".4" stop-color="#14181B"/><stop offset=".62" stop-color="#0A0C0E"/><stop offset=".84" stop-color="#394249"/><stop offset="1" stop-color="#060708"/></linearGradient>
+    <linearGradient id="janV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34383B"/><stop offset="1" stop-color="#121315"/></linearGradient>
+    <linearGradient id="lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FD64F"/><stop offset="1" stop-color="#14B434"/></linearGradient>
+    <linearGradient id="robo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9CDD0"/><stop offset=".45" stop-color="#F7F8F8"/><stop offset="1" stop-color="#B9BEC2"/></linearGradient>
+    <linearGradient id="aco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#565D62"/><stop offset="1" stop-color="#2B3034"/></linearGradient>
+    <linearGradient id="zona" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF3B30" stop-opacity=".6"/><stop offset="1" stop-color="#FF3B30" stop-opacity=".2"/></linearGradient>
+    <pattern id="tela" width="5" height="12" patternUnits="userSpaceOnUse"><path d="M0 0V12M0 6H5" stroke="#2A2E31" stroke-width=".9" fill="none"/></pattern>
+  </defs>
+
+  <!-- zonas no piso: aviso (amarela) e proteção (vermelha), saindo do scanner -->
+  <path d="M226 212 L8 222 Q24 168 150 166 L246 172 Z" fill="#FFD000" opacity=".22"/>
+  <path d="M226 212 L52 220 Q64 184 158 182 L236 186 Z" fill="url(#zona)" stroke="#E0201A" stroke-width="1.2"/>
+
+  <!-- célula de robô: cerca de tela, robô de 6 eixos no pedestal -->
+  <ellipse cx="86" cy="172" rx="70" ry="7" fill="#000" opacity=".14"/>
+  <rect x="24" y="52" width="122" height="112" fill="url(#tela)" opacity=".5"/>
+  <rect x="24" y="142" width="122" height="22" fill="#565C61" opacity=".85"/>
+  <rect x="24" y="52" width="122" height="3" fill="#1D1F21"/><rect x="24" y="161" width="122" height="3" fill="#1D1F21"/>
+  <g fill="url(#am)" stroke="#9C7000" stroke-width=".8"><rect x="18" y="46" width="8" height="124"/><rect x="144" y="46" width="8" height="124"/><rect x="13" y="168" width="18" height="4" rx="1"/><rect x="139" y="168" width="18" height="4" rx="1"/></g>
+  <rect x="62" y="150" width="46" height="5" rx="1.5" fill="#2B3034"/><rect x="72" y="130" width="26" height="21" fill="url(#aco)"/><rect x="66" y="126" width="38" height="5" rx="1.5" fill="#2B3034"/>
+  <path d="M70 126 Q70 110 85 110 Q100 110 100 126 Z" fill="url(#robo)" stroke="#8D959A" stroke-width=".9"/>
+  <path d="M77 112 L60 70 Q58 62 66 60 Q74 58 77 66 L93 106 Z" fill="url(#robo)" stroke="#8D959A" stroke-width=".9"/>
+  <circle cx="85" cy="110" r="10.5" fill="url(#robo)" stroke="#8D959A" stroke-width=".9"/><circle cx="85" cy="110" r="5.5" fill="#2C3135"/>
+  <path d="M62 60 L112 50 Q118 49 119 54 Q120 60 114 61 L70 74 Z" fill="url(#robo)" stroke="#8D959A" stroke-width=".9"/>
+  <circle cx="67" cy="66" r="9" fill="url(#robo)" stroke="#8D959A" stroke-width=".9"/><circle cx="67" cy="66" r="4.6" fill="#2C3135"/>
+  <rect x="44" y="60" width="16" height="9" rx="3" fill="#2C3135"/>
+  <rect x="111" y="52" width="9" height="10" rx="2" fill="#2C3135"/><rect x="110" y="62" width="11" height="6" rx="1" fill="#9AA2A7"/>
+  <rect x="108" y="68" width="3" height="11" fill="#3B4045"/><rect x="120" y="68" width="3" height="11" fill="#3B4045"/><rect x="111" y="73" width="9" height="8" rx="1.5" fill="#2B62B5"/>
+
+  <!-- cabo do SZ-V até a célula -->
+  <path d="M252 52 C252 20 176 16 152 50" fill="none" stroke="#161B1E" stroke-width="3.6" stroke-linecap="round"/>
+
+  <!-- SZ-V32N -->
+  <ellipse cx="228" cy="219" rx="60" ry="8" fill="#000" opacity=".2"/>
+  <!-- conectores no topo: RJ45 com cabo, RJ45 com tampa, caixa do cabo de alimentação -->
+  <path d="M204 44 C204 26 188 22 176 30" fill="none" stroke="#0E8A76" stroke-width="3" stroke-linecap="round"/>
+  <rect x="199" y="42" width="10" height="12" rx="1.5" fill="#1A1C1E"/><rect x="212" y="47" width="9" height="7" rx="1.5" fill="#1A1C1E"/><rect x="213.5" y="44" width="6" height="4" rx="1.5" fill="#9AA1A6"/>
+  <rect x="236" y="44" width="30" height="12" rx="3" fill="url(#amV)" stroke="#9C7000" stroke-width=".8"/><rect x="241" y="46.5" width="20" height="6" rx="1" fill="#1A1C1E"/>
+  <!-- parte de fixação: orelhas com parafusos -->
+  <g fill="url(#amV)" stroke="#9C7000" stroke-width=".8"><circle cx="176" cy="146" r="6.5"/><circle cx="280" cy="146" r="6.5"/><circle cx="176" cy="186" r="6.5"/><circle cx="280" cy="186" r="6.5"/></g>
+  <g fill="#23272A" stroke="#7C858B" stroke-width="1.2"><circle cx="176" cy="146" r="2.6"/><circle cx="280" cy="146" r="2.6"/><circle cx="176" cy="186" r="2.6"/><circle cx="280" cy="186" r="2.6"/></g>
+  <!-- base -->
+  <path d="M176 204 H280 V210 Q280 216 272 216 H184 Q176 216 176 210 Z" fill="url(#am)" stroke="#9C7000" stroke-width=".9"/>
+  <rect x="180" y="190" width="96" height="15" rx="3" fill="url(#am)" stroke="#9C7000" stroke-width=".9"/>
+  <!-- corpo atrás da janela e janela cônica de 190° -->
+  <rect x="184" y="140" width="88" height="52" fill="url(#am)" stroke="#9C7000" stroke-width=".8"/>
+  <path d="M187 140 H269 L262 189 Q228 196 194 189 Z" fill="url(#jan)"/><path d="M187 140 H269 L262 189 Q228 196 194 189 Z" fill="url(#janV)"/>
+  <!-- anel da cabeça e faixa das câmeras/indicadores -->
+  <rect x="178" y="124" width="100" height="18" rx="4" fill="url(#am)" stroke="#9C7000" stroke-width=".9"/>
+  <g stroke="#5A4300" stroke-width="1.1" opacity=".8"><path d="M220 130v6M223 130v6M226 130v6M229 130v6M232 130v6M235 130v6"/></g>
+  <rect x="181" y="106" width="94" height="19" fill="url(#am)" stroke="#9C7000" stroke-width=".9"/>
+  <rect x="184" y="110" width="20" height="11" rx="2" fill="#0B0D0F"/><circle cx="191" cy="115.5" r="2.6" fill="#33485A"/><rect x="252" y="110" width="20" height="11" rx="2" fill="#0B0D0F"/><circle cx="265" cy="115.5" r="2.6" fill="#33485A"/>
+  <rect x="208" y="109.5" width="40" height="12" rx="2" fill="#101112"/><rect x="210" y="111.5" width="3.5" height="8" rx=".8" fill="#4A3E10"/><rect x="215" y="111.5" width="26" height="8" rx="1" fill="#36FF5A"/><rect x="242.5" y="111.5" width="3.5" height="3.4" rx=".6" fill="#4A3E10"/><rect x="242.5" y="116.1" width="3.5" height="3.4" rx=".6" fill="#4A3E10"/>
+  <!-- display unit: face inclinada com LCD, indicadores, 4 teclas, BACK e tampa USB -->
+  <path d="M180 108 V66 Q180 54 192 54 H264 Q276 54 276 66 V108 Z" fill="url(#amV)" stroke="#9C7000" stroke-width=".9"/>
+  <path d="M185 59 H271 V82 Q271 104 228 104 Q185 104 185 82 Z" fill="url(#face)" stroke="#000" stroke-width=".8"/>
+  <rect x="204" y="62" width="46" height="29" rx="1.2" fill="#000"/><rect x="205" y="63" width="44" height="27" fill="url(#lcd)"/><rect x="205" y="63" width="44" height="4" fill="#0E0F10"/><rect x="205" y="85.5" width="44" height="4.5" fill="#F1F2F2"/>
+  <text x="227" y="76" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6" fill="#fff">NORMAL</text>
+  <text x="227" y="82.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="5.2" fill="#fff">OPERATION</text>
+  <g fill="#C9CED2"><rect x="207" y="94" width="8" height="3.6" rx=".8"/><rect x="218" y="94" width="8" height="3.6" rx=".8"/><rect x="229" y="94" width="8" height="3.6" rx=".8"/><rect x="240" y="94" width="8" height="3.6" rx=".8"/></g>
+  <rect x="254" y="62" width="12" height="17" rx="2" fill="#303437" stroke="#000" stroke-width=".6"/><rect x="257" y="71" width="6" height="5" rx=".8" fill="#0C0D0E"/><circle cx="260" cy="86" r="3" fill="#D5D9DC"/>
+  <g><rect x="189" y="66" width="4.5" height="2.4" rx=".5" fill="#36FF5A"/><rect x="196" y="66" width="4.5" height="2.4" rx=".5" fill="#3A3D40"/><rect x="189" y="72" width="4.5" height="2.4" rx=".5" fill="#3A3D40"/><rect x="196" y="72" width="4.5" height="2.4" rx=".5" fill="#FFD21A"/><rect x="189" y="78" width="4.5" height="2.4" rx=".5" fill="#3A3D40"/><rect x="196" y="78" width="4.5" height="2.4" rx=".5" fill="#3A3D40"/><rect x="189" y="84" width="4.5" height="2.4" rx=".5" fill="#3A3D40"/><rect x="196" y="84" width="4.5" height="2.4" rx=".5" fill="#FF9A1A"/></g>
+  <!-- nome do modelo impresso no aparelho -->
+  <text x="228" y="201.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-style="italic" font-weight="700" font-size="10" fill="#3A2C00">SZ-V</text>
+</svg>

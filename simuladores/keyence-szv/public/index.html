@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanner de segurança Keyence SZ-V32N</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/configurator.css">
+<script src="core/szv-comum.js"></script>
+<script src="core/szv-erros.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+  <header class="topo">
+    <div class="marca"><b>Keyence SZ-V32N · scanner laser de segurança</b><span>OSSD por fios · EtherNet/IP (EDS oficial) · E/S da célula em Modbus TCP</span></div>
+    <div class="chip" id="chOssd">OSSD —</div>
+    <div class="chip" id="chEstado">—</div>
+    <div class="chip" id="chBanco">Bank —</div>
+    <div class="chip" id="chEip">EtherNet/IP —</div>
+    <div class="chip" id="chCel">Célula —</div>
+    <button class="botao destaque" id="btConfigurator">SZ-V Configurator</button>
+    <button class="botao" id="btGuia">Guia</button>
+  </header>
+  <main class="corpo">
+    <section class="lado">
+      <nav class="abas">
+        <button data-aba="szv" class="ativa">SZ-V</button>
+        <button data-aba="celula">Célula</button>
+        <button data-aba="fiacao">Fiação</button>
+        <button data-aba="rede">Rede / CLP</button>
+        <button data-aba="instrutor">Instrutor</button>
+        <button data-aba="missoes">Missões</button>
+      </nav>
+
+      <div class="painel" id="aba-szv">
+        <div class="aparelho" id="aparelho" aria-label="Keyence SZ-V32N, vista frontal">
+          <div class="ap-topo"><span class="ap-rj cabo" title="RJ45 (EtherNet/IP) com conector e cabo"></span><span class="ap-rj" title="RJ45 com tampa"></span><span class="ap-cxcabo" title="Cabo de alimentação e E/S"></span></div>
+          <div class="ap-disp">
+            <div class="ap-face">
+              <div class="ap-col-e"><span class="ap-tipo">32N</span><div class="ap-leds" id="apLeds"></div></div>
+              <div class="ap-centro">
+                <span class="ap-serie">SZ-V series</span>
+                <div class="ap-lcdbox"><canvas id="lcd"></canvas></div>
+                <div class="ap-teclas">
+                  <button class="tecla" data-k="1" aria-label="botão 1"></button><button class="tecla" data-k="2" aria-label="botão 2"></button><button class="tecla" data-k="3" aria-label="botão 3"></button><button class="tecla" data-k="4" aria-label="botão 4"></button>
+                </div>
+              </div>
+              <div class="ap-col-d">
+                <span class="ap-usb" title="Tampa de ajuste (porta USB)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M9 12l3-4h3M12 12l3 4h3" fill="none" stroke="#d7dadc" stroke-width="1.6"/><circle cx="3.6" cy="12" r="2" fill="#d7dadc"/><rect x="15" y="6.4" width="3.2" height="3.2" fill="#d7dadc"/><circle cx="18.6" cy="16" r="1.7" fill="#d7dadc"/><path d="M20 10.2l3 1.8-3 1.8z" fill="#d7dadc"/></svg><i></i></span>
+                <span class="back-rot">BACK</span><button class="tecla-back" data-k="back" aria-label="BACK"></button>
+              </div>
+              <span class="ap-logo">SZ-V32N</span>
+            </div>
+          </div>
+          <div class="ap-cabeca">
+            <div class="ap-faixa">
+              <span class="ap-cam e" title="Câmera direita"></span>
+              <div class="ap-ind"><span class="hl jan" id="hlJan" title="Estado da janela"></span><span class="hl est" id="hlEst" title="Estado da cabeça do scanner"></span><span class="ap-ind2"><span class="hl sel" title="Seleção da cabeça"></span><span class="hl int" id="hlInt" title="Interlock"></span></span></div>
+              <span class="ap-cam d" title="Câmera esquerda"></span>
+            </div>
+            <div class="ap-anel"><span class="ap-aletas"></span></div>
+            <div class="ap-corpo">
+              <span class="ap-orelha se"></span><span class="ap-orelha sd"></span><span class="ap-orelha ie"></span><span class="ap-orelha id"></span>
+              <div class="ap-janela" id="apJanela" title="Janela (190°)"><div class="ap-suj" id="apSuj"></div></div>
+              <span class="ap-plano e"></span><span class="ap-plano d"></span>
+            </div>
+            <div class="ap-base"><span class="ap-modelo">SZ-V</span><span class="ap-aletas"></span></div>
+            <div class="ap-pe"></div>
+          </div>
+        </div>
+        <p class="dica">Os 4 botões abaixo da tela e o BACK funcionam como no aparelho (manual 9-3 a 9-7). Segure o 1º e o 4º botão por 3 s para travar as teclas.</p>
+        <div class="resumo" id="resumoSZV"></div>
+      </div>
+
+      <div class="painel" id="aba-celula" hidden>
+        <h3>Como usar a célula</h3>
+        <div class="modos">
+          <label class="modo"><input type="radio" name="modo" value="interno"> <b>Sem comunicação</b><span>O SZ-V age só pelos fios: OSSD → relé de segurança → K1/K2. Botoeiras, torre e robô com lógica interna. Use só o display e o SZ-V Configurator.</span></label>
+          <label class="modo"><input type="radio" name="modo" value="clp"> <b>Com comunicação (CLP)</b><span>O CLP lê o SZ-V por EtherNet/IP e comanda torre, lâmpada de reset e robô pelo Modbus TCP da célula. A segurança continua por fios (OSSD corta K1/K2).</span></label>
+        </div>
+        <h3>Coluna de comando</h3>
+        <div class="botoeira">
+          <button class="bt22 verde" data-b="partida">PARTIDA</button><button class="bt22 verm" data-b="parada">PARADA</button><button class="bt22 azul" data-b="reset" id="btResetLamp">RESET</button><button class="cogumelo" id="btEmerg">EMERGÊNCIA</button>
+        </div>
+        <div class="estado-cel" id="estadoCel"></div>
+        <h3>Objetos na área</h3>
+        <div class="linha"><button class="botao" data-obj="aprox">Corpo de prova: simular aproximação</button></div>
+        <div class="linha"><button class="botao" data-obj="pecaZona">Corpo de prova na zona de proteção</button><button class="botao" data-obj="pecaFora">Tirar da área</button></div>
+        <div class="linha"><button class="botao" data-obj="carroAviso">Carrinho na zona de aviso</button><button class="botao" data-obj="carroFora">Guardar o carrinho</button></div>
+        <p class="dica">Arraste o corpo de prova (Ø70 mm) e o carrinho direto no piso da cena 3D. Clique nos botões da coluna de comando no 3D.</p>
+        <label class="linha"><input type="checkbox" id="ckZonas" checked> Mostrar as zonas no piso (no mundo real elas são invisíveis)</label>
+      </div>
+
+      <div class="painel" id="aba-fiacao" hidden>
+        <p class="dica">Cabo de alimentação/E-S do SZ-V32N (manual 4-2, padrões 1 e 3). Funções conforme a configuração transferida.</p>
+        <table class="tfios" id="tFios"></table>
+        <h3>Ligações da bancada</h3>
+        <label class="linha"><input type="checkbox" id="ckEdm"> EDM (fio vermelho, Input 2) ligado aos contatos NF de K1 e K2 em série</label>
+        <label class="linha"><input type="checkbox" id="ckLaserOff"> Chave "Laser OFF" no fio amarelo (Input 1) — só com "Laser off input: Apply"</label>
+        <label class="linha"><input type="checkbox" id="ckUsb"> Cabo USB do PC ligado ao display (SZ-V Configurator)</label>
+        <h3>Entradas de banco (Input 3 a 10)</h3>
+        <div class="entradas" id="entBanco"></div>
+      </div>
+
+      <div class="painel" id="aba-rede" hidden>
+        <div id="redeInfo"></div>
+        <h3>Status data (assembly 100) — ao vivo</h3>
+        <div id="redeStatus"></div>
+        <h3>CLP de teste (sem CODESYS)</h3>
+        <p class="dica">Um scanner EtherNet/IP de verdade dentro do simulador: abre "Status data" e "Measurement data (Head1)" com RPI 20 ms, como o CODESYS faria.</p>
+        <div class="linha"><button class="botao" id="btMestre">Ligar CLP de teste</button><span id="mestreEstado" class="dica"></span></div>
+        <div class="linha">Feixes pedidos: <input type="text" id="mFeixes" value="476, 26, 926" style="width:150px"><button class="botao" id="btFeixes">Enviar</button></div>
+        <div id="mestreDados"></div>
+        <h3>Modbus TCP da célula</h3>
+        <div id="redeModbus"></div>
+        <h3>Arquivos para o CLP</h3>
+        <div class="linha"><a class="botao" href="/docs/Keyence_2600_0101.eds" download>Baixar EDS oficial (Keyence_2600_0101.eds)</a></div>
+        <div class="linha"><a class="botao" href="/docs/codesys/GVL_SZV.st" download>GVL_SZV.st</a><a class="botao" href="/docs/codesys/PRG_Celula.st" download>PRG_Celula.st</a></div>
+        <h3>Mensagens</h3>
+        <pre class="log" id="logMsg"></pre>
+      </div>
+
+      <div class="painel" id="aba-instrutor" hidden>
+        <div class="linha"><button class="botao" id="btEnergia">Desligar o SZ-V</button><span class="dica">Ao ligar: "Start Up" por ~8 s.</span></div>
+        <h3>Falhas e perturbações</h3>
+        <label class="linha">Sujeira na janela <input type="range" id="rgSujeira" min="0" max="100" step="5" value="0"> <span id="vSujeira">0 %</span></label>
+        <p class="dica">≥ 50 %: alerta 0400 Window Pollution · ≥ 80 %: erro 0410 Window Error (OSSD OFF; volta ao limpar).</p>
+        <div class="falhas">
+          <label><input type="checkbox" data-f="interferencia"> Luz interferindo (alerta 0401)</label>
+          <label><input type="checkbox" data-f="reflexivo"> Fundo muito reflexivo (alerta 0402)</label>
+          <label><input type="checkbox" data-f="janelaQuebrada"> Janela quebrada (erro 0421, tipo 3)</label>
+          <label><input type="checkbox" data-f="ossdCurto"> OSSD 1 em curto (erro 0010)</label>
+          <label><input type="checkbox" data-f="auxCurto"> Sobrecorrente nas AUX (alerta 0003)</label>
+          <label><input type="checkbox" data-f="k1Colado"> Contato de K1 soldado (erro EDM 001A)</label>
+        </div>
+        <div class="linha"><button class="botao" id="btTrocarJanela">Trocar a janela (limpa e conserta)</button></div>
+      </div>
+
+      <div class="painel" id="aba-missoes" hidden><ol class="missoes" id="listaMissoes"></ol></div>
+    </section>
+    <section class="cena">
+      <div id="cena3d"></div>
+      <div class="vistas"><button data-vista="geral">Visão geral</button><button data-vista="scanner">SZ-V</button><button data-vista="coluna">Coluna de comando</button><button data-vista="celula">Célula</button><button data-vista="cima">De cima</button></div>
+    </section>
+  </main>
+
+  <div class="float-win" id="winCfg" hidden>
+    <div class="fw-barra"><span class="fw-titulo">SZ-V Configurator</span><span class="fw-bts"><button data-fw-min title="Minimizar">—</button><button data-fw-max title="Maximizar">▢</button><button data-fw-fechar title="Fechar">✕</button></span></div>
+    <div class="fw-corpo" id="cfgHost"></div>
+    <div class="fw-grip"></div>
+  </div>
+  <div class="float-win guia" id="winGuia" hidden>
+    <div class="fw-barra"><span class="fw-titulo">Guia passo a passo</span><span class="fw-bts"><button data-fw-max>▢</button><button data-fw-fechar>✕</button></span></div>
+    <div class="fw-corpo"><iframe src="guia.html" title="Guia"></iframe></div>
+    <div class="fw-grip"></div>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

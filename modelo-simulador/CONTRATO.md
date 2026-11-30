@@ -115,6 +115,7 @@ Todo cartão tem o botão **Restaurar original**, que volta o simulador ao estad
 | 192.168.100.21 | Keyence CV-X400, modo básico (câmera 1) |
 | 192.168.100.22 | SCA06 |
 | 192.168.100.23 | TBEN-L (EtherNet/IP) |
+| 192.168.100.24 | Scanner de segurança Keyence SZ-V (EtherNet/IP + Modbus TCP das E/S da célula, porta 502) |
 | 192.168.100.25 | Keyence CV-X480, modo avançado (câmera 1; câmeras extras pedem IPs extras) |
 | — | Sistema de Incêndio + Soft SSW-05: cliente Modbus TCP, não ocupa IP (conecta no CLP) |
 | — | Estação de bombeamento TQ-01: cliente OPC UA, não ocupa IP (conecta no CLP, porta 4840) |
@@ -142,6 +143,7 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Estação de bombeamento | 3050 | 127.0.0.50 (OPC UA de demonstração: 127.0.0.1:4841–4850; a 4840 é do CODESYS) |
 | Servomotor SCA06 | 3060 | IHM: 127.0.0.60 |
 | Sistema de Incêndio | 3070 (fora do HUB, alternativas 3071–3099) | 127.0.0.100 a .149 (um por sessão) |
+| Scanner de segurança Keyence SZ-V | 3240 | — (Modbus próprio na 502 do IP .24; sem a rede virtual, 5020) |
 | Sensor ultrassônico VEGA | 3320 | 127.0.0.150 a .199 (um por sessão) |
 | Bancada didática WEG CFW500 | 3053 | — |
 | Inversor CFW500 | 8080 | — |

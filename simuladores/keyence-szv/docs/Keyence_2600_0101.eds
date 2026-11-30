@@ -1,0 +1,1974 @@
+$ EZ-EDS Version 3.9 Generated Electronic Data Sheet
+
+[File]
+        DescText = "SZ-V Series EDS File";
+        CreateDate = 08-06-2015;
+        CreateTime = 09:00:00;
+        ModDate = 10-29-2015;
+        ModTime = 01:02:00;
+        Revision = 1.1;
+        HomeURL = "http://www.keyence.com";
+
+[Device]
+        VendCode = 367;
+        VendName = "Keyence Corporation";
+        ProdType = 43;
+        ProdTypeStr = "Generic Device";
+        ProdCode = 2600;
+        MajRev = 1;
+        MinRev = 1;
+        ProdName = "SZ-V Series";
+        Catalog = "SZ-V Series";
+        Icon = "SZVSeries.ico";
+
+[Device Classification]
+        Class1 = EtherNetIP;
+
+[Params]
+        Param1000 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "OSSD1/2",              $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param1010 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Interlock conditon",   $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param1011 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Interlock reset ready",$ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param1020 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Error/Alarm",          $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param1030 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Protection Zone A Head1",    $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Param1032 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Warning Zone A Head1", $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Param1033 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Warning Zone B Head1", $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param1040 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Protection Zone A Head2",    $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Param1042 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Warning Zone A Head2", $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Param1043 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Warning Zone B Head2", $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param1050 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Protection Zone A Head3",    $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Param1052 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Warning Zone A Head3", $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Param1053 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Warning Zone B Head3", $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param1060 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Resolution Head1",     $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Param1061 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Resolution Head2",     $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Param1062 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Resolution Head3",     $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param1100 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 00 30 69",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xD2,                   $ WORD(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "AUX output",           $ name
+                "",                     $ units
+                "",
+                0,0xFFFF,0,             $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Enum1100 =
+                0,"AUX1",
+                1,"AUX2",
+                2,"AUX3",
+                3,"AUX4";
+
+        Param1200 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 00 30 68",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xD2,                   $ WORD(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "input",                $ name
+                "",                     $ units
+                "",
+                0,0xFFFF,0,             $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Enum1200 =
+                0,"Reset/Wait",
+                1,"EDM input",
+                2,"Bank A",
+                3,"Bank a",
+                4,"Bank B",
+                5,"Bank b",
+                6,"Bank C",
+                7,"Bank c",
+                8,"Bank D",
+                9,"Bank d",
+                10,"Bank E",
+                11,"Bank e";
+
+        Param2000 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 00 30 6A",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "SZ-V state",           $ name
+                "",                     $ units
+                "",
+                0,4,0,                  $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+        Enum2000 =
+                0,"Start up",
+                1,"Normal operation",
+                2,"Waiting for bank input",
+                3,"Under configuration",
+                4,"Error condition";
+
+        Param2010 =
+                0,
+                6,"20 6D 24 00 30 6D",
+                0x0010,
+                0xC7,
+                2,
+                "Error/Alarm number",
+                "",
+                "",
+                0,65535,0,
+                ,,,,
+                ,,,,
+                ;
+        Enum2010 =
+                0,"No Error",
+                1,"Muting lamp Open",
+                2,"Muting lamp Over Current",
+                3,"AUX Over Current",
+                16,"OSSD1 Error",
+                17,"OSSD2 Error",
+                18,"OSSD3 Error",
+                19,"OSSD4 Error",
+                20,"OSSD1 Over Current",
+                21,"OSSD2 Over Current",
+                22,"OSSD3 Over Current",
+                23,"OSSD4 Over Current",
+                24,"Muting lamp Open Error",
+                25,"Muting lamp Over Current Error",
+                26,"EDM(OSSD1/2) Error",
+                27,"EDM(OSSD3/4) Error",
+                28,"BANK Input Error",
+                29,"BANK Sequence Error",
+                30,"BANK Encoder Speed Error",
+                31,"BANK Encoder Ch.1 Error",
+                32,"BANK Encoder Ch.2 Error",
+                33,"BANK Encoder Ch.1/Ch.2 Error",
+                34,"BANK Encoder Ch.1 Error",
+                35,"BANK Encoder Ch.2 Error",
+                36,"Error Head Communication",
+                40,"Incorrect Wiring Error (Input2)",
+                41,"Incorrect Wiring Error (Input6)",
+                42,"Over Current Error (in Total) ",
+                48,"Configuration Error (Type)",
+                49,"Configuration Error (Head)",
+                50,"System Memory Error (data)",
+                51,"System Config. Error (IO unit)",
+                568,"Error Head Communication",
+                768,"IP Address Conflict",
+                1024,"Window Pollution (Head1)",
+                1025,"Light Interference (Head1)",
+                1026,"High Reflection (Head1)",
+                1040,"Window Error (Head1)",
+                1041,"MI Error (Head1)",
+                1057,"Window Error (Head1)",
+                1060,"System Config. Error (Head1)",
+                1086,"Window Caliblation Error (Head1)",
+                1536,"Camera (Head1)",
+                1537,"History Store (Head1)",
+                1538,"History Store (Head1)",
+                2048,"Window Pollution (Head2)",
+                2049,"Light Interference (Head2)",
+                2050,"High Reflection (Head2)",
+                2064,"Window Error (Head2)",
+                2065,"MI Error (Head2)",
+                2081,"Window Error (Head2)",
+                2084,"System Config. Error (Head2)",
+                2110,"Window Caliblation Error (Head2)",
+                2560,"Camera (Head2)",
+                2561,"History Store (Head2)",
+                2562,"History Store (Head2)",
+                3072,"Window Pollution (Head3)",
+                3073,"Light Interference (Head3)",
+                3074,"High Reflection (Head3)",
+                3088,"Window Error (Head3)",
+                3089,"MI Error (Head3)",
+                3105,"Window Error (Head3)",
+                3108,"System Config. Error (Head3)",
+                3134,"Window Caliblation Error (Head3)",
+                3584,"Camera (Head3)",
+                3585,"History Store (Head3)",
+                3586,"History Store (Head3)";
+
+        Param2020 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 00 30 6B",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Bank number",          $ name
+                "",                     $ units
+                "",
+                0,255,0,                $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param2030 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 00 30 6C",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Setting reference code",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param2040 =
+                0,
+                6,"20 6D 24 00 30 70",
+                0x0010,
+                0xC3,
+                2,
+                "Encoder speed Ch.1",
+                "",
+                "",
+                -32768,32767,0,
+                ,,,,
+                ,,,,
+                ;
+
+        Param2050 =
+                0,
+                6,"20 6D 24 00 30 71",
+                0x0010,
+                0xC3,
+                2,
+                "Encoder speed Ch.2",
+                "",
+                "",
+                -32768,32767,0,
+                ,,,,
+                ,,,,
+                ;
+
+        Param3000 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Data status Head1",    $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param3001 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Data status Head2",    $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param3002 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC1,                   $ Boolean Data Type
+                1,                      $ Data Size in bytes
+                "Data status Head3",    $ name
+                "",                     $ units
+                "",
+                0,1,0,                  $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+
+        Param3010 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 01 30 C9",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Scan frequency Head1", $ name
+                "",                     $ units
+                "",
+                0,255,0,                $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param3011 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 02 30 C9",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Scan frequency Head2", $ name
+                "",                     $ units
+                "",
+                0,255,0,                $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param3012 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 03 30 C9",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Scan frequency Head3", $ name
+                "",                     $ units
+                "",
+                0,255,0,                $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+
+        Param3020 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 01 30 C8",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xD2,                   $ WORD(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Detection Status Head1",$ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Enum3020 =
+                0,"Protection Zone A",
+                1,"-",
+                2,"Warning Zone A",
+                3,"Warning Zone B";
+        Param3021 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 02 30 C8",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xD2,                   $ WORD(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Detection Status Head2",$ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Enum3021 =
+                0,"Protection Zone A",
+                1,"-",
+                2,"Warning Zone A",
+                3,"Warning Zone B";
+        Param3022 =
+                0,                      $ reserved, shall equal 0
+                6,"20 6D 24 03 30 C8",  $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xD2,                   $ WORD(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Detection Status Head3",$ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Enum3022 =
+                0,"Protection Zone A",
+                1,"-",
+                2,"Warning Zone A",
+                3,"Warning Zone B";
+
+        Param3030 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measurement set number Head1",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param3031 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measurement set number Head2",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param3032 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measurement set number Head3",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+
+        Param3040 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measurement set number Head1",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param3041 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measurement set number Head2",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param3042 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measurement set number Head3",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+
+        Param4001 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 1",     $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4002 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 2",     $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4003 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 3",     $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4004 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 4",     $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4005 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 5",     $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4006 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 6",     $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4007 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 7",     $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4008 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 8",     $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4009 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 9",     $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4010 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 10",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4011 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 11",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4012 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 12",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4013 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 13",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4014 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 14",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4015 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 15",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4016 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 16",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4017 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 17",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4018 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 18",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4019 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 19",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4020 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 20",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4021 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 21",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4022 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 22",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4023 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 23",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4024 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 24",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4025 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 25",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4026 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 26",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4027 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 27",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4028 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 28",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4029 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 29",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4030 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 30",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4031 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 31",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4032 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0010,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Measured value 32",    $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+
+        Param4101 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 1",       $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4102 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 2",       $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4103 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 3",       $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4104 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 4",       $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4105 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 5",       $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4106 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 6",       $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4107 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 7",       $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4108 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 8",       $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4109 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 9",       $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4110 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 10",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4111 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 11",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4112 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 12",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4113 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 13",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4114 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 14",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4115 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 15",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4116 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 16",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4117 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 17",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4118 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 18",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4119 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 19",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4120 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 20",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4121 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 21",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4122 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 22",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4123 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 23",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4124 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 24",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4125 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 25",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4126 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 26",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4127 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 27",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4128 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 28",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4129 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 29",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4130 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 30",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4131 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 31",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+        Param4132 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC7,                   $ Unsigned Integer(16-bit) Data Type
+                2,                      $ Data Size in bytes
+                "Optical axis 32",      $ name
+                "",                     $ units
+                "",
+                0,65535,0,              $ min, max, default data values
+                ,,,,
+                ,,,,
+                ;
+
+        Param10000 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC8,                   $ Data Type
+                4,                      $ Data Size in bytes
+                "RPI",                  $ name
+                "microsecond",          $ units
+                "",                     $ help string
+                5000,10000000,20000,    $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+        Param10001 =
+                0,                      $ reserved, shall equal 0
+                ,,                      $ Link Path Size, Link Path
+                0x0000,                 $ Descriptor
+                0xC8,                   $ Data Type
+                4,                      $ Data Size in bytes
+                "RPI",                  $ name
+                "microsecond",          $ units
+                "",                     $ help string
+                5000,10000000,20000,    $ min, max, default data values
+                ,,,,                    $ mult, div, base, offset scaling
+                ,,,,                    $ mult, div, base, offset links
+                ;                       $ decimal places
+
+[Assembly]
+        Assem100 =
+                "Input Assembly",
+                "20 66 24 64 30 03",
+                40,
+                0x0000,
+                ,,
+                1,Param1000,
+                7,,
+                1,Param1010,
+                1,Param1011,
+                5,,
+                1,Param1020,
+                1,Param1030,
+                1,,
+                1,Param1032,
+                1,Param1033,
+                4,,
+                1,Param1040,
+                1,,
+                1,Param1042,
+                1,Param1043,
+                4,,
+                1,Param1050,
+                1,,
+                1,Param1052,
+                1,Param1053,
+                12,,
+                16,Param1200,
+                16,Param1100,
+                16,,                    $ Reserved
+                16,Param2000,
+                16,Param2010,
+                16,Param2020,
+                16,Param2030,
+                16,Param2040,
+                16,Param2050,
+                128,;                   $ Reserved
+
+        Assem101 =
+                "Input Assembly",
+                "20 66 24 65 30 03",
+                100,
+                0x0000,
+                ,,
+                1,Param3000,
+                7,,
+                1,Param1060,
+                7,,
+                48,,                    $ Reserved
+                16,Param3010,
+                80,,                    $ Reserved
+                16,Param3030,
+                16,Param4001,
+                16,Param4002,
+                16,Param4003,
+                16,Param4004,
+                16,Param4005,
+                16,Param4006,
+                16,Param4007,
+                16,Param4008,
+                16,Param4009,
+                16,Param4010,
+                16,Param4011,
+                16,Param4012,
+                16,Param4013,
+                16,Param4014,
+                16,Param4015,
+                16,Param4016,
+                16,Param4017,
+                16,Param4018,
+                16,Param4019,
+                16,Param4020,
+                16,Param4021,
+                16,Param4022,
+                16,Param4023,
+                16,Param4024,
+                16,Param4025,
+                16,Param4026,
+                16,Param4027,
+                16,Param4028,
+                16,Param4029,
+                16,Param4030,
+                16,Param4031,
+                16,Param4032,
+                112,;
+
+        Assem102 =
+                "Input Assembly",
+                "20 66 24 66 30 03",
+                100,
+                0x0000,
+                ,,
+                1,Param3001,
+                7,,
+                1,Param1061,
+                7,,
+                48,,                    $ Reserved
+                16,Param3011,
+                80,,                    $ Reserved
+                16,Param3031,
+                16,Param4001,
+                16,Param4002,
+                16,Param4003,
+                16,Param4004,
+                16,Param4005,
+                16,Param4006,
+                16,Param4007,
+                16,Param4008,
+                16,Param4009,
+                16,Param4010,
+                16,Param4011,
+                16,Param4012,
+                16,Param4013,
+                16,Param4014,
+                16,Param4015,
+                16,Param4016,
+                16,Param4017,
+                16,Param4018,
+                16,Param4019,
+                16,Param4020,
+                16,Param4021,
+                16,Param4022,
+                16,Param4023,
+                16,Param4024,
+                16,Param4025,
+                16,Param4026,
+                16,Param4027,
+                16,Param4028,
+                16,Param4029,
+                16,Param4030,
+                16,Param4031,
+                16,Param4032,
+                112,;
+
+        Assem103 =
+                "Input Assembly",
+                "20 66 24 67 30 03",
+                100,
+                0x0000,
+                ,,
+                1,Param3002,
+                7,,
+                1,Param1062,
+                7,,
+                48,,                    $ Reserved
+                16,Param3012,
+                80,,                    $ Reserved
+                16,Param3032,
+                16,Param4001,
+                16,Param4002,
+                16,Param4003,
+                16,Param4004,
+                16,Param4005,
+                16,Param4006,
+                16,Param4007,
+                16,Param4008,
+                16,Param4009,
+                16,Param4010,
+                16,Param4011,
+                16,Param4012,
+                16,Param4013,
+                16,Param4014,
+                16,Param4015,
+                16,Param4016,
+                16,Param4017,
+                16,Param4018,
+                16,Param4019,
+                16,Param4020,
+                16,Param4021,
+                16,Param4022,
+                16,Param4023,
+                16,Param4024,
+                16,Param4025,
+                16,Param4026,
+                16,Param4027,
+                16,Param4028,
+                16,Param4029,
+                16,Param4030,
+                16,Param4031,
+                16,Param4032,
+                112,;
+
+        Assem111 =
+                "Output Assembly",
+                "20 66 24 6F 30 03",
+                68,
+                0x0000,
+                ,,
+                16,Param3040,
+                16,Param4101,
+                16,Param4102,
+                16,Param4103,
+                16,Param4104,
+                16,Param4105,
+                16,Param4106,
+                16,Param4107,
+                16,Param4108,
+                16,Param4109,
+                16,Param4110,
+                16,Param4111,
+                16,Param4112,
+                16,Param4113,
+                16,Param4114,
+                16,Param4115,
+                16,Param4116,
+                16,Param4117,
+                16,Param4118,
+                16,Param4119,
+                16,Param4120,
+                16,Param4121,
+                16,Param4122,
+                16,Param4123,
+                16,Param4124,
+                16,Param4125,
+                16,Param4126,
+                16,Param4127,
+                16,Param4128,
+                16,Param4129,
+                16,Param4130,
+                16,Param4131,
+                16,Param4132,
+                16,;
+
+        Assem112 =
+                "Output Assembly",
+                "20 66 24 70 30 03",
+                68,
+                0x0000,
+                ,,
+                16,Param3041,
+                16,Param4101,
+                16,Param4102,
+                16,Param4103,
+                16,Param4104,
+                16,Param4105,
+                16,Param4106,
+                16,Param4107,
+                16,Param4108,
+                16,Param4109,
+                16,Param4110,
+                16,Param4111,
+                16,Param4112,
+                16,Param4113,
+                16,Param4114,
+                16,Param4115,
+                16,Param4116,
+                16,Param4117,
+                16,Param4118,
+                16,Param4119,
+                16,Param4120,
+                16,Param4121,
+                16,Param4122,
+                16,Param4123,
+                16,Param4124,
+                16,Param4125,
+                16,Param4126,
+                16,Param4127,
+                16,Param4128,
+                16,Param4129,
+                16,Param4130,
+                16,Param4131,
+                16,Param4132,
+                16,;
+
+        Assem113 =
+                "Output Assembly",
+                "20 66 24 71 30 03",
+                68,
+                0x0000,
+                ,,
+                16,Param3042,
+                16,Param4101,
+                16,Param4102,
+                16,Param4103,
+                16,Param4104,
+                16,Param4105,
+                16,Param4106,
+                16,Param4107,
+                16,Param4108,
+                16,Param4109,
+                16,Param4110,
+                16,Param4111,
+                16,Param4112,
+                16,Param4113,
+                16,Param4114,
+                16,Param4115,
+                16,Param4116,
+                16,Param4117,
+                16,Param4118,
+                16,Param4119,
+                16,Param4120,
+                16,Param4121,
+                16,Param4122,
+                16,Param4123,
+                16,Param4124,
+                16,Param4125,
+                16,Param4126,
+                16,Param4127,
+                16,Param4128,
+                16,Param4129,
+                16,Param4130,
+                16,Param4131,
+                16,Param4132,
+                16,;
+
+[Connection Manager]
+        Connection1 =
+                0x02010002,             $ trigger & transport
+                                        $  0-15  = supported transport classes (class 1)
+                                        $  16 = cyclic (1 = supported)
+                                        $  17 = change of state (1 = supported)
+                                        $  18 = on demand (0 = not supported)
+                                        $  19-23 = reserved (must be zero)
+                                        $  24-27 = input only
+                                        $  28-30 = reserved (must be zero)
+                                        $  31 = client 0 (don't care for classes 0 and 1)
+                0x44640305,             $ connection parameters
+                                        $  0 = O=>T fixed (1 = supported)
+                                        $  1 = O=>T variable (0 = not supported)
+                                        $  2 = T=>O fixed (1 = supported)
+                                        $  3 = T=>O variable (0 = not supported)
+                                        $  4-7 = reserved (must be zero)
+                                        $  8-11  = O=>T header (0 byte heartbeat)
+                                        $  12-15 = T=>O header (no header)
+                                        $  16-19 = O=>T connection type (point-to-point)
+                                        $  20-23 = T=>O connection type (multicast,point-to-point)
+                                        $  24-27 = O=>T priority (scheduled)
+                                        $  28-31 = T=>O priority (scheduled)
+                ,0,,                    $ O=>T RPI,Size,Format
+                Param10001,40,Assem100, $ T=>O RPI,Size,Format
+                ,,                      $ config part 1 (not used)
+                ,,                      $ config part 2 (not used)
+                "Status data",          $ connection name
+                "",                     $ Help string
+                "20 04 24 01 2C FE 2C 64";    $ inputs only path
+
+        Connection2 =
+                0x04010002,             $ trigger & transport
+                                        $ 	0-15	= supported transport classes (class 1)
+                                        $ 	16	= cyclic (1 = supported)
+                                        $ 	17	= change of state (1 = supported)
+                                        $ 	18	= on demand (0 = not supported)
+                                        $ 	19-23	= reserved (must be zero)
+                                        $ 	24-27	= exclusive owner
+                                        $ 	28-30	= reserved (must be zero)
+                                        $ 	31	= client 0 (don't care for classes 0 and 1)
+                0x44640405,             $ connection parameters
+                                        $ 	0	= O=>T fixed (1 = supported)
+                                        $ 	1	= O=>T variable (0 = not supported)
+                                        $ 	2	= T=>O fixed (1 = supported)
+                                        $ 	3	= T=>O variable (0 = not supported)
+                                        $ 	4-7	= reserved (must be zero)
+                                        $ 	8-11	= O=>T header (4 byte run/idle)
+                                        $ 	12-15	= T=>O header (no header)
+                                        $ 16-19	= O=>T connection type (point-to-point)
+                                        $ 20-23	= T=>O connection type (multicast, point-to-point)
+                                        $ 24-27	= O=>T priority (scheduled)
+                                        $ 28-31	= T=>O priority (scheduled)
+                Param10000,68,Assem111, $ O=>T RPI,Size,Format
+                Param10000,100,Assem101,$ T=>O RPI,Size,Format
+                ,,                      $ config part 1 (not used)
+                ,,                      $ config part 2 (not used)
+                "Measurement data (Head1)",    $ connection name
+                "",                     $ Help string
+                "20 04 24 01 2C 6F 2C 65";
+
+        Connection3 =
+                0x04010002,             $ trigger & transport
+                                        $ 	0-15	= supported transport classes (class 1)
+                                        $ 	16	= cyclic (1 = supported)
+                                        $ 	17	= change of state (1 = supported)
+                                        $ 	18	= on demand (0 = not supported)
+                                        $ 	19-23	= reserved (must be zero)
+                                        $ 	24-27	= exclusive owner
+                                        $ 	28-30	= reserved (must be zero)
+                                        $ 	31	= client 0 (don't care for classes 0 and 1)
+                0x44640405,             $ connection parameters
+                                        $ 	0	= O=>T fixed (1 = supported)
+                                        $ 	1	= O=>T variable (0 = not supported)
+                                        $ 	2	= T=>O fixed (1 = supported)
+                                        $ 	3	= T=>O variable (0 = not supported)
+                                        $ 	4-7	= reserved (must be zero)
+                                        $ 	8-11	= O=>T header (4 byte run/idle)
+                                        $ 	12-15	= T=>O header (no header)
+                                        $ 16-19	= O=>T connection type (point-to-point)
+                                        $ 20-23	= T=>O connection type (multicast, point-to-point)
+                                        $ 24-27	= O=>T priority (scheduled)
+                                        $ 28-31	= T=>O priority (scheduled)
+                Param10000,68,Assem112, $ O=>T RPI,Size,Format
+                Param10000,100,Assem102,$ T=>O RPI,Size,Format
+                ,,                      $ config part 1 (not used)
+                ,,                      $ config part 2 (not used)
+                "Measurement data (Head2)",    $ connection name
+                "",                     $ Help string
+                "20 04 24 01 2C 70 2C 66";
+
+        Connection4 =
+                0x04010002,             $ trigger & transport
+                                        $ 	0-15	= supported transport classes (class 1)
+                                        $ 	16	= cyclic (1 = supported)
+                                        $ 	17	= change of state (1 = supported)
+                                        $ 	18	= on demand (0 = not supported)
+                                        $ 	19-23	= reserved (must be zero)
+                                        $ 	24-27	= exclusive owner
+                                        $ 	28-30	= reserved (must be zero)
+                                        $ 	31	= client 0 (don't care for classes 0 and 1)
+                0x44640405,             $ connection parameters
+                                        $ 	0	= O=>T fixed (1 = supported)
+                                        $ 	1	= O=>T variable (0 = not supported)
+                                        $ 	2	= T=>O fixed (1 = supported)
+                                        $ 	3	= T=>O variable (0 = not supported)
+                                        $ 	4-7	= reserved (must be zero)
+                                        $ 	8-11	= O=>T header (4 byte run/idle)
+                                        $ 	12-15	= T=>O header (no header)
+                                        $ 16-19	= O=>T connection type (point-to-point)
+                                        $ 20-23	= T=>O connection type (multicast, point-to-point)
+                                        $ 24-27	= O=>T priority (scheduled)
+                                        $ 28-31	= T=>O priority (scheduled)
+                Param10000,68,Assem113, $ O=>T RPI,Size,Format
+                Param10000,100,Assem103,$ T=>O RPI,Size,Format
+                ,,                      $ config part 1 (not used)
+                ,,                      $ config part 2 (not used)
+                "Measurement data (Head3)",    $ connection name
+                "",                     $ Help string
+                "20 04 24 01 2C 71 2C 67";
+
+[Port]
+        Port1 =
+                TCP,
+                "Ethernet Port",
+                "20 F5 24 01",
+                1;
+
+[Capacity]
+        MaxIOConnections = 16;
+        MaxMsgConnections = 16;
+        MaxConsumersPerMcast = 16;
+        TSpec1 = TxRx, 2, 3000;
+        TSpec2 = TxRx, 100, 3000;
+        TSpec3 = TxRx, 500, 3000;
+
+[Ethernet Link Class]
+        Revision = 3;
+        MaxInst = 2;
+        Number_Of_Static_Instances = 2;
+        Max_Number_Of_Dynamic_Instances = 0;
+        InterfaceLabel1 = "Ethernet Port 1";
+        InterfaceLabel2 = "Ethernet Port 2";
+
