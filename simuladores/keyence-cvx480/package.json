@@ -1,0 +1,14 @@
+{
+  "name": "simulador-visao-keyence-cvx480",
+  "version": "1.0.0.2",
+  "description": "Simulador do controlador de visão Keyence CV-X480 com as telas do manual e ferramentas que processam a imagem (adapter EtherNet/IP)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "teste": "node teste_scanner.js"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "socket.io": "^4.8.4"
+  }
+}

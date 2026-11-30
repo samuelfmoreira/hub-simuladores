@@ -1,0 +1,62 @@
+{
+  "id": "keyence-cvx480",
+  "nome": "Sistema de visão CV‑X480 (modo avançado)",
+  "fabricante": "Keyence",
+  "tipo": "Ferramentas de imagem",
+  "descricao": "Controlador CV-X480 com as telas do manual: modos Setup e Run, Catálogo de ferramentas, edição de regiões, Saída EtherNet/IP (área de bits e de bytes). Ferramentas processam a imagem de verdade (Área, Blob, Pattern Search, ShapeTrax2, bordas, cor, intensidade, OCR, ajuste de posição) em peças geradas ou fotos carregadas.",
+  "protocolos": [
+    "EtherNet/IP"
+  ],
+  "papel": "Adapter EtherNet/IP",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3061,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": true,
+    "ipSugerido": "192.168.100.25",
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": 44818,
+        "uso": "EtherNet/IP explícito"
+      },
+      {
+        "proto": "udp",
+        "porta": 44818,
+        "uso": "ListIdentity"
+      },
+      {
+        "proto": "udp",
+        "porta": 2222,
+        "uso": "I/O cíclico"
+      }
+    ],
+    "observacao": "O IP do HUB vale para a câmera 1 enquanto não houver config_cameras.json. Câmeras extras pedem IPs extras."
+  },
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": [
+      "Keyence_5005_0102.eds"
+    ]
+  },
+  "preservarAoAtualizar": [
+    "config_cameras.json",
+    "data/"
+  ],
+  "aprender": [
+    "ethernetip-cip",
+    "arquivo-eds"
+  ],
+  "cor": "#1D3A6B",
+  "icone": "icone.svg",
+  "ordem": 100,
+  "versao": "1.0.0.2",
+  "pacote": "simulador-visao-keyence-cvx480"
+}

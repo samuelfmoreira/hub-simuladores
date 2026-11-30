@@ -2,6 +2,13 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.20.1
+- Cartões novos para as duas Keyence, desenhados a partir do catálogo da Série CV-X: controlador vertical com dissipador lateral, plaqueta KEYENCE, faixa vermelha, bornes e portas de câmera. Modo básico (CV-X400, 1.0.4): o controlador com a câmera iluminando a peça e o mouse. Modo avançado (CV-X480, 1.0.0.2): o controlador com os módulos de expansão (câmera e iluminação), o monitor com a inspeção, a câmera de alta resolução e o mouse.
+
+## 1.20.0
+- Novo: **Sistema de visão Keyence CV‑X480 (modo avançado)**, 1.0.0.1. Controlador com as telas do manual (modos Setup e Run, catálogo de ferramentas, edição de regiões, saída EtherNet/IP em área de bits e de bytes) e ferramentas que processam a imagem de verdade (Área, Blob, Pattern Search, ShapeTrax2, bordas, cor, intensidade, OCR, ajuste de posição), em peças geradas ou fotos carregadas. Adapter EtherNet/IP no IP 192.168.100.25, tela na porta 3061; usa o mesmo EDS da Keyence atual.
+- A Keyence existente passa a se chamar **Sistema de visão CV‑X400 (modo básico)** (1.0.3); nada mais mudou nela. No cartão, a marca Keyence aparece na linha do fabricante; no topo da tela e no guia, o nome completo.
+
 ## 1.19.0
 - Processo com visão 3D (1.1.0) com o 3D repaginado, no visual de uma fábrica de verdade: galpão claro com piso epóxi e faixas de corredor; esteira com perfis de alumínio, correia que dá a volta nos tambores, mancais e pés niveladores; motorredutor WEG com aletas e ventoinha girando; robô industrial de 6 eixos com garra de 3 ventosas; câmera numa coluna em balanço com iluminação em anel; painel elétrico com o monitor da inspeção na porta e o sinaleiro no topo; fotocélulas com refletor; cilindro pneumático ISO com válvula e mangueiras; caixas plásticas industriais. Só a aparência mudou: sinais, endereços Modbus, lógica e física são os mesmos. O cartão ganhou um desenho próprio.
 

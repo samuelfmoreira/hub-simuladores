@@ -1,0 +1,22 @@
+/* Painel do simulador (fora da tela do equipamento) */
+.gaveta { width: 430px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chips label { display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: #fff; border: 1px solid var(--borda); border-radius: 4px; font-size: .82rem; cursor: pointer; }
+.chips label.on { border-color: var(--ng); background: var(--ng-fundo); color: var(--ng); font-weight: 600; }
+.cenas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.cenas button { font: inherit; font-size: .82rem; padding: 6px; border: 1px solid var(--borda); border-radius: 4px; background: #fff; cursor: pointer; text-align: left; }
+.cenas button.sel { border-color: var(--primario); background: #dbe7f3; font-weight: 700; }
+.fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.fotos .foto { position: relative; border: 2px solid var(--borda); border-radius: 4px; background: #000; cursor: pointer; padding: 0; }
+.fotos .foto.sel { border-color: var(--primario); }
+.fotos canvas { width: 100%; aspect-ratio: 4/3; display: block; }
+.fotos .foto span { position: absolute; left: 0; right: 0; bottom: 0; font-size: .65rem; color: #fff; background: rgba(0,0,0,.6); padding: 1px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fotos .foto .x { position: absolute; right: 2px; top: 2px; border: 0; background: rgba(0,0,0,.7); color: #fff; width: 20px; height: 20px; border-radius: 3px; cursor: pointer; }
+.linha2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.mapa-tab { width: 100%; border-collapse: collapse; font-size: .78rem; background: #fff; }
+.mapa-tab th, .mapa-tab td { border: 1px solid #d6d9dc; padding: 3px 5px; text-align: left; }
+.mapa-tab th { background: var(--painel-2); }
+.mapa-tab td.num { font-family: var(--sim-dado); white-space: nowrap; }
+.seg { display: inline-flex; border: 1px solid var(--borda); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.seg button { font: inherit; font-size: .85rem; padding: 6px 12px; border: 0; background: #fff; cursor: pointer; }
+.seg button.sel { background: var(--primario); color: #fff; }

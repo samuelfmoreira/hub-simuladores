@@ -1,6 +1,6 @@
 {
   "id": "keyence-cvx400",
-  "nome": "Sistema de visão Keyence CV-X400",
+  "nome": "Sistema de visão CV‑X400 (modo básico)",
   "fabricante": "Keyence",
   "tipo": "Controlador e câmeras",
   "descricao": "Câmera CV-X lendo etiqueta com 6 QR codes ou medindo disco com furos. Várias câmeras independentes, cada uma no seu IP.",
@@ -54,7 +54,7 @@
     "arquivo-eds"
   ],
   "cor": "#D08A1E",
-  "icone": "visao",
-  "versao": "1.0.2",
+  "icone": "icone.svg",
+  "versao": "1.0.4",
   "pacote": "simulador-visao-keyence"
 }

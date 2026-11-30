@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Sistema de visão Keyence CV-X480: controlador com módulos de expansão, monitor, câmera e mouse">
+  <defs>
+    <linearGradient id="frente" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d4249"/><stop offset=".6" stop-color="#2b2f35"/><stop offset="1" stop-color="#1f2226"/></linearGradient>
+    <linearGradient id="lado" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a1c20"/><stop offset="1" stop-color="#2c3036"/></linearGradient>
+    <linearGradient id="topo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6069"/><stop offset="1" stop-color="#40454c"/></linearGradient>
+    <linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d98a"/><stop offset="1" stop-color="#c9a447"/></linearGradient>
+    <linearGradient id="lente" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#15171a"/><stop offset=".45" stop-color="#3a3f46"/><stop offset="1" stop-color="#121417"/></linearGradient>
+    <linearGradient id="prata" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d949b"/><stop offset=".5" stop-color="#e6e9ec"/><stop offset="1" stop-color="#7d848b"/></linearGradient>
+    <radialGradient id="vidro" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#ff9a8a"/><stop offset=".45" stop-color="#7a1f3a"/><stop offset="1" stop-color="#14101a"/></radialGradient>
+    <linearGradient id="tela" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26313c"/><stop offset="1" stop-color="#131a21"/></linearGradient>
+    <radialGradient id="disco" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#cfd5db"/><stop offset="1" stop-color="#8e979f"/></radialGradient>
+    <linearGradient id="mouse" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4f57"/><stop offset="1" stop-color="#15171b"/></linearGradient>
+  </defs>
+  <ellipse cx="112" cy="206" rx="96" ry="9" fill="#000" opacity=".16"/>
+  <ellipse cx="248" cy="140" rx="34" ry="4" fill="#000" opacity=".12"/>
+  <ellipse cx="270" cy="208" rx="40" ry="6" fill="#000" opacity=".12"/>
+  <!-- monitor com a tela da inspeção -->
+  <rect x="186" y="34" width="118" height="82" rx="5" fill="#2b2f35"/>
+  <rect x="191" y="39" width="108" height="70" rx="2" fill="url(#tela)"/>
+  <rect x="191" y="39" width="108" height="9" fill="#3a4450"/>
+  <rect x="194" y="41.5" width="30" height="4" rx="1" fill="#8fa0b3"/>
+  <rect x="279" y="40.5" width="17" height="6" rx="1.2" fill="#22c55e"/>
+  <text x="287.5" y="45.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="5" fill="#062b12">OK</text>
+  <rect x="196" y="52" width="62" height="52" fill="#0b0f14"/>
+  <ellipse cx="227" cy="78" rx="21" ry="20" fill="#cfd5db"/><ellipse cx="227" cy="78" rx="9" ry="8.6" fill="#0b0f14"/>
+  <g fill="#0b0f14"><circle cx="227" cy="62" r="2.6"/><circle cx="241" cy="70" r="2.6"/><circle cx="241" cy="86" r="2.6"/><circle cx="227" cy="94" r="2.6"/><circle cx="213" cy="86" r="2.6"/><circle cx="213" cy="70" r="2.6"/></g>
+  <rect x="203" y="55" width="48" height="46" fill="none" stroke="#22c55e" stroke-width="1.4"/>
+  <g fill="#93a3b5"><rect x="263" y="54" width="32" height="3" rx="1"/><rect x="263" y="61" width="26" height="3" rx="1"/><rect x="263" y="68" width="30" height="3" rx="1"/><rect x="263" y="75" width="22" height="3" rx="1"/></g>
+  <rect x="263" y="84" width="32" height="16" rx="2" fill="#16301f" stroke="#22c55e" stroke-width=".8"/>
+  <rect x="241" y="116" width="10" height="14" fill="#3b4048"/>
+  <path d="M 226 136 L 266 136 L 262 130 L 230 130 Z" fill="#2b2f35"/>
+  <!-- cabo do monitor -->
+  <path d="M 246 130 C 240 150 214 156 192 150" stroke="#141619" stroke-width="2" fill="none"/>
+  <!-- controlador + módulos de expansão (entrada de câmera e iluminação) -->
+  <path d="M 34 98 L 14 89 L 14 193 L 34 202 Z" fill="url(#lado)"/>
+    <path d="M 18.0 96.0 L 18.0 176.0" stroke="#0b0c0e" stroke-width="1.3" opacity=".85"/>
+    <path d="M 20.6 96.9 L 20.6 176.9" stroke="#0b0c0e" stroke-width="1.3" opacity=".85"/>
+    <path d="M 23.2 97.8 L 23.2 177.8" stroke="#0b0c0e" stroke-width="1.3" opacity=".85"/>
+    <path d="M 25.8 98.7 L 25.8 178.7" stroke="#0b0c0e" stroke-width="1.3" opacity=".85"/>
+    <path d="M 28.4 99.6 L 28.4 179.6" stroke="#0b0c0e" stroke-width="1.3" opacity=".85"/>
+    <path d="M 31.0 100.5 L 31.0 180.5" stroke="#0b0c0e" stroke-width="1.3" opacity=".85"/>
+    <path d="M 34 98 L 14 89 L 84 89 L 104 98 Z" fill="url(#topo)"/>
+    <line x1="22" y1="90.5" x2="42" y2="96.5" stroke="#2f3338" stroke-width="1"/>
+    <line x1="33" y1="90.5" x2="53" y2="96.5" stroke="#2f3338" stroke-width="1"/>
+    <line x1="44" y1="90.5" x2="64" y2="96.5" stroke="#2f3338" stroke-width="1"/>
+    <line x1="55" y1="90.5" x2="75" y2="96.5" stroke="#2f3338" stroke-width="1"/>
+    <line x1="66" y1="90.5" x2="86" y2="96.5" stroke="#2f3338" stroke-width="1"/>
+    <rect x="34" y="98" width="70" height="104" fill="url(#frente)"/>
+    <rect x="77.4" y="98" width="26.6" height="3" fill="#d62a2a"/>
+    <rect x="38" y="103" width="26" height="7" rx="1" fill="url(#ouro)"/>
+    <text x="51" y="108.4" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="5" fill="#1a1a1a" letter-spacing=".2">KEYENCE</text>
+    <text x="67" y="108.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="5.2" fill="#d9dde1">CV-X480</text>
+    <circle cx="72.5" cy="101.2" r="1.5" fill="#3ee06f"/><circle cx="81.6" cy="101.2" r="1.5" fill="#f59e0b" opacity=".55"/>
+    <rect x="39" y="115" width="7" height="26" rx="1" fill="#0d0e10" stroke="#4b5057" stroke-width=".7"/>
+    <rect x="54" y="115" width="9" height="6" rx="1" fill="#e6e9ec"/><rect x="55.5" y="116.5" width="6" height="3" fill="#2a2e33"/>
+    <rect x="54" y="125" width="9" height="6" rx="1" fill="#e6e9ec"/><rect x="55.5" y="126.5" width="6" height="3" fill="#2a2e33"/>
+    <rect x="39" y="146" width="12" height="13" rx="1" fill="#101113"/>
+    <rect x="41" y="148.0" width="8" height="1.4" fill="#5b616a"/>
+    <rect x="41" y="150.7" width="8" height="1.4" fill="#5b616a"/>
+    <rect x="41" y="153.4" width="8" height="1.4" fill="#5b616a"/>
+    <rect x="41" y="156.1" width="8" height="1.4" fill="#5b616a"/>
+    <rect x="39" y="162" width="12" height="13" rx="1" fill="#101113"/>
+    <rect x="41" y="164.0" width="8" height="1.4" fill="#5b616a"/>
+    <rect x="41" y="166.7" width="8" height="1.4" fill="#5b616a"/>
+    <rect x="41" y="169.4" width="8" height="1.4" fill="#5b616a"/>
+    <rect x="41" y="172.1" width="8" height="1.4" fill="#5b616a"/>
+    <rect x="55" y="150" width="7" height="9" rx="1" fill="#1d5fd6"/><rect x="56.5" y="152" width="4" height="4" fill="#0e2f6b"/>
+    <rect x="54" y="184" width="10" height="9" rx="1" fill="#d7dbdf"/><rect x="56" y="186" width="6" height="5" fill="#25292e"/>
+    <rect x="38" y="182" width="12" height="15" rx="1" fill="#0f1012"/>
+    <circle cx="44" cy="185.5" r="1.5" fill="url(#prata)"/>
+    <circle cx="44" cy="189.9" r="1.5" fill="url(#prata)"/>
+    <circle cx="44" cy="194.3" r="1.5" fill="url(#prata)"/>
+    <rect x="76.0" y="114" width="23.8" height="82" rx="1.5" fill="#24272c"/>
+    <rect x="78.1" y="118" width="19.6" height="15" rx="1.5" fill="#17191c" stroke="#3a3f45" stroke-width=".6"/>
+    <rect x="84.4" y="121" width="8.4" height="9" rx="1" fill="url(#prata)"/>
+    <rect x="78.1" y="140" width="19.6" height="15" rx="1.5" fill="#17191c" stroke="#3a3f45" stroke-width=".6"/>
+    <rect x="84.4" y="143" width="8.4" height="9" rx="1" fill="url(#prata)"/>
+    <rect x="78.1" y="162" width="19.6" height="15" rx="1.5" fill="#17191c" stroke="#3a3f45" stroke-width=".6"/>
+    <rect x="84.4" y="165" width="8.4" height="9" rx="1" fill="url(#prata)"/>
+  <path d="M 104 98 L 84 89 L 106 89 L 126 98 Z" fill="url(#topo)"/>
+    <rect x="104" y="98" width="22" height="104" fill="url(#frente)"/>
+    <line x1="104" y1="98" x2="104" y2="202" stroke="#121417" stroke-width="1"/>
+    <rect x="104" y="98" width="22" height="3" fill="#d62a2a"/>
+    <circle cx="115.0" cy="120" r="6.5" fill="#101113" stroke="url(#prata)" stroke-width="1.6"/><circle cx="115.0" cy="120" r="2.4" fill="#5b616a"/>
+    <rect x="108" y="168" width="14" height="24" rx="1.5" fill="#17191c" stroke="#3a3f45" stroke-width=".6"/>
+    <rect x="112.0" y="174" width="6" height="11" rx="1" fill="url(#prata)"/>
+  <path d="M 126 98 L 106 89 L 128 89 L 148 98 Z" fill="url(#topo)"/>
+    <rect x="126" y="98" width="22" height="104" fill="url(#frente)"/>
+    <line x1="126" y1="98" x2="126" y2="202" stroke="#121417" stroke-width="1"/>
+    <rect x="126" y="98" width="22" height="3" fill="#d62a2a"/>
+    <circle cx="137.0" cy="120" r="6.5" fill="#101113" stroke="url(#prata)" stroke-width="1.6"/><circle cx="137.0" cy="120" r="2.4" fill="#5b616a"/>
+    <circle cx="137.0" cy="144" r="6.5" fill="#101113" stroke="url(#prata)" stroke-width="1.6"/><circle cx="137.0" cy="144" r="2.4" fill="#5b616a"/>
+    <rect x="130" y="168" width="14" height="24" rx="1.5" fill="#17191c" stroke="#3a3f45" stroke-width=".6"/>
+    <rect x="134.0" y="174" width="6" height="11" rx="1" fill="url(#prata)"/>
+  <path d="M 148 98 L 128 89 L 150 89 L 170 98 Z" fill="url(#topo)"/>
+    <rect x="148" y="98" width="22" height="104" fill="url(#frente)"/>
+    <line x1="148" y1="98" x2="148" y2="202" stroke="#121417" stroke-width="1"/>
+    <rect x="148" y="98" width="22" height="3" fill="#d62a2a"/>
+    <circle cx="159.0" cy="120" r="6.5" fill="#101113" stroke="url(#prata)" stroke-width="1.6"/><circle cx="159.0" cy="120" r="2.4" fill="#5b616a"/>
+    <circle cx="159.0" cy="144" r="6.5" fill="#101113" stroke="url(#prata)" stroke-width="1.6"/><circle cx="159.0" cy="144" r="2.4" fill="#5b616a"/>
+    <rect x="152" y="168" width="14" height="24" rx="1.5" fill="#17191c" stroke="#3a3f45" stroke-width=".6"/>
+    <rect x="156.0" y="174" width="6" height="11" rx="1" fill="url(#prata)"/>
+  <!-- câmera de alta resolução, deitada, lente para a esquerda -->
+  <g transform="translate(270 178) rotate(90)">
+    <g transform="translate(0 0) scale(1.15)">
+    <path d="M -13 -14 L -6 -20 L 19 -20 L 13 -14 Z" fill="#4a4f57"/>
+    <path d="M 13 -14 L 19 -20 L 19 4 L 13 10 Z" fill="#15171a"/>
+    <rect x="-13" y="-14" width="26" height="24" rx="2" fill="url(#frente)"/>
+    <rect x="-13" y="-14" width="26" height="3" fill="#d62a2a"/>
+    <rect x="-9" y="10" width="18" height="30" fill="url(#lente)"/>
+    <rect x="-10" y="13.0" width="20" height="2.6" fill="url(#prata)"/>
+    <rect x="-10" y="22.4" width="20" height="2.6" fill="url(#prata)"/>
+    <rect x="-10" y="31.8" width="20" height="2.6" fill="url(#prata)"/>
+    <ellipse cx="0" cy="40" rx="9" ry="3.2" fill="url(#vidro)"/>
+    </g>
+  </g>
+  <path d="M 288 168 C 300 150 294 136 270 140 C 220 150 190 160 172 168" stroke="#141619" stroke-width="2.6" fill="none"/>
+  <!-- mouse -->
+  <ellipse cx="196" cy="209" rx="12" ry="3" fill="#000" opacity=".18"/><path d="M 186 204 C 186 192 206 192 206 204 C 206 210 186 210 186 204 Z" fill="url(#mouse)"/><line x1="196" y1="195" x2="196" y2="201" stroke="#0b0c0e" stroke-width=".9"/>
+  <path d="M 186 199 C 180 196 176 192 172 186" stroke="#141619" stroke-width="1.6" fill="none"/>
+</svg>

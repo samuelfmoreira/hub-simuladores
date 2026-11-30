@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema de visão Keyence CV-X480 (modo avançado)</title>
+  <link rel="stylesheet" href="css/sim.css">
+  <link rel="stylesheet" href="css/cvx.css">
+  <link rel="stylesheet" href="css/painel.css">
+</head>
+<body>
+  <!-- ================= BARRA DO SIMULADOR (fora da tela do equipamento) ================= -->
+  <div class="sim-barra">
+    <span class="sim-titulo">Sistema de visão Keyence CV-X480 (modo avançado)</span>
+    <div class="sim-sessoes" id="listaSessoes" role="tablist" aria-label="Câmeras simuladas"></div>
+    <button type="button" class="sim-btn sim-btn-mais" id="btnNovaCamera" title="Adicionar câmera (outro controlador, outro IP)">+ Câmera</button>
+    <div class="sim-eip" id="statusEip" data-estado="aguardando" role="status" aria-live="polite">
+      <span class="led" aria-hidden="true"></span>
+      <span>EtherNet/IP</span>
+      <strong id="statusEipTexto">AGUARDANDO CLP</strong>
+    </div>
+    <button type="button" class="sim-btn" id="btnGaveta" aria-expanded="false" aria-controls="gaveta">Painel do simulador</button>
+  </div>
+
+  <div class="corpo">
+    <div class="palco" id="palco">
+      <!-- A tela do controlador CV-X (1024 x 768) é montada por js/telas.js -->
+      <div class="cvx" id="cvx" data-modo="execucao"></div>
+    </div>
+    <aside class="gaveta" id="gaveta" hidden aria-label="Painel do simulador"></aside>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="visao/vimg.js"></script>
+  <script src="visao/vproc.js"></script>
+  <script src="visao/vcat.js"></script>
+  <script src="js/base.js"></script>
+  <script src="js/imagem.js"></script>
+  <script src="js/dialogos.js"></script>
+  <script src="js/edicao.js"></script>
+  <script src="js/telas.js"></script>
+  <script src="js/painel.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
