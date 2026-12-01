@@ -385,18 +385,21 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     for (const x of [-0.76, 0.76]) { const d = caixa(0.04, 0.47, 0.04, q, x, 0.66, 0.115, g); d.rotation.x = -0.6; caixa(0.04, 0.04, 0.29, q, x, 0.2, 0.425, g); }       // mão-francesa do balanço e travessas
     caixa(1.46, 0.04, 0.04, q, 0, 0.2, 0.6, g);
     // gabarito de fixação: placa-base, batentes e pinos de localização
-    caixa(0.34, 0.015, 0.26, MT.ral9005, 0, Y_MESA + 0.0075, 0.3, g);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { caixa(0.03, 0.028, 0.012, MT.amarEsc, sx * 0.075, Y_MESA + 0.029, 0.3 + sz * 0.077, g); caixa(0.012, 0.028, 0.03, MT.amarEsc, sx * 0.097, Y_MESA + 0.029, 0.3 + sz * 0.05, g); cil(0.006, 0.006, MT.inox, sx * 0.15, Y_MESA + 0.018, 0.3 + sz * 0.11, g, { seg: 8 }); }
+    caixa(0.42, 0.015, 0.32, MT.ral9005, 0, Y_MESA + 0.0075, 0.3, g);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { caixa(0.03, 0.028, 0.012, MT.amarEsc, sx * 0.09, Y_MESA + 0.029, 0.3 + sz * 0.107, g); caixa(0.012, 0.028, 0.03, MT.amarEsc, sx * 0.137, Y_MESA + 0.029, 0.3 + sz * 0.06, g); cil(0.006, 0.006, MT.inox, sx * 0.19, Y_MESA + 0.018, 0.3 + sz * 0.14, g, { seg: 8 }); }
     // sensor de presença de peça com cabo
-    caixa(0.018, 0.04, 0.04, MT.laranja, 0.14, Y_MESA + 0.035, 0.3, g); tubo([[0.15, Y_MESA + 0.03, 0.3], [0.2, Y_MESA + 0.006, 0.32], [0.4, Y_MESA + 0.006, 0.5], [0.5, Y_MESA + 0.006, 0.64], [0.5, Y_MESA - 0.1, 0.66]], 0.0035, MT.cabo, g, 20, 5);
+    caixa(0.018, 0.04, 0.04, MT.laranja, 0.153, Y_MESA + 0.035, 0.3, g); tubo([[0.163, Y_MESA + 0.03, 0.3], [0.225, Y_MESA + 0.006, 0.32], [0.4, Y_MESA + 0.006, 0.5], [0.5, Y_MESA + 0.006, 0.64], [0.5, Y_MESA - 0.1, 0.66]], 0.0035, MT.cabo, g, 20, 5);
   }
   const Y_PECA = Y_MESA + 0.015;                    // base da peça no gabarito
-  const criaPeca = (pai) => {                       // peça: carcaça usinada pintada de azul com ressalto torneado (a garra pega no ressalto)
-    const g = new THREE.Group(); pai.add(g);
-    caixaArred(0.18, 0.06, 0.14, 0.012, MT.azulPeca, 0, 0.03, 0, g, 0.004); cil(0.04, 0.06, MT.inox, 0, 0.09, 0, g, { seg: 24 }); cil(0.022, 0.004, MT.preto, 0, 0.1205, 0, g, { seg: 16 });
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) cil(0.007, 0.004, MT.preto, sx * 0.07, 0.0605, sz * 0.05, g, { seg: 10 });
-    g.userData.solto = true; fundir(g); return g;
+  // Peça: tampa de carcaça usinada, pintada de azul, com ressalto torneado no centro. As medidas saem da garra: as quatro ventosas ficam em um
+  // retângulo de 190 x 132 mm (centros) e têm 44 mm de borda, então a face de cima precisa de 260 x 200 mm para as quatro assentarem inteiras.
+  // O ressalto (Ø80 x 35 mm) cabe entre as ventosas, embaixo do cubo da garra, que fica 64 mm acima da borda das ventosas.
+  const H_PECA = 0.05;                              // altura da face onde as ventosas assentam
+  const corpoPeca = (g, seg = 24) => {
+    caixaArred(0.26, H_PECA, 0.2, 0.016, MT.azulPeca, 0, H_PECA / 2, 0, g, 0.004); cil(0.04, 0.035, MT.inox, 0, H_PECA + 0.0175, 0, g, { seg }); cil(0.022, 0.004, MT.preto, 0, H_PECA + 0.0355, 0, g, { seg: 16 });
+    for (const [x, z] of [[-0.112, 0], [0.112, 0], [0, -0.084], [0, 0.084]]) cil(0.007, 0.004, MT.preto, x, H_PECA + 0.0005, z, g, { seg: 10 });      // bujões, fora da área das ventosas
   };
+  const criaPeca = (pai) => { const g = new THREE.Group(); pai.add(g); corpoPeca(g); g.userData.solto = true; fundir(g); return g; };
   const peca = criaPeca(cena); peca.position.set(0, Y_PECA, 0.3);
 
   // ------------------------------------------------------------------ esteira de saída (leva a peça pronta para fora da célula, pela lateral direita)
@@ -418,7 +421,7 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     caixa(0.66, 0.03, 0.46, MT.ral7016, 0, 0.415, 0, kl); for (const sx of [-1, 1]) for (const sz of [-1, 1]) caixa(0.04, 0.4, 0.04, MT.ral7016, sx * 0.29, 0.2, sz * 0.19, kl);
     caixa(0.6, 0.012, 0.4, MT.kltAzul, 0, 0.436, 0, kl); for (const s of [-1, 1]) { caixa(0.6, 0.28, 0.012, MT.kltAzul, 0, 0.57, s * 0.194, kl); caixa(0.012, 0.28, 0.4, MT.kltAzul, s * 0.294, 0.57, 0, kl); }
     placa(A.klt, 0.26, 0.08, 0.301, 0.6, 0, kl, { ry: Math.PI / 2 });
-    for (const [x, z, ry] of [[-0.15, -0.08, 0.3], [0.12, 0.07, -0.5], [-0.02, 0.1, 1.2]]) { const p = new THREE.Group(); p.position.set(x, 0.445, z); p.rotation.y = ry; kl.add(p); caixaArred(0.18, 0.06, 0.14, 0.012, MT.azulPeca, 0, 0.03, 0, p, 0.004); cil(0.04, 0.06, MT.inox, 0, 0.09, 0, p, { seg: 16 }); }
+    for (const [x, z, ry] of [[-0.146, -0.07, 0.07], [0.142, 0.068, -0.09]]) { const p = new THREE.Group(); p.position.set(x, 0.445, z); p.rotation.y = ry; kl.add(p); corpoPeca(p, 16); }
   }
   // fechamento do painel direito do fundo, com a abertura da esteira
   { painel(XC, ZL[2], XC, ZL[3], { y0: Y_EST + 0.48 }); painel(XC, ZL[2], XC, Z_EST - 0.3, { y1: Y_EST + 0.46, folga: 0.04 }); painel(XC, Z_EST + 0.3, XC, ZL[3], { y1: Y_EST + 0.46, folga: 0.04 }); }
@@ -442,7 +445,8 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   const j2 = new THREE.Group(); j2.position.set(0, H_J2, A1); j1.add(j2);
   const j3 = new THREE.Group(); j3.position.y = L2; j2.add(j3);
   const j5 = new THREE.Group(); j5.position.set(X_PUNHO, 0, L3); j3.add(j5);                  // punho + garra de vácuo, ferramenta para baixo
-  const pecaGarra = criaPeca(j5); pecaGarra.position.set(TCP_X, -D_FER - 0.09, TCP_Z); pecaGarra.visible = false;
+  const H_PEGA = H_PECA - 0.003;                    // altura da borda das ventosas sobre a base da peça na pega: face de cima, com o fole comprimido 3 mm
+  const pecaGarra = criaPeca(j5); pecaGarra.position.set(TCP_X, -D_FER - H_PEGA, TCP_Z); pecaGarra.visible = false;
   // Malhas do modelo: um arquivo binário com posições (Float32), normais (Int8) e índices (Uint32) de cada peça, já no referencial do seu elo.
   // robo-oclusao.bin (opcional, feito por tools/oclusao-robo.js) traz 1 byte por vértice: quanto cada ponto fica "tapado" por cantos e rebaixos
   // do próprio elo. Ele escurece a tinta nesses pontos e é o que dá volume a uma peça de uma cor só.
@@ -450,13 +454,13 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   { // tinta industrial: base de poliuretano com verniz (reflexo largo e suave por cima da cor); fundidos escuros um pouco mais foscos
     const tinta = (cor, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color: cor, roughness: 0.5, metalness: 0.04, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 0.7, vertexColors: true }, o));
     const matRobo = { corpo: tinta(0xd3d6d3), grafite: tinta(0x41464a, { roughness: 0.56, metalness: 0.18, clearcoat: 0.3, clearcoatRoughness: 0.4 }),
-      motor: mat(0x2a2c2f, { roughness: 0.46, metalness: 0.55, envMapIntensity: 0.9, vertexColors: true }), garra: mat(0x9aa3aa, { roughness: 0.38, metalness: 0.75, vertexColors: true }) };
+      motor: mat(0x2a2c2f, { roughness: 0.46, metalness: 0.55, envMapIntensity: 0.9, vertexColors: true }), garra: mat(0xa2a8ad, { roughness: 0.58, metalness: 0.35, vertexColors: true }) };
     const pais = { base: baseRobo, j1, j2, j3, j5 }, FORCA_AO = 0.72;
     // A garra vem do CAD como uma peça só, de uma cor. As ventosas (os 27 mm de baixo) passam a ser de borracha preta; o resto continua alumínio.
     // A malha é reordenada em dois grupos, um por material.
     const separarGarra = (g) => {
       const pos = g.attributes.position.array, ix = g.index.array, yBorr = g.boundingBox.min.y + 0.027, lotes = [[], []];
-      for (let t = 0; t < ix.length; t += 3) lotes[pos[ix[t] * 3 + 1] < yBorr && pos[ix[t + 1] * 3 + 1] < yBorr && pos[ix[t + 2] * 3 + 1] < yBorr ? 1 : 0].push(ix[t], ix[t + 1], ix[t + 2]);
+      for (let t = 0; t < ix.length; t += 3) lotes[(pos[ix[t] * 3 + 1] + pos[ix[t + 1] * 3 + 1] + pos[ix[t + 2] * 3 + 1]) / 3 < yBorr ? 1 : 0].push(ix[t], ix[t + 1], ix[t + 2]);     // pelo centro do triângulo
       let o = 0; g.clearGroups(); lotes.forEach((l, k) => { ix.set(l, o); g.addGroup(o, l.length, k); o += l.length; }); g.index.needsUpdate = true;
       return [matRobo.garra, mat(0x17181a, { roughness: 0.86, metalness: 0, vertexColors: true })];
     };
@@ -1028,7 +1032,7 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   let totVis = null, totRec = 0, tRec = 0, velRec = 0, tLcd = 0, tRobo = 0, tSombra = 0;
   // Ciclo de pega-e-põe: casa → sobre a mesa → pega (0,15) → sobe e recolhe → gira → sobre a esteira → solta (0,60) → recolhe → gira → casa.
   // Pontos-chave [ciclo, giro J1 (rad), raio do TCP (m), altura do TCP (m), garra (0 aberta, 1 fechada)], interpolados sem ultrapassagem.
-  const Y_PEGA = Y_PECA + 0.09, Y_SOLTA = Y_EST + 0.09, PI = Math.PI;
+  const Y_PEGA = Y_PECA + H_PEGA, Y_SOLTA = Y_EST + H_PEGA, PI = Math.PI;
   const KF = [[0, PI, 0.72, 1.46, 0], [0.08, PI, 1.25, 1.27, 0], [0.13, PI, 1.25, Y_PEGA, 0], [0.15, PI, 1.25, Y_PEGA, 1], [0.21, PI, 1.25, 1.3, 1], [0.27, PI, 0.8, 1.42, 1], [0.45, 0, 0.8, 1.42, 1],
     [0.52, 0, 1.2, 1.17, 1], [0.575, 0, 1.2, Y_SOLTA, 1], [0.6, 0, 1.2, Y_SOLTA, 0], [0.66, 0, 1.2, 1.2, 0], [0.72, 0, 0.8, 1.42, 0], [0.92, PI, 0.8, 1.42, 0], [1, PI, 0.72, 1.46, 0]];
   const TG = [1, 2, 3].map((k) => KF.map((p, i) => {                          // tangentes monotônicas (estilo PCHIP): param onde o movimento muda de sentido

@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.27.0
+- Scanner de segurança Keyence SZ-V (1.3.2): a peça da célula foi redimensionada pela garra do robô. As quatro ventosas agora assentam inteiras na face de cima (260 x 200 mm), o ressalto central cabe entre elas, e a garra encosta na peça sem atravessá-la. A mesa de apoio, o gabarito e as peças da caixa acompanharam a medida nova. A garra ficou com acabamento de alumínio fosco. O comportamento do scanner e da célula não mudou.
+
 ## 1.26.0
 - Scanner de segurança Keyence SZ-V (1.3.1): o robô da célula fica com cara de robô instalado. A pintura ganha volume nos cantos e rebaixos de cada peça, as ventosas da garra passam a ser de borracha preta, e o robô recebe conduíte corrugado no braço e no antebraço, cabos de potência (laranja) e de encoder (verde) nos servomotores, caixa de distribuição, mangueira de vácuo até a garra, parafusos da base, placa de identificação e etiquetas dos eixos. Sem marca de fabricante: a identificação é só "R-01". O comportamento do scanner e da célula não mudou.
 

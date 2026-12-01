@@ -22,6 +22,9 @@ antebraço 0,782; do eixo do punho às ventosas 0,308. São as constantes do com
   caixa de distribuição, mangueira de vácuo até a garra, parafusos da base, placa de identificação e etiquetas. Não vêm do CAD: são desenhados no bloco
   "robô instalado" de `processo3d.js`, em posições medidas neste modelo (ressaltos de fixação, faces dos motores, pés da base). **Se o modelo for
   trocado, esse bloco precisa ser reposicionado ou desligado** (basta não atribuir `aoRoboPronto`).
+- **Peça e pega:** a peça da célula (`corpoPeca` em `processo3d.js`) é dimensionada pela garra. As ventosas ficam em um retângulo de 190 x 132 mm
+  (centros), com 44 mm de borda, e o cubo da garra fica 64 mm acima delas. Por isso a face de cima da peça tem 260 x 200 mm e o ressalto central
+  tem 35 mm de altura. Se a garra for trocada, meça de novo e ajuste a peça, o gabarito da mesa e `H_PEGA`.
 - **Sem marca de fabricante:** a identificação no robô é só "R-01", como no resto da célula.
 - **Refazer a conversão ou trocar de robô:** `tools/converter-robo.py` (o cabeçalho explica).
 - **Antes de publicar em repositório público:** confira a licença do modelo CAD na origem de onde ele foi baixado.
