@@ -564,7 +564,7 @@ export function criarConfigurator({ host, cmd, getS, camera, aoAbrirMonitor }) {
 
   // ---------------- Zona (8-5 passo 3)
   const FERR = [
-    ['sel', 'Point selection'], ['addpt', 'Add points', true], null, ['xall', 'Delete all'],
+    ['sel', 'Point selection'], ['addpt', 'Add points'], null, ['xall', 'Delete all'],
     ['seg', 'Set a line segment'], ['ret', 'Set a rectangle'], ['segx', 'Delete a line segment'], ['retx', 'Delete a rectangle'],
     ['poli', 'Add polygon'], ['circ', 'Set a circle'], ['polix', 'Delete polygon'], ['circx', 'Delete a circle'],
     ['livre', 'Freehand drawing'], ['setor', 'Set a sector'], ['livrex', 'Freehand deletion'], ['setorx', 'Delete a sector'],
@@ -601,7 +601,7 @@ export function criarConfigurator({ host, cmd, getS, camera, aoAbrirMonitor }) {
     configurarCanvasZona(cv);
     elMain.querySelector('.cz-ferr').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b || b.disabled) return; const f = b.dataset.f;
       if (f === 'desfaz') return acaoZona('desfazer'); if (f === 'refaz') return acaoZona('refazer'); if (f === 'xall') return acaoZona('xall'); if (f === 'num') return entradaNumerica();
-      z.ferramenta = f; z.temp = null; elMain.querySelectorAll('.cz-ferr button').forEach((x) => x.classList.toggle('sel', x.dataset.f === f)); };
+      z.ferramenta = f; z.temp = null; z.ptSel = null; elMain.querySelectorAll('.cz-ferr button').forEach((x) => x.classList.toggle('sel', x.dataset.f === f)); infoFigura(); desenharZonaCanvas(); };
     elMain.querySelector('.cz-direita').addEventListener('click', (e) => {
       const ol = e.target.closest('[data-olho]'); if (ol) { const i = +ol.dataset.olho; if (i !== z.banco) { z.ocultos.has(i) ? z.ocultos.delete(i) : z.ocultos.add(i); desenharZonaCanvas(); } return; }
       const bb = e.target.closest('[data-banco]'); if (bb) { z.banco = +bb.dataset.banco; z.desfazer = []; z.refazer = []; render(); return; }
@@ -669,6 +669,12 @@ export function criarConfigurator({ host, cmd, getS, camera, aoAbrirMonitor }) {
       const p = mm(e), f = z.ferramenta;
       arrastando = true;
       if (f === 'mao') { z.pan = { x: e.clientX, y: e.clientY, cx: z.view.cx, cy: z.view.cy }; return; }
+      if (f === 'sel' || f === 'addpt') {                 // edição por ponto: arrasta uma quina; "Add points" cria uma no contorno
+        const alvo = pontoSobMouse(pos(e), f === 'addpt');
+        z.ptSel = alvo ? alvo.vs[alvo.k].p.slice() : null;
+        z.temp = alvo ? { f: 'sel', vs: alvo.vs, k: alvo.k, base: perfilAtual().slice(), prev: null, moveu: false } : null;
+        desenharZonaCanvas(); return;
+      }
       if (f === 'ret' || f === 'retx' || f === 'circ' || f === 'circx' || f === 'regua') { z.temp = { f, p1: p, p2: p }; return; }
       if (f === 'livre' || f === 'livrex') { z.temp = { f, pts: [p] }; return; }
       if (f === 'seg' || f === 'segx') { if (!z.temp) z.temp = { f, p1: p, p2: p }; else { const t = z.temp; z.temp = null; aplicar(SZV.aplicarFigura(perfilAtual(), SZV.fig.segmento(t.p1, p), f === 'seg' ? 'add' : 'del', rmaxAtual())); } return; }
@@ -684,7 +690,9 @@ export function criarConfigurator({ host, cmd, getS, camera, aoAbrirMonitor }) {
       const em = elMain.querySelector('#zMouse'); if (em) em.textContent = `X: ${p[0]} mm   Y: ${p[1]} mm`;
       const t = z.temp;
       if (z.pan && arrastando) { z.view.cx = z.pan.cx + e.clientX - z.pan.x; z.view.cy = z.pan.cy + e.clientY - z.pan.y; desenharZonaCanvas(); return; }
-      if (!t) return;
+      if (!t && (z.ferramenta === 'sel' || z.ferramenta === 'addpt')) { const a = pontoSobMouse(pos(e), z.ferramenta === 'addpt'); cv.style.cursor = a ? (a.novo ? 'copy' : 'move') : ''; return; }
+      if (!t) { cv.style.cursor = ''; return; }
+      if (t.f === 'sel') { if (arrastando) { t.prev = SZV.editarPonto(t.base, t.vs, t.k, p, rmaxAtual()); t.moveu = true; z.ptSel = p.slice(); infoFigura(); desenharZonaCanvas(); } return; }
       if (t.p2 && (arrastando || t.f === 'seg' || t.f === 'segx') && t.fase !== 2) t.p2 = p;
       if (t.fase === 2) { const a0 = Math.atan2(t.p2[1] - t.p1[1], t.p2[0] - t.p1[0]), a1 = Math.atan2(p[1] - t.p1[1], p[0] - t.p1[0]); let d = (a1 - a0) * 180 / Math.PI; while (d < 0) d += 360; t.ang = Math.min(359, d); }
       if (t.pts && (t.f === 'livre' || t.f === 'livrex') && arrastando) t.pts.push(p);
@@ -694,6 +702,7 @@ export function criarConfigurator({ host, cmd, getS, camera, aoAbrirMonitor }) {
     cv.addEventListener('pointerup', () => {
       arrastando = false; z.pan = null;
       const t = z.temp; if (!t) return;
+      if (t.f === 'sel') { z.temp = null; if (t.moveu && t.prev) aplicar(t.prev); else desenharZonaCanvas(); infoFigura(); return; }
       const op = /x$/.test(t.f) ? 'del' : 'add';
       if (t.f === 'ret' || t.f === 'retx') { z.temp = null; if (Math.abs(t.p1[0] - t.p2[0]) > 5 && Math.abs(t.p1[1] - t.p2[1]) > 5) aplicar(SZV.aplicarFigura(perfilAtual(), SZV.fig.retangulo(t.p1, t.p2), op, rmaxAtual())); else desenharZonaCanvas(); }
       else if (t.f === 'circ' || t.f === 'circx') { z.temp = null; const r = Math.hypot(t.p2[0] - t.p1[0], t.p2[1] - t.p1[1]); if (r > 5) aplicar(SZV.aplicarFigura(perfilAtual(), SZV.fig.circulo(t.p1, r), op, rmaxAtual())); }
@@ -705,10 +714,36 @@ export function criarConfigurator({ host, cmd, getS, camera, aoAbrirMonitor }) {
     });
     cv.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = pos(e); const k = e.deltaY < 0 ? 1.15 : 1 / 1.15; z.view.cx = x - (x - z.view.cx) * k; z.view.cy = y - (y - z.view.cy) * k; z.view.esc *= k; desenharZonaCanvas(); }, { passive: false });
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && z.temp) { z.temp = null; desenharZonaCanvas(); } });
+    window.addEventListener('keydown', (e) => {          // Delete: apaga o ponto selecionado (liga os vizinhos em linha reta)
+      if ((e.key !== 'Delete' && e.key !== 'Backspace') || !z.ptSel || z.temp || st.dlgAberto || !cv.isConnected) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
+      if (z.ferramenta !== 'sel' && z.ferramenta !== 'addpt') return;
+      const vs = SZV.verticesIdx(perfilAtual()); let k = -1, dm = 150;
+      vs.forEach((v, i) => { const d = Math.hypot(v.p[0] - z.ptSel[0], v.p[1] - z.ptSel[1]); if (d < dm) { dm = d; k = i; } });
+      if (k < 0) return;
+      const novo = SZV.editarPonto(perfilAtual(), vs, k, null, rmaxAtual());
+      z.ptSel = null; e.preventDefault();
+      if (novo.some((r, i) => r !== perfilAtual()[i])) aplicar(novo); else desenharZonaCanvas();
+    });
+    // ponto azul sob o mouse (até 10 px); com "Add points", também um ponto novo sobre o contorno
+    function pontoSobMouse([mx, my], criar) {
+      const T = transf(z.view), perfil = perfilAtual(), vs = SZV.verticesIdx(perfil);
+      let k = -1, dm = 10;
+      vs.forEach((v, i) => { const [x, y] = T.p(v.p[0], v.p[1]), d = Math.hypot(x - mx, y - my); if (d < dm) { dm = d; k = i; } });
+      if (k >= 0) return { vs, k, novo: false };
+      if (!criar) return null;
+      const [px, py] = T.inv(mx, my), i = SZV.indiceDoPonto(px, py), r = perfil[i];
+      if (!(r > 0) || Math.abs(Math.hypot(px, py) - r) * T.esc > 10) return null;
+      const v = { i, p: [r * SZV.COS[i], r * SZV.SEN[i]] };
+      let pos2 = vs.findIndex((u) => u.i > i); if (pos2 < 0) pos2 = vs.length;
+      const lista = vs.slice(); lista.splice(pos2, 0, v);
+      return { vs: lista, k: pos2, novo: true };
+    }
   }
   function infoFigura() {
     const t = st.zona.temp, el = elMain.querySelector('#zInfo'); if (!el) return;
-    if (!t) { el.textContent = ''; return; }
+    if (t && t.f === 'sel') { const q = st.zona.ptSel || [0, 0]; el.textContent = `Point  X: ${Math.round(q[0])} mm   Y: ${Math.round(q[1])} mm`; return; }
+    if (!t) { const f = st.zona.ferramenta; el.textContent = (f === 'sel' || f === 'addpt') && st.zona.ptSel ? 'Point selected: drag to move, Delete to remove.' : f === 'sel' ? 'Point selection: drag a blue point to resize the zone.' : f === 'addpt' ? 'Add points: click on the zone outline and drag.' : ''; return; }
     if (t.p1 && t.p2) { const dx = t.p2[0] - t.p1[0], dy = t.p2[1] - t.p1[1]; el.textContent = t.f.startsWith('circ') ? `Radius: ${Math.round(Math.hypot(dx, dy))} mm` : t.f === 'regua' ? `Distance: ${Math.round(Math.hypot(dx, dy))} mm` : t.fase === 2 ? `Internal angle: ${Math.round(t.ang)}°` : `W: ${Math.abs(dx)} mm  H: ${Math.abs(dy)} mm  Angle: ${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)}°`; }
     else if (t.pts) el.textContent = `Points: ${t.pts.length}`;
   }
@@ -733,13 +768,17 @@ export function criarConfigurator({ host, cmd, getS, camera, aoAbrirMonitor }) {
     const t = z.temp;
     if (t) {
       ctx.strokeStyle = /x$/.test(t.f) ? '#e01818' : '#1d4fd8'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 3]); ctx.beginPath();
-      if (t.f.startsWith('ret')) { const [a, b2] = T.p(...t.p1), [c2, d] = T.p(...t.p2); ctx.rect(Math.min(a, c2), Math.min(b2, d), Math.abs(c2 - a), Math.abs(d - b2)); }
+      if (t.f === 'sel') { if (t.prev) SZV.contorno(t.prev).forEach((q, i) => { const [x, y] = T.p(q[0], q[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); }
+      else if (t.f.startsWith('ret')) { const [a, b2] = T.p(...t.p1), [c2, d] = T.p(...t.p2); ctx.rect(Math.min(a, c2), Math.min(b2, d), Math.abs(c2 - a), Math.abs(d - b2)); }
       else if (t.f.startsWith('circ')) { const [a, b2] = T.p(...t.p1); ctx.arc(a, b2, Math.hypot(t.p2[0] - t.p1[0], t.p2[1] - t.p1[1]) * T.esc, 0, 7); }
       else if (t.f.startsWith('seg')) { const [o1, o2] = T.p(0, 0), [a, b2] = T.p(...t.p1), [c2, d] = T.p(...t.p2); ctx.moveTo(o1, o2); ctx.lineTo(a, b2); ctx.lineTo(c2, d); ctx.closePath(); }
       else if (t.f === 'regua') { const [a, b2] = T.p(...t.p1), [c2, d] = T.p(...t.p2); ctx.moveTo(a, b2); ctx.lineTo(c2, d); }
       else if (t.f.startsWith('setor')) { const pts = t.fase === 2 ? SZV.fig.setor(t.p1, t.p2, t.ang).pts : [t.p1, t.p2]; pts.forEach((p, i) => { const [x, y] = T.p(...p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); if (t.fase === 2) ctx.closePath(); }
       else if (t.pts) t.pts.forEach((p, i) => { const [x, y] = T.p(...p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (z.ptSel && (z.ferramenta === 'sel' || z.ferramenta === 'addpt')) {     // ponto selecionado: anel vermelho
+      const [x, y] = T.p(z.ptSel[0], z.ptSel[1]); ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.stroke();
     }
     if (z.sim) { const S2 = getS(); ctx.fillStyle = S2 && S2.pc.simDet ? 'rgba(220,30,30,.9)' : 'rgba(30,160,60,.9)'; ctx.fillRect(8, 8, 150, 20); ctx.fillStyle = '#fff'; ctx.font = '11px Segoe UI'; ctx.fillText(`Simulation: ${S2 && S2.pc.simDet ? 'Detecting' : 'Not detecting'}`, 14, 22); }
   }

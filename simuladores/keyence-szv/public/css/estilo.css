@@ -119,3 +119,19 @@ i.verde { background: #2fdc4f; } i.amar { background: #ffbf1a; } i.verm { backgr
 .fw-grip { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, #8aa 50%, #8aa 60%, transparent 60%, transparent 70%, #8aa 70%, #8aa 80%, transparent 80%); touch-action: none; }
 .float-win.min .fw-corpo, .float-win.min .fw-grip { display: none; } .float-win.min { height: 28px !important; width: 360px !important; }
 .float-win.guia iframe { border: 0; width: 100%; height: 100%; background: #fff; }
+
+/* botões rápidos e painel ocultável */
+.botao.rapido { background: #f2c200; border-color: #f2c200; color: #1b1d1f; font-weight: 700; }
+.botao.rapido:hover { border-color: #ffe27a; } .botao:disabled { opacity: .7; cursor: wait; }
+.abas .ocultar { margin-left: auto; padding: 0 12px; border: 0; background: none; color: inherit; font-size: 17px; cursor: pointer; opacity: .75; }
+.abas .ocultar:hover { opacity: 1; }
+body.sem-lado .corpo { grid-template-columns: 1fr; } body.sem-lado .lado { display: none; }
+.vistas .mostrar-lado { font-weight: 700; }
+/* topo numa linha só: o nome encolhe com "…" quando falta espaço (os botões rápidos sempre visíveis) */
+.topo { flex-wrap: nowrap; }
+.marca { min-width: 0; flex: 1 1 auto; } .marca b, .marca span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topo > .chip, .topo > .botao { flex: 0 0 auto; }
+@media (max-width: 1500px) { .marca span { display: none; } .topo .chip { padding: 3px 7px; } }
+@media (max-width: 1250px) { #chCel, #chBanco { display: none; } }
+
+.auto-op { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 12.5px; line-height: 1.35; cursor: pointer; } .auto-op input { flex: 0 0 auto; margin: 2px 0 0; } .auto-op span { flex: 1; min-width: 0; } .auto-op i { display: block; color: var(--quieto); font-style: normal; }

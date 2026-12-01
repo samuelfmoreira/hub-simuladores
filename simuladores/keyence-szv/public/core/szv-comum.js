@@ -237,7 +237,9 @@
     return pts;
   }
   // vértices "de usuário" (quinas) para mostrar os quadradinhos azuis do Configurator
-  function vertices(perfil) {
+  function vertices(perfil) { return verticesIdx(perfil).map((v) => v.p); }
+  // o mesmo, com o índice do feixe de cada quina: [{ i, p: [x, y] }], em ordem de ângulo
+  function verticesIdx(perfil) {
     // quinas: onde a direção do contorno muda mais de ~10° (olhando 3 feixes para cada lado) ou onde a zona começa/termina
     const P = (i) => [perfil[i] * COS[i], perfil[i] * SEN[i]];
     const cand = [];
@@ -245,7 +247,9 @@
       const r = perfil[i]; if (r <= 0) continue;
       const ra = i > 0 ? perfil[i - 1] : 0, rb = i < N - 1 ? perfil[i + 1] : 0;
       if (ra === 0 || rb === 0) { cand.push({ i, p: P(i), forca: 9 }); continue; }
-      const k = 3, ia = Math.max(0, i - k), ib = Math.min(N - 1, i + k);
+      // base de comparação de pelo menos ~30 mm de contorno: perto do scanner os feixes ficam a poucos mm um do outro e o
+      // arredondamento de 1 mm das distâncias faria uma reta parecer ter quina
+      const k = Math.max(3, Math.min(15, Math.ceil(30 / (r * PASSO_ANG * Math.PI / 180)))), ia = Math.max(0, i - k), ib = Math.min(N - 1, i + k);
       if (!perfil[ia] || !perfil[ib]) continue;
       const [xa, ya] = P(ia), [x, y] = P(i), [xb, yb] = P(ib);
       const a1 = Math.atan2(y - ya, x - xa), a2 = Math.atan2(yb - y, xb - x);
@@ -254,10 +258,35 @@
     }
     // agrupa candidatos vizinhos e fica com o mais forte de cada grupo
     const v = []; let grupo = [];
-    const fecha = () => { if (grupo.length) { grupo.sort((a, b) => b.forca - a.forca); v.push(grupo[0].p); } grupo = []; };
+    const fecha = () => { if (grupo.length) { grupo.sort((a, b) => b.forca - a.forca); v.push({ i: grupo[0].i, p: grupo[0].p }); } grupo = []; };
     for (const c of cand) { if (grupo.length && c.i - grupo[grupo.length - 1].i > 4) fecha(); grupo.push(c); }
     fecha();
     return v;
+  }
+  // índice do feixe que aponta para o ponto (x, y); atrás do scanner fica no feixe da ponta mais próxima
+  function indiceDoPonto(x, y) {
+    let g = Math.atan2(y, x) * 180 / Math.PI; if (g < -90) g += 360;
+    return Math.max(0, Math.min(N - 1, indice(g)));
+  }
+  // Edição por ponto ("Point selection" / "Add points" do Configurator). vs = verticesIdx(perfil), k = posição do ponto em vs,
+  // V = nova posição [x, y] em mm, ou null para apagar o ponto. Só o trecho entre os pontos vizinhos é recalculado
+  // (triângulos origem–vizinho–ponto), então o resto da zona, inclusive arcos, fica como estava.
+  function editarPonto(perfil, vs, k, V, rmax) {
+    const cur = vs[k]; if (!cur) return perfil.slice();
+    const cheio = (a, b) => { for (let i = Math.min(a, b); i <= Math.max(a, b); i++) if (!(perfil[i] > 0)) return false; return true; };
+    const A = k > 0 && cheio(vs[k - 1].i, cur.i) ? vs[k - 1] : null;                    // vizinhos só se estiverem no mesmo trecho contínuo da zona
+    const B = k < vs.length - 1 && cheio(cur.i, vs[k + 1].i) ? vs[k + 1] : null;
+    const pts = [[0, 0]]; if (A) pts.push(A.p); if (V) pts.push([V[0], V[1]]); if (B) pts.push(B.p);
+    if (pts.length < 3) return perfil.slice();                                            // ponto isolado, ou apagar uma ponta: nada a fazer
+    const f = fig.poligono(pts), novo = perfil.slice();
+    const iv = V ? indiceDoPonto(V[0], V[1]) : cur.i;
+    const dLo = A ? A.i + 1 : cur.i, dHi = B ? B.i - 1 : cur.i;                           // trecho que pertence a este ponto
+    const lo = Math.max(0, Math.min(dLo, iv)), hi = Math.min(N - 1, Math.max(dHi, iv));
+    for (let i = lo; i <= hi; i++) {
+      const it = intersecao(i, f), r = it ? Math.min(Math.round(it[1]), rmax) : 0;
+      novo[i] = i >= dLo && i <= dHi ? r : Math.max(perfil[i], r);                        // fora do trecho (ponto puxado além do vizinho): só soma
+    }
+    return novo;
   }
   const temZona = (p) => p.some((r) => r > 0);
 
@@ -312,6 +341,6 @@
     MODELO, OBJ_MIN, MAX_PROT, MAX_AVISO, PERIODO, respostas, ACRESC_OFF_ON, INTERLOCK, EDM_TEMPOS, TRANS_BANCO, PULSOS,
     AUX_FUNCOES, FIOS, ENTRADA_BANCO, BANCOS_MAX, funcaoEntrada, entradasBancoUsadas, decodificarBanco,
     crc16, codigoConfig, zonaVazia, bancoVazio, configPadrao, configExemplo, nBancos, ajustarBancos, rmaxProt, rmaxAviso, zonasUsadas, validar,
-    intersecao, aplicarFigura, fig, contorno, vertices, temZona, pontoNoPoligono, paraXML, deXML,
+    intersecao, aplicarFigura, fig, contorno, vertices, verticesIdx, indiceDoPonto, editarPonto, temZona, pontoNoPoligono, paraXML, deXML,
   };
 });

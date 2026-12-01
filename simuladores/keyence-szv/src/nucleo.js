@@ -40,6 +40,10 @@ class Nucleo {
     this.eth = salvos.eth || { ipModo: 'static', ip: [0, 0, 0, 0], mask: [255, 255, 255, 0], gw: [0, 0, 0, 0], nome: '' };
     // célula: 'interno' = sem comunicação (fiação + lógica interna); 'clp' = CLP comanda pela rede
     this.celula = { modo: salvos.modoCelula === 'clp' ? 'clp' : 'interno', coils: {}, ultimoModbus: -99, clientesModbus: 0, ciclos: 0 };
+    // operador automático (opção da aba Célula): depois de uma parada por segurança, dá RESET e PARTIDA quando a zona fica livre
+    // Vem DESLIGADO: no SZ-V real, com interlock manual, a máquina só volta com o RESET. (O valor "autoOp" gravado pelas
+    // versões 1.1.2 a 1.1.4, em que o pré-configurar ligava a opção, é ignorado de propósito.)
+    this.autoOp = !!salvos.autoOpDemo; this.auto = { pend: false, livreDesde: 0, rodAnt: false };
     for (const k of COILS) this.celula.coils[k] = false;
     this.rede = { eipConexoes: 0, eipRun: false, eipOwner: false, eipStatus: false, eipPeer: '' };
     this.t = 0;
@@ -80,7 +84,7 @@ class Nucleo {
     this.aoGravar(this.paraGravar());
   }
   paraGravar() {
-    return { eth: this.eth, modoCelula: this.celula.modo, cfg: this.cfg, dataCfg: this.dataCfg, senha: this.senha, histErros: this.histErros.slice(0, 100), histTransf: this.histTransf.slice(0, 20),
+    return { eth: this.eth, modoCelula: this.celula.modo, autoOpDemo: this.autoOp, cfg: this.cfg, dataCfg: this.dataCfg, senha: this.senha, histErros: this.histErros.slice(0, 100), histTransf: this.histTransf.slice(0, 20),
       histDet: this.cfg && this.cfg.hist.modo === 'multi' ? this.histDet : [], seqHist: this.seqHist, moveis: this.mundo.moveis };
   }
 
@@ -95,6 +99,8 @@ class Nucleo {
   // ------------------------------------------------------------------ passo de simulação
   passo(dt) {
     this.t += dt;
+    this.passoRapido();
+    this.passoAutoOperador();
     if (!this.energia) { this.atualizarMaquina(dt, false); return; }
     this.tLigado += dt;
     if (this.tLigado < T_PARTIDA) { this.fase = 'startup'; this.ossd = false; this.atualizarMaquina(dt, false); return; }
@@ -396,7 +402,7 @@ class Nucleo {
   // ------------------------------------------------------------------ comandos da tela
   comando(c) {
     switch (c.c) {
-      case 'mover': return { ok: this.mundo.mover(c.id, c.x, c.y) };
+      case 'mover': { const ok = this.mundo.mover(c.id, Number(c.x), Number(c.y), !!c.arr); const m = this.mundo.moveis[c.id]; return { ok, pos: m ? m.c : null, impedido: ok ? null : this.mundo.ultimoImpedimento }; }
       case 'entrada': if (c.n >= 3 && c.n <= 10) this.entradasMan[c.n] = !!c.v; return { ok: true };
       case 'botao': if (c.id in this.botoes) this.botoes[c.id] = !!c.v; return { ok: true };
       case 'chave': if (c.id in this.chaves) this.chaves[c.id] = !!c.v; return { ok: true };
@@ -411,8 +417,102 @@ class Nucleo {
       case 'trocarJanela': this.bancada.janelaQuebrada = false; this.bancada.sujeira = 0; return { ok: true };
       case 'energia': if (c.v && !this.energia) this.ligar(); if (!c.v && this.energia) this.desligar(); return { ok: true };
       case 'pc': return this.comandoPC(c);
+      case 'rapido': return this.comandoRapido(c);
+      case 'autoOp': this.autoOp = !!c.v; this.auto.pend = false; this.gravar(); return { ok: true };
       default: return { ok: false, erro: 'comando desconhecido' };
     }
+  }
+  // ------------------------------------------------------------------ botões rápidos da tela (atalhos do professor)
+  // "Pré-configurar": grava a configuração de exemplo do guia (a mesma do tutorial: PNP, Manual/Manual, EDM, 160 ms,
+  // zonas A, EtherNet/IP no IP do HUB), como se ela tivesse sido transferida e aprovada no Configurator, e PARA AÍ:
+  // o SZ-V fica em Interlock / Reset Ready e a partida da célula é do operador (RESET e depois PARTIDA), como no real.
+  // "Zerar tudo": estado de fábrica (sem configuração, senha 1111, históricos vazios, bancada sem defeitos, móveis
+  // guardados, célula sem comunicação) e uma nova partida de 8 s, que termina em WAITING FOR CONFIGURATION.
+  bancadaPadrao() { return { sujeira: 0, interferencia: false, reflexivo: false, janelaQuebrada: false, ossdCurto: false, auxCurto: false, k1Colado: false, edmLigado: true, usb: true }; }
+  guardarMoveis() { const novo = new Mundo(); for (const [k, m] of Object.entries(novo.moveis)) this.mundo.mover(k, m.c[0], m.c[1]); }
+  soltarComandos() {
+    for (const k of Object.keys(this.botoes)) this.botoes[k] = false;
+    this.chaves.laserOff = false;
+    for (let n = 3; n <= 10; n++) this.entradasMan[n] = false;
+  }
+  comandoRapido(c) {
+    if (c.op === 'zerar') {
+      this.rapido = null;
+      this.cfg = null; this.dataCfg = null; this.senha = '1111';
+      this.histErros = []; this.histTransf = []; this.histDet = []; this.seqHist = 1;
+      this.eth = { ipModo: 'static', ip: [0, 0, 0, 0], mask: [255, 255, 255, 0], gw: [0, 0, 0, 0], nome: '' };
+      this.celula.modo = 'interno'; for (const k of COILS) this.celula.coils[k] = false; this.celula.ciclos = 0;
+      this.autoOp = false; this.auto.pend = false;
+      this.bancada = this.bancadaPadrao(); this.soltarComandos(); this.guardarMoveis();
+      this.maq = { k1: false, k2: false, tk1: 0, tk2: 0, rodando: false, ciclo: 0 };
+      this.versaoCfg++; this.versaoHist++; this.gravar(); this.ligar();
+      this.log('zerar tudo: estado de fábrica, nova partida');
+      return { ok: true };
+    }
+    if (c.op === 'preconfigurar') {
+      if (!this.energia) this.ligar();
+      const cfg = SZV.configExemplo();
+      const ip = String(c.ip || '').split('.').map(Number);
+      cfg.com.proto = 'eip'; cfg.com.aplicar = true; cfg.com.ipModo = 'static';
+      if (ip.length === 4 && ip.every((v) => v >= 0 && v <= 255) && ip.some((v) => v)) cfg.com.ip = ip;
+      cfg.com.mask = [255, 255, 255, 0];
+      const erros = SZV.validar(cfg);
+      if (erros.length) return { ok: false, erro: 'A configuração de exemplo não passou na validação.', erros };
+      this.bancada = this.bancadaPadrao(); this.soltarComandos(); this.guardarMoveis();
+      this.celula.modo = 'interno'; for (const k of COILS) this.celula.coils[k] = false;
+      this.pc.transf = null; this.pc.sim = null; this.pc.auxTeste = null;
+      for (const code of [...this.errosAtivos.keys()]) this.errosAtivos.delete(code);
+      // mesmo efeito do "Accept" do Configurator (comandoPC, op aprovar)
+      this.cfg = cfg; this.dataCfg = this.relogio();
+      this.eth = { ipModo: cfg.com.ipModo, ip: cfg.com.ip.slice(), mask: cfg.com.mask.slice(), gw: cfg.com.gw.slice(), nome: cfg.com.nome || '' };
+      this.histTransf.unshift({ data: this.dataCfg, arquivo: 'Pré-configuração rápida', crc: SZV.codigoConfig(cfg), serial: SERIAL_DISPLAY, nivel: 'Responsible personnel' });
+      this.histDet = []; this.versaoHist++; this.versaoCfg++;
+      this.partidaPendente = true; this.bancoNuncaValido = true; this.banco = 0;
+      this.ossd = false;                                      // configuração nova: a OSSD cai na hora, como numa transferência
+      this.gravar(); this.log(`pré-configuração rápida: ${SZV.codigoConfig(cfg)} gravada; o SZ-V aguarda o RESET do operador`);
+      this.rapido = null;                                     // configurar o scanner não dá partida na máquina: RESET e PARTIDA são do operador
+      this.autoOp = false; this.auto.pend = false; this.gravar();     // como no real: depois de uma invasão, só volta com RESET e PARTIDA
+      return { ok: true, crc: SZV.codigoConfig(cfg) };
+    }
+    return { ok: false, erro: 'operação desconhecida' };
+  }
+  passoRapido() {
+    const r = this.rapido; if (!r) return;
+    if (this.t - r.t0 > 40) { this.soltarComandos(); this.rapido = null; this.log('pré-configuração: o robô não partiu em 40 s (confira erros no display)'); return; }
+    if (r.fase === 'reset') {
+      if (this.fase !== 'normal' || this.scan.protDet || this.partidaPendente) return;   // espera a partida, a configuração nova entrar e a zona livre
+      if (this.ossd) { r.fase = 'partida'; return; }                     // interlock automático: já liga sozinho
+      if (!this.interlock) return;
+      this.botoes.reset = true; r.ate = this.t + 0.3; r.fase = 'soltaReset';
+    } else if (r.fase === 'soltaReset') {
+      if (this.t < r.ate) return;
+      this.botoes.reset = false; r.ate = this.t + 3; r.fase = 'aguardaOssd';
+    } else if (r.fase === 'aguardaOssd') {
+      if (this.ossd && this.maq.k1 && this.maq.k2) r.fase = 'partida';
+      else if (this.t > r.ate) r.fase = 'reset';                         // tenta o RESET de novo
+    } else if (r.fase === 'partida') {
+      if (!(this.maq.k1 && this.maq.k2)) return;
+      this.botoes.partida = true; r.ate = this.t + 0.3; r.fase = 'soltaPartida';
+    } else if (r.fase === 'soltaPartida') {
+      if (this.t < r.ate) return;
+      this.botoes.partida = false; this.rapido = null;
+      this.log(this.maq.rodando ? 'pré-configuração: OSSD ligada, robô em ciclo' : 'pré-configuração: PARTIDA dada, mas o robô não entrou em ciclo');
+    }
+  }
+  // Operador automático: só age quando o robô parou porque a SEGURANÇA cortou a potência (não por PARADA nem EMERGÊNCIA),
+  // só no modo sem comunicação, e só depois de 1,5 s com a zona de proteção livre. Usa a mesma sequência do pré-configurar.
+  passoAutoOperador() {
+    const a = this.auto, rod = !!this.maq.rodando;
+    if (a.rodAnt && !rod && !this.botoes.parada && !this.botoes.emerg && !(this.maq.k1 && this.maq.k2)) a.pend = true;
+    a.rodAnt = rod;
+    if (!this.autoOp || this.celula.modo !== 'interno') { a.pend = false; return; }
+    if (!a.pend || this.rapido) return;
+    if (rod) { a.pend = false; return; }
+    const livre = this.fase === 'normal' && !this.scan.protDet && !this.botoes.emerg && !this.botoes.parada;
+    if (!livre) { a.livreDesde = this.t; return; }
+    if (this.t - a.livreDesde < 1.5) return;
+    a.pend = false; this.rapido = { fase: 'reset', t0: this.t, ate: 0 };
+    this.log('operador automático: zona livre, RESET e PARTIDA');
   }
   podePC() {
     if (!this.energia) return 'Cannot communicate with the SZ-V. Check the power supply of the SZ-V.';
@@ -523,7 +623,7 @@ class Nucleo {
       interlock: this.interlock, resetReady: this.interlock && !s.protDet && this.fase === 'normal', onDelay: !!this.emOnDelay, laserOff: !!this.laserOff, esperaBanco: this.esperaBanco,
       banco: this.banco, crc: SZV.codigoConfig(cfg), temCfg: !!cfg, versaoCfg: this.versaoCfg, versaoHist: this.versaoHist,
       erros: ativos.filter((c) => ERROS[c].tipo !== 'alerta'), alertas: ativos.filter((c) => ERROS[c].tipo === 'alerta'), erro: this.erroPrincipal(false), alerta: this.erroPrincipal(true),
-      entradas: this.entradas(), aux: this.saidasAux(), botoes: this.botoes, chaves: this.chaves,
+      entradas: this.entradas(), aux: this.saidasAux(), botoes: this.botoes, chaves: this.chaves, autoOp: this.autoOp, autoPend: this.auto.pend,
       maq: { k1: this.maq.k1, k2: this.maq.k2, rodando: this.maq.rodando, reduzida: this.maq.reduzida, ciclo: Math.round(this.maq.ciclo * 1000) / 1000, torre: this.maq.torre, lampReset: this.maq.lampReset },
       celula: { modo: this.celula.modo, coils: this.celula.coils, entradas: this.entradasCelula(), modbusOk: this.t - this.celula.ultimoModbus <= T_QUEDA_MODBUS, ciclos: this.celula.ciclos },
       eth: this.eth, ethTxt: this.eth.ip.join('.'), mac: MAC, rede: this.rede, proto: this.cfg ? this.cfg.com.proto : null, eipPronto: this.eipPronto(),

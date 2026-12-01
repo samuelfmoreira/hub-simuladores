@@ -97,6 +97,7 @@ Todas marcadas com `[HUB]` no código. Mantenha nas suas cópias principais:
 | SCA06 | lê `SIM_HTTP_PORT`, `SIM_IP` e `SIM_MODBUS`; Modbus no IP do adapter; ListIdentity informa o IP certo; CLP virtual usa o IP do adapter |
 | Keyence CV-X400 | lê `SIM_HTTP_PORT`; sem `config_cameras.json`, a câmera 1 usa `SIM_IP` |
 | Processo com visão 3D | lê `SIM_HTTP_PORT` |
+| Bancada didática Soft-Starter SSW05 | lê `SIM_HTTP_PORT`; com `HUB=1` não abre o navegador; porta padrão 3400 (era 3001); trecho do "Restaurar original" no `index.html`; nome no topo e na aba; `APP_VERSION` e `package.json` em 3.2.0.1; .bat no padrão do HUB |
 
 ## Pontos de atenção
 

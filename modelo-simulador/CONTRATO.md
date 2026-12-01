@@ -118,6 +118,7 @@ Todo cartão tem o botão **Restaurar original**, que volta o simulador ao estad
 | 192.168.100.24 | Scanner de segurança Keyence SZ-V (EtherNet/IP + Modbus TCP das E/S da célula, porta 502) |
 | 192.168.100.25 | Keyence CV-X480, modo avançado (câmera 1; câmeras extras pedem IPs extras) |
 | — | Sistema de Incêndio + Soft SSW-05: cliente Modbus TCP, não ocupa IP (conecta no CLP) |
+| — | Bancada didática WEG CFW500 e Bancada didática Soft-Starter SSW05: sem CLP e sem rede, não ocupam IP |
 | — | Estação de bombeamento TQ-01: cliente OPC UA, não ocupa IP (conecta no CLP, porta 4840) |
 
 ## Publicar e atualizar
@@ -146,9 +147,10 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Scanner de segurança Keyence SZ-V | 3240 | — (Modbus próprio na 502 do IP .24; sem a rede virtual, 5020) |
 | Sensor ultrassônico VEGA | 3320 | 127.0.0.150 a .199 (um por sessão) |
 | Bancada didática WEG CFW500 | 3053 | — |
+| Bancada didática Soft-Starter SSW05 | 3400 | — |
 | Inversor CFW500 | 8080 | — |
 | Remoto TBEN-L | 8081 | — |
 
-Simulador novo: porta de tela livre nesta tabela (de preferência entre 3400 e 3999) e, se tiver CLP de teste Modbus,
+Simulador novo: porta de tela livre nesta tabela (de preferência entre 3401 e 3999) e, se tiver CLP de teste Modbus,
 um bloco de loopback livre que não cruze com os de cima (ex.: 127.0.0.200 a .229), sempre na porta 502. Ao adicionar um simulador cuja porta de tela já é de
 outro, o HUB avisa.

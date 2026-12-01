@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><title>Instrutor · Bancada didática Soft-Starter SSW05</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>body{overflow:auto;padding:20px}table{border-collapse:collapse;width:100%;font-size:.9em}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}th{background:var(--bg3)}.ok{color:var(--ok);font-weight:700}.dim{color:var(--muted)}</style>
+</head>
+<body>
+<h1>Painel do instrutor</h1>
+<p class="muted">Sessões dos alunos (cada navegador = uma bancada). Progresso por exercício: ✓ concluído, número = verificações feitas.</p>
+<div id="erro" class="alert bad hidden"></div>
+<table id="tab"><thead><tr><th>Aluno</th><th>Turma</th><th>Exercício atual</th><th>Ex.1</th><th>Ex.2</th><th>Ex.3</th><th>Ex.4</th><th>Ex.5</th><th>Ex.6</th><th>Ex.7</th><th>Ex.8</th><th>Cabos</th><th>Última atividade</th><th></th></tr></thead><tbody></tbody></table>
+<p><button class="btn" onclick="load()">Atualizar</button></p>
+<script>
+const token = new URLSearchParams(location.search).get('token') || '';
+async function load(){
+  const r = await fetch('/api/instrutor/sessoes?token='+encodeURIComponent(token));
+  if(!r.ok){ document.getElementById('erro').textContent='Acesso negado: informe ?token=... (ver config.json).'; document.getElementById('erro').classList.remove('hidden'); return; }
+  const list = await r.json();
+  const tb = document.querySelector('#tab tbody'); tb.innerHTML='';
+  list.forEach(s=>{
+    const tr=document.createElement('tr');
+    const cell = id => { const p=(s.progress||{})[id]; if(!p) return '<td class="dim">–</td>'; return p.ok?'<td class="ok">✓</td>':`<td>${p.tentativas||0}</td>`; };
+    tr.innerHTML = `<td>${s.nome||'<span class=dim>(sem nome)</span>'}</td><td>${s.turma||''}</td><td>${(s.state&&s.state.exercicio)||''}</td>${['ex01','ex02','ex03','ex04','ex05','ex06','ex07','ex08'].map(cell).join('')}<td>${s.state&&s.state.wires?s.state.wires.length:0}</td><td>${s.updated?new Date(s.updated).toLocaleString('pt-BR'):''}</td><td><button class="btn btn-sm btn-danger" onclick="apagar('${s.id}')">Apagar</button></td>`;
+    tb.appendChild(tr);
+  });
+}
+async function apagar(id){ if(!confirm('Apagar esta sessão?')) return; await fetch('/api/instrutor/sessao/'+id+'?token='+encodeURIComponent(token),{method:'DELETE'}); load(); }
+load();
+</script>
+</body>
+</html>

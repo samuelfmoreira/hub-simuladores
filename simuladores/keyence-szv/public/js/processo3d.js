@@ -118,11 +118,11 @@ function texBrilho() { const [c, g] = tela2d(64, 64), gr = g.createRadialGradien
 function texPonto() { const [c, g] = tela2d(32, 32); g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 15.5, 0, 7); g.fill(); return c; }
 function texContato() { const [c, g] = tela2d(64, 64), gr = g.createRadialGradient(32, 32, 6, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c; }
 
-export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanvas }) {
+export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanvas, aoTecla }) {
   const rnd = semente(20261129), grao = ruido(256, rnd);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });   // ninguém lê a imagem da tela principal (as fotos usam a câmera do SZ-V)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));   // telas de alta densidade: 1,5x basta e alivia a placa de vídeo
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;   // sombras: PCF com desfoque (radius) e recalculadas 15x/s no quadro
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
   host.appendChild(renderer.domElement);
   const rotulos = new CSS2DRenderer(); rotulos.domElement.className = 'p3d-labels'; host.appendChild(rotulos.domElement);
@@ -425,66 +425,234 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   const pecasEsteira = [criaPeca(cena), criaPeca(cena)]; pecasEsteira.forEach((p) => { p.visible = false; });
 
   // ------------------------------------------------------------------ robô industrial de 6 eixos sobre pedestal
-  const Y_J1 = 0.6, H_J2 = 0.27, A1 = 0.15, L2 = 0.7, L3 = 0.8, D_FER = 0.285, Z_ROBO = 1.55;      // cinemática (m): alcance de ~1,65 m no centro do punho
+  // O robô é o modelo CAD fornecido (montagem SolidWorks convertida de STEP para malha por elo: public/modelos/robo.bin).
+  // As medidas abaixo saem dos eixos das juntas do próprio modelo, em escala 1,15: ver public/modelos/LEIAME.md.
+  const Y_BASE = 0.4;                                                    // topo do pedestal, onde a base do robô assenta
+  const Y_J1 = Y_BASE + 0.4519, H_J2 = 0.3368, A1 = 0.272, L2 = 0.7639, L3 = 0.7819, D_FER = 0.3082, Z_ROBO = 1.55;      // cinemática (m)
+  const X_PUNHO = -0.0431, TCP_X = 0.0178, TCP_Z = 0.0243;               // o punho fica 43 mm fora do plano do eixo 1; centro das ventosas em relação ao eixo do punho
   const robo = new THREE.Group(); robo.position.set(0, 0, Z_ROBO); cena.add(robo);
   { // pedestal chumbado e base fixa
     caixa(0.62, 0.02, 0.62, MT.ral7016, 0, 0.01, 0, robo); for (const sx of [-1, 1]) for (const sz of [-1, 1]) chumbador(sx * 0.26, sz * 0.26, robo, 0.02);
-    cil(0.17, 0.36, MT.ral7016, 0, 0.2, 0, robo, { seg: 24 }); caixa(0.5, 0.02, 0.5, MT.ral7016, 0, 0.39, 0, robo);
+    cil(0.17, 0.36, MT.ral7016, 0, 0.2, 0, robo, { seg: 24 }); caixa(0.86, 0.02, 0.68, MT.ral7016, -0.085, 0.39, 0, robo); cil(0.173, 0.045, MT.amarEsc, 0, 0.345, 0, robo, { seg: 28 });
     for (let k = 0; k < 4; k++) { const n = extr([[0, 0], [0.11, 0], [0, 0.3]], 0.012, MT.ral7016, robo); n.rotation.y = k * Math.PI / 2 + Math.PI / 4; n.position.set(Math.cos(-k * Math.PI / 2 - Math.PI / 4) * 0.17, 0.02, Math.sin(-k * Math.PI / 2 - Math.PI / 4) * 0.17); }
-    cil(0.235, 0.03, MT.roboBr, 0, 0.415, 0, robo, { seg: 28 }); cil(0.21, 0.17, MT.roboBr, 0, 0.515, 0, robo, { seg: 28, r2: 0.2 });
-    for (let k = 0; k < 6; k++) cil(0.011, 0.012, MT.acoEsc, Math.cos(k * Math.PI / 3 + 0.5) * 0.218, 0.436, Math.sin(k * Math.PI / 3 + 0.5) * 0.218, robo, { seg: 6 });
-    caixa(0.1, 0.13, 0.22, MT.roboEsc, -0.235, 0.5, 0, robo); for (const z of [-0.06, 0.06]) cil(0.028, 0.05, MT.acoEsc, -0.3, 0.5, z, robo, { eixo: 'x', seg: 12 });       // painel de conectores da base
     fundir(robo);
   }
-  const j1 = new THREE.Group(); j1.position.y = Y_J1; j1.userData.solto = true; robo.add(j1);
-  cil(0.2, 0.06, MT.roboBr, 0, 0.03, 0, j1, { seg: 28 }); caixaArred(0.27, 0.2, 0.36, 0.05, MT.roboBr, 0, 0.16, 0.03, j1, 0.01);
-  cil(0.135, 0.27, MT.roboBr, 0, H_J2, A1, j1, { eixo: 'x', seg: 28 }); cil(0.075, 0.17, MT.roboEsc, -0.22, H_J2, A1, j1, { eixo: 'x', seg: 18 }); cil(0.078, 0.02, MT.acoEsc, -0.31, H_J2, A1, j1, { eixo: 'x', seg: 18 });
-  cil(0.07, 0.2, MT.roboEsc, 0, 0.36, -0.1, j1, { seg: 18 }); cil(0.073, 0.02, MT.acoEsc, 0, 0.47, -0.1, j1, { seg: 18 });
-  placa(A.idRobo, 0.2, 0.062, -0.1352, 0.15, 0.03, j1, { ry: -Math.PI / 2 });
-  const j2 = new THREE.Group(); j2.position.set(0, H_J2, A1); j2.userData.solto = true; j1.add(j2);
-  { const s = new THREE.Shape(); s.moveTo(-0.125, 0); s.lineTo(-0.1, L2); s.absarc(0, L2, 0.1, Math.PI, 0, true); s.lineTo(0.125, 0); s.absarc(0, 0, 0.125, 0, Math.PI, true);
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 14 }); g.rotateY(-Math.PI / 2); g.translate(0.238, 0, 0);
-    j2.add(sombra(new THREE.Mesh(g, MT.roboBr)));                                                       // braço: peça fundida ao lado da coluna
-    cil(0.1, 0.02, MT.roboEsc, 0.258, 0, 0, j2, { eixo: 'x', seg: 24 }); cil(0.08, 0.02, MT.roboEsc, 0.258, L2, 0, j2, { eixo: 'x', seg: 24 });
-    eletroduto([[0.268, 0.12, -0.07], [0.268, 0.36, -0.065]], 0.021, MT.cabo, j2, { joelho: 0 }); for (const y of [0.16, 0.33]) caixa(0.02, 0.03, 0.06, MT.acoEsc, 0.262, y, -0.068, j2); }
-  const j3 = new THREE.Group(); j3.position.y = L2; j3.userData.solto = true; j2.add(j3);
-  cil(0.105, 0.3, MT.roboBr, 0, 0, 0, j3, { eixo: 'x', seg: 26 }); cil(0.062, 0.14, MT.roboEsc, -0.2, 0, 0, j3, { eixo: 'x', seg: 16 });
-  caixaArred(0.19, 0.19, 0.42, 0.04, MT.roboBr, 0, 0, -0.02, j3, 0.012); cil(0.085, 0.5, MT.roboBr, 0, 0, 0.44, j3, { eixo: 'z', seg: 22, r2: 0.055 });
-  for (const [x, y] of [[-0.05, 0.04], [0.05, 0.04], [0, -0.045]]) { cil(0.038, 0.1, MT.roboEsc, x, y, -0.27, j3, { eixo: 'z', seg: 14 }); cil(0.04, 0.012, MT.acoEsc, x, y, -0.325, j3, { eixo: 'z', seg: 14 }); }
-  for (const s of [-1, 1]) { caixa(0.022, 0.09, 0.14, MT.roboBr, s * 0.056, 0, L3 - 0.05, j3); cil(0.045, 0.022, MT.roboBr, s * 0.056, 0, L3, j3, { eixo: 'x', seg: 18 }); }
-  eletroduto([[0.118, 0.07, 0.08], [0.085, 0.06, 0.62]], 0.021, MT.cabo, j3, { joelho: 0 }); for (const z of [0.12, 0.4]) caixa(0.03, 0.02, 0.05, MT.acoEsc, 0.1, 0.055, z, j3);
-  const j5 = new THREE.Group(); j5.position.z = L3; j5.userData.solto = true; j3.add(j5);
-  cil(0.046, 0.088, MT.roboEsc, 0, 0, 0, j5, { eixo: 'x', seg: 18 }); cil(0.043, 0.06, MT.roboBr, 0, 0, 0.046, j5, { eixo: 'z', seg: 18 }); cil(0.04, 0.012, MT.inox, 0, 0, 0.079, j5, { eixo: 'z', seg: 20 });
-  // garra pneumática paralela de dois dedos, com mangueiras de ar
-  const garra = new THREE.Group(); garra.position.z = 0.085; j5.add(garra);
-  cil(0.045, 0.012, MT.acoEsc, 0, 0, 0.006, garra, { eixo: 'z', seg: 20 }); caixaArred(0.13, 0.062, 0.07, 0.008, MT.alum, 0, 0, 0.047, garra, 0.003);
-  caixa(0.14, 0.02, 0.012, MT.acoEsc, 0, 0, 0.08, garra);
-  for (const s of [-1, 1]) { cil(0.005, 0.014, MT.inox, s * 0.04, 0.034, 0.04, garra, { seg: 8 }); tubo([[s * 0.04, 0.04, 0.04], [s * 0.045, 0.07, 0.01], [s * 0.03, 0.065, -0.06], [s * 0.02, 0.05, -0.1]], 0.003, MT.azulPU, garra, 12, 5); }
-  const dedos = [-1, 1].map((s) => { const d = new THREE.Group(); d.userData.solto = true; garra.add(d);
-    caixa(0.022, 0.05, 0.03, MT.acoEsc, s * 0.011, 0, 0.095, d); caixa(0.014, 0.034, 0.115, MT.acoEsc, s * 0.007, 0, 0.165, d); caixa(0.004, 0.03, 0.05, MT.borracha, -s * 0.002, 0, 0.198, d); fundir(d); return d; });
-  const pecaGarra = criaPeca(garra); pecaGarra.rotation.x = -Math.PI / 2; pecaGarra.position.set(0, 0, 0.2 + 0.09); pecaGarra.visible = false;
-  garra.userData.solto = true; fundir(garra); fundir(j5); fundir(j3); fundir(j2); fundir(j1);
-  // "dress pack": mangueira corrugada que acompanha o cotovelo (geometria atualizada a cada pose)
-  let mang = null; const NS = 22, NR = 7, mangPos = new Float32Array((NS + 1) * NR * 3), mangNor = new Float32Array((NS + 1) * NR * 3);
-  { const idx = []; for (let i = 0; i < NS; i++) for (let k = 0; k < NR; k++) { const a = i * NR + k, b = i * NR + (k + 1) % NR, c = a + NR, d = b + NR; idx.push(a, c, b, b, c, d); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(mangPos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(mangNor, 3)); g.setIndex(idx);
-    mang = new THREE.Mesh(g, MT.cabo); mang.castShadow = true; mang.frustumCulled = false; mang.userData.solto = true; j1.add(mang); }
-  const mangCurva = new THREE.CatmullRomCurve3([0, 1, 2, 3, 4].map(() => new THREE.Vector3())), mp = new THREE.Vector3(), mt = new THREE.Vector3(), mn = new THREE.Vector3(), mb = new THREE.Vector3(), EX = new THREE.Vector3(1, 0, 0);
-  function atualizarMangueira(f2, psi) {         // tudo no referencial de j1: z = alcance, y = altura
-    const s2 = Math.sin(f2), c2 = Math.cos(f2), cp = Math.cos(psi), sp = Math.sin(psi), P = mangCurva.points;
-    const J2z = A1, J2y = H_J2, J3z = J2z + L2 * s2, J3y = J2y + L2 * c2;
-    const braco = (d, n, x, v) => v.set(x, J2y + d * c2 + n * s2, J2z + d * s2 - n * c2);        // d ao longo do braço, n para trás dele
-    braco(0.36, 0.068, 0.268, P[0]); braco(0.5, 0.075, 0.262, P[1]);
-    const ex = s2 - cp, ey = c2 + sp, el = Math.hypot(ex, ey) || 1;                                                      // lado de fora do cotovelo
-    P[2].set(0.2, J3y + 0.25 * ey / el, J3z + 0.25 * ex / el);
-    const ante = (d, n, x, v) => v.set(x, J3y - d * sp + n * cp, J3z + d * cp + n * sp);                                 // d ao longo do antebraço, n para cima dele
-    ante(-0.04, 0.125, 0.135, P[3]); ante(0.08, 0.07, 0.118, P[4]);
-    for (let i = 0; i <= NS; i++) {
-      mangCurva.getPoint(i / NS, mp); mangCurva.getTangent(i / NS, mt); mn.crossVectors(mt, EX).normalize(); mb.crossVectors(mt, mn).normalize();
-      for (let k = 0; k < NR; k++) { const a = k / NR * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), o = (i * NR + k) * 3, nx = mn.x * ca + mb.x * sa, ny = mn.y * ca + mb.y * sa, nz = mn.z * ca + mb.z * sa;
-        mangNor[o] = nx; mangNor[o + 1] = ny; mangNor[o + 2] = nz; mangPos[o] = mp.x + nx * 0.021; mangPos[o + 1] = mp.y + ny * 0.021; mangPos[o + 2] = mp.z + nz * 0.021; }
+  const baseRobo = new THREE.Group(); baseRobo.position.y = Y_BASE; baseRobo.rotation.y = Math.PI / 2; robo.add(baseRobo);     // caixa de conectores voltada para o controlador
+  const j1 = new THREE.Group(); j1.position.y = Y_J1; robo.add(j1);
+  const j2 = new THREE.Group(); j2.position.set(0, H_J2, A1); j1.add(j2);
+  const j3 = new THREE.Group(); j3.position.y = L2; j2.add(j3);
+  const j5 = new THREE.Group(); j5.position.set(X_PUNHO, 0, L3); j3.add(j5);                  // punho + garra de vácuo, ferramenta para baixo
+  const pecaGarra = criaPeca(j5); pecaGarra.position.set(TCP_X, -D_FER - 0.09, TCP_Z); pecaGarra.visible = false;
+  // Malhas do modelo: um arquivo binário com posições (Float32), normais (Int8) e índices (Uint32) de cada peça, já no referencial do seu elo.
+  // robo-oclusao.bin (opcional, feito por tools/oclusao-robo.js) traz 1 byte por vértice: quanto cada ponto fica "tapado" por cantos e rebaixos
+  // do próprio elo. Ele escurece a tinta nesses pontos e é o que dá volume a uma peça de uma cor só.
+  const malhasRobo = { base: [], j1: [], j2: [], j3: [], j5: [] }, pecaRobo = {}; let aoRoboPronto = () => {};
+  { // tinta industrial: base de poliuretano com verniz (reflexo largo e suave por cima da cor); fundidos escuros um pouco mais foscos
+    const tinta = (cor, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color: cor, roughness: 0.5, metalness: 0.04, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 0.7, vertexColors: true }, o));
+    const matRobo = { corpo: tinta(0xd3d6d3), grafite: tinta(0x41464a, { roughness: 0.56, metalness: 0.18, clearcoat: 0.3, clearcoatRoughness: 0.4 }),
+      motor: mat(0x2a2c2f, { roughness: 0.46, metalness: 0.55, envMapIntensity: 0.9, vertexColors: true }), garra: mat(0x9aa3aa, { roughness: 0.38, metalness: 0.75, vertexColors: true }) };
+    const pais = { base: baseRobo, j1, j2, j3, j5 }, FORCA_AO = 0.72;
+    // A garra vem do CAD como uma peça só, de uma cor. As ventosas (os 27 mm de baixo) passam a ser de borracha preta; o resto continua alumínio.
+    // A malha é reordenada em dois grupos, um por material.
+    const separarGarra = (g) => {
+      const pos = g.attributes.position.array, ix = g.index.array, yBorr = g.boundingBox.min.y + 0.027, lotes = [[], []];
+      for (let t = 0; t < ix.length; t += 3) lotes[pos[ix[t] * 3 + 1] < yBorr && pos[ix[t + 1] * 3 + 1] < yBorr && pos[ix[t + 2] * 3 + 1] < yBorr ? 1 : 0].push(ix[t], ix[t + 1], ix[t + 2]);
+      let o = 0; g.clearGroups(); lotes.forEach((l, k) => { ix.set(l, o); g.addGroup(o, l.length, k); o += l.length; }); g.index.needsUpdate = true;
+      return [matRobo.garra, mat(0x17181a, { roughness: 0.86, metalness: 0, vertexColors: true })];
+    };
+    Promise.all([fetch('modelos/robo.json').then((r) => r.json()), fetch('modelos/robo.bin').then((r) => r.arrayBuffer()),
+      fetch('modelos/robo-oclusao.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]).then(([info, buf, ocl]) => {
+      const total = info.pecas.reduce((n, q) => n + q.v, 0), ao = ocl && ocl.byteLength === total ? new Uint8Array(ocl) : null; let k = 0;
+      for (const q of info.pecas) {
+        const g = new THREE.BufferGeometry(), oN = q.o + q.v * 12, oI = oN + q.v * 3;
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.slice(q.o, oN)), 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf.slice(oN, oI)), 3, true));
+        const cor = new Uint8Array(q.v * 3); for (let i = 0; i < q.v; i++) { const c = ao ? Math.round(255 * (1 - FORCA_AO * (1 - ao[k + i] / 255))) : 255; cor[i * 3] = cor[i * 3 + 1] = cor[i * 3 + 2] = c; }
+        g.setAttribute('color', new THREE.BufferAttribute(cor, 3, true)); k += q.v;
+        g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf.slice(oI, oI + q.i * 4)), 1));
+        g.computeBoundingSphere(); g.computeBoundingBox(); const m = sombra(new THREE.Mesh(g, q.mat === 'garra' ? separarGarra(g) : (matRobo[q.mat] || matRobo.corpo))); m.name = q.peca; pais[q.elo].add(m);
+        malhasRobo[q.elo].push(m); pecaRobo[q.peca] = m;
+      }
+      aoRoboPronto(); renderer.shadowMap.needsUpdate = true;
+    }).catch((e) => console.error('modelo do robô não carregou:', e));
+  }
+  // ------------------------------------------------------------------ robô "instalado": o que o modelo de catálogo não traz
+  // Um robô em produção nunca é só a mecânica pintada. Tem o conduíte corrugado da alimentação subindo pelo braço, cabos de potência (laranja) e de
+  // encoder (verde) em cada servomotor, mangueira de vácuo até a garra, parafusos na base, etiquetas de eixo e placa de identificação.
+  // Tudo aqui é desenhado por cima do modelo CAD, nas coordenadas de cada elo. As posições saem do próprio modelo: ressaltos de fixação do braço e do
+  // antebraço, faces dos motores, pés da base. Se o modelo for trocado (tools/converter-robo.py), este bloco precisa ser reposicionado.
+  // As três passagens por junta (ombro, cotovelo e punho) são mangueiras refeitas a cada pose; o resto é fixo em cada elo.
+  let vestirRobo = null;
+  {
+    const v3 = (x, y, z) => new THREE.Vector3(x, y, z), P = (p, d, s) => p.clone().addScaledVector(d, s), EX = v3(1, 0, 0), EZ = v3(0, 0, 1), dir = (x, y, z) => v3(x, y, z).normalize();
+    // conduíte corrugado: um passo da textura = um anel (sulco escuro, crista mais clara)
+    const [cc, cg] = tela2d(32, 4), gr = cg.createLinearGradient(0, 0, 32, 0); gr.addColorStop(0, '#07080a'); gr.addColorStop(0.5, '#3d4144'); gr.addColorStop(1, '#07080a'); cg.fillStyle = gr; cg.fillRect(0, 0, 32, 4);
+    const MV = { corr: mat(0xffffff, { map: tex(cc, { rep: [1, 1] }), roughness: 0.62, metalness: 0.05 }), potencia: mat(0xdf6a14, { roughness: 0.5 }), encoder: mat(0x1b9a57, { roughness: 0.5 }),
+      caixa: mat(0x9ea5a9, { roughness: 0.5, metalness: 0.55 }), tampa: mat(0x8a9195, { roughness: 0.45, metalness: 0.6 }) };
+    const atlasAdesivo = atlasMat.clone(); atlasAdesivo.polygonOffset = true; atlasAdesivo.polygonOffsetFactor = -2; atlasAdesivo.polygonOffsetUnits = -2;
+    // artes das etiquetas (desenhadas já, no atlas; as malhas só são criadas quando o modelo termina de carregar)
+    const AR = {
+      eixo: (n) => arte(112, 52, (g, w, h) => { g.fillStyle = '#f3f3ef'; g.fillRect(0, 0, w, h); g.strokeStyle = '#141414'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4); T(g, 'A' + n, w / 2, h / 2 + 2, 30, '#141414'); T(g, '−', 17, h / 2 + 1, 26, '#141414'); T(g, '+', w - 17, h / 2 + 1, 26, '#141414'); }),
+      id: arte(320, 88, (g, w, h) => { g.fillStyle = '#e9ebe8'; g.fillRect(0, 0, w, h); T(g, 'R-01', 14, h / 2 + 3, 56, '#c41c1c', { al: 'left', peso: 'italic 900' }); T(g, '20 kg \u00b7 1650 mm', 172, h / 2 + 5, 17, '#2c3135', { al: 'left', peso: 'normal' }); }),
+      aviso: arte(104, 92, (g, w, h) => { g.fillStyle = '#f6c400'; g.fillRect(0, 0, w, h); g.lineJoin = 'round'; g.beginPath(); g.moveTo(w / 2, 9); g.lineTo(w - 9, h - 10); g.lineTo(9, h - 10); g.closePath(); g.strokeStyle = '#111'; g.lineWidth = 7; g.stroke(); T(g, '!', w / 2, h * 0.62, 44, '#111', { peso: '900' }); }),
+      tipo: arte(256, 160, (g, w, h) => { g.fillStyle = '#c3c8cb'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a3f43'; g.lineWidth = 3; g.strokeRect(5, 5, w - 10, h - 10);
+        T(g, 'ROBÔ INDUSTRIAL  R-01', 16, 28, 19, '#17191b', { al: 'left' }); g.fillStyle = '#3a3f43'; g.fillRect(14, 44, w - 28, 2);
+        [['Tipo', '6 eixos articulado'], ['Carga nominal', '20 kg'], ['Alcance', '1650 mm'], ['Massa', '254 kg'], ['Nº de série', '417 206'], ['Ano', '2025']].forEach(([a, b], i) => { T(g, a, 16, 62 + i * 17, 13, '#2a2e31', { al: 'left', peso: 'normal' }); T(g, b, 124, 62 + i * 17, 13, '#17191b', { al: 'left' }); }); }),
+      motor: arte(128, 60, (g, w, h) => { g.fillStyle = '#cfd3d5'; g.fillRect(0, 0, w, h); g.strokeStyle = '#555b60'; g.lineWidth = 2; g.strokeRect(2, 2, w - 4, h - 4); T(g, '3~ SERVOMOTOR', 8, 14, 11, '#17191b', { al: 'left' });
+        T(g, 'IP65  Th.Cl. F  400 V', 8, 29, 9, '#2a2e31', { al: 'left', peso: 'normal' }); T(g, 'n max 6000 min⁻¹', 8, 42, 9, '#2a2e31', { al: 'left', peso: 'normal' }); g.fillStyle = '#17191b'; for (let i = 0; i < 26; i++) g.fillRect(8 + i * 3, 49, (i * 7) % 3 ? 1 : 2, 7); }),
+    };
+    const eixoArte = { 1: AR.eixo(1), 4: AR.eixo(4) };
+
+    // Mangueira que pode ser refeita: malha de topologia fixa; refaz(pontos) recalcula posições, normais e o passo da textura sem criar lixo.
+    // Os quadros ao longo da curva são transportados de um ponto ao seguinte (não torcem quando a curva muda de plano).
+    const mangueira = (pai, r, m, { ns = 24, nr = 8, passo = 0, solto = false } = {}) => {
+      const nv = (ns + 1) * (nr + 1), Pp = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), Uu = new Float32Array(nv * 2), ix = [];
+      for (let i = 0; i < ns; i++) for (let k = 0; k < nr; k++) { const a = i * (nr + 1) + k, b = a + 1, c = a + nr + 1, d = c + 1; ix.push(a, b, c, b, d, c); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Pp, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(Uu, 2)); g.setIndex(ix);
+      const o = sombra(new THREE.Mesh(g, m)); o.frustumCulled = false; if (solto) o.userData.solto = true; pai.add(o);
+      const curva = new THREE.CatmullRomCurve3([v3(0, 0, 0), v3(0, 1, 0)], false, 'centripetal'), p = v3(0, 0, 0), t = v3(0, 0, 0), n = v3(0, 0, 0), b = v3(0, 0, 0), ant = v3(0, 0, 0);
+      return (pts) => {
+        curva.points = pts; let s = 0;
+        for (let i = 0; i <= ns; i++) {
+          curva.getPoint(i / ns, p); curva.getTangent(i / ns, t);
+          if (i === 0) { if (Math.abs(t.y) < 0.9) n.set(0, 1, 0); else n.set(1, 0, 0); } else s += p.distanceTo(ant);
+          n.addScaledVector(t, -n.dot(t)).normalize(); b.crossVectors(t, n); ant.copy(p);
+          for (let k = 0; k <= nr; k++) {
+            const a = k / nr * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), q = (i * (nr + 1) + k) * 3, nx = n.x * ca + b.x * sa, ny = n.y * ca + b.y * sa, nz = n.z * ca + b.z * sa;
+            Nn[q] = nx; Nn[q + 1] = ny; Nn[q + 2] = nz; Pp[q] = p.x + nx * r; Pp[q + 1] = p.y + ny * r; Pp[q + 2] = p.z + nz * r;
+            Uu[q / 3 * 2] = passo ? s / passo : i / ns; Uu[q / 3 * 2 + 1] = k / nr;
+          }
+        }
+        g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.uv.needsUpdate = true;
+      };
+    };
+    const cilDir = (pai, p, d, r, L, m, seg = 12, r2 = r) => { const o = sombra(new THREE.Mesh(new THREE.CylinderGeometry(r2, r, L, seg), m)); o.quaternion.setFromUnitVectors(EIXO_Y, d); o.position.copy(p).addScaledVector(d, L / 2); pai.add(o); return o; };
+    // prensa-cabo niquelado (porca sextavada + corpo + bucha preta) na parede de uma caixa
+    const prensa = (pai, p, d, r) => { cilDir(pai, p, d, r * 1.6, 0.007, MT.inox, 6); cilDir(pai, P(p, d, 0.007), d, r * 1.28, 0.011, MT.inox, 12); cilDir(pai, P(p, d, 0.018), d, r * 1.08, 0.008, MT.preto, 12); return P(p, d, 0.02); };
+    // conector de servomotor: corpo roscado saindo da face e cotovelo de onde sai o cabo; devolve o ponto em que o cabo começa
+    const plugue = (pai, p, d, sai, r) => { cilDir(pai, p, d, r * 1.2, 0.005, MT.acoEsc, 14); cilDir(pai, P(p, d, 0.005), d, r, 0.02, MT.inox, 14); const q = P(p, d, 0.025 + r * 0.5); esfera(r * 1.03, MT.inox, q.x, q.y, q.z, pai, 10);
+      cilDir(pai, q, sai, r * 0.96, 0.022, MT.inox, 14); cilDir(pai, P(q, sai, 0.022), sai, r * 0.74, 0.014, MT.preto, 10); return P(q, sai, 0.032); };
+    // abraçadeira: espaçador entre o ressalto do braço e o conduíte, mais a cinta em volta dele
+    const abrac = (pai, c, dTubo, apoio, r) => { const e = new THREE.Vector3().subVectors(c, apoio), L = e.length(); e.normalize(); cilDir(pai, apoio, e, 0.019, 0.004, MT.galv, 6); cilDir(pai, apoio, e, 0.0095, L, MT.galv, 10); cilDir(pai, P(c, dTubo, -0.011), dTubo, r + 0.0035, 0.022, MT.acoEsc, 16); };
+    const cabo = (pai, pts, r, m, o = {}) => mangueira(pai, r, m, Object.assign({ ns: 20, nr: 6 }, o))(pts);
+
+    aoRoboPronto = () => {
+      // ---------------- antebraço (j3): caixa de distribuição no topo, atrás; dela saem os cabos dos 4 motores e o conduíte até o punho
+      const CX = v3(-0.012, 0.1325, -0.002);
+      caixaArred(0.09, 0.045, 0.066, 0.007, MV.caixa, CX.x, CX.y, CX.z, j3); caixaArred(0.094, 0.005, 0.07, 0.008, MV.tampa, CX.x, CX.y + 0.025, CX.z, j3);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) cil(0.0032, 0.003, MT.aco, CX.x + sx * 0.038, CX.y + 0.029, CX.z + sz * 0.026, j3, { seg: 6 });
+      const entC = prensa(j3, v3(CX.x - 0.045, CX.y + 0.002, CX.z), dir(-1, 0, 0), 0.016);                 // entrada do conduíte que vem do braço
+      const saiF = prensa(j3, v3(CX.x, CX.y + 0.002, CX.z + 0.033), dir(0, 0, 1), 0.013);                    // saída para o punho
+      // conduíte ao longo do topo do antebraço, preso nos dois ressaltos do fundido
+      const R3 = 0.013, topo = [saiF, v3(-0.008, 0.123, 0.09), v3(-0.004, 0.104, 0.17), v3(0.004, 0.092, 0.25), v3(0.008, 0.09, 0.31), v3(0.0, 0.093, 0.38), v3(-0.01, 0.112, 0.45), v3(-0.012, 0.117, 0.5), v3(-0.013, 0.117, 0.545)];
+      mangueira(j3, R3, MV.corr, { ns: 44, nr: 8, passo: 0.0055 })(topo);
+      abrac(j3, v3(0.008, 0.09, 0.31), EZ, v3(0.011, 0.06, 0.31), R3); abrac(j3, v3(-0.012, 0.117, 0.5), EZ, v3(-0.012, 0.086, 0.5), R3);
+      const FIM3 = v3(-0.013, 0.117, 0.545); cilDir(j3, FIM3, EZ, R3 + 0.003, 0.014, MT.preto, 14); cilDir(j3, P(FIM3, EZ, 0.014), EZ, 0.008, 0.01, MT.inox, 10);
+      // motores do punho (eixos 4, 5 e 6, atrás do cotovelo) e do eixo 3 (de lado): dois conectores em cada um, potência e encoder
+      const gl = [prensa(j3, v3(CX.x + 0.045, CX.y + 0.004, CX.z - 0.017), EX, 0.0085), prensa(j3, v3(CX.x + 0.045, CX.y + 0.004, CX.z + 0.015), EX, 0.0085)];        // motor do eixo 3
+      const glT = [prensa(j3, v3(CX.x, CX.y + 0.004, CX.z - 0.033), dir(0, 0, -1), 0.0095), prensa(j3, v3(CX.x + 0.032, CX.y + 0.004, CX.z - 0.033), dir(0, 0, -1), 0.0085)];   // motores do punho
+      // Os três motores do punho ficam empilhados: os conectores saem da tampa traseira, cada motor em uma posição x diferente, e os seis cabos sobem
+      // lado a lado por trás dos motores, passam por cima do motor de cima e entram na caixa. É assim que o chicote fica arrumado em um robô de verdade.
+      const ZT = -0.362, ME = dir(0, 0, -1);
+      ['Servomotor3', 'Servomotor3_1', 'Servomotor3_2'].forEach((nome, i) => {
+        const m = pecaRobo[nome]; if (!m) return; const bb = m.geometry.boundingBox, yc = (bb.min.y + bb.max.y) / 2, xc = (bb.min.x + bb.max.x) / 2, sobe = dir(0, 1, -0.12);
+        [[-0.008, 0.0105, MV.potencia, 0.0052, 0], [0.008, 0.0085, MV.encoder, 0.0042, 1]].forEach(([dx, r, cor, rc, k]) => {
+          const x = xc + (i - 1) * 0.03 + dx, s = plugue(j3, v3(x, yc + 0.012, bb.min.z + 0.001), ME, sobe, r), pts = [s, v3(x, Math.max(s.y + 0.03, yc + 0.08), ZT)];
+          if (pts[1].y < 0.105) pts.push(v3(x, 0.128, ZT));
+          pts.push(v3(x * 0.75 + glT[k].x * 0.25, 0.182, -0.305), v3(x * 0.3 + glT[k].x * 0.7, 0.176, -0.19), v3(glT[k].x, 0.154, -0.1), P(glT[k], ME, 0.014), glT[k]);
+          cabo(j3, pts, rc, cor, { ns: 30 });
+        });
+        adesivo('j3', v3(0.4, yc, bb.max.z - 0.05), dir(-1, 0, 0), v3(0, 1, 0), 0.06, 0.028, AR.motor, { nx: 2, ny: 2 });
+      });
+      { const m = pecaRobo.Servomotor2; if (m) { const bb = m.geometry.boundingBox, zc = (bb.min.z + bb.max.z) / 2, yf = bb.max.y - 0.001, volta = dir(-1, 0.35, 0);
+        [[zc - 0.03, 0.012, MV.potencia, 0.006, 0], [zc + 0.03, 0.0095, MV.encoder, 0.0046, 1]].forEach(([z, r, cor, rc, k]) => {
+          const s = plugue(j3, v3(bb.max.x - 0.045, yf, z), EIXO_Y, volta, r);
+          cabo(j3, [s, v3(0.17, 0.165, z * 0.6), v3(0.11, 0.166 + k * 0.006, -0.02 + k * 0.03), P(gl[k], EX, 0.014), gl[k]], rc, cor, { ns: 22 });
+        });
+        adesivo('j3', v3(bb.max.x - 0.06, 0.02, 0.5), dir(0, 0, -1), v3(0, 1, 0), 0.06, 0.028, AR.motor, { nx: 2, ny: 2 }); } }
+
+      // ---------------- braço (j2): conduíte por fora, nas duas orelhas de fixação do fundido
+      const R2 = 0.0165, L1 = v3(-0.320, 0.220, -0.021), L2p = v3(-0.287, 0.587, -0.018), C1 = v3(L1.x - 0.032, L1.y, L1.z), C2 = v3(L2p.x - 0.032, L2p.y, L2p.z), u = new THREE.Vector3().subVectors(C2, C1).normalize();
+      const S1 = P(C1, u, -0.055), S2 = P(C2, u, 0.055);
+      mangueira(j2, R2, MV.corr, { ns: 40, nr: 10, passo: 0.0065 })([S1, C1, P(C1, u, 0.18), C2, S2]);
+      abrac(j2, C1, u, L1, R2); abrac(j2, C2, u, L2p, R2);
+
+      // ---------------- torre (j1): prensa-cabo de onde o conduíte sai (os cabos sobem por dentro do eixo 1) e cabos do motor do eixo 1
+      const G1 = prensa(j1, v3(-0.265, 0.015, -0.09), EIXO_Y, 0.02);
+      { const m = pecaRobo.Servomotor1; if (m) { const bb = m.geometry.boundingBox, zf = bb.min.z + 0.001, desce = dir(0, -1, -0.2);
+        [[-0.034, 0.013, MV.potencia, 0.0062, 0], [0.036, 0.01, MV.encoder, 0.0048, 1]].forEach(([x, r, cor, rc, k]) => {
+          const s = plugue(j1, v3(x, bb.max.y - 0.07, zf), dir(0, 0, -1), desce, r), pe = prensa(j1, v3(0.002 + k * 0.046, 0.009, -0.25), EIXO_Y, r * 0.9);
+          cabo(j1, [s, v3(x * 1.1, 0.26, -0.185), v3(pe.x, 0.13, -0.235), P(pe, EIXO_Y, 0.03), pe], rc, cor, { ns: 22 });
+        });
+        adesivo('j1', v3(0.5, bb.max.y - 0.11, 0), dir(-1, 0, 0), v3(0, 1, 0), 0.07, 0.033, AR.motor, { nx: 2, ny: 2 }); } }
+
+      // ---------------- garra (j5): gerador de vácuo no cubo, com a conexão da mangueira e o conector do vacuostato
+      caixa(0.04, 0.036, 0.026, MV.caixa, 0.02, -0.211, -0.057, j5); cilDir(j5, v3(0.02, -0.229, -0.057), dir(0, -1, 0), 0.008, 0.022, MT.preto, 10);
+      const F5 = v3(0.012, -0.204, -0.07), K5 = v3(0.031, -0.2, -0.07); cilDir(j5, F5, dir(0, 0, -1), 0.0065, 0.012, MT.inox, 10); cilDir(j5, K5, dir(0, 0, -1), 0.005, 0.014, MT.acoEsc, 8);
+
+      // ---------------- base fixa: parafusos nos três pés
+      for (const [x, z] of [[0.191, -0.205], [0.084, 0.264], [-0.269, -0.063]]) { cil(0.021, 0.003, MT.galv, x, 0.0155, z, baseRobo, { seg: 16 }); cil(0.0135, 0.012, MT.aco, x, 0.023, z, baseRobo, { seg: 6 }); }
+
+      // ---------------- etiquetas, projetadas sobre a superfície do fundido
+      adesivo('j3', v3(0.5, -0.012, 0.25), dir(-1, 0, 0), v3(0, 1, 0), 0.2, 0.055, AR.id, { nx: 16, ny: 6 });
+      adesivo('j3', v3(-0.5, -0.004, 0.265), dir(1, 0, 0), v3(0, 1, 0), 0.2, 0.055, AR.id, { nx: 16, ny: 6 });
+      adesivo('base', v3(0.6, 0.345, 0), dir(-1, 0, 0), v3(0, 1, 0), 0.084, 0.0525, AR.tipo, { nx: 2, ny: 2 });
+      adesivo('base', v3(0.6, 0.262, 0), dir(-1, 0, 0), v3(0, 1, 0), 0.046, 0.0407, AR.aviso, { nx: 2, ny: 2 });
+      adesivo('base', v3(0.6, 0.2, 0), dir(-1, 0, 0), v3(0, 1, 0), 0.056, 0.026, eixoArte[1], { nx: 2, ny: 2 });
+      adesivo('j3', v3(0.5, -0.012, 0.4), dir(-1, 0, 0), v3(0, 1, 0), 0.044, 0.0204, eixoArte[4], { nx: 4, ny: 2 });
+
+      // ---------------- junta as peças fixas de cada elo em uma malha por material
+      j2.userData.solto = true; j3.userData.solto = true; j5.userData.solto = true;
+      for (const e of [j5, j3, j2, j1, baseRobo]) fundir(e);
+
+      // ---------------- passagens pelas juntas (refeitas a cada pose)
+      const ombro = mangueira(j1, R2, MV.corr, { ns: 30, nr: 10, passo: 0.0065, solto: true }), cotov = mangueira(j2, R2, MV.corr, { ns: 26, nr: 10, passo: 0.0065, solto: true });
+      const vacuo = mangueira(j3, 0.0048, MT.azulPU, { ns: 30, nr: 6, solto: true }), sinal5 = mangueira(j3, 0.0032, MT.cabo, { ns: 30, nr: 5, solto: true });
+      // pontos fixos em cada elo
+      const O0 = G1.clone(), O1 = v3(G1.x - 0.012, G1.y + 0.15, G1.z - 0.012), O3 = P(S1, u, -0.11), O4 = S1.clone();
+      const K0 = S2.clone(), K1 = P(S2, u, 0.085), K3 = v3(entC.x - 0.075, entC.y + 0.03, entC.z + 0.004), K4 = entC.clone();
+      const D0 = P(FIM3, EZ, 0.022), D1 = v3(0.02, 0.128, 0.625), D2 = v3(0.118, -0.045, -0.13), D3 = v3(0.05, -0.19, -0.14), D4 = P(F5, EZ, -0.012);
+      const E0 = P(FIM3, EZ, 0.022).add(v3(0.005, 0.004, 0)), E1 = v3(0.03, 0.136, 0.62), E2 = v3(0.127, -0.04, -0.122), E3 = v3(0.064, -0.184, -0.135), E4 = P(K5, EZ, -0.014);
+      const a = v3(0, 0, 0), b = v3(0, 0, 0), c = v3(0, 0, 0), d = v3(0, 0, 0), e = v3(0, 0, 0), f = v3(0, 0, 0), m = v3(0, 0, 0);
+      vestirRobo = () => {
+        j2.updateMatrix(); j3.updateMatrix(); j5.updateMatrix();
+        // ombro: sobe do prensa-cabo da torre e entra por baixo na primeira abraçadeira do braço; a folga abre para trás e para fora
+        a.copy(O3).applyMatrix4(j2.matrix); b.copy(O4).applyMatrix4(j2.matrix); m.addVectors(O1, a).multiplyScalar(0.5); m.x -= 0.035; m.z -= 0.05;
+        ombro([O0, O1, m, a, b]);
+        // cotovelo: sai da segunda abraçadeira, passa por cima da cabeça do braço e entra na caixa de distribuição do antebraço
+        c.copy(K3).applyMatrix4(j3.matrix); d.copy(K4).applyMatrix4(j3.matrix); m.addVectors(K1, c).multiplyScalar(0.5); m.x -= 0.03; m.y += 0.025; m.z -= 0.03;
+        cotov([K0, K1, m, c, d]);
+        // punho: mangueira de vácuo e cabo do vacuostato descem por fora do punho até a garra, que fica sempre na vertical
+        a.copy(D2).applyMatrix4(j5.matrix); b.copy(D3).applyMatrix4(j5.matrix); c.copy(D4).applyMatrix4(j5.matrix); vacuo([D0, D1, a, b, c]);
+        d.copy(E2).applyMatrix4(j5.matrix); e.copy(E3).applyMatrix4(j5.matrix); f.copy(E4).applyMatrix4(j5.matrix); sinal5([E0, E1, d, e, f]);
+      };
+      vestirRobo();
+    };
+
+    // Etiqueta colada: uma grade de pontos é projetada sobre o fundido na direção d (em coordenadas do elo) e vira uma malha que acompanha a curva
+    // da peça. Se algum ponto não encontra superfície (borda de fora da peça), a etiqueta não é criada.
+    const raio = new THREE.Raycaster(), o3 = v3(0, 0, 0), d3 = v3(0, 0, 0), elosRobo = { base: baseRobo, j1, j2, j3, j5 };
+    function adesivo(nomeElo, centro, d, cima, w, h, r, { nx = 8, ny = 3, alcance = 0.8 } = {}) {
+      const elo = elosRobo[nomeElo], alvos = malhasRobo[nomeElo]; robo.updateMatrixWorld(true);
+      const dirX = new THREE.Vector3().crossVectors(d, cima).normalize(), pos = [], uv = [], ix = [];
+      for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+        const s = i / nx, t = j / ny; o3.copy(centro).addScaledVector(dirX, (s - 0.5) * w).addScaledVector(cima, (t - 0.5) * h).applyMatrix4(elo.matrixWorld); d3.copy(d).transformDirection(elo.matrixWorld);
+        raio.set(o3, d3); raio.near = 0; raio.far = alcance; const hit = raio.intersectObjects(alvos, false)[0]; if (!hit) return null;
+        const q = elo.worldToLocal(hit.point.clone()).addScaledVector(d, -0.0011); pos.push(q.x, q.y, q.z); uv.push((r.x + s * r.w) / AT, 1 - (r.y + (1 - t) * r.h) / AT);
+      }
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; ix.push(a, b, c, b, e, c); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+      const o = new THREE.Mesh(g, atlasAdesivo); o.receiveShadow = true; elo.add(o); return o;
     }
-    mang.geometry.attributes.position.needsUpdate = true; mang.geometry.attributes.normal.needsUpdate = true;
+  }
+  // ---- célula: protetor de cabos no piso (controlador → robô) e unidade de preparação de ar na cerca, com mangueira até o robô
+  { const prot = (x1, z1, x2, z2) => { const L = Math.hypot(x2 - x1, z2 - z1), g = new THREE.Group(); g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2); g.rotation.y = -Math.atan2(z2 - z1, x2 - x1); cena.add(g);
+      const s2 = extr([[-0.085, 0], [-0.05, 0.03], [0.05, 0.03], [0.085, 0]], L, MT.amarEsc, g); s2.rotation.y = Math.PI / 2; caixa(L, 0.004, 0.07, MT.preto, 0, 0.0305, 0, g); };
+    prot(-1.77, 0.86, -0.45, 0.86); prot(-0.45, 0.86 - 0.085, -0.45, 1.5);
+    caixa(0.012, 0.24, 0.2, MT.ral7016, -1.548, 1.16, 0.95, cena); caixa(0.06, 0.05, 0.16, MT.alum, -1.512, 1.2, 0.95, cena);
+    for (const z of [0.9, 1.0]) { cil(0.027, 0.085, MT.cinzaPlast, -1.512, 1.132, z, cena, { seg: 16 }); cil(0.018, 0.02, MT.preto, -1.512, 1.236, z, cena, { seg: 12 }); }
+    cil(0.022, 0.012, MT.preto, -1.477, 1.2, 0.95, cena, { eixo: 'x', seg: 16 }); cil(0.018, 0.002, mat(0xf4f4f0, { roughness: 0.5 }), -1.4705, 1.2, 0.95, cena, { eixo: 'x', seg: 16 });       // manômetro
+    tubo([[-1.512, 1.175, 1.035], [-1.5, 1.1, 1.08], [-1.47, 0.3, 1.1], [-1.3, 0.035, 1.2], [-0.7, 0.035, 1.62], [-0.56, 0.3, 1.6], [-0.49, 0.62, 1.58]], 0.006, MT.azulPU, cena, 40, 6);
   }
 
   // ------------------------------------------------------------------ controlador do robô com teach pendant (fora da cerca, lado esquerdo)
@@ -656,8 +824,17 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   const lcdTex = new THREE.CanvasTexture(displayCanvas); lcdTex.colorSpace = THREE.SRGBColorSpace; lcdTex.anisotropy = aniso;
   const lcd = new THREE.Mesh(new THREE.PlaneGeometry(0.046, 0.0345), new THREE.MeshBasicMaterial({ map: lcdTex, toneMapped: false })); lcd.rotation.x = -Math.PI / 2; lcd.position.set(0.001, 0.0005, 0.0262); lcd.userData.solto = true; face.add(lcd);
   const teclaM = mat(0xb9bfc4, { roughness: 0.45, metalness: 0.1 });
-  for (const bx of [-0.0165, -0.005, 0.0065, 0.018]) caixaArred(0.0078, 0.0016, 0.0046, 0.001, teclaM, bx, 0.0009, 0.0535, face, 0.0004);
-  cil(0.0034, 0.0016, teclaM, 0.0345, 0.0009, 0.0412, face, { seg: 18 });
+  // teclas do aparelho: funcionam como no real (as mesmas funções das teclas da tela 2D: apertar e soltar)
+  const alvoTeclaM = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const teclas3d = {};
+  const marcarTecla = (k, m, w, d) => {
+    m.userData.tecla = k; m.userData.solto = true; teclas3d[k] = { m, y0: m.position.y };   // solto: fica fora da junção de malhas (precisa afundar)
+    const alvo = new THREE.Mesh(new THREE.BoxGeometry(w, 0.0045, d), alvoTeclaM);      // área de clique um pouco maior que a tecla
+    alvo.position.set(m.position.x, 0.0018, m.position.z); alvo.userData.tecla = k; alvo.userData.solto = true; face.add(alvo);
+  };
+  [-0.0165, -0.005, 0.0065, 0.018].forEach((bx, i) => marcarTecla(i + 1, caixaArred(0.0078, 0.0016, 0.0046, 0.001, teclaM, bx, 0.0009, 0.0535, face, 0.0004), 0.0104, 0.0078));
+  marcarTecla('back', cil(0.0034, 0.0016, teclaM, 0.0345, 0.0009, 0.0412, face, { seg: 18 }), 0.0095, 0.0095);
+  const afundarTecla = (k, v) => { const t = teclas3d[k]; if (t) t.m.position.y = t.y0 - (v ? 0.0007 : 0); };
   caixaArred(0.0145, 0.0034, 0.022, 0.0025, mat(0x26292c, { roughness: 0.5 }), 0.0375, 0.0017, 0.0165, face, 0.0008); placa(A.usb, 0.0105, 0.0149, 0.0375, 0.00352, 0.0165, face, { rx: -Math.PI / 2 });
   const ledDisp = {};
   [['ossd', 0x22ff44, 0, 0], ['scom', 0x22ff44, 1, 0], ['inter', 0xffd000, 0, 1], ['com', 0xffd000, 1, 1], ['wa', 0xff9000, 0, 2], ['wb', 0xff9000, 1, 2], ['mut', 0xff9000, 0, 3], ['link', 0xff9000, 1, 3]].forEach(([id, cor, colu, lin]) => {
@@ -747,7 +924,13 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   const VISTAS = { geral: { pos: [1.5, 3.7, -6.75], alvo: [-0.4, 0.75, 0.4] }, scanner: { pos: [-0.3, 0.42, -0.5], alvo: [0, 0.19, 0.01] },
     coluna: { pos: [-2.05, 1.62, -2.75], alvo: [-2.3, 1.5, -0.9] }, cima: { pos: [0, 15.5, -1.39], alvo: [0, 0, -1.4] }, celula: { pos: [3.3, 3.95, -3.0], alvo: [0.05, 0.85, 1.45] } };
   let anim = null;
-  function vista(nome) { const v = VISTAS[nome]; if (v) anim = { de: camera.position.clone(), para: new THREE.Vector3(...v.pos), alvoDe: controles.target.clone(), alvoPara: new THREE.Vector3(...v.alvo), t: 0 }; }
+  // vista "Display": de frente para a face inclinada do SZ-V, perto o bastante para apertar as teclas (8 mm no real)
+  function vistaDisplay() {
+    face.updateMatrixWorld(true);
+    const a = face.localToWorld(new THREE.Vector3(0.006, 0.001, 0.036)), p = face.localToWorld(new THREE.Vector3(0.006, 0.235, 0.036));
+    return { pos: [p.x, p.y, p.z], alvo: [a.x, a.y, a.z] };
+  }
+  function vista(nome) { const v = nome === 'display' ? vistaDisplay() : VISTAS[nome]; if (v) anim = { de: camera.position.clone(), para: new THREE.Vector3(...v.pos), alvoDe: controles.target.clone(), alvoPara: new THREE.Vector3(...v.alvo), t: 0 }; }
 
   // ------------------------------------------------------------------ interação: arrastar objetos, botões, display
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), planoPiso = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -761,19 +944,37 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     if (u.movel) { arraste = u.movel; controles.enabled = false; try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) { /* */ } return; }
     if (u.botao) {
       if (u.botao === 'emerg') aoComando({ c: 'botao', id: 'emerg', v: !(S && S.botoes.emerg) });
-      else { aoComando({ c: 'botao', id: u.botao, v: true }); const solta = () => { aoComando({ c: 'botao', id: u.botao, v: false }); window.removeEventListener('pointerup', solta); }; window.addEventListener('pointerup', solta); }
+      // botões da coluna no 3D: toque mínimo de 250 ms, como um dedo (o RESET do SZ-V exige 100 ms)
+      else { const t0 = performance.now(); aoComando({ c: 'botao', id: u.botao, v: true }); const solta = () => { setTimeout(() => aoComando({ c: 'botao', id: u.botao, v: false }), Math.max(0, 250 - (performance.now() - t0))); window.removeEventListener('pointerup', solta); }; window.addEventListener('pointerup', solta); }
+      return;
+    }
+    if (u.tecla && aoTecla) {
+      const k = u.tecla; controles.enabled = false; aoTecla(k, true); afundarTecla(k, true);
+      const solta = () => { aoTecla(k, false); afundarTecla(k, false); controles.enabled = true; window.removeEventListener('pointerup', solta); window.removeEventListener('pointercancel', solta); };
+      window.addEventListener('pointerup', solta); window.addEventListener('pointercancel', solta);
       return;
     }
     if (u.display && aoClicarDisplay) aoClicarDisplay();
   });
+  // cursor de mão sobre o que se pode apertar (teclas do SZ-V e botões da coluna)
+  let ultimoHover = 0, clicaveis = null;
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    if (arraste || e.buttons) return; const agora = performance.now(); if (agora - ultimoHover < 80) return; ultimoHover = agora;
+    if (!clicaveis) { clicaveis = []; for (const raiz of [col, szv]) raiz.traverse((o) => { if (o.isMesh && (o.userData.tecla || o.userData.botao)) clicaveis.push(o); }); }
+    alvoPtr(e); const h = ray.intersectObjects(clicaveis, false)[0];
+    renderer.domElement.style.cursor = h && (h.object.userData.tecla || h.object.userData.botao) ? 'pointer' : '';
+  });
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (!arraste) return;
     alvoPtr(e); const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(planoPiso, p)) return;
-    moveis[arraste].position.set(p.x, 0, Math.min(-0.15, p.z));
-    const agora = performance.now(); if (agora - ultimoEnvio > 60) { ultimoEnvio = agora; aoComando({ c: 'mover', id: arraste, x: p.x * 1000, y: -p.z * 1000 }); }
+    // nada atravessa nada: a mesma regra de colisão do servidor (core/szv-colisao.js) decide até onde o objeto vai
+    const m = moveis[arraste], outros = {}; for (const k in moveis) if (k !== arraste) outros[k] = [moveis[k].position.x * 1000, -moveis[k].position.z * 1000];
+    const q = window.SZV_COLISAO.arrastar(arraste, [m.position.x * 1000, -m.position.z * 1000], [p.x * 1000, -p.z * 1000], outros);
+    m.position.set(q[0] / 1000, 0, -q[1] / 1000);
+    const agora = performance.now(); if (agora - ultimoEnvio > 60) { ultimoEnvio = agora; aoComando({ c: 'mover', id: arraste, x: q[0], y: q[1], arr: true }); }
   });
   renderer.domElement.addEventListener('pointerup', () => {
-    if (!arraste) return; const m = moveis[arraste]; aoComando({ c: 'mover', id: arraste, x: m.position.x * 1000, y: -m.position.z * 1000 }); arraste = null; controles.enabled = true;
+    if (!arraste) return; const m = moveis[arraste]; aoComando({ c: 'mover', id: arraste, x: Math.round(m.position.x * 1000), y: Math.round(-m.position.z * 1000), arr: true }); arraste = null; controles.enabled = true;
   });
 
   // ------------------------------------------------------------------ câmera do SZ-V (imagens das câmeras esquerda/direita, nos cantos da faixa da cabeça)
@@ -820,6 +1021,11 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   new ResizeObserver(redimensionar).observe(host); redimensionar();
 
   let S = null, cfg = null, zonaAtual = null, mostrarZonas = true, tAnt = performance.now(), versaoZona = '', poseAnt = -1, forcado = null;
+  // O servidor manda o estado 10 vezes por segundo. Desenhar o robô direto nesses valores dá um "anda-para" a 10 Hz
+  // (parece tremer). Aqui o ciclo total (ciclos completos + fração) avança a cada quadro pela velocidade real do núcleo
+  // (ciclo de 6 s; 30 % com velocidade reduzida) e os pacotes só corrigem a posição aos poucos.
+  const T_CICLO = 6;
+  let totVis = null, totRec = 0, tRec = 0, velRec = 0, tLcd = 0, tRobo = 0, tSombra = 0;
   // Ciclo de pega-e-põe: casa → sobre a mesa → pega (0,15) → sobe e recolhe → gira → sobre a esteira → solta (0,60) → recolhe → gira → casa.
   // Pontos-chave [ciclo, giro J1 (rad), raio do TCP (m), altura do TCP (m), garra (0 aberta, 1 fechada)], interpolados sem ultrapassagem.
   const Y_PEGA = Y_PECA + 0.09, Y_SOLTA = Y_EST + 0.09, PI = Math.PI;
@@ -839,22 +1045,28 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     return [f2, psi];
   };
   function posicionarRobo(c) {
-    const [g1, r, y, gr] = pose(c), [f2, psi] = ik(r, y);
-    j1.rotation.y = g1; j2.rotation.x = f2; j3.rotation.x = psi - f2; j5.rotation.x = Math.PI / 2 - psi;
-    dedos[0].position.x = -(0.04 + 0.016 * (1 - gr)); dedos[1].position.x = 0.04 + 0.016 * (1 - gr);
-    atualizarMangueira(f2, psi);
+    const [g1, r, y] = pose(c), [f2, psi] = ik(r - TCP_Z, y);
+    // o centro das ventosas fica (X_PUNHO + TCP_X) fora do plano do eixo 1: um pequeno giro do eixo 1 leva a ferramenta ao ponto certo
+    j1.rotation.y = g1 + Math.atan2(-(X_PUNHO + TCP_X), r); j2.rotation.x = f2; j3.rotation.x = psi - f2; j5.rotation.x = -psi;
+    if (vestirRobo) vestirRobo();                                           // mangueiras e conduítes que cruzam as juntas
   }
   posicionarRobo(0);
   function quadro(t) {
     const dt = Math.min(0.05, (t - tAnt) / 1000); tAnt = t;
     if (S) {
-      const c = forcado === null ? S.maq.ciclo : forcado;
+      const dtR = Math.min(0.5, Math.max(0, (t - (tRobo || t)) / 1000)); tRobo = t;   // tempo real entre quadros (PC lento: quadros mais espaçados)
+      const previsto = totRec + velRec * Math.min(0.15, (t - tRec) / 1000);   // onde o robô está agora (extrapola no máximo 150 ms)
+      if (totVis === null || Math.abs(previsto - totVis) > 0.3) totVis = previsto;            // começo, zerar ou salto grande: vai direto
+      else if (velRec) totVis += velRec * dtR + (previsto - totVis) * Math.min(1, dtR * 4);   // em ciclo: anda pela velocidade, corrige devagar
+      else if (totRec > totVis || totVis - totRec > 0.03) totVis += (totRec - totVis) * Math.min(1, dtR * 10);   // parado: não anda para trás por causa da extrapolação
+      const ciclosVis = Math.floor(totVis + 1e-9);
+      const c = forcado === null ? Math.max(0, totVis - ciclosVis) : forcado;
       if (c !== poseAnt) {
         poseAnt = c; posicionarRobo(c);
         pecaGarra.visible = c > 0.15 && c < 0.6; peca.visible = !(c > 0.15 && c < 1);
-        const total = (S.celula.ciclos || 0) + c;                              // a esteira só anda com o robô em ciclo
+        const total = ciclosVis + c;                                           // a esteira só anda com o robô em ciclo
         correiaTex.offset.x = -(total * 6 * V_EST / 0.5) % 1;
-        pecasEsteira.forEach((p, k) => { const x = V_EST * 6 * (c - 0.6 + k); p.visible = (k === 0 ? c >= 0.6 : (S.celula.ciclos || 0) >= 1) && x >= 0 && x < X_EST1 - 0.08; p.position.set(x, Y_EST, Z_EST); });
+        pecasEsteira.forEach((p, k) => { const x = V_EST * 6 * (c - 0.6 + k); p.visible = (k === 0 ? c >= 0.6 : ciclosVis >= 1) && x >= 0 && x < X_EST1 - 0.08; p.position.set(x, Y_EST, Z_EST); });
       }
       const pisca = Math.floor(t / 300) % 2 === 0;
       const tw = S.maq.torre || {};
@@ -875,10 +1087,11 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
       on(ledM.headJanela, en && (S.alertas.includes('0400') || S.erros.includes('0410') || S.erros.includes('0421'))); on(ledM.headInter, en && S.interlock && (!S.resetReady || pisca)); on(ledM.headSel, false);
       janelaSuja.material.opacity = Math.min(0.75, S.bancada.sujeira / 110);
       lcd.material.color.setScalar(en ? 1 : 0.1);
-      lcdTex.needsUpdate = true;
+      if (t - tLcd > 100) { lcdTex.needsUpdate = true; tLcd = t; }         // o desenho do display vai para a placa de vídeo no máximo 10x/s
     }
     if (anim) { anim.t = Math.min(1, anim.t + dt * 1.4); const k = 1 - Math.pow(1 - anim.t, 3); camera.position.lerpVectors(anim.de, anim.para, k); controles.target.lerpVectors(anim.alvoDe, anim.alvoPara, k); if (anim.t >= 1) anim = null; }
     controles.update(); teto.visible = camera.position.y < 4.0;
+    if (t - tSombra > 66) { renderer.shadowMap.needsUpdate = true; tSombra = t; }   // mapa de sombras 15x/s (antes: a cena inteira de novo a cada quadro)
     renderer.render(cena, camera); rotulos.render(cena, camera);
     requestAnimationFrame(quadro);
   }
@@ -886,7 +1099,11 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
 
   function atualizar(novo, cfgNovo) {
     S = novo;
-    if (cfgNovo !== undefined) cfg = cfgNovo;
+    totRec = (S.celula.ciclos || 0) + S.maq.ciclo; tRec = performance.now();
+    velRec = S.maq.rodando ? (S.maq.reduzida ? 0.3 : 1) / T_CICLO : 0;
+    // Configuração nova: redesenha as zonas SEMPRE. Não basta comparar o código (crc): o estado com o código novo chega
+    // antes das zonas novas, o piso era redesenhado com as zonas antigas e ficava marcado como "já atualizado".
+    if (cfgNovo !== undefined) { cfg = cfgNovo; versaoZona = ''; }
     // objetos móveis (não mexe no que está sendo arrastado)
     for (const k of ['peca', 'carro']) if (arraste !== k && S.moveis[k]) moveis[k].position.set(S.moveis[k].c[0] / 1000, 0, -S.moveis[k].c[1] / 1000);
     // pontos de medição e véu do plano de varredura
@@ -913,7 +1130,7 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     rCol.querySelector('span').textContent = S.celula.modo === 'clp' ? `comando pelo CLP ${S.celula.modbusOk ? '· Modbus OK' : '· sem CLP'}` : 'lógica interna (sem rede)';
   }
   // ganchos para os prints e testes automáticos (não fazem parte da tela)
-  const __teste = { pose: (c) => { forcado = c; }, cam: (x, y, z, tx, ty, tz) => { anim = null; camera.position.set(x, y, z); controles.target.set(tx, ty, tz); },
+  const __teste = { atlas: () => [atX, atY, atLin], cena, THREE, elos: { base: baseRobo, j1, j2, j3, j5 }, pose: (c) => { forcado = c; }, cam: (x, y, z, tx, ty, tz) => { anim = null; camera.position.set(x, y, z); controles.target.set(tx, ty, tz); },
     info: () => ({ chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }),
     proj: (x, y, z) => { const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3(x, y, z).project(camera); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
   return { __teste, vista, atualizar, cameraSZV, foto, zonasVisiveis: (v) => { mostrarZonas = v; Object.values(zonaMesh).forEach((m) => { m.visible = v; }); veu.visible = v && pontos.visible; } };

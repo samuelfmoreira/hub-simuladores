@@ -1,0 +1,35 @@
+{
+  "name": "ssw05-simulador",
+  "version": "3.2.0.1",
+  "description": "Bancada didática Soft-Starter SSW05: kit didático com a soft-starter WEG SSW-05 Plus (painel 2D/3D, diagrama interativo, exercícios com verificação automática)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/run.js",
+    "build-offline": "node tools/build-offline.js",
+    "build-exe": "pkg . --targets node18-win-x64 --output dist/SimuladorSSW05.exe --compress GZip"
+  },
+  "author": "Professor Samuel Moreira",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^5.11.5",
+    "esbuild": "^0.20.2"
+  },
+  "bin": "server.js",
+  "pkg": {
+    "assets": [
+      "public/**/*",
+      "node_modules/three/build/three.module.js",
+      "node_modules/three/examples/jsm/controls/OrbitControls.js"
+    ],
+    "outputPath": "dist"
+  }
+}

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bancada didática Soft-Starter SSW05</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b4ea2'/><text x='16' y='21' font-size='13' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'>SSW</text></svg>">
+<link rel="stylesheet" href="/css/style.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three-jsm/" } }</script>
+</head>
+<body>
+<header class="topbar">
+  <button id="sidebar-toggle" class="icon-btn" title="Mostrar/ocultar roteiro">☰</button>
+  <div class="brand-blk"><span class="brand-ssw">SSW-05</span><span class="brand-sub">Bancada didática Soft-Starter SSW05</span><span id="app-ver" class="app-ver"></span></div>
+  <div class="top-right">
+    <span id="rede-info" class="muted"></span>
+    <span id="saved" class="saved"></span>
+    <span id="aluno" class="aluno"></span>
+    <button id="console-toggle" class="icon-btn" title="Ocultar / mostrar o painel lateral (Bancada, SSW-05, Motor…)">⫸</button>
+    <button id="btn-ajuda" class="icon-btn" title="Como usar">?</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ===================== Roteiro ===================== -->
+  <aside class="sidebar" id="ex-panel">
+    <div class="side-head"><h2 class="side-title">Exercícios</h2><button id="btn-gabaritos" class="btn btn-sm" title="Ver o gabarito de todos os exercícios">Gabaritos</button></div>
+    <ul id="ex-list" class="ex-list"></ul>
+    <div id="ex-content" class="ex-content"></div>
+  </aside>
+
+  <!-- ===================== Área de trabalho ===================== -->
+  <main class="work">
+    <div class="tabs">
+      <button class="tab active" data-tab="painel">Painel</button>
+      <button class="tab" data-tab="diagrama">Diagrama</button>
+      <button class="tab" data-tab="guia">Como funciona</button>
+      <button class="tab" data-tab="manual">Manual WEG</button>
+      <div class="tabs-right" id="panel-tools">
+        <div class="seg"><button class="vbtn active" data-view="2d">2D</button><button class="vbtn" data-view="3d">3D</button></div>
+        <button class="btn btn-sm tool-toggle" id="btn-meter" title="Multímetro virtual (arraste para posicionar)">Multímetro</button>
+        <button class="btn btn-sm tool-toggle active" id="btn-chart" title="Gráfico da partida ao vivo">Gráfico</button>
+        <button class="btn btn-sm tool-toggle" id="btn-layout" title="Mover e girar os módulos da bancada">Montagem</button>
+        <button class="btn btn-sm" id="btn-zoom-ssw" title="Aproxima a SSW-05 para ajustar trimpots e dip-switches">SSW</button>
+        <button class="btn btn-sm only2d" id="btn-zoom-in" title="Aproximar">+</button>
+        <button class="btn btn-sm only2d" id="btn-zoom-out" title="Afastar">−</button>
+        <button class="btn btn-sm only2d" id="btn-fit" title="Ajustar à tela">⤢</button>
+        <button class="btn btn-sm only3d" id="btn-3d-reset" title="Vista frontal (3D)">Frontal</button>
+      </div>
+    </div>
+
+    <section class="tabpane active" id="tab-painel">
+      <div id="panel-wrap" class="panel-wrap">
+        <svg id="panel" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div id="panel3d" class="panel3d hidden">
+        <div id="panel3d-canvas"></div>
+        <div id="panel3d-loading" class="p3d-loading"></div>
+        <div class="p3d-help">arrastar = girar · botão direito arrastar = mover · roda = zoom · roda sobre trimpot = ajustar · botão direito num componente = ficha</div>
+      </div>
+      <div id="layout-bar" class="layout-bar hidden"><b>Modo montagem</b><span>arraste os módulos · selecione e gire</span>
+        <button id="btn-layout-rot" class="btn btn-sm">↻ Girar 90°</button><button id="btn-layout-reset" class="btn btn-sm">Restaurar posições</button><button id="btn-layout-done" class="btn btn-sm btn-primary">Concluir</button></div>
+
+      <!-- Multímetro virtual -->
+      <div id="meter" class="meter hidden" title="Arraste para mover">
+        <div class="mm-top"><span class="mm-brand">MULTÍMETRO · CAT III</span><span><button id="mm-min" class="mm-x" title="Minimizar / restaurar">–</button><button id="mm-close" class="mm-x" title="Fechar">×</button></span></div>
+        <div id="mm-lcd" class="mm-lcd"><div class="mm-inds"><span id="mm-hold-ind" class="mm-ind">HOLD</span><span id="mm-beep" class="mm-ind">•)))</span><span class="mm-ind on">TRUE RMS</span></div>
+          <div class="mm-read"><span id="mm-lcd-val">0.00</span><span id="mm-lcd-unit">V~</span></div></div>
+        <div class="mm-knob-area">
+          <svg class="mm-knob" viewBox="-34 -34 68 68"><circle r="30" fill="#2a2d31" stroke="#111" stroke-width="2"/><circle r="22" fill="#3a3e43"/><g id="mm-knob-ptr"><rect x="-4" y="-30" width="8" height="40" rx="3" fill="#1b1d20"/><rect x="-1.5" y="-28" width="3" height="12" fill="#f2c94c"/></g></svg>
+          <div class="mm-modes">
+            <button class="mm-pos" data-mode="off" title="Desligado">OFF</button>
+            <button class="mm-pos" data-mode="vac" title="Tensão alternada">V~</button>
+            <button class="mm-pos" data-mode="vdc" title="Tensão contínua">V⎓</button>
+            <button class="mm-pos" data-mode="ohm" title="Resistência / continuidade (circuito desligado)">Ω •)))</button>
+            <button class="mm-pos" data-mode="amp" title="Corrente em SÉRIE: ponta vermelha na entrada A; tire um fio e coloque as pontas no lugar dele">A</button>
+            <button class="mm-pos" data-mode="clamp" title="Alicate amperímetro: toque em um fio para medir a corrente nele">Alicate</button>
+          </div>
+        </div>
+        <div class="mm-btns"><button id="mm-hold" class="mm-b">HOLD</button><button id="mm-release" class="mm-b">Soltar pontas</button></div>
+        <div class="mm-btns"><button class="mm-assign mm-b red" data-probe="red">▸ Ponta vermelha</button><button class="mm-assign mm-b black" data-probe="black">▸ Ponta preta</button></div>
+        <button id="mm-fuse" class="mm-b mm-fuse hidden">🔧 Trocar fusível</button>
+        <div id="mm-note" class="mm-note"></div>
+        <div class="mm-jacks"><div><span id="meter-jack-a" class="mm-jack r"></span>A</div><div><span id="meter-jack-com" class="mm-jack k in-use"></span>COM</div><div><span id="meter-jack-v" class="mm-jack r in-use"></span>VΩ</div></div>
+      </div>
+
+      <!-- Gráfico ao vivo -->
+      <div id="livechart" class="floatwin livechart">
+        <div class="fw-head"><b>Gráfico</b>
+          <span class="fw-legend"><i style="background:#ff8a3d"></i>corrente (A) <i style="background:#4aa8ff"></i>tensão (%) <i style="background:#39d98a"></i>rotação (%)</span>
+          <select id="lc-win" class="no-drag" title="Janela de tempo"><option value="10">10 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="120">120 s</option></select>
+          <button id="lc-png" class="fw-b" title="Salvar imagem do gráfico (PNG) na pasta Downloads">📷 Foto</button><button id="lc-fix" class="fw-b fw-hl" title="Guarda a última partida como curva de referência para comparar com a próxima">Fixar curva</button><button id="lc-refclear" class="fw-b" title="Apagar as curvas de referência">⌫ ref.</button><button id="lc-pause" class="fw-b" title="Pausar / continuar">⏸</button><button id="lc-clear" class="fw-b" title="Limpar o gráfico">🧹</button><button id="lc-min" class="fw-b" title="Minimizar / restaurar">–</button><button id="lc-close" class="fw-b" title="Fechar">×</button></div>
+        <canvas id="lc-canvas"></canvas><div id="lc-now" class="lc-now"></div>
+        <div class="fw-grip" title="Arraste para mudar o tamanho"></div>
+      </div>
+
+      <div class="hint-bar"><span id="hint"></span>
+        <div id="wire-actions" class="wire-actions hidden"><span id="wire-actions-txt"></span><span class="muted small">2 toques no cabo apagam · arraste o ✚ para curvar · arraste a ponta para outro borne</span><button id="btn-straight-wire" class="btn btn-sm">Endireitar</button><button id="btn-del-wire" class="btn btn-sm btn-danger">Remover cabo</button></div>
+      </div>
+    </section>
+
+    <section class="tabpane" id="tab-diagrama">
+      <div class="sch-top"><span id="sch-progress" class="muted"></span><span id="sch-hint" class="sch-hint"></span>
+        <span class="legend"><i class="lg ok"></i>feita <i class="lg partial"></i>incompleta <i class="lg missing"></i>faltando · clique numa ligação para localizar os bornes · botão direito num símbolo = ficha</span>
+        <button id="btn-gabarito" class="btn btn-sm" title="Monta o circuito do gabarito automaticamente (para estudar o funcionamento)">Montar gabarito</button></div>
+      <div id="schematic" class="schematic"></div>
+    </section>
+
+    <section class="tabpane" id="tab-guia"><div class="scroller" id="guide-scroll"><div id="guide" class="guide"></div><button class="to-top" data-scroll="guide-scroll" title="Voltar ao topo">▲ Topo</button></div></section>
+
+    <section class="tabpane" id="tab-manual">
+      <div class="scroller" id="manual-scroll"><div class="manual">
+        <h2>Manual do usuário SSW-05 Plus — resumo didático</h2>
+        <p class="muted">Síntese do manual WEG 0899.4502/2 (software V1.xx; a unidade do kit tem firmware V2.32, que acrescenta a porta serial RS-232). Para o texto completo, abra o <a href="/docs/manual-ssw05.pdf" target="_blank">PDF do fabricante</a>.</p>
+        <h3>4. Características técnicas</h3>
+        <table><tr><th>Tensão de controle (A1, A2)</th><td>90 … 250 Vca 50/60 Hz (±10 %), 200 mA</td></tr>
+          <tr><th>Tensão de potência (R/1L1, S/3L2, T/5L3)</th><td>220 … 460 Vca (+10 %, −15 %) 50/60 Hz, trifásica</td></tr>
+          <tr><th>Tensão inicial</th><td>30 … 80 % U<sub>N</sub></td></tr><tr><th>Tempo de aceleração</th><td>1 … 20 s</td></tr><tr><th>Tempo de desaceleração</th><td>OFF … 20 s</td></tr>
+          <tr><th>Corrente do motor</th><td>30 … 100 % I<sub>N</sub></td></tr><tr><th>Capacidade</th><td>3 × I<sub>N</sub> durante 10 s; 4 partidas por hora (1 a cada 15 min)</td></tr>
+          <tr><th>Entradas digitais</th><td>DI1 aciona/desaciona · DI2 reset — 90 … 250 Vca, 6 mA</td></tr>
+          <tr><th>Saídas a relé (1 A 250 Vca)</th><td>Operação (13 – 14/23) · Tensão plena (14/23 – 24)</td></tr>
+          <tr><th>Proteções</th><td>Sobrecarga eletrônica do motor, sequência de fase incorreta, falta de fase, sobrecorrente imediata, rotor bloqueado, sobrecarga nos tiristores, sobrecorrente no relé de by-pass, sobrecorrente antes do by-pass, frequência fora da tolerância, contato de by-pass aberto, subtensão da eletrônica</td></tr></table>
+        <h3>6. Potências (motores 4 polos WEG)</h3>
+        <table><tr><th>Modelo</th><th>I<sub>N</sub></th><th>220–240 V</th><th>380–415 V</th><th>440–480 V</th><th>Cabo mm²</th></tr>
+          <tr><td>SSW-05.3</td><td>3 A</td><td>0,75 cv</td><td>1,5 cv</td><td>2 cv</td><td>0,75</td></tr><tr><td>SSW-05.10</td><td>10 A</td><td>3 cv</td><td>6 cv</td><td>7,5 cv</td><td>1,5</td></tr>
+          <tr><td>SSW-05.16</td><td>16 A</td><td>5 cv</td><td>10 cv</td><td>12,5 cv</td><td>4</td></tr><tr><td>SSW-05.23</td><td>23 A</td><td>7,5 cv</td><td>15 cv</td><td>15 cv</td><td>6</td></tr>
+          <tr><td>SSW-05.30</td><td>30 A</td><td>10 cv</td><td>20 cv</td><td>25 cv</td><td>10</td></tr><tr><td>SSW-05.45</td><td>45 A</td><td>15 cv</td><td>30 cv</td><td>30 cv</td><td>16</td></tr>
+          <tr><td>SSW-05.60</td><td>60 A</td><td>20 cv</td><td>40 cv</td><td>50 cv</td><td>25</td></tr><tr><td>SSW-05.85</td><td>85 A</td><td>30 cv</td><td>60 cv</td><td>75 cv</td><td>35</td></tr></table>
+        <h3>9. Fusíveis e contator (SSW-05.3)</h3><p>Contator K1: CWM09 · Fusíveis F1/F2/F3: tipo D 10 A · Fusíveis de comando F11/F12/F21: tipo D 6 A.</p>
+        <h3>11. Esquemas de ligação</h3>
+        <ol><li><b>Partida e parada simplificada</b> — chave com retenção entre a fase de A1 e DI1 (exercício 2).</li>
+          <li><b>Contator e botoeiras</b> — K1 selado por botoeiras; contato de K1 comanda DI1 (exercício 4, com KA 24 Vcc).</li>
+          <li><b>Botoeiras e relé de operação</b> — selo pelo contato 13 – 14/23 da própria SSW-05 (exercício 5).</li></ol>
+        <p>O transformador T1 só é necessário se a rede não oferecer 90–250 Vca. Para 380 V use neutro e uma fase.</p>
+        <h3>12. Ajustes</h3>
+        <p><b>Tensão inicial</b>: valor em que o motor começa a girar logo no comando. <b>Aceleração</b>: tempo para chegar à rotação nominal (com I<sub>motor</sub>/I<sub>SSW</sub> = 1,00 o máximo com 3 × I<sub>N</sub> é 10 s). <b>Desaceleração</b>: só para bombas (golpe de aríete). <b>Corrente do motor</b>: I<sub>motor</sub>/I<sub>SSW</sub>; exemplo do manual: 25 A / 30 A = 0,833 → 83 %. Kit: 1,55 A / 3 A → 52 %.</p>
+        <h3>13. Saídas a relé</h3>
+        <p>Relé <b>Operação</b> (13 – 14/23) fecha ao receber o aciona e só abre no fim da rampa de desaceleração ou no desaciona. Relé <b>Tensão plena</b> (14/23 – 24) fecha com 100 % de tensão no motor e abre no desaciona.</p>
+        <h3>14. Proteções e sinalizações</h3>
+        <table><tr><th>LED</th><th>Atuação</th></tr>
+          <tr><td>Overcurrent*</td><td>Em regime: I > 3 × ajustada por mais de 1 s.</td></tr><tr><td>Phase loss*</td><td>1 s após falta de fase na entrada ou saída; ou I < 30 % da ajustada.</td></tr>
+          <tr><td>Phase seq*</td><td>Sequência de fase incorreta.</td></tr><tr><td>Stall*</td><td>Transição fim de rampa → by-pass com I ≥ 2 × ajustada.</td></tr>
+          <tr><td>Overload*</td><td>Imagem térmica do motor (classe 10, IEC 947-4-2).</td></tr>
+          <tr><td>Internal fault</td><td>Piscadas: 1 frequência fora de ±10 % · 2 subtensão A1-A2 < 80 Vca · 3 contato de by-pass aberto · 4 sobrecorrente antes do by-pass (≥ 2 × I<sub>N SSW</sub>) · 5 sobrecorrente no by-pass (> 2 × I<sub>N SSW</sub> por 1 s) · 6 sobrecarga nos tiristores.</td></tr>
+          <tr><td>Ready</td><td>Aceso: pronta / tensão plena. Piscando: em rampa.</td></tr><tr><td>Run</td><td>Motor em tensão plena.</td></tr></table>
+        <p class="muted">* habilitáveis pelos dip-switches.</p>
+        <h3>15. Sobrecarga</h3><p>Imagem térmica com corrente eficaz verdadeira, classe 10. A imagem é salva sem alimentação; é zerada ao desabilitar a proteção no dip. Reset manual (DI2 ou botão) ou automático após o tempo de resfriamento.</p>
+        <h3>16. Reset</h3><p>Botão frontal, pulso de 0,5 s em DI2 ou desligar/religar A1-A2. Automático (dip 6): 15 min para a maioria das falhas; sequência de fase não tem reset automático; sobrecargas seguem algoritmo próprio. <b>Atenção:</b> reset com tensão plena abre os relés de by-pass sob carga.</p>
+        <h3>17. Solução de problemas</h3>
+        <table><tr><th>Problema</th><th>Verificar</th></tr><tr><td>Motor não gira</td><td>Fiação, alimentação de potência (R,S,T) e da eletrônica (A1,A2), ajustes, condição de bloqueio (item 14).</td></tr>
+          <tr><td>Rotação oscila</td><td>Conexões frouxas.</td></tr><tr><td>Rotação alta/baixa</td><td>Dados de placa do motor.</td></tr><tr><td>Trancos na desaceleração</td><td>Reduzir o tempo de desaceleração.</td></tr><tr><td>Trancos na aceleração</td><td>Reduzir o tempo de aceleração ou a tensão de pedestal.</td></tr></table>
+        <h3>18. Segurança</h3><p>Instalar em painel metálico com tampa; prever seccionadora próxima e visível; <b>a soft-starter não deve ser usada como parada de emergência</b> (EN 60204 9.2.5.4). Classe A (uso industrial).</p>
+      </div>
+    <button class="to-top" data-scroll="manual-scroll" title="Voltar ao topo">▲ Topo</button></div>
+    </section>
+  </main>
+
+  <!-- ===================== Instrumentos ===================== -->
+  <aside class="console">
+    <button id="console-hide" class="console-hide" title="Ocultar este painel (para mostrar de novo use o botão ⫷ no topo)">Ocultar painel ▸</button>
+    <div class="blk">
+      <h3>Bancada</h3>
+      <div class="rede-sel"><span>Alimentação</span><div class="seg"><button class="rede-btn" data-rede="380/220">3~ 380 V</button><button class="rede-btn" data-rede="220/127">3~ 220 V</button></div></div>
+      <div id="rede-hint" class="rede-hint"></div>
+      <div class="row"><button id="btn-chave" class="btn btn-primary">Ligar chave geral</button></div>
+      <div class="row"><button id="btn-rearm" class="btn btn-sm">Rearmar disjuntor/DR</button><button id="btn-emg" class="btn btn-sm">Emergência</button></div>
+      <div id="trip-box" class="alert bad hidden"><b>Desarme</b><div id="trip-msg"></div></div>
+    </div>
+    <div class="blk">
+      <h3>SSW-05</h3>
+      <div class="kv"><span>Estado</span><span id="st-ssw" class="val"></span></div>
+      <div class="kv"><span>A1-A2</span><span id="st-vac" class="val"></span></div>
+      <div class="kv"><span>Corrente</span><span id="st-i" class="val"></span></div>
+      <div class="kv"><span>Entradas</span><span id="st-di" class="val mono"></span></div>
+      <div class="kv"><span>Relés</span><span id="st-rel" class="val small"></span></div>
+      <div class="kv"><span>Motor Current</span><span id="st-mc" class="val"></span></div>
+      <div class="kv"><span>Ajustes</span><span id="st-aj" class="val small"></span></div>
+      <div class="kv"><span>Limites</span><span id="st-lim" class="val small"></span></div>
+      <div class="kv"><span>Imagem térmica</span><span id="st-th" class="val"></span></div>
+      <div class="bar"><div id="st-th-bar" class="bar-fill"></div></div>
+      <div id="fault-box" class="alert bad hidden"><b id="fault-code"></b><div id="fault-msg"></div><div id="fault-dica" class="fault-dica hidden"></div></div>
+    </div>
+    <div class="blk">
+      <h3>Motor</h3>
+      <div class="kv"><span>Rotação</span><span id="st-n" class="val big"></span></div>
+      <div class="kv"><span>Tensão</span><span id="st-v" class="val"></span></div>
+      <div class="kv"><span>Alimentação</span><span id="st-fed" class="val"></span></div>
+      <label class="slider"><span>Freio virtual (carga no eixo) <b id="load-val">0 %</b></span><input id="load" type="range" min="0" max="300" step="10" value="0"></label>
+      <div id="dmg-box" class="alert bad hidden"><b>Componentes danificados</b><ul id="dmg-list"></ul><button id="btn-repair" class="btn btn-sm">Reparar (substituir)</button></div>
+    </div>
+    <div class="blk">
+      <h3>Cabos</h3>
+      <div class="colors">
+        <button class="color-btn active" data-color="preto" style="--c:#1c1c1c" title="preto"></button>
+        <button class="color-btn" data-color="vermelho" style="--c:#d32b22" title="vermelho (24 Vcc)"></button>
+        <button class="color-btn" data-color="azul" style="--c:#2a63d4" title="azul (neutro)"></button>
+        <button class="color-btn" data-color="verde" style="--c:#2d9a49" title="verde (PE)"></button>
+        <button class="color-btn" data-color="amarelo" style="--c:#e8c020" title="amarelo"></button>
+        <button class="color-btn" data-color="branco" style="--c:#f0efe9" title="branco (fase)"></button>
+        <button class="color-btn" data-color="cinza" style="--c:#8c8f93" title="cinza"></button>
+      </div>
+      <div class="row"><button id="btn-undo" class="btn btn-sm">Desfazer último</button><button id="btn-clear" class="btn btn-sm btn-danger">Limpar tudo</button></div>
+    </div>
+    <div class="blk">
+      <h3>Simulação <span id="st-t" class="muted mono"></span></h3>
+      <div class="row seg"><button class="speed active" data-speed="1">×1</button><button class="speed" data-speed="5">×5</button><button class="speed" data-speed="20">×20</button></div>
+      <div class="row"><button id="btn-reset-sim" class="btn btn-sm">Reiniciar simulação</button></div>
+      <details class="inject-box"><summary>Injetar falha interna (instrutor)</summary>
+        <div class="row wrap"><button class="btn btn-sm inject" data-code="INTERNAL_1">Frequência</button><button class="btn btn-sm inject" data-code="INTERNAL_2">Subtensão A1-A2</button><button class="btn btn-sm inject" data-code="INTERNAL_3">By-pass aberto</button></div></details>
+    </div>
+    <div class="blk log-blk"><h3>Eventos</h3><div id="log" class="log"></div></div>
+  </aside>
+</div>
+
+<div id="toasts" class="toasts"></div>
+<div id="ver-banner" class="ver-banner hidden"></div>
+
+<!-- Modais -->
+<div id="modal-nome" class="modal hidden"><div class="modal-box">
+  <h2>Identificar aluno <span class="muted small">(opcional)</span></h2><p class="muted">Com um nome, o aluno tem a sua própria bancada salva: digitando o mesmo nome depois, continua de onde parou. Sem nome, todos usam a bancada padrão.</p>
+  <label>Nome <input id="inp-nome" type="text" maxlength="60" placeholder="Seu nome"></label>
+  <label>Turma <input id="inp-turma" type="text" maxlength="30" placeholder="opcional"></label>
+  <div class="row right"><button id="btn-nome-cancel" class="btn hidden">Cancelar</button><button id="btn-nome" class="btn btn-primary">Entrar</button></div>
+</div></div>
+
+<div id="modal-info" class="modal hidden"><div class="modal-box wide">
+  <div class="modal-head"><a id="modal-info-open" href="#" target="_blank" class="btn btn-sm">Abrir em janela separada</a><button id="modal-info-close" class="icon-btn">×</button></div>
+  <div id="modal-info-body" class="comp-body"></div>
+</div></div>
+
+<div id="modal-gabarito" class="modal hidden"><div class="modal-box xwide">
+  <div class="modal-head"><h2>Gabaritos dos exercícios</h2><span class="muted">Clique num exercício para abrir. "Montar na bancada" liga todos os cabos do gabarito.</span><button id="modal-gabarito-close" class="icon-btn">×</button></div>
+  <div id="gabarito-body"></div>
+</div></div>
+
+<div id="modal-ajuda" class="modal hidden"><div class="modal-box">
+  <div class="modal-head"><h2>Como usar</h2><button id="modal-ajuda-close" class="icon-btn">×</button></div>
+  <ul class="help">
+    <li><b>Cabos:</b> clique num borne e depois no outro. A cor vem da paleta à direita. Para <b>apagar um cabo</b>: dois toques rápidos (ou duplo clique) sobre ele — aparece "Desfazer" por alguns segundos. Também dá para selecionar e usar <kbd>Delete</kbd> ou "Remover cabo". <kbd>Esc</kbd> cancela.</li>
+    <li><b>Painel 2D:</b> arraste para mover, roda do mouse para zoom. <b>3D:</b> arraste para girar, botão direito para mover, roda para zoom.</li>
+    <li><b>Cabos maleáveis:</b> clique num cabo; arraste o ✚ do meio para curvá-lo ou uma ponta para outro borne. "Endireitar" desfaz a curva.</li>
+    <li><b>Montagem:</b> botão "Montagem" → arraste os módulos para outra posição; selecione e use ↻ (ou tecla R) para girar. "Restaurar posições" volta ao original.</li>
+    <li><b>Multímetro:</b> botão "Multímetro". Pontas: arraste até o borne, ou <b>toque na ponta</b> e depois toque no borne (no 3D use "▸ Ponta vermelha/preta"). <b>V~ / V⎓</b>: tensão. <b>Ω</b>: resistência (chave geral desligada). <b>A</b>: corrente em SÉRIE — a ponta vermelha vai para a entrada A; tire um fio e coloque as pontas no lugar dele (em paralelo com a fonte o fusível queima). <b>Alicate</b>: toque em qualquer fio para ver a corrente nele.</li>
+    <li><b>Ligar cabos com o dedo:</b> não precisa acertar o centro do borne — o toque é atraído para o borne mais próximo.</li>
+    <li><b>Tela touch:</b> arraste a bancada com um dedo; <b>pinça com dois dedos</b> = zoom; <b>segure o dedo</b> sobre um componente para abrir a ficha (sobre um trimpot, para digitar o valor). Gráfico e multímetro: encoste o dedo em qualquer parte e arraste; a alça ◢ no canto do gráfico muda o tamanho. Botões (S0, S1…) ficam pressionados enquanto o dedo estiver sobre eles.</li>
+    <li><b>Painel lateral:</b> o botão ⫸ no topo (ou "Ocultar painel ▸") esconde o painel da direita e a bancada ocupa o espaço; toque de novo no botão do topo para mostrar.</li>
+    <li><b>Salvar o gráfico:</b> "📷 Salvar" no gráfico baixa uma imagem PNG com a curva, data/hora, aluno, exercício, rede e os picos.</li>
+    <li><b>Comparar partidas:</b> faça uma partida (ex.: direta com KM1, exercício 8), clique em "Fixar curva" no gráfico e faça a próxima (ex.: com a SSW-05). A referência aparece tracejada, alinhada ao início da nova partida, com os picos marcados. Até 3 referências.</li>
+    <li><b>Alimentação 220/380 V:</b> no painel "Bancada". Em 380 V o motor fica em estrela (Motor Current 52 %); em 220 V, em triângulo (90 %). Gabaritos e textos se ajustam sozinhos.</li>
+    <li><b>SSW-05:</b> clique nos dip-switches; nos trimpots arraste para cima/baixo, use a roda do mouse ou dê duplo-clique para digitar o valor. Segure o botão RESET.</li>
+    <li><b>Botões:</b> pressione e segure. Seletoras e emergência alternam com um clique.</li>
+    <li><b>Botão direito</b> em qualquer componente (painel 2D, 3D ou símbolo do diagrama) abre a ficha com a foto real e as orientações.</li>
+    <li><b>Verificar montagem:</b> confere as ligações contra o gabarito do exercício, depois roda testes automáticos de funcionamento. Clique num item com problema para localizar os bornes.</li>
+    <li><b>Diagrama:</b> ligações em verde já estão feitas; clique numa cinza para ver onde conectar.</li>
+    <li><b>Tempo acelerado</b> (×5/×20) para esperar a imagem térmica e o reset automático.</li>
+  </ul>
+</div></div>
+
+<script src="/js/kit.js"></script>
+<script src="/js/engine.js"></script>
+<script src="/js/checker.js"></script>
+<script src="/js/exercises.js"></script>
+<script src="/js/components.js"></script>
+<script src="/js/schematic.js"></script>
+<script src="/js/meter.js"></script>
+<script src="/js/livechart.js"></script>
+<script src="/js/guide.js"></script>
+<script src="/js/app.js"></script>
+<script type="module" src="/js/view3d.js"></script>
+</body>
+</html>

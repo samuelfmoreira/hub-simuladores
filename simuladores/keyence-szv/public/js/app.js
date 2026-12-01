@@ -41,7 +41,11 @@ const LEDS = [['ossd', 'OSSD'], ['scom', 'S-COM'], ['inter', 'INTERLOCK'], ['com
 $('#apLeds').innerHTML = LEDS.map(([id, r]) => `<i id="led-${id}" data-r="${r}" title="${r}"></i>`).join('');
 
 // ------------------------------------------------------------------ 3D
-const p3d = criarProcesso3D($('#cena3d'), { aoComando: (c) => cmd(c), aoClicarDisplay: () => abrirAba('szv'), displayCanvas: lcd });
+const p3d = criarProcesso3D($('#cena3d'), {
+  aoComando: (c) => cmd(c), aoClicarDisplay: () => { abrirAba('szv'); p3d.vista('display'); }, displayCanvas: lcd,
+  // teclas do SZ-V no 3D: a mesma função das teclas da tela 2D (apertar e soltar; segurar 1 e 4 por 3 s trava o teclado)
+  aoTecla: (k, v) => { display.tecla(k, v); const b = document.querySelector(`[data-k="${k}"]`); if (b) b.classList.toggle('apertada', v); },
+});
 document.querySelectorAll('[data-vista]').forEach((b) => { b.onclick = () => p3d.vista(b.dataset.vista); });
 
 // ------------------------------------------------------------------ SZ-V Configurator (janela flutuante)
@@ -50,6 +54,38 @@ janela($('#winCfg'), 'szv-win-cfg');
 janela($('#winGuia'), 'szv-win-guia');
 $('#btConfigurator').onclick = () => { const w = $('#winCfg'); w.hidden = false; w.classList.remove('min'); cz.abrir(); };
 $('#btGuia').onclick = () => { $('#winGuia').hidden = false; };
+
+// ------------------------------------------------------------------ botões rápidos (atalhos do professor)
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+$('#btPreCfg').onclick = async () => {
+  const b = $('#btPreCfg'), txt = b.textContent; $('#winCfg').hidden = true;
+  b.disabled = true; b.textContent = '⏳ Configurando…';
+  const r = await cmd({ c: 'rapido', op: 'preconfigurar' });
+  if (!r.ok) alert(r.erro || 'Não foi possível pré-configurar o SZ-V.');
+  else {
+    // o scanner fica em Interlock / Reset Ready (se ainda estava partindo, leva até 8 s); a partida da célula é do operador
+    abrirAba('celula'); p3d.vista('celula'); b.textContent = '⏳ Aguardando o SZ-V…';
+    const t0 = Date.now(); while (Date.now() - t0 < 12000 && !(S && S.resetReady)) await espera(300);
+  }
+  b.textContent = txt; b.disabled = false;
+};
+$('#btZerar').onclick = async () => {
+  if (!confirm('Zerar tudo?\n\nO SZ-V volta ao estado de fábrica (sem configuração, senha 1111, históricos vazios), a célula para e o corpo de prova e o carrinho são guardados. O scanner reinicia (cerca de 8 s).')) return;
+  $('#winCfg').hidden = true; hist.det = []; hist.erros = []; hist.fotos = {}; vistos.clear();
+  const r = await cmd({ c: 'rapido', op: 'zerar' });
+  if (!r.ok) alert(r.erro || 'Não foi possível zerar o simulador.');
+  abrirAba('szv'); p3d.vista('geral');
+};
+
+// ------------------------------------------------------------------ ocultar o painel da esquerda (a escolha fica lembrada)
+function painelLado(ocultar) {
+  document.body.classList.toggle('sem-lado', ocultar); $('#btMostrarLado').hidden = !ocultar;
+  try { localStorage.setItem('szv-sem-lado', ocultar ? '1' : '0'); } catch (_) { /* */ }
+  window.dispatchEvent(new Event('resize'));
+}
+$('#btOcultarLado').onclick = () => painelLado(true);
+$('#btMostrarLado').onclick = () => painelLado(false);
+try { if (localStorage.getItem('szv-sem-lado') === '1') painelLado(true); } catch (_) { /* */ }
 function janela(w, chave) {
   const barra = w.querySelector('.fw-barra'), grip = w.querySelector('.fw-grip');
   try { const g = JSON.parse(localStorage.getItem(chave) || 'null'); if (g) Object.assign(w.style, g); } catch (_) { /* */ }
@@ -74,22 +110,26 @@ function janela(w, chave) {
 
 // ------------------------------------------------------------------ abas
 function abrirAba(a) {
-  document.querySelectorAll('.abas button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === a));
+  document.querySelectorAll('.abas button[data-aba]').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === a));
   document.querySelectorAll('.lado .painel').forEach((p) => { p.hidden = p.id !== 'aba-' + a; });
   try { localStorage.setItem('szv-aba', a); } catch (_) { /* */ }
 }
-document.querySelectorAll('.abas button').forEach((b) => { b.onclick = () => abrirAba(b.dataset.aba); });
+document.querySelectorAll('.abas button[data-aba]').forEach((b) => { b.onclick = () => abrirAba(b.dataset.aba); });
 try { const a = localStorage.getItem('szv-aba'); if (a) abrirAba(a); } catch (_) { /* */ }
 
 // ------------------------------------------------------------------ Célula
 document.querySelectorAll('input[name=modo]').forEach((r) => { r.onchange = () => cmd({ c: 'celulaModo', v: r.value }); });
 document.querySelectorAll('[data-b]').forEach((b) => {
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) { /* */ } cmd({ c: 'botao', id: b.dataset.b, v: true }); });
-  const sobe = () => cmd({ c: 'botao', id: b.dataset.b, v: false });
+  // Um clique de mouse dura 60 a 120 ms; um dedo num botão de verdade, bem mais. O SZ-V exige RESET de pelo menos 100 ms,
+  // então a tela segura o botão por no mínimo 250 ms: qualquer clique vale como um aperto de dedo.
+  let t0 = 0, pend = null;
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) { /* */ } clearTimeout(pend); t0 = performance.now(); cmd({ c: 'botao', id: b.dataset.b, v: true }); });
+  const sobe = () => { clearTimeout(pend); pend = setTimeout(() => cmd({ c: 'botao', id: b.dataset.b, v: false }), Math.max(0, 250 - (performance.now() - t0))); };
   b.addEventListener('pointerup', sobe); b.addEventListener('pointercancel', sobe);
 });
 $('#btEmerg').onclick = () => cmd({ c: 'botao', id: 'emerg', v: !(S && S.botoes.emerg) });
 $('#ckZonas').onchange = (e) => p3d.zonasVisiveis(e.target.checked);
+$('#ckAutoOp').onchange = (e) => cmd({ c: 'autoOp', v: e.target.checked });
 let aproximando = null;
 document.querySelectorAll('[data-obj]').forEach((b) => {
   b.onclick = () => {
@@ -229,6 +269,8 @@ function aplicarEstado(novo) {
   // célula
   document.querySelectorAll('input[name=modo]').forEach((r) => { r.checked = r.value === S.celula.modo; });
   $('#btResetLamp').classList.toggle('acesa', !!S.maq.lampReset);
+  if (document.activeElement !== $('#ckAutoOp')) $('#ckAutoOp').checked = !!S.autoOp;
+  $('#autoOpNota').textContent = S.autoOp ? (S.autoPend ? 'aguardando a zona ficar livre para dar RESET e PARTIDA…' : 'ligado') : 'desligado (como no real): depois de uma invasão, dê o RESET e a PARTIDA';
   $('#btEmerg').classList.toggle('apertado', !!S.botoes.emerg);
   const t = S.maq.torre || {};
   $('#estadoCel').innerHTML = `<span class="l"><i class="${t.verde ? 'verde' : ''}"></i>Torre verde</span><span class="l"><i class="${S.maq.k1 && S.maq.k2 ? 'verde' : ''}"></i>K1/K2 (potência)</span>

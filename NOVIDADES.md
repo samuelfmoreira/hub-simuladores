@@ -2,6 +2,63 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.26.0
+- Scanner de segurança Keyence SZ-V (1.3.1): o robô da célula fica com cara de robô instalado. A pintura ganha volume nos cantos e rebaixos de cada peça, as ventosas da garra passam a ser de borracha preta, e o robô recebe conduíte corrugado no braço e no antebraço, cabos de potência (laranja) e de encoder (verde) nos servomotores, caixa de distribuição, mangueira de vácuo até a garra, parafusos da base, placa de identificação e etiquetas dos eixos. Sem marca de fabricante: a identificação é só "R-01". O comportamento do scanner e da célula não mudou.
+
+## 1.25.0
+- Novo: **Bancada didática Soft-Starter SSW05** (3.2.0.1). O kit didático da sala de aula com a soft-starter WEG SSW-05 Plus de 3 A: o aluno liga os cabos de borne a borne (painel 2D ou 3D), ajusta os trimpots e os dip-switches, energiza a bancada e vê o motor partir. Rede de 380 ou 220 V, motor de 6 pontas em estrela ou triângulo, botoeiras, seletoras, sinaleiros, relés KA1 a KA6, emergência e contator KM1. Oito exercícios com verificação automática, diagrama interativo, multímetro (tensão, resistência, corrente em série e alicate), gráfico da partida ao vivo e as proteções e falhas da SSW-05. Funciona com mouse ou tela de toque; cada navegador tem a sua bancada, e há um painel do instrutor. Não usa CLP nem rede.
+- Tela na porta 3400 (fora do HUB o simulador usava a 3001, que é da Keyence CV-X400); o mapa de portas do CONTRATO.md foi atualizado. Ajustes do HUB: nome no cartão, no topo da tela e na aba do navegador, cartão desenhado no estilo dos outros, guia novo com imagens da tela, "Restaurar original" e os arquivos INICIAR_SIMULADOR.bat, INSTALAR.bat e TESTAR.bat.
+
+## 1.24.0
+- Scanner de segurança Keyence SZ-V (1.3.0): o robô da célula passa a ser o **modelo CAD fornecido** (montagem SolidWorks em STEP), convertido para malha e articulado pelos eixos das juntas do próprio modelo: base, torre com o motor do eixo 1, braço, cotovelo com os motores, antebraço, punho e garra de vácuo. A cinemática usa as medidas reais do modelo (escala 1,15) e a garra pega a peça pelo centro das ventosas. O conversor fica em tools/converter-robo.py e as medidas em public/modelos/LEIAME.md. Saem o robô desenhado por código e a mangueira calculada; ficam o pedestal, o protetor de cabos e a unidade de ar.
+
+## 1.23.0
+- Scanner de segurança Keyence SZ-V (1.2.0):
+  - **Os objetos não se atravessam mais.** O carrinho e o corpo de prova param na coluna de comando, na coluna de aço, no palete, na frente da célula (mesa, cerca e SZ-V), nas paredes e um no outro, e deslizam ao longo do obstáculo. A mesma regra vale no servidor e no arrasto do 3D (novo core/szv-colisao.js; teste tools/teste-colisao.js).
+  - **Robô com acabamento industrial** (desenho próprio, sem marca): motores aletados nos eixos 1, 2 e 3 com tampa de encoder, flanges aparafusados nas juntas, flange do antebraço, etiqueta de perigo e plaqueta de identificação no braço, anel de sinalização no pedestal e chicote de cabos na base.
+  - **Célula:** protetor de cabos no piso, do controlador até o robô, e unidade de preparação de ar na cerca, com mangueira até a base do robô.
+
+## 1.22.7
+- Scanner de segurança Keyence SZ-V (1.1.7): o "Pré-configurar" não dá mais partida na célula. Ele só grava a configuração no SZ-V, como uma transferência aprovada; o scanner fica em Interlock / Reset Ready, com a lâmpada do RESET acesa, e a partida é do operador (RESET e depois PARTIDA), como no equipamento real. Antes, um operador virtual apertava os dois botões e o robô começava a rodar sozinho.
+
+## 1.22.6
+- Scanner de segurança Keyence SZ-V (1.1.6): as zonas desenhadas no piso do 3D agora acompanham a configuração transferida. Antes, depois de transferir zonas novas pelo Configurator (ou de usar "Pré-configurar" e "Zerar tudo"), o piso continuava mostrando as zonas antigas até recarregar a página; o scanner já detectava pelas zonas novas, só o desenho ficava para trás.
+
+## 1.22.5
+- Scanner de segurança Keyence SZ-V (1.1.5): comportamento igual ao do equipamento real depois de uma invasão.
+  - O "Pré-configurar" não liga mais o Operador automático: o robô parte uma vez e, a cada invasão, só volta com RESET e PARTIDA (interlock manual), esteja a pessoa na zona de aviso ou fora de tudo.
+  - O Operador automático continua na aba Célula, desligado e marcado como "só demonstração; o SZ-V real não faz isso". Quem tinha a opção ligada pelas versões 1.1.2 a 1.1.4 volta a começar com ela desligada.
+  - Corrigido: clicar em "Pré-configurar" com o scanner já em operação deixava o robô parado (o operador virtual dava a PARTIDA antes de a configuração nova entrar).
+
+## 1.22.4
+- Scanner de segurança Keyence SZ-V (1.1.4), desenho 3D do robô:
+  - Mangueira do braço: aparecia como lascas finas porque o traçado atravessava a carcaça do braço. Agora corre por fora da face do braço, contorna o cotovelo e chega ao antebraço sem entrar em nenhuma peça (conferido em todo o ciclo); tubo mais redondo e luvas arredondadas nas pontas dos eletrodutos.
+  - Punho: peça de transição no fim do antebraço e garfo com a ponta arredondada e tampa do mancal (antes, duas chapas retas soltas). Eletroduto do antebraço encostado no tubo, com ponta arredondada, e fora do cilindro do cotovelo.
+
+## 1.22.3
+- Scanner de segurança Keyence SZ-V (1.1.3): o editor de zonas do Configurator agora deixa aumentar e diminuir a área pelos pontos.
+  - **Point selection** (a seta): arraste um ponto azul para mover a quina, com pré-visualização tracejada. Antes a ferramenta não fazia nada.
+  - **Add points** (estava desabilitada): clique no contorno e arraste para criar uma quina nova.
+  - **Delete** apaga o ponto selecionado e liga os vizinhos em linha reta; **Undo** desfaz.
+  - Só o trecho entre os pontos vizinhos é recalculado; o resto da zona fica como estava, e a área configurável continua respeitada.
+  - O editor não mostra mais ponto falso no meio de uma reta perto do scanner. Teste novo: tools/teste-zona.js.
+
+## 1.22.2
+- Scanner de segurança Keyence SZ-V (1.1.2):
+  - Depois de uma invasão não é mais preciso clicar em "Pré-configurar" de novo. Os botões RESET, PARTIDA e PARADA (na tela e no 3D) seguram qualquer clique por 250 ms, como um dedo: o SZ-V exige RESET de pelo menos 100 ms e um clique rápido de mouse (60 a 120 ms) era ignorado.
+  - Novo **Operador automático** (aba Célula): depois de uma invasão, quando a zona fica livre por 1,5 s, dá o RESET e a PARTIDA sozinho. O "Pré-configurar" já deixa ligado; "Zerar tudo" desliga. Não religa depois de PARADA nem de EMERGÊNCIA, e só vale no modo sem comunicação.
+
+## 1.22.1
+- Scanner de segurança Keyence SZ-V (1.1.1): o robô não treme mais. A tela recebe o estado 10 vezes por segundo e desenhava o robô direto nesses valores (parado em até 5 de cada 6 quadros e depois um salto); agora o 3D avança o ciclo a cada quadro pela velocidade real e só corrige aos poucos. Desenho 3D mais leve: sombras recalculadas 15 vezes por segundo, display enviado à placa de vídeo no máximo 10 vezes por segundo, resolução limitada a 1,5x em telas de alta densidade e cursor de mão testando só as teclas e os botões.
+
+## 1.22.0
+- Scanner de segurança Keyence SZ-V (1.1.0):
+  - **⚡ Pré-configurar** (no topo): grava a configuração de exemplo do guia (PNP, interlock Manual/Manual, EDM, 160 ms, zonas A, EtherNet/IP no IP do HUB), dá o RESET e a PARTIDA, e o robô começa a trabalhar. Funciona até durante a partida de 8 s do scanner.
+  - **↺ Zerar tudo** (no topo): volta ao estado de fábrica (WAITING FOR CONFIGURATION, senha 1111, históricos vazios, célula parada, CLP de teste desligado).
+  - Botão **«** para ocultar o painel da esquerda; **» Painel** traz de volta (a tela lembra a escolha).
+  - As **teclas do SZ-V em 3D funcionam como no aparelho**: vista nova **Display** (ou clique no SZ-V) mostra o aparelho de frente; as 4 teclas e o BACK fazem o mesmo que as teclas da aba SZ-V.
+  - Topo da tela numa linha só, também em telas menores. Teste novo dos botões rápidos (tools/teste-rapido.js).
+
 ## 1.21.0
 - Novo: **Scanner de segurança Keyence SZ-V** (1.0.0). Scanner laser SZ-V32N protegendo uma célula de robô: display e SZ-V Configurator fiéis ao manual, zonas de proteção e aviso, interlock, EDM, bancos e erros. Funciona sem rede (OSSD por fios) ou com o CLP: adapter EtherNet/IP com o EDS oficial (de fábrica ele fala o protocolo UDP da Keyence; o EtherNet/IP liga depois de configurado pelo Configurator, como no equipamento real) e as E/S da célula em Modbus TCP (porta 502). IP 192.168.100.24, tela na porta 3240; traz o programa do CLP (GVL_SZV e PRG_Celula) e o guia.
 

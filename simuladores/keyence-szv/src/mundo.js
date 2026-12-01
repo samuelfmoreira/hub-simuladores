@@ -8,6 +8,7 @@
  * Móveis (arrastados pelo aluno): corpo de prova Ø70 mm (a peça de teste do manual) e um carrinho.
  */
 const SZV = require('../public/core/szv-comum');
+const COL = require('../public/core/szv-colisao');
 
 const ret = (x1, y1, x2, y2) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
 
@@ -32,11 +33,16 @@ class Mundo {
     };
     this.cacheFixos = FIXOS.map((o) => ({ tipo: 'poli', pts: o.pts }));
   }
-  mover(id, x, y) {
-    const m = this.moveis[id]; if (!m) return false;
-    const lim = (v, a, b) => Math.max(a, Math.min(b, v));
-    m.c = [lim(Math.round(x), -5800, 5800), lim(Math.round(y), 150, 6800)];
-    return true;
+  // Coloca (botões da tela, dados gravados) ou arrasta (mouse no 3D) um móvel. Nada atravessa nada: a regra é a de
+  // public/core/szv-colisao.js, a mesma que a tela usa. Devolve true se o objeto mudou de lugar.
+  mover(id, x, y, arrasto = false) {
+    const m = this.moveis[id]; if (!m || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const outros = {}; for (const [k, o] of Object.entries(this.moveis)) if (k !== id) outros[k] = o.c;
+    const alvo = [Math.round(x), Math.round(y)];
+    const novo = arrasto ? COL.arrastar(id, m.c, alvo, outros) : (COL.livre(id, alvo[0], alvo[1], outros) ? alvo : null);
+    if (!novo) { this.ultimoImpedimento = COL.impedimento(id, alvo[0], alvo[1], outros); return false; }
+    const mudou = novo[0] !== m.c[0] || novo[1] !== m.c[1]; m.c = novo; this.ultimoImpedimento = null;
+    return mudou;
   }
   figuras() {
     const f = this.cacheFixos.slice();

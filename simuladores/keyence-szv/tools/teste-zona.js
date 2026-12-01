@@ -1,0 +1,40 @@
+// Teste da edição de zona por ponto (Point selection / Add points / Delete do Configurator): geometria pura, sem rede.
+const S = require('../public/core/szv-comum.js');
+let falhas = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALHA ') + m); if (!c) falhas++; };
+const cfg = S.configExemplo(), rmax = S.rmaxAviso(cfg), rmaxP = S.rmaxProt(cfg);
+const r = (z, x, y) => z[S.indiceDoPonto(x, y)];
+const iguais = (a, b, de, ate) => { for (let i = de; i <= ate; i++) if (a[i] !== b[i]) return false; return true; };
+const z0 = S.aplicarFigura(S.zonaVazia(), S.fig.retangulo([-1200, 200], [1200, 1500]), 'add', rmax);
+const vs = S.verticesIdx(z0);
+ok(vs.length === 4, `retângulo tem 4 pontos (${vs.map((v) => v.p.map(Math.round)).join(' | ')})`);
+ok(JSON.stringify(S.vertices(z0)) === JSON.stringify(vs.map((v) => v.p)), 'vertices() e verticesIdx() devolvem os mesmos pontos');
+const k = vs.findIndex((v) => v.p[0] > 1000 && v.p[1] > 1400), esq = vs.findIndex((v) => v.p[0] < -1000 && v.p[1] > 1400);
+const maior = S.editarPonto(z0, vs, k, [1900, 2300], rmax);
+ok(r(maior, 1200, 1500) > r(z0, 1200, 1500) + 800, `aumentar: canto puxado para (1900, 2300), ${r(z0, 1200, 1500)} -> ${r(maior, 1200, 1500)} mm`);
+ok(iguais(maior, z0, vs[esq].i, S.N - 1), 'aumentar: do canto esquerdo em diante nada muda');
+ok(S.verticesIdx(maior).some((v) => Math.hypot(v.p[0] - 1900, v.p[1] - 2300) < 25), 'aumentar: o ponto novo aparece onde foi solto');
+const menor = S.editarPonto(z0, vs, k, [700, 900], rmax);
+ok(r(menor, 1200, 1500) < r(z0, 1200, 1500) - 500, `diminuir: canto empurrado para (700, 900), ${r(z0, 1200, 1500)} -> ${r(menor, 1200, 1500)} mm`);
+ok(iguais(menor, z0, vs[esq].i, S.N - 1), 'diminuir: do canto esquerdo em diante nada muda');
+ok(menor.every((v, i) => v <= z0[i]), 'diminuir para dentro nunca aumenta a zona em nenhum feixe');
+const limite = S.editarPonto(z0, vs, k, [20000, 20000], rmaxP);
+ok(Math.max(...limite) <= rmaxP, `ponto puxado para muito longe: a zona respeita a área configurável (${rmaxP} mm)`);
+const sem = S.editarPonto(z0, vs, k, null, rmax);
+const vsem = S.verticesIdx(sem);
+ok(!vsem.some((v) => v.p[0] > 1000 && v.p[1] > 1400) && r(sem, 1200, 1500) < r(z0, 1200, 1500) - 800, `Delete: o canto some e os vizinhos ficam ligados em linha reta (${r(z0, 1200, 1500)} -> ${r(sem, 1200, 1500)} mm)`);
+ok(vsem.length === 3, `Delete: ficam 3 pontos, sem ponto falso no meio da reta (${vsem.map((v) => v.p.map(Math.round)).join(' | ')})`);
+// Add points: ponto novo no meio da aresta de cima
+const i0 = S.indiceDoPonto(0, 1500), novo = { i: i0, p: [z0[i0] * S.COS[i0], z0[i0] * S.SEN[i0]] };
+const lista = vs.slice(); let pos = lista.findIndex((u) => u.i > i0); if (pos < 0) pos = lista.length; lista.splice(pos, 0, novo);
+const bico = S.editarPonto(z0, lista, pos, [0, 2300], rmax);
+ok(r(bico, 0, 2300) === 2300 && r(bico, 1200, 1500) === r(z0, 1200, 1500) && r(bico, -1200, 1500) === r(z0, -1200, 1500), 'Add points: bico em (0, 2300) e os dois cantos como estavam');
+const vb = S.verticesIdx(bico), kb = vb.findIndex((v) => Math.abs(v.p[0]) < 30 && v.p[1] > 2200);
+const volta = kb >= 0 ? S.editarPonto(bico, vb, kb, null, rmax) : null;
+ok(volta && volta.every((v, i) => Math.abs(v - z0[i]) <= 2), 'Add points e depois Delete: a zona volta ao retângulo (diferença de no máximo 2 mm, do arredondamento)');
+// ponta da zona (primeiro ponto) e zona com dois trechos separados
+ok(JSON.stringify(S.editarPonto(z0, vs, 0, null, rmax)) === JSON.stringify(z0), 'Delete na ponta da zona não muda nada');
+const dois = S.aplicarFigura(S.aplicarFigura(S.zonaVazia(), S.fig.retangulo([800, 300], [2000, 1500]), 'add', rmax), S.fig.retangulo([-2000, 300], [-800, 1500]), 'add', rmax);
+const vd = S.verticesIdx(dois), kd = vd.findIndex((v) => v.p[0] > 0 && v.p[0] < 1000 && v.p[1] > 1400);
+const d2 = S.editarPonto(dois, vd, kd, [900, 2200], rmax);
+ok(r(d2, 0, 1000) === 0, 'zona em dois trechos: mover um ponto não preenche o vão entre eles');
+console.log(`\n${falhas} falha(s)`); process.exit(falhas ? 1 : 0);

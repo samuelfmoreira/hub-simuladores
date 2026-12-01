@@ -163,6 +163,10 @@ const srv = http.createServer(async (req, res) => {
         else if (c.op === 'feixes') { mestre.feixes = (c.feixes || []).map((v) => Math.max(0, Math.min(952, Number(v) || 0))).slice(0, 32); mestre.conj = (mestre.conj + 1) & 0xFFFF || 1; atualizarPedido(); }
         return json(res, 200, { ok: true, estado: mestre.estado, erro: mestre.erro });
       }
+      if (c.c === 'rapido') {                       // botões rápidos: o CLP de teste sai de cena; o IP é o reservado pelo HUB
+        if (mestre.estado !== 'parado') await mestreDesligar();
+        if (c.op === 'preconfigurar') c.ip = IP && IP !== '0.0.0.0' ? IP : '127.0.0.1';
+      }
       return json(res, 200, nucleo.comando(c));
     } catch (e) { return json(res, 400, { ok: false, erro: e.message }); }
   }

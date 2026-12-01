@@ -13,6 +13,18 @@ O simulador coloca um SZ-V32N protegendo o posto de carga de uma célula de rob�
 
 Nos dois modos, **quem para o robô é a OSSD**. O CLP nunca liga a potência do robô; ele só habilita o ciclo.
 
+## Atalhos da tela
+
+| Botão | O que faz |
+| --- | --- |
+| **⚡ Pré-configurar** (topo) | Grava no SZ-V a configuração de exemplo deste guia (PNP, interlock Manual/Manual, EDM, 160 ms, zonas de proteção e aviso A, EtherNet/IP no IP do HUB), como se ela tivesse sido transferida e aprovada no Configurator. **Não dá partida na célula**: o SZ-V fica em **Interlock / Reset Ready** e a lâmpada do RESET acende. O operador aperta **RESET** e depois **PARTIDA**, como no real (e de novo a cada invasão). Se o SZ-V ainda estiver na partida de 8 s, o Reset Ready aparece quando ela terminar. Deixa a célula em **Sem comunicação** e o Operador automático desligado. |
+| **Operador automático** (aba **Célula**) | **Vem desligado e não é um recurso do SZ-V**: é só para demonstração contínua. Ligado, depois de uma invasão, quando a zona de proteção fica livre por 1,5 s, um operador virtual dá o **RESET** e a **PARTIDA** e o robô volta sozinho. Só age quando o robô parou porque a segurança cortou a potência (depois de **PARADA** ou **EMERGÊNCIA** ele não religa nada) e só no modo **Sem comunicação**. No equipamento real, com interlock manual, a máquina nunca volta sozinha. |
+| **↺ Zerar tudo** (topo) | Volta ao estado de fábrica: sem configuração (**WAITING FOR CONFIGURATION**), senha **1111**, históricos vazios, bancada sem defeitos, corpo de prova e carrinho guardados, célula parada e sem comunicação, CLP de teste desligado. O SZ-V reinicia (8 s). |
+| **«** (barra das abas) | Oculta o painel da esquerda; a cena 3D ocupa a tela toda. **» Painel**, na barra de vistas, traz de volta. A tela lembra a escolha. |
+| **Display** (barra de vistas) | Câmera de frente para o display do SZ-V. As **4 teclas e o BACK do aparelho em 3D funcionam como no real** (as mesmas funções das teclas da aba SZ-V). Clicar no SZ-V em 3D também leva a esta vista. |
+
+Os atalhos servem para o professor preparar a aula ou recomeçar do zero. Para aprender, faça a configuração pelo **SZ-V Configurator** (Parte 2).
+
 ## Visão geral
 
 - O scanner fica embaixo da mesa de carga, com o plano de detecção a 14 cm do piso, olhando para a área do operador.
@@ -72,6 +84,7 @@ Nos dois modos, **quem para o robô é a OSSD**. O CLP nunca liga a potência do
 - **Menu**: Detection History, Error History, Configuration (todos os ajustes, só leitura), Zone Config., IO Monitor (entradas 1 a 10, OSSD e AUX) e Other (brilho em 5 níveis e "Restart Request").
 - **Erro**: o display fica vermelho com o nome do erro. **Error** mostra o detalhe e **Help** mostra o código (ex.: 0410) e o que fazer.
 - **Travar as teclas**: segure o 1º e o 4º botão juntos por 3 s (aparece um cadeado). Repita para destravar.
+- **No 3D**: na vista **Display** (ou clicando no SZ-V), as teclas do próprio aparelho funcionam igual às da aba SZ-V.
 - Os **LEDs** à esquerda da tela são OSSD, S-COM, INTERLOCK, COM, WARNING A, WARNING B, MUTING e LINK (manual 9-8). O COM acende quando o CLP abre uma conexão EtherNet/IP.
 
 ## Parte 2: configurar pelo SZ-V Configurator (sem CLP)
@@ -88,6 +101,8 @@ Nos dois modos, **quem para o robô é a OSSD**. O CLP nunca liga a potência do
 
 5. **Zone**: clique em **Start real-time ranging** (botão verde da barra) para ver em azul as paredes, a cerca, a coluna de comando e o palete. Escolha **Prot. A** à direita e desenhe com **Set a rectangle**. A zona de proteção não pode encostar em nada fixo, senão a OSSD nunca liga. Depois escolha **Warn. A** e desenhe a zona de aviso. **Automatic** desenha a zona sozinho a partir da medição, com 100 mm de folga.
 
+   Para **aumentar ou diminuir** uma zona já desenhada: com **Point selection** (a seta), arraste um dos **pontos azuis** das quinas; só o trecho entre os pontos vizinhos muda. Com **Add points**, clique no contorno e arraste para criar uma quina nova (puxar uma aresta). **Delete** apaga o ponto selecionado (anel vermelho) e liga os vizinhos em linha reta. **Undo** desfaz. Os retângulos e círculos com **×** continuam valendo para recortar a zona.
+
 ![Zone com a medição em tempo real](guia/cfg-zona.png)
 
 6. **Others**: escolha a função de cada AUX e o modo do histórico. O botão **Wire color and assigned function** mostra a cor de cada fio com a função escolhida.
@@ -96,7 +111,7 @@ Nos dois modos, **quem para o robô é a OSSD**. O CLP nunca liga a potência do
 
 7. **Communication**: para o modo sem CLP, deixe como está.
 8. **Transfer**: confirme, faça **Log-in** com a senha **1111**, espere a escrita (o display mostra **PC Connection**), role a tabela de confirmação até o fim, clique **Accept**, marque **Confirm all zones** e **Accept** de novo. Se você clicar **Not accept**, o SZ-V apaga a configuração e volta a **WAITING FOR CONFIGURATION**, como o real.
-9. Com interlock manual, o display pede **Interlock / Reset Ready**: aperte **RESET** (aba Célula ou o botão azul no 3D) e solte. A OSSD liga.
+9. Com interlock manual, o display pede **Interlock / Reset Ready**: aperte **RESET** (aba Célula ou o botão azul no 3D) e solte. A OSSD liga. O SZ-V só aceita o RESET com pelo menos **100 ms** apertado; a tela segura qualquer clique por 250 ms, como um dedo num botão de verdade.
 10. Aba **Célula** → **PARTIDA**: o robô começa o ciclo.
 
 Confira: ponha o corpo de prova na zona de proteção (botão na aba Célula ou arrastando no 3D). A OSSD desliga, K1/K2 abrem, o robô para e o histórico guarda a posição. O monitoramento do Configurator mostra as câmeras e os pontos em vermelho dentro da zona:
@@ -278,7 +293,7 @@ Muting e override, encoder (AGV), pontos de referência, mais de uma cabeça, mu
 | --- | --- | --- |
 | OSSD nunca liga, display vermelho "NORMAL OPERATION" | a zona de proteção pega algo fixo (cerca, mesa, coluna) | ligue o real-time ranging e recorte a zona |
 | "Interlock" sem "Reset Ready" | ainda há algo na zona de proteção | tire o objeto; aí aparece "Reset Ready" |
-| RESET não funciona | pulso curto (menos de 100 ms) ou zona ocupada | segure meio segundo e solte |
+| RESET não funciona | zona de proteção ainda ocupada ("Interlock" sem "Reset Ready") ou erro ativo no display | tire o objeto da zona; com erro, resolva a causa primeiro. Pela rede ou por fio, o pulso precisa ter 100 ms ou mais |
 | Erro 0028 logo depois de transferir | EDM "Not used" mas o fio vermelho está nos contatos de K1/K2 | aba Fiação: desmarque o EDM, ou use EDM = Apply |
 | Transferência recusada | PNP/NPN não escolhido, zona vazia ou maior que o alcance | leia a lista do aviso e corrija |
 | CODESYS não acha o SZ-V | protocolo não é EtherNet/IP, IP não transferido ou diferente de 192.168.100.24 | aba Rede / CLP mostra o motivo; refaça a Parte 3 |

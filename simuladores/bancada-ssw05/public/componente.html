@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ficha do componente</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="page-comp">
+<div id="ficha" class="comp-body"></div>
+<script src="/js/components.js"></script>
+<script>
+  const q = new URLSearchParams(location.search);
+  const key = q.get('id') || 'SSW', foco = q.get('foco');
+  const r = window.COMPONENTES.resolve(key) || { key: 'SSW' };
+  document.getElementById('ficha').innerHTML = window.COMPONENTES.renderHTML(r.key, foco || r.foco);
+  document.title = (window.COMPONENTES.db[r.key] || {}).nome || 'Componente';
+</script>
+</body>
+</html>

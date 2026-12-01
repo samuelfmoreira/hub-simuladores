@@ -10,6 +10,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="stylesheet" href="css/configurator.css">
 <script src="core/szv-comum.js"></script>
+  <script src="core/szv-colisao.js"></script>
 <script src="core/szv-erros.js"></script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
 </head>
@@ -21,6 +22,8 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <div class="chip" id="chBanco">Bank —</div>
     <div class="chip" id="chEip">EtherNet/IP —</div>
     <div class="chip" id="chCel">Célula —</div>
+    <button class="botao rapido" id="btPreCfg" title="Grava no SZ-V a configuração do exemplo do guia (PNP, interlock manual, EDM, zonas A, EtherNet/IP no IP do HUB), como uma transferência aprovada. O SZ-V fica em Interlock / Reset Ready: a partida é do operador (RESET e depois PARTIDA), como no real">⚡ Pré-configurar</button>
+    <button class="botao" id="btZerar" title="Volta tudo ao estado de fábrica: sem configuração, senha 1111, históricos vazios, célula parada">↺ Zerar tudo</button>
     <button class="botao destaque" id="btConfigurator">SZ-V Configurator</button>
     <button class="botao" id="btGuia">Guia</button>
   </header>
@@ -33,6 +36,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <button data-aba="rede">Rede / CLP</button>
         <button data-aba="instrutor">Instrutor</button>
         <button data-aba="missoes">Missões</button>
+        <button class="ocultar" id="btOcultarLado" title="Ocultar o painel (a cena 3D ocupa a tela toda)" aria-label="Ocultar o painel">«</button>
       </nav>
 
       <div class="painel" id="aba-szv">
@@ -71,7 +75,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
             <div class="ap-pe"></div>
           </div>
         </div>
-        <p class="dica">Os 4 botões abaixo da tela e o BACK funcionam como no aparelho (manual 9-3 a 9-7). Segure o 1º e o 4º botão por 3 s para travar as teclas.</p>
+        <p class="dica">Os 4 botões abaixo da tela e o BACK funcionam como no aparelho (manual 9-3 a 9-7). Segure o 1º e o 4º botão por 3 s para travar as teclas. No 3D, use a vista <b>Display</b>: as teclas do aparelho também funcionam.</p>
         <div class="resumo" id="resumoSZV"></div>
       </div>
 
@@ -86,11 +90,12 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
           <button class="bt22 verde" data-b="partida">PARTIDA</button><button class="bt22 verm" data-b="parada">PARADA</button><button class="bt22 azul" data-b="reset" id="btResetLamp">RESET</button><button class="cogumelo" id="btEmerg">EMERGÊNCIA</button>
         </div>
         <div class="estado-cel" id="estadoCel"></div>
+        <label class="auto-op" title="Só age quando o robô parou porque a segurança cortou a potência (não por PARADA nem EMERGÊNCIA) e só no modo sem comunicação"><input type="checkbox" id="ckAutoOp"> <span><b>Operador automático</b> (só demonstração; o SZ-V real não faz isso): depois de uma invasão, dá o RESET e a PARTIDA sozinho quando a zona fica livre <i id="autoOpNota"></i></span></label>
         <h3>Objetos na área</h3>
         <div class="linha"><button class="botao" data-obj="aprox">Corpo de prova: simular aproximação</button></div>
         <div class="linha"><button class="botao" data-obj="pecaZona">Corpo de prova na zona de proteção</button><button class="botao" data-obj="pecaFora">Tirar da área</button></div>
         <div class="linha"><button class="botao" data-obj="carroAviso">Carrinho na zona de aviso</button><button class="botao" data-obj="carroFora">Guardar o carrinho</button></div>
-        <p class="dica">Arraste o corpo de prova (Ø70 mm) e o carrinho direto no piso da cena 3D. Clique nos botões da coluna de comando no 3D.</p>
+        <p class="dica">Arraste o corpo de prova (Ø70 mm) e o carrinho direto no piso da cena 3D. Eles não atravessam a coluna de comando, a mesa, o palete nem um ao outro: param no obstáculo. Clique nos botões da coluna de comando no 3D.</p>
         <label class="linha"><input type="checkbox" id="ckZonas" checked> Mostrar as zonas no piso (no mundo real elas são invisíveis)</label>
       </div>
 
@@ -143,7 +148,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     </section>
     <section class="cena">
       <div id="cena3d"></div>
-      <div class="vistas"><button data-vista="geral">Visão geral</button><button data-vista="scanner">SZ-V</button><button data-vista="coluna">Coluna de comando</button><button data-vista="celula">Célula</button><button data-vista="cima">De cima</button></div>
+      <div class="vistas"><button class="mostrar-lado" id="btMostrarLado" hidden title="Mostrar o painel">» Painel</button><button data-vista="geral">Visão geral</button><button data-vista="scanner">SZ-V</button><button data-vista="display" title="De frente para o display: aperte as teclas do aparelho">Display</button><button data-vista="coluna">Coluna de comando</button><button data-vista="celula">Célula</button><button data-vista="cima">De cima</button></div>
     </section>
   </main>
 
