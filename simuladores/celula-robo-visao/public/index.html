@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Célula robótica 3D guiada por Sistema de Visão</title>
+  <link rel="stylesheet" href="css/celula.css">
+  <script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+</head>
+<body>
+  <header class="barra">
+    <h1>Célula robótica guiada por Sistema de Visão</h1>
+    <button type="button" class="btn rapido" id="btnDemo" title="Um clique: CLP virtual no comando, CV-X480 no programa 048 em Run, célula reiniciada e ligada. Não precisa programar nada.">⚡ Demonstração pronta</button>
+    <div class="seg" id="modos" role="group" aria-label="Quem comanda a célula">
+      <button type="button" data-modo="demo" title="Um CLP virtual, já programado, comanda a célula">CLP virtual</button>
+      <button type="button" data-modo="clp" title="Treinamento: a célula obedece ao seu CLP por Modbus TCP e a câmera fala com ele por EtherNet/IP">CLP real</button>
+      <button type="button" data-modo="manual" title="Você liga cada atuador na aba Sinais">Manual</button>
+    </div>
+    <div class="chip" id="chipClp" data-estado="off" role="status"><span class="led"></span><span>Modbus TCP</span><strong>—</strong></div>
+    <div class="chip" id="chipCvx" data-estado="off" role="status"><span class="led"></span><span>CV-X480</span><strong>—</strong></div>
+    <span class="espaco"></span>
+    <button type="button" class="btn" id="btnCvx" title="Abre a tela do simulador CV-X480 ao lado">Tela do CV-X</button>
+    <button type="button" class="btn" id="btnPainel" aria-expanded="true">Painel</button>
+  </header>
+
+  <main class="corpo" id="corpo">
+    <section class="cvx-janela" id="cvxJanela" hidden aria-label="Tela do simulador CV-X480">
+      <div class="cvx-cab" id="cvxCab">
+        <span class="cvx-tit">Keyence CV-X480</span>
+        <div class="seg peq" id="cvxModos" role="group" aria-label="Tamanho da tela do CV-X">
+          <button type="button" data-cvx="janela" title="Janela solta: arraste pelo título e redimensione pelo canto">Janela</button>
+          <button type="button" data-cvx="lado" title="CV-X de um lado e a célula 3D do outro: arraste a divisória">Lado a lado</button>
+          <button type="button" data-cvx="cheia" title="CV-X na tela toda, para programar">Tela cheia</button>
+        </div>
+        <a id="cvxNova" target="_blank" rel="noopener">outra aba</a>
+        <button type="button" id="cvxFechar" aria-label="Fechar a tela do CV-X">×</button>
+      </div>
+      <iframe id="cvxFrame" title="Tela do CV-X480"></iframe>
+      <div class="cvx-canto" id="cvxCanto" title="Arraste para redimensionar"></div>
+    </section>
+    <div class="cvx-div" id="cvxDiv" hidden title="Arraste para dividir a tela"></div>
+    <div class="palco" id="palco">
+      <canvas id="tela3d"></canvas>
+
+      <div class="vistas" role="group" aria-label="Vistas">
+        <button type="button" data-vista="geral" class="sel">Geral</button>
+        <button type="button" data-vista="camera">Câmera</button>
+        <button type="button" data-vista="robo">Robô</button>
+        <button type="button" data-vista="bandeja">Bandeja</button>
+        <button type="button" data-vista="motor">Motor</button>
+        <button type="button" data-vista="topo">Topo</button>
+        <button type="button" data-vista="operador">Operador</button>
+      </div>
+
+      <div class="aviso" id="aviso" hidden></div>
+      <div class="nota" id="nota" hidden role="status"></div>
+
+      <section class="foto" id="foto" aria-label="Última imagem da câmera">
+        <div class="foto-cab"><span>Câmera</span><strong id="fotoJulg">—</strong></div>
+        <img id="fotoImg" alt="Imagem capturada pela câmera" width="320" height="240">
+        <div class="foto-dados" id="fotoDados">Aguardando a primeira inspeção</div>
+      </section>
+
+      <section class="operador" aria-label="Painel do operador">
+        <div class="op-msg" id="opMsg">—</div>
+        <div class="op-botoes">
+          <button type="button" class="bt verde" data-acao="liga">LIGA</button>
+          <button type="button" class="bt preto" data-acao="desliga">DESLIGA</button>
+          <button type="button" class="bt azul" data-acao="reset">RESET</button>
+          <button type="button" class="bt emerg" data-acao="emergencia" aria-pressed="false">EMERGÊNCIA</button>
+          <button type="button" class="bt porta" data-acao="porta" aria-pressed="false">Abrir porta</button>
+        </div>
+      </section>
+
+      <section class="placar" id="placar" aria-label="Indicadores de produção"></section>
+
+    </div>
+
+    <aside class="gaveta" id="gaveta">
+      <nav class="abas" role="tablist">
+        <button type="button" data-aba="sinais" class="sel">Sinais</button>
+        <button type="button" data-aba="conexoes">Conexões</button>
+        <button type="button" data-aba="processo">Processo</button>
+        <button type="button" data-aba="eventos">Eventos</button>
+      </nav>
+      <div class="aba" id="aba-sinais"></div>
+      <div class="aba" id="aba-conexoes" hidden></div>
+      <div class="aba" id="aba-processo" hidden></div>
+      <div class="aba" id="aba-eventos" hidden><ol class="log" id="log"></ol></div>
+    </aside>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/comum.js"></script>
+  <script src="visao/vimg.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

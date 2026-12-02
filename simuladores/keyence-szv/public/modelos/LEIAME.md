@@ -28,3 +28,14 @@ antebraço 0,782; do eixo do punho às ventosas 0,308. São as constantes do com
 - **Sem marca de fabricante:** a identificação no robô é só "R-01", como no resto da célula.
 - **Refazer a conversão ou trocar de robô:** `tools/converter-robo.py` (o cabeçalho explica).
 - **Antes de publicar em repositório público:** confira a licença do modelo CAD na origem de onde ele foi baixado.
+
+## Pessoa do modo "Andar" (`pessoa.bin` + `pessoa.json`)
+
+- **Origem:** malha-base humana do projeto MakeHuman (`makehuman/data/3dobjs/base.obj`, em github.com/makehumancommunity/makehuman), liberada pelos
+  autores em **domínio público (CC0)** em 2020. Pode ser distribuída com o curso sem crédito obrigatório.
+- **Conversão:** `python3 tools/converter-pessoa.py caminho/para/base.obj` (precisa de numpy). O conversor põe a malha em pé (fecha as pernas, desce
+  os braços), veste o uniforme (camisa, colete refletivo com faixas, cinto, calça, luvas), corta os pés (a cena desenha botas no lugar) e grava em
+  metros, com os olhos na origem, que é onde fica a câmera de quem anda. Cores e espessuras da roupa ficam nas tabelas `COR` e `GROSSO` do conversor.
+- **Na cena:** capacete, óculos e botas são desenhados em `processo3d.js`, ajustados às medidas gravadas em `pessoa.json`. A cabeça não é desenhada na
+  câmera de quem anda (só na sombra, na câmera do SZ-V e nas fotos do histórico).
+- **No laser:** `src/mundo.js` representa a pessoa por dois círculos de Ø110 mm (o cano das botas), afastados 184 mm, 12 cm atrás dos olhos.

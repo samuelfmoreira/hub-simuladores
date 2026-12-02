@@ -6,6 +6,7 @@
  *
  * Fixos: paredes do galpão, coluna de comando, coluna de aço, palete, pernas da mesa, montantes da cerca.
  * Móveis (arrastados pelo aluno): corpo de prova Ø70 mm (a peça de teste do manual) e um carrinho.
+ * Pessoa (modo "Andar" da tela, opção "o scanner me enxerga"): duas pernas de Ø110 mm (cano da bota), afastadas 184 mm, viradas para onde ela olha.
  */
 const SZV = require('../public/core/szv-comum');
 const COL = require('../public/core/szv-colisao');
@@ -32,7 +33,16 @@ class Mundo {
       carro: { id: 'carro', tipo: 'ret', c: [-3300, 2500], w: 700, h: 500, nome: 'Carrinho' },
     };
     this.cacheFixos = FIXOS.map((o) => ({ tipo: 'poli', pts: o.pts }));
+    this.pessoa = null;                                         // { c: [x, y], ang } enquanto alguém anda pela cena como pessoa; não é gravada
   }
+  // A tela manda a posição dos pés e para onde a pessoa olha (ang em rad, 0 = +x, 90° = +y). Fica sempre dentro do galpão.
+  pessoaEm(x, y, ang) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const g = COL.GALPAO, r = COL.FORMAS.pessoa.r;
+    this.pessoa = { c: [Math.round(Math.max(g.x1 + r, Math.min(g.x2 - r, x))), Math.round(Math.max(g.y1 + r, Math.min(g.y2 - r, y)))], ang: Number.isFinite(ang) ? ang : Math.PI / 2 };
+    return true;
+  }
+  pessoaSai() { this.pessoa = null; }
   // Coloca (botões da tela, dados gravados) ou arrasta (mouse no 3D) um móvel. Nada atravessa nada: a regra é a de
   // public/core/szv-colisao.js, a mesma que a tela usa. Devolve true se o objeto mudou de lugar.
   mover(id, x, y, arrasto = false) {
@@ -49,6 +59,10 @@ class Mundo {
     for (const m of Object.values(this.moveis)) {
       if (m.tipo === 'circulo') f.push({ tipo: 'circulo', c: m.c, r: m.r, movel: m.id });
       else f.push({ tipo: 'poli', pts: ret(m.c[0] - m.w / 2, m.c[1] - m.h / 2, m.c[0] + m.w / 2, m.c[1] + m.h / 2), movel: m.id });
+    }
+    if (this.pessoa) {                                          // pernas à esquerda e à direita de quem anda
+      const [x, y] = this.pessoa.c, dx = -Math.sin(this.pessoa.ang) * 92, dy = Math.cos(this.pessoa.ang) * 92;
+      f.push({ tipo: 'circulo', c: [x + dx, y + dy], r: 55, movel: 'pessoa' }, { tipo: 'circulo', c: [x - dx, y - dy], r: 55, movel: 'pessoa' });
     }
     return f;
   }

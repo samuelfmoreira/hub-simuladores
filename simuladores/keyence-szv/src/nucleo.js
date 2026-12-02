@@ -99,6 +99,7 @@ class Nucleo {
   // ------------------------------------------------------------------ passo de simulação
   passo(dt) {
     this.t += dt;
+    if (this.mundo.pessoa && this.t - this.pessoaT > 1.5) this.mundo.pessoaSai();     // a tela que andava fechou ou perdeu a conexão: a pessoa some
     this.passoRapido();
     this.passoAutoOperador();
     if (!this.energia) { this.atualizarMaquina(dt, false); return; }
@@ -403,6 +404,7 @@ class Nucleo {
   comando(c) {
     switch (c.c) {
       case 'mover': { const ok = this.mundo.mover(c.id, Number(c.x), Number(c.y), !!c.arr); const m = this.mundo.moveis[c.id]; return { ok, pos: m ? m.c : null, impedido: ok ? null : this.mundo.ultimoImpedimento }; }
+      case 'pessoa': if (c.on && this.mundo.pessoaEm(Number(c.x), Number(c.y), Number(c.ang))) this.pessoaT = this.t; else this.mundo.pessoaSai(); return { ok: true, pessoa: this.mundo.pessoa };
       case 'entrada': if (c.n >= 3 && c.n <= 10) this.entradasMan[c.n] = !!c.v; return { ok: true };
       case 'botao': if (c.id in this.botoes) this.botoes[c.id] = !!c.v; return { ok: true };
       case 'chave': if (c.id in this.chaves) this.chaves[c.id] = !!c.v; return { ok: true };
@@ -627,7 +629,7 @@ class Nucleo {
       maq: { k1: this.maq.k1, k2: this.maq.k2, rodando: this.maq.rodando, reduzida: this.maq.reduzida, ciclo: Math.round(this.maq.ciclo * 1000) / 1000, torre: this.maq.torre, lampReset: this.maq.lampReset },
       celula: { modo: this.celula.modo, coils: this.celula.coils, entradas: this.entradasCelula(), modbusOk: this.t - this.celula.ultimoModbus <= T_QUEDA_MODBUS, ciclos: this.celula.ciclos },
       eth: this.eth, ethTxt: this.eth.ip.join('.'), mac: MAC, rede: this.rede, proto: this.cfg ? this.cfg.com.proto : null, eipPronto: this.eipPronto(),
-      bancada: this.bancada, moveis: this.mundo.moveis, pc: this.retratoPC(),
+      bancada: this.bancada, moveis: this.mundo.moveis, pessoa: this.mundo.pessoa, pc: this.retratoPC(),
       d: Array.from(this.d),
       pontoProt: s.pontoProt, pontoAviso: s.pontoAviso,
     };

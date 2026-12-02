@@ -73,6 +73,19 @@ disparo automático, os sinais EtherNet/IP, o mapa de bytes e os eventos.
 
 ![Painel do simulador](guia/painel.webp)
 
+### Ligação com a célula robótica 3D
+
+Com o cartão **Célula robótica 3D guiada por Sistema de Visão** aberto no HUB, a peça na frente da câmera passa a ser a que
+está na esteira da célula: mesma posição, mesmo ângulo, mesmo defeito e a iluminação que o CLP ligou. O Painel do
+simulador mostra o aviso **"Ligado à célula robótica 3D"** e as escolhas de peça e defeito deixam de valer enquanto
+a ligação durar. Se a célula fechar, em 4 segundos a câmera volta a usar a peça do Painel.
+
+- Vale para os programas genéricos (043 a 048 e os criados por você). Os programas 041 e 042 não usam a peça da célula.
+- Disparo sem peça sob a câmera fotografa a esteira vazia; disparo com a esteira andando pode cortar a peça.
+- Essa ligação é só entre os simuladores (faz o papel de "a câmera está apontada para a esteira"). O CLP continua
+  falando com a câmera por EtherNet/IP, sem nenhuma mudança.
+
+
 ## 3. Os programas que já vêm na câmera
 
 | Programa | Cena | Para que serve |
@@ -84,6 +97,7 @@ disparo automático, os sinais EtherNet/IP, o mapa de bytes e os eventos.
 | **045 BANDEJA_TAMPAS** | tampas | contagem por **cor** (azuis = 12, outras = 0) |
 | **046 BLISTER** | blister | contagem, **menor e maior blob** (quebrado / dobrado), manchas, cor |
 | **047 FLANGE_MEDIDAS** | flange | furos por blob em anel, Ø externo e interno por **largura de borda** |
+| **048 CELULA_ROBO** | placa (PCB) | o 044 mais parafuso e CI girado; o padrão do T100 fica no **centro da placa** e X, Y e ângulo vão para a área de bytes, para guiar o robô da **célula robótica 3D** |
 
 Ao trocar de programa genérico, a cena do painel acompanha (troca de produto na linha). Os programas 041 e 042 usam
 os cenários e as falhas de antes.

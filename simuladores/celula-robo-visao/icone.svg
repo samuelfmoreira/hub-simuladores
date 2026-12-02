@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Célula robótica guiada por visão: esteira com placa eletrônica, câmera com iluminação, robô articulado e bandeja">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#dfe6ec"/></linearGradient>
+    <linearGradient id="braco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d5dae0"/></linearGradient>
+    <linearGradient id="luz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff" stop-opacity=".85"/><stop offset="1" stop-color="#bfe6ff" stop-opacity=".12"/></linearGradient>
+  </defs>
+  <rect width="320" height="240" rx="10" fill="url(#fundo)"/>
+  <!-- mesa -->
+  <rect x="14" y="176" width="292" height="12" rx="3" fill="#c5ccd3"/>
+  <rect x="24" y="188" width="272" height="38" rx="3" fill="#33414f"/>
+  <!-- esteira -->
+  <rect x="20" y="150" width="176" height="18" rx="9" fill="#2a2e33"/>
+  <circle cx="29" cy="159" r="7" fill="#8d949b"/><circle cx="187" cy="159" r="7" fill="#8d949b"/>
+  <rect x="44" y="168" width="8" height="10" fill="#aeb5bc"/><rect x="160" y="168" width="8" height="10" fill="#aeb5bc"/>
+  <!-- placa sob a câmera -->
+  <polygon points="78,60 114,60 132,150 60,150" fill="url(#luz)"/>
+  <rect x="70" y="141" width="52" height="9" rx="1.5" fill="#0f7a40"/>
+  <rect x="78" y="137" width="14" height="5" fill="#1c1e21"/><circle cx="108" cy="138" r="4" fill="#2a3a9c"/>
+  <!-- placa chegando -->
+  <rect x="26" y="143" width="30" height="7" rx="1.5" fill="#0f7a40" transform="rotate(-4 41 146)"/>
+  <!-- coluna e câmera -->
+  <rect x="38" y="30" width="9" height="146" fill="#b9c0c7"/>
+  <rect x="38" y="26" width="64" height="9" fill="#b9c0c7"/>
+  <rect x="82" y="34" width="28" height="22" rx="2" fill="#eef0f2" stroke="#9aa3ac"/>
+  <rect x="82" y="30" width="28" height="6" fill="#1d4f91"/>
+  <rect x="90" y="56" width="12" height="6" fill="#1b1d20"/>
+  <ellipse cx="96" cy="64" rx="19" ry="4.5" fill="#1b1d20"/><ellipse cx="96" cy="65" rx="15" ry="3" fill="#eaf6ff"/>
+  <!-- robô -->
+  <rect x="200" y="158" width="44" height="18" rx="4" fill="#30343a"/>
+  <rect x="210" y="128" width="24" height="32" rx="5" fill="url(#braco)" stroke="#b4bbc3"/>
+  <line x1="222" y1="126" x2="196" y2="66" stroke="url(#braco)" stroke-width="18" stroke-linecap="round"/>
+  <line x1="222" y1="126" x2="196" y2="66" stroke="#b4bbc3" stroke-width="18" stroke-linecap="round" opacity=".18"/>
+  <line x1="196" y1="66" x2="262" y2="86" stroke="url(#braco)" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="222" cy="126" r="13" fill="#30343a"/><circle cx="222" cy="126" r="7.5" fill="#f07a12"/>
+  <circle cx="196" cy="66" r="11" fill="#30343a"/><circle cx="196" cy="66" r="6" fill="#f07a12"/>
+  <circle cx="262" cy="86" r="8" fill="#30343a"/>
+  <rect x="259" y="90" width="6" height="18" fill="#8d949b"/>
+  <rect x="246" y="107" width="32" height="5" rx="1" fill="#b9c0c7"/>
+  <polygon points="250,112 258,112 256,119 252,119" fill="#2b6cb0"/><polygon points="266,112 274,112 272,119 268,119" fill="#2b6cb0"/>
+  <!-- placa na ventosa -->
+  <rect x="240" y="119" width="44" height="7" rx="1.5" fill="#0f7a40"/>
+  <!-- bandeja -->
+  <rect x="252" y="160" width="52" height="16" rx="2" fill="#23272c"/>
+  <rect x="256" y="156" width="20" height="6" rx="1" fill="#0f7a40"/><rect x="280" y="156" width="20" height="6" rx="1" fill="#16191c" stroke="#59616a" stroke-width=".8"/>
+  <!-- sinaleiro -->
+  <rect x="300" y="120" width="3" height="56" fill="#8d949b"/>
+  <rect x="296" y="96" width="11" height="9" fill="#ff3b30"/><rect x="296" y="105" width="11" height="9" fill="#ffc400"/><rect x="296" y="114" width="11" height="9" fill="#22c55e"/>
+  <!-- selo OK -->
+  <rect x="124" y="34" width="40" height="20" rx="4" fill="#1f9d45"/><text x="144" y="49" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">OK</text>
+</svg>

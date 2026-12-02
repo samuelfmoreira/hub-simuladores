@@ -446,6 +446,55 @@ function demoFlange() {
   return c;
 }
 
+/**
+ * Programa da célula robótica 3D: inspeção da placa + posição para guiar o robô.
+ * O padrão do T100 é centrado na placa: a posição X/Y medida é o centro da peça
+ * (320,240 com a placa centrada) e o ângulo é o giro da placa. Escala: 0,25 mm por pixel.
+ */
+function demoCelula() {
+  const c = demoPlaca();
+  const t100 = c.ferramentas[0];
+  t100.regiao = { tipo: "ret", x: 10, y: 10, w: 620, h: 460 };
+  t100.cfg.padrao = { x: 170, y: 140, w: 300, h: 200 };
+  t100.nome = { pt: "Posição da placa (centro)", en: "Board position (center)" };
+  c.ferramentas.push(
+    ferr("presBW", "T105", (f) => {
+      f.regiao = { tipo: "circ", cx: 515, cy: 365, r: 8 };
+      f.cfg.bin = { lo: 95, up: 255 };
+      f.cfg.juiz = { area: lim(100, null) };
+      f.ajustePos = "T100";
+      f.nome = { pt: "Parafuso (canto)", en: "Screw (corner)" };
+    }),
+    ferr("presBW", "T106", (f) => {
+      f.regiao = { tipo: "circ", cx: 230, cy: 266, r: 7 };
+      f.cfg.bin = { lo: 0, up: 38 };
+      f.cfg.juiz = { area: lim(100, null) };
+      f.ajustePos = "T100";
+      f.nome = { pt: "CI na posição", en: "IC orientation" };
+    }),
+  );
+  c.saidas = [
+    { byte: 4, bit: 0, item: "STATUS", tempo: "NG" },
+    { byte: 4, bit: 1, item: "STATUS", tempo: "OK" },
+    { byte: 4, bit: 2, item: "T101", tempo: "NG" },
+    { byte: 4, bit: 3, item: "T102", tempo: "NG" },
+    { byte: 4, bit: 4, item: "T103", tempo: "NG" },
+    { byte: 4, bit: 5, item: "T104", tempo: "NG" },
+    { byte: 4, bit: 7, item: "T105", tempo: "NG" },
+    { byte: 5, bit: 0, item: "T106", tempo: "NG" },
+    { byte: 5, bit: 1, item: "T100", tempo: "NG" },
+  ];
+  c.saidaBytes = [
+    { ativo: true, tipo: "medido", ferr: "T100", item: "x" },
+    { ativo: true, tipo: "medido", ferr: "T100", item: "y" },
+    { ativo: true, tipo: "medido", ferr: "T100", item: "angulo" },
+    { ativo: true, tipo: "medido", ferr: "T100", item: "match" },
+    { ativo: true, tipo: "medido", ferr: "T101", item: "rotulos" },
+    { ativo: true, tipo: "medido", ferr: "T104", item: "area" },
+  ];
+  return c;
+}
+
 const TIPO_GERAL = {
   tipo: "geral",
   descricao: "Programa genérico (ferramentas montadas na tela)",
@@ -460,4 +509,4 @@ const TIPO_GERAL = {
   resumoNg: (resultados) => resultados.filter((r) => !r.ok && !r.pulada).map((r) => r.id).join(", "),
 };
 
-module.exports = { TIPO_GERAL, configPadrao, mapa, escreverDados, demoEtiqueta, demoPlaca, demoTampas, demoBlister, demoFlange, VARIAVEIS, nomeItem, TAM_STRING };
+module.exports = { TIPO_GERAL, configPadrao, mapa, escreverDados, demoEtiqueta, demoPlaca, demoTampas, demoBlister, demoFlange, demoCelula, VARIAVEIS, nomeItem, TAM_STRING };

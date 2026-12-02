@@ -25,6 +25,31 @@ Nos dois modos, **quem para o robô é a OSSD**. O CLP nunca liga a potência do
 
 Os atalhos servem para o professor preparar a aula ou recomeçar do zero. Para aprender, faça a configuração pelo **SZ-V Configurator** (Parte 2).
 
+## Andar pela célula (primeira pessoa)
+
+O botão **🚶 Andar**, junto dos botões de vista, põe a câmera na altura dos olhos de quem caminha pelo galpão.
+
+- **Andar:** `W` `A` `S` `D` ou as setas (`Shift` corre, `Q` e `E` giram). **Olhar:** arraste o mouse (ou o dedo) pela cena. **Sair:** `Esc` ou o botão Sair. Em tela de toque, use os seis botões do canto.
+- Você não atravessa paredes, cerca, mesa, coluna de comando, palete, esteira, carrinho nem corpo de prova.
+- Botoeiras e teclas do SZ-V continuam clicáveis enquanto você anda.
+
+No painel que aparece embaixo você escolhe como entra na cena:
+
+| Modo | O que acontece |
+| --- | --- |
+| Só câmera | É um passeio. Nada na célula percebe você e o processo continua. |
+| Sou uma pessoa (o SZ-V me enxerga) | Suas pernas passam a existir no plano do laser. Aparecem no display, no Configurator e nas distâncias da rede, como qualquer objeto. |
+
+No modo pessoa a visão continua em primeira pessoa. Olhando para baixo você vê o próprio corpo (colete, pernas, botas) e a sua sombra no piso; a caixa **Mostrar meu corpo** esconde tudo isso sem mudar a detecção. A câmera do SZ-V e as fotos do histórico mostram a pessoa inteira.
+
+No modo pessoa, **quem para o robô é o SZ-V**, pela zona de proteção que está configurada, com o tempo de resposta e o interlock de sempre. Não existe "sensor de proximidade" à parte. Por isso:
+
+- com a zona configurada, entrar nela desliga a OSSD, abre K1/K2 e o robô fica sem potência; sair não religa sozinho se o interlock for manual (precisa do RESET);
+- na zona de aviso o robô continua e só o alerta acende;
+- **sem configuração, com a zona pequena demais ou com o SZ-V em erro, você chega até a mesa e o robô não para.** É a melhor demonstração de por que a zona precisa ser calculada.
+
+![Modo pessoa: dentro da zona de proteção, o SZ-V em interlock e o robô sem potência](guia/andar-pessoa.png)
+
 ## Visão geral
 
 - O scanner fica embaixo da mesa de carga, com o plano de detecção a 14 cm do piso, olhando para a área do operador.

@@ -2,6 +2,20 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.31.0
+- Scanner de segurança Keyence SZ-V (1.4.3): botão **🚶 Andar**, para caminhar pela célula em primeira pessoa (W A S D ou setas, mouse para olhar, botões na tela de toque), sem atravessar cerca, mesa, esteira e demais objetos. Dois modos: **Só câmera** (passeio, nada percebe você) e **Sou uma pessoa**, em que as pernas entram no plano do laser e aparecem no display, no Configurator e na rede. Quem para o robô é o SZ-V, pela zona configurada: entrar na zona de proteção desliga as OSSD e o robô fica sem potência; na zona de aviso ele continua com alerta; sem zona calculada, a pessoa chega à mesa e o robô não para. O corpo vem da malha-base do MakeHuman, em domínio público (CC0), vestido com colete, capacete, óculos e botas. Guia com a seção "Andar pela célula" e um teste automático novo (`teste-pessoa.js`).
+
+## 1.30.0
+- **Sistema de visão CV-X480 (1.2.0.1)** passa a trabalhar com a célula robótica: a câmera vê a placa que está na esteira da célula (posição, ângulo, defeito e iluminação), também nos programas criados pelo aluno, e ganha o programa pronto **048 CELULA_ROBO**, que mede X, Y e ângulo para guiar o robô. O Painel mostra "Ligado à célula robótica 3D". O EtherNet/IP com o CLP não mudou.
+- **Célula robótica 3D guiada por Sistema de Visão (1.3.0)**: botão **⚡ Demonstração pronta**, que em um clique põe o CLP virtual no comando, carrega o 048 no CV-X480 em Run, reinicia a célula e liga. O guia passa a ter dois caminhos: a demonstração pronta e o treinamento com o CLP real (Modbus TCP com a célula, EtherNet/IP com a câmera).
+
+## 1.29.0
+- A célula robótica passa a se chamar **Célula robótica 3D guiada por Sistema de Visão** (1.2.1.1): no cartão, no topo da tela, na aba do navegador e no guia. O CV-X480 continua no seu próprio cartão, para o trabalho só com o Sistema de Visão.
+
+## 1.28.0
+- Novo: **Célula robótica 3D guiada por visão** (1.2.1). Célula de fim de linha de placas eletrônicas: as placas chegam pela esteira fora de posição, o CLP dispara o CV-X480 por EtherNet/IP, lê OK/NG, X, Y e ângulo, e manda a correção ao robô por Modbus TCP. Placa torta no berço, ventosa que não pega e NG na bandeja aparecem na cena. Três modos: Demonstração (CLP virtual), CLP real e Manual. A tela do CV-X480 abre em janela, lado a lado ou em tela cheia. Tela na porta 3062; a célula é cliente Modbus TCP e não ocupa IP.
+- A câmera da célula precisa do Keyence CV-X480 1.2.0 ou mais novo (programa 048). Com o CV-X480 1.1.0.1 deste HUB, a célula avisa "versão antiga" e o modo Demonstração usa uma visão interna.
+
 ## 1.27.0
 - Scanner de segurança Keyence SZ-V (1.3.2): a peça da célula foi redimensionada pela garra do robô. As quatro ventosas agora assentam inteiras na face de cima (260 x 200 mm), o ressalto central cabe entre elas, e a garra encosta na peça sem atravessá-la. A mesa de apoio, o gabarito e as peças da caixa acompanharam a medida nova. A garra ficou com acabamento de alumínio fosco. O comportamento do scanner e da célula não mudou.
 

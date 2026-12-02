@@ -13,10 +13,12 @@
     Object.assign(ret(-4500, 4300, -3300, 5300), { id: 'palete' }),
     Object.assign(ret(-1660, -3300, 1660, 60), { id: 'célula (mesa, cerca e SZ-V)' }),
     Object.assign(ret(-2340, -1120, -1760, -380), { id: 'controlador do robô' }),
+    Object.assign(ret(1660, -3010, 3320, -2490), { id: 'esteira de saída' }),
   ];
   const GALPAO = ret(-6000, -3600, 6000, 7000);                 // paredes
   // pegada de cada móvel: o corpo de prova tem base de aço Ø250; o carrinho, plataforma 700 x 500 com alça
-  const FORMAS = { peca: { tipo: 'circulo', r: 125 }, carro: { tipo: 'ret', w: 720, h: 520 } };
+  // a pessoa do modo "Andar" ocupa um círculo de 500 mm (ombros); ela não é um móvel gravado, só usa a mesma regra para não atravessar nada
+  const FORMAS = { peca: { tipo: 'circulo', r: 125 }, carro: { tipo: 'ret', w: 720, h: 520 }, pessoa: { tipo: 'circulo', r: 250 } };
   const FOLGA = 5;
   const caixaDe = (id, x, y) => { const f = FORMAS[id]; return f.tipo === 'circulo' ? ret(x - f.r, y - f.r, x + f.r, y + f.r) : ret(x - f.w / 2, y - f.h / 2, x + f.w / 2, y + f.h / 2); };
   const circuloRet = (cx, cy, r, b) => { const dx = cx - Math.max(b.x1, Math.min(cx, b.x2)), dy = cy - Math.max(b.y1, Math.min(cy, b.y2)); return dx * dx + dy * dy < r * r; };

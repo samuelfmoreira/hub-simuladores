@@ -1,12 +1,12 @@
 {
   "name": "simulador-keyence-szv",
-  "version": "1.3.2",
+  "version": "1.4.3",
   "description": "Scanner laser de segurança Keyence SZ-V32N - simulador do HUB de simuladores",
   "main": "server.js",
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node tools/teste.js && node tools/teste-zona.js && node tools/teste-colisao.js && node tools/teste-programa.js && node tools/teste-rede.js && node tools/teste-rapido.js"
+    "test": "node tools/teste.js && node tools/teste-zona.js && node tools/teste-colisao.js && node tools/teste-programa.js && node tools/teste-rede.js && node tools/teste-rapido.js && node tools/teste-pessoa.js"
   },
   "dependencies": {}
 }

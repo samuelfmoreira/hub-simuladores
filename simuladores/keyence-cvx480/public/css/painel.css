@@ -20,3 +20,5 @@
 .seg { display: inline-flex; border: 1px solid var(--borda); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
 .seg button { font: inherit; font-size: .85rem; padding: 6px 12px; border: 0; background: #fff; cursor: pointer; }
 .seg button.sel { background: var(--primario); color: #fff; }
+.aviso-celula { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; padding: 8px 10px; border: 1px solid #1d6fb8; border-left-width: 5px; border-radius: 4px; background: #e6f1fb; font-size: .82rem; color: #123a5e; }
+.aviso-celula strong { font-size: .86rem; }

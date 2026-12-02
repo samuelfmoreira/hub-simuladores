@@ -1,0 +1,40 @@
+{
+  "id": "celula-robo-visao",
+  "nome": "Célula robótica 3D guiada por Sistema de Visão",
+  "fabricante": "Processo 3D",
+  "tipo": "Processo com robô e câmera",
+  "descricao": "Célula de inspeção e paletização em 3D: as placas chegam pela esteira fora de posição, o CLP dispara o Sistema de Visão CV-X480 por EtherNet/IP, lê OK/NG e X, Y e ângulo, e manda a correção ao robô por Modbus TCP. O CV-X480 simulado enxerga a mesma peça que está na esteira. Dois usos: programar o CLP de verdade, ou o botão Demonstração pronta, que deixa tudo rodando com um CLP virtual.",
+  "protocolos": [
+    "Modbus TCP"
+  ],
+  "papel": "Cliente Modbus TCP (a máquina)",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3062,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": false,
+    "portas": [],
+    "observacao": "A célula é cliente: conecta no IP do CLP, porta 502. Não abre porta de protocolo. Para a câmera, abra também o cartão do CV-X480 (versão 1.2.0 ou mais nova)."
+  },
+  "arquivos": {
+    "guia": "GUIA.md"
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "modbus-tcp"
+  ],
+  "cor": "#1D4F91",
+  "icone": "icone.svg",
+  "ordem": 101,
+  "versao": "1.3.0",
+  "pacote": "simulador-celula-robo-visao"
+}

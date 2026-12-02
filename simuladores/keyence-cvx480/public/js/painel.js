@@ -11,7 +11,7 @@ const PAINEL = (() => {
   function render() {
     const est = APP.est;
     if (!est || g().hidden) return;
-    const k = JSON.stringify([est.tipo, est.programa.numero, est.mundo, est.peca, est.falhas, est.cenarios, est.config.autoDisparo, est.config.autoIntervaloMs, est.mapa, APP.sessaoId]);
+    const k = JSON.stringify([est.tipo, est.programa.numero, est.mundo, est.peca, est.falhas, est.cenarios, est.config.autoDisparo, est.config.autoIntervaloMs, est.mapa, APP.sessaoId, est.externo]);
     if (k !== chave && !editando) { chave = k; montar(); }
     sinais();
     hex();
@@ -23,6 +23,13 @@ const PAINEL = (() => {
     G.dataset.tipo = est.tipo;
     // ---------- Peça ----------
     const sp = h("section", { class: "sp" }, h("h2", null, "Peça na frente da câmera"));
+    if (est.externo) {
+      sp.append(h("div", { class: "aviso-celula" },
+        h("strong", null, "Ligado à célula robótica 3D"),
+        h("span", null, est.externo.compativel
+          ? (est.externo.presente ? "A câmera vê a peça que está na esteira da célula (posição, ângulo, defeito e iluminação vêm de lá)." : "Sem peça sob a câmera na célula: um disparo agora fotografa a esteira vazia.")
+          : "Os programas 041 e 042 não usam a peça da célula. Carregue um programa genérico (043 a 048).")));
+    }
     if (est.tipo === "geral") pecaGeral(sp); else pecaAntiga(sp);
     G.append(sp);
     // ---------- Disparo ----------

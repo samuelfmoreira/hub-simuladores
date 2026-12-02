@@ -999,7 +999,7 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
       camSZV.rotation.set(0, 0, 0); camSZV.rotation.order = 'YXZ'; camSZV.rotation.y = yaw; camSZV.rotation.x = -0.22;
       camSZV.updateMatrixWorld();
       rCam.setSize(Math.round(ww), Math.round(h), false);
-      rCam.render(cena, camSZV);
+      cabecaDesenhada(true); rCam.render(cena, camSZV); cabecaDesenhada(false);      // a câmera do SZ-V vê a pessoa inteira, com cabeça
       sc.save(); if (espelho) { sc.translate(x0 + ww, 0); sc.scale(-1, 1); sc.drawImage(rCam.domElement, 0, 0, ww, h); } else sc.drawImage(rCam.domElement, x0, 0, ww, h); sc.restore();
       const proj = (x, y, z) => { v3.set(x, y, z).project(camSZV); if (v3.z > 1 || v3.z < -1) return null; let px = (v3.x + 1) / 2 * ww; if (espelho) px = ww - px; return [x0 + px, (1 - v3.y) / 2 * h]; };
       sc.save(); sc.beginPath(); sc.rect(x0, 0, ww, h); sc.clip();
@@ -1055,6 +1055,110 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     if (vestirRobo) vestirRobo();                                           // mangueiras e conduítes que cruzam as juntas
   }
   posicionarRobo(0);
+  // ------------------------------------------------------------------ modo "Andar": a câmera vira os olhos de quem caminha pelo galpão
+  // Dois jeitos, trocados no painel que aparece embaixo:
+  //   "Só câmera"  - um passeio: nada na célula percebe a presença, o processo continua.
+  //   "Sou uma pessoa" - as pernas entram no mundo do laser (src/mundo.js). Quem para o robô é o SZ-V, pela zona de proteção configurada, exatamente
+  //                      como faria com uma pessoa de verdade: se o aparelho não estiver configurado ou a zona estiver errada, o robô NÃO para.
+  // Andar: W A S D ou setas (Shift corre), Q/E giram; arrastar o mouse (ou o dedo) olha em volta; Esc sai. Botões e teclas do SZ-V continuam clicáveis.
+  const OLHOS = 1.65, andando = { on: false, pessoa: false, corpo: true, x: 0, z: 0, yaw: Math.PI, pitch: -0.08, teclas: {}, envio: 0, salvo: null, olhar: null };
+  const hud = document.createElement('div'); hud.className = 'andar-hud'; hud.hidden = true; host.parentElement.appendChild(hud);
+  hud.innerHTML = '<button class="sair" type="button">Sair (Esc)</button><b>Andando pela célula</b><br>W A S D ou setas andam, Shift corre, Q e E giram. Arraste o mouse para olhar.'
+    + '<div class="modos"><button type="button" data-m="cam">Só câmera</button><button type="button" data-m="pessoa">Sou uma pessoa (o SZ-V me enxerga)</button></div><label class="corpo"><input type="checkbox" checked> Mostrar meu corpo (peito, braços, pernas e sombra)</label><div class="estado"></div>';
+  const pad = document.createElement('div'); pad.className = 'andar-pad'; pad.hidden = true; host.parentElement.appendChild(pad);
+  [['q', '⟲'], ['w', '▲'], ['e', '⟳'], ['a', '◀'], ['s', '▼'], ['d', '▶']].forEach(([k, s]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s; pad.appendChild(b);
+    const solta = () => { andando.teclas[k] = false; }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); andando.teclas[k] = true; }); b.addEventListener('pointerup', solta); b.addEventListener('pointerleave', solta); b.addEventListener('pointercancel', solta); });
+  // Corpo de quem anda (só no modo pessoa): malha humana de verdade (modelos/pessoa.bin, feita por tools/converter-pessoa.py a partir da
+  // malha-base CC0 do MakeHuman), já em pé, vestida e com os OLHOS na origem do grupo, que é onde fica a câmera.
+  // A visão é sempre em primeira pessoa: olhando para a frente não aparece nada do corpo; olhando para baixo aparecem peito, braços, mãos, pernas
+  // e botas, como em óculos de realidade virtual. A cabeça existe só para a sombra no piso e para a câmera do SZ-V (fotos do histórico): na
+  // câmera de quem anda ela não é desenhada. O painel tem a opção de esconder o corpo todo.
+  // O laser enxerga as canelas (a 142 mm do piso), que ficam 12 cm atrás dos olhos. Frente da pessoa = -z do grupo.
+  const pernas = new THREE.Group(); pernas.visible = false; cena.add(pernas); const matsCabeca = [], PES_ATRAS = 0.12;
+  const cabecaDesenhada = (v) => { for (const m of matsCabeca) { m.colorWrite = v; m.depthWrite = v; } };
+  { const couro = mat(0x2a211b, { roughness: 0.62 }), sola = mat(0x15140f, { roughness: 0.9 }), casco = mat(0xf1f1ee, { roughness: 0.42 }), lente = mat(0x20262b, { roughness: 0.2, metalness: 0.3 });
+    const tecido = mat(0xffffff, { roughness: 0.86, vertexColors: true }), rosto = mat(0xffffff, { roughness: 0.7, vertexColors: true }); matsCabeca.push(rosto, casco, lente);
+    const em = (g, m, x, y, z, o = {}) => { const q = sombra(new THREE.Mesh(g, m)); q.position.set(x, y, z); if (o.rx) q.rotation.x = o.rx; if (o.e) q.scale.set(...o.e); pernas.add(q); return q; };
+    const torno = (perfil, seg = 20) => new THREE.LatheGeometry(perfil.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+    Promise.all([fetch('modelos/pessoa.json').then((r) => r.json()), fetch('modelos/pessoa.bin').then((r) => r.arrayBuffer())]).then(([info, buf]) => {
+      for (const q of info.pecas) {
+        const g = new THREE.BufferGeometry(), oN = q.o + q.v * 12, oC = oN + q.v * 3, oI = oC + q.v * 3 + ((4 - (q.v * 6) % 4) % 4);
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.slice(q.o, oN)), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf.slice(oN, oC)), 3, true));
+        g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(buf.slice(oC, oC + q.v * 3)), 3, true)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf.slice(oI, oI + q.i * 4)), 1));
+        g.computeBoundingSphere(); const m = sombra(new THREE.Mesh(g, q.peca === 'cabeca' ? rosto : tecido)); m.frustumCulled = false; pernas.add(m);
+      }
+      // botas de segurança no lugar dos pés: sola, gáspea alongada com biqueira e cano
+      const cz = info.canela.z;
+      for (const s of [-1, 1]) { const x = s * info.canela.x;
+        caixaArred(0.108, 0.026, 0.3, 0.05, sola, x, 0.013, cz - 0.085, pernas, 0.006);
+        em(new THREE.CapsuleGeometry(0.047, 0.17, 6, 14), couro, x, 0.062, cz - 0.095, { rx: Math.PI / 2, e: [1.06, 1, 0.92] }); em(new THREE.SphereGeometry(0.052, 16, 12), couro, x, 0.06, cz - 0.195, { e: [1.02, 0.8, 1.05] });
+        em(torno([[0.05, 0.06], [0.054, 0.1], [0.054, 0.2], [0.057, 0.215], [0.057, 0.225]]), couro, x, 0, cz); }
+      // capacete com aba e óculos de proteção, ajustados à cabeça do modelo
+      const c = info.cabeca, zc = (c.frente + c.tras) / 2 + 0.012, rc = c.largura / 2 + 0.014;
+      em(new THREE.SphereGeometry(rc, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), casco, 0, c.topo - rc * 0.82, zc, { e: [1, 0.95, 1.14] });
+      em(torno([[rc - 0.002, 0], [rc + 0.022, -0.006], [rc + 0.027, -0.012]], 26), casco, 0, c.topo - rc * 0.82 + 0.003, zc - 0.012, { e: [1, 1, 1.2] });
+      em(new THREE.BoxGeometry(0.15, 0.036, 0.01), lente, 0, info.olhos + 0.002, -0.022); for (const s of [-1, 1]) em(new THREE.BoxGeometry(0.007, 0.012, 0.11), lente, s * 0.078, info.olhos + 0.006, 0.03);
+      cabecaDesenhada(false); renderer.shadowMap.needsUpdate = true;
+    }).catch((e) => console.error('modelo da pessoa não carregou:', e));
+  }
+  const outrosMoveis = () => { const o = {}; if (S && S.moveis) for (const k of Object.keys(S.moveis)) o[k] = S.moveis[k].c; return o; };
+  const mandarPessoa = (on) => aoComando(on ? { c: 'pessoa', on: true, x: Math.round((andando.x + Math.sin(andando.yaw) * PES_ATRAS) * 1000), y: Math.round(-(andando.z + Math.cos(andando.yaw) * PES_ATRAS) * 1000), ang: Math.atan2(Math.cos(andando.yaw), -Math.sin(andando.yaw)) } : { c: 'pessoa', on: false });
+  function andarModo(pessoa) {
+    andando.pessoa = pessoa; pernas.visible = andando.on && pessoa && andando.corpo; hud.querySelector('.corpo').hidden = !pessoa; hud.querySelectorAll('.modos button').forEach((b) => b.classList.toggle('on', (b.dataset.m === 'pessoa') === pessoa));
+    if (andando.on) mandarPessoa(pessoa); andando.envio = 0;
+  }
+  function andar(liga = !andando.on) {
+    if (liga === andando.on) return andando.on;
+    const bt = document.getElementById('btAndar'); if (bt) bt.classList.toggle('on', liga);
+    hud.hidden = pad.hidden = !liga; andando.on = liga; andando.teclas = {}; andando.olhar = null; andando.tAnt = 0;
+    if (liga) {
+      anim = null; andando.salvo = { pos: camera.position.clone(), alvo: controles.target.clone(), fov: camera.fov }; controles.enabled = false;
+      // começa na área do operador, de frente para a célula; se o lugar estiver ocupado (carrinho), procura outro ao lado
+      const COL = window.SZV_COLISAO, o = outrosMoveis(); let ini = [2400, 4600]; for (const c of [[2400, 4600], [0, 5200], [-2000, 4600], [3000, 2500]]) if (COL.livre('pessoa', c[0], c[1], o)) { ini = c; break; }
+      andando.x = ini[0] / 1000; andando.z = -ini[1] / 1000; andando.yaw = Math.atan2(andando.x, andando.z - 0.3); andando.pitch = -0.06;
+      camera.fov = 62; camera.updateProjectionMatrix(); camera.rotation.order = 'YXZ'; andarModo(andando.pessoa);
+    } else {
+      mandarPessoa(false); pernas.visible = false; camera.rotation.order = 'XYZ'; camera.fov = andando.salvo.fov; camera.updateProjectionMatrix();
+      camera.position.copy(andando.salvo.pos); controles.target.copy(andando.salvo.alvo); controles.enabled = true; controles.update();
+    }
+    return liga;
+  }
+  hud.querySelector('.corpo input').onchange = (e) => { andando.corpo = e.target.checked; andarModo(andando.pessoa); };
+  hud.querySelector('.sair').onclick = () => andar(false); hud.querySelectorAll('.modos button').forEach((b) => { b.onclick = () => andarModo(b.dataset.m === 'pessoa'); });
+  const TECLA = { arrowup: 'w', arrowdown: 's', arrowleft: 'q', arrowright: 'e', w: 'w', a: 'a', s: 's', d: 'd', q: 'q', e: 'e', shift: 'shift' };
+  const digitando = (e) => { const t = e.target; return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); };
+  window.addEventListener('keydown', (e) => { if (!andando.on || digitando(e)) return; const k = e.key.toLowerCase(); if (k === 'escape') { andar(false); return; } if (TECLA[k]) { andando.teclas[TECLA[k]] = true; e.preventDefault(); } });
+  window.addEventListener('keyup', (e) => { const k = TECLA[e.key.toLowerCase()]; if (k) andando.teclas[k] = false; });
+  window.addEventListener('blur', () => { andando.teclas = {}; });
+  // olhar em volta: arrasto no fundo da cena (um clique em botão, tecla do SZ-V ou objeto móvel continua valendo como clique)
+  renderer.domElement.addEventListener('pointerdown', (e) => { if (andando.on && !arraste) andando.olhar = { x: e.clientX, y: e.clientY }; });
+  window.addEventListener('pointermove', (e) => { const o = andando.olhar; if (!andando.on || !o || arraste) return; andando.yaw -= (e.clientX - o.x) * 0.0042; andando.pitch = Math.max(-1.35, Math.min(1.2, andando.pitch - (e.clientY - o.y) * 0.0042)); o.x = e.clientX; o.y = e.clientY; });
+  window.addEventListener('pointerup', () => { andando.olhar = null; }); window.addEventListener('pointercancel', () => { andando.olhar = null; });
+  function andarPasso(dtQuadro, t) {
+    // tempo real entre quadros (até 0,25 s): em PC lento a pessoa anda na mesma velocidade, só com menos quadros
+    const dt = Math.min(0.25, Math.max(0, (t - (andando.tAnt || t)) / 1000)); andando.tAnt = t;
+    const k = andando.teclas, gira = (k.q ? 1 : 0) - (k.e ? 1 : 0), fr = (k.w ? 1 : 0) - (k.s ? 1 : 0), la = (k.d ? 1 : 0) - (k.a ? 1 : 0);
+    andando.yaw += gira * 1.9 * dt;
+    if (fr || la) {
+      const v = (k.shift ? 3.2 : 1.5) * dt / Math.hypot(fr, la), sy = Math.sin(andando.yaw), cy = Math.cos(andando.yaw);
+      const nx = andando.x + (-sy * fr + cy * la) * v, nz = andando.z + (-cy * fr - sy * la) * v;
+      // mesma regra de colisão dos objetos móveis: desliza ao longo de paredes, cerca, coluna, palete, esteira, carrinho e corpo de prova
+      const q = window.SZV_COLISAO.arrastar('pessoa', [andando.x * 1000, -andando.z * 1000], [nx * 1000, -nz * 1000], outrosMoveis());
+      andando.x = q[0] / 1000; andando.z = -q[1] / 1000;
+    }
+    controles.enabled = false; camera.position.set(andando.x, OLHOS, andando.z); camera.rotation.set(andando.pitch, andando.yaw, 0);
+    pernas.position.set(andando.x, 0, andando.z); pernas.rotation.y = andando.yaw;
+    if (andando.pessoa && t - andando.envio > 90) { mandarPessoa(true); andando.envio = t; }             // posição ao servidor ~10x/s (também serve de "ainda estou aqui")
+    const est = hud.querySelector('.estado'); let txt = 'Passeio: ninguém na célula percebe você.', cor = '';
+    if (andando.pessoa && S) {
+      if (!S.energia || !S.temCfg || S.fase !== 'normal' || S.erro) { txt = 'Atenção: o SZ-V não está em operação normal. Ele não protege ninguém agora.'; cor = 'amarelo'; }
+      else if (S.protDet) { txt = 'Você está na ZONA DE PROTEÇÃO: OSSD desligada, robô sem potência.'; cor = 'vermelho'; }
+      else if (S.wADet || S.wBDet) { txt = 'Você está na zona de aviso: o robô continua, com alerta.'; cor = 'amarelo'; }
+      else { txt = 'Fora das zonas: o SZ-V não detecta você.'; cor = 'verde'; }
+    }
+    if (est.textContent !== txt) { est.textContent = txt; est.className = 'estado ' + cor; }
+  }
+
   function quadro(t) {
     const dt = Math.min(0.05, (t - tAnt) / 1000); tAnt = t;
     if (S) {
@@ -1094,7 +1198,8 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
       if (t - tLcd > 100) { lcdTex.needsUpdate = true; tLcd = t; }         // o desenho do display vai para a placa de vídeo no máximo 10x/s
     }
     if (anim) { anim.t = Math.min(1, anim.t + dt * 1.4); const k = 1 - Math.pow(1 - anim.t, 3); camera.position.lerpVectors(anim.de, anim.para, k); controles.target.lerpVectors(anim.alvoDe, anim.alvoPara, k); if (anim.t >= 1) anim = null; }
-    controles.update(); teto.visible = camera.position.y < 4.0;
+    if (andando.on) andarPasso(dt, t); else controles.update();
+    teto.visible = camera.position.y < 4.0;
     if (t - tSombra > 66) { renderer.shadowMap.needsUpdate = true; tSombra = t; }   // mapa de sombras 15x/s (antes: a cena inteira de novo a cada quadro)
     renderer.render(cena, camera); rotulos.render(cena, camera);
     requestAnimationFrame(quadro);
@@ -1134,8 +1239,8 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     rCol.querySelector('span').textContent = S.celula.modo === 'clp' ? `comando pelo CLP ${S.celula.modbusOk ? '· Modbus OK' : '· sem CLP'}` : 'lógica interna (sem rede)';
   }
   // ganchos para os prints e testes automáticos (não fazem parte da tela)
-  const __teste = { atlas: () => [atX, atY, atLin], cena, THREE, elos: { base: baseRobo, j1, j2, j3, j5 }, pose: (c) => { forcado = c; }, cam: (x, y, z, tx, ty, tz) => { anim = null; camera.position.set(x, y, z); controles.target.set(tx, ty, tz); },
+  const __teste = { andando, andarModo, cabecaDesenhada, atlas: () => [atX, atY, atLin], cena, THREE, elos: { base: baseRobo, j1, j2, j3, j5 }, pose: (c) => { forcado = c; }, cam: (x, y, z, tx, ty, tz) => { anim = null; camera.position.set(x, y, z); controles.target.set(tx, ty, tz); },
     info: () => ({ chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }),
     proj: (x, y, z) => { const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3(x, y, z).project(camera); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
-  return { __teste, vista, atualizar, cameraSZV, foto, zonasVisiveis: (v) => { mostrarZonas = v; Object.values(zonaMesh).forEach((m) => { m.visible = v; }); veu.visible = v && pontos.visible; } };
+  return { __teste, vista: (n) => { andar(false); vista(n); }, andar, atualizar, cameraSZV, foto, zonasVisiveis: (v) => { mostrarZonas = v; Object.values(zonaMesh).forEach((m) => { m.visible = v; }); veu.visible = v && pontos.visible; } };
 }

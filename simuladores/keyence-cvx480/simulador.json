@@ -3,7 +3,7 @@
   "nome": "Sistema de visão CV‑X480 (modo avançado)",
   "fabricante": "Keyence",
   "tipo": "Ferramentas de imagem",
-  "descricao": "Controlador CV-X480 com as telas do manual: modos Setup e Run, Catálogo de ferramentas, edição de regiões, Saída EtherNet/IP (área de bits e de bytes). Ferramentas processam a imagem de verdade (Área, Blob, Pattern Search, ShapeTrax2, bordas, cor, intensidade, OCR, ajuste de posição) em peças geradas ou fotos carregadas.",
+  "descricao": "Controlador CV-X480 com as telas do manual: modos Setup e Run, Catálogo de ferramentas, edição de regiões, Saída EtherNet/IP (área de bits e de bytes). Ferramentas processam a imagem de verdade (Área, Blob, Pattern Search, ShapeTrax2, bordas, cor, intensidade, OCR, ajuste de posição) em peças geradas ou fotos carregadas. Liga-se à Célula robótica 3D: a câmera vê a peça que está na esteira (programa 048).",
   "protocolos": [
     "EtherNet/IP"
   ],
@@ -57,6 +57,6 @@
   "cor": "#1D3A6B",
   "icone": "icone.svg",
   "ordem": 100,
-  "versao": "1.1.0.1",
+  "versao": "1.2.0.1",
   "pacote": "simulador-visao-keyence-cvx480"
 }

@@ -73,6 +73,7 @@ class SimuladorCVX extends EventEmitter {
     this._criar(45, "BANDEJA_TAMPAS", "geral", GERAL.demoTampas());
     this._criar(46, "BLISTER", "geral", GERAL.demoBlister());
     this._criar(47, "FLANGE_MEDIDAS", "geral", GERAL.demoFlange());
+    this._criar(48, "CELULA_ROBO", "geral", GERAL.demoCelula());
     this.prog = this.programas.get(43);
 
     // Peça na frente da câmera e falhas simuladas dos programas 041/042
@@ -89,6 +90,10 @@ class SimuladorCVX extends EventEmitter {
       variacao: { pos: 6, ang: 3 }, aleatorio: { ativo: false, pctNg: 30 },
       fotos: [], fotoAtual: null, fotoModo: "fixa",
     };
+
+    // Ligação com a célula robótica 3D: enquanto ela manda a peça, a câmera vê o que está na esteira
+    this.externo = null;
+    this._externoAtivo = false;
 
     this.global = {
       autoDisparo: false, autoIntervaloMs: 3000,
@@ -147,7 +152,7 @@ class SimuladorCVX extends EventEmitter {
   // -------------------------------------------------------------------
   exportar() {
     return {
-      versao: 2,
+      versao: 3,
       programas: [...this.programas.values()],
       carregado: this.prog.numero,
       pecas: this.pecas,
@@ -164,6 +169,8 @@ class SimuladorCVX extends EventEmitter {
       this.programas.set(p.numero, { numero: p.numero, nome: String(p.nome || "").slice(0, 24), tipo: p.tipo, config: p.config || TIPOS[p.tipo].configPadrao() });
     }
     if (!this.programas.size) this._criar(41, "INSPECAO_ETIQUETA", "etiqueta");
+    // gravação de versão anterior à 1.2.0: acrescenta o programa da célula robótica
+    if ((d.versao || 0) < 3 && !this.programas.has(48)) this._criar(48, "CELULA_ROBO", "geral", GERAL.demoCelula());
     this.prog = this.programas.get(d.carregado) || this.programas.values().next().value;
     if (d.pecas) for (const t of Object.keys(TIPOS_ANTIGOS)) if (d.pecas[t]) this.pecas[t] = TIPOS_ANTIGOS[t].normalizarPeca(d.pecas[t], this.pecas[t]);
     if (d.mundo) this.mundo = { ...this.mundo, ...d.mundo };
@@ -375,6 +382,16 @@ class SimuladorCVX extends EventEmitter {
         cena: "flange", semente, camera,
         pose: p.foraPosicao ? { dx: 150, dy: 70, ang: 0 } : { dx: rnd(2), dy: rnd(2), ang: rnd(3) },
         dados: { presente: p.presente, diamExt: p.diamExt, diamInt: p.diamInt, furos: p.furos },
+      };
+    }
+    // Célula robótica 3D ligada: a peça, a posição e a iluminação vêm de lá
+    if (this.externoAtivo()) {
+      const e = this.externo;
+      const luz = (camera.iluminacao === undefined ? 1 : camera.iluminacao) * e.luz;
+      return {
+        cena: e.cena, semente, camera: { ...camera, iluminacao: luz }, externo: true,
+        pose: e.presente ? { ...e.pose } : { dx: 6000, dy: 0, ang: 0 },
+        defeitos: e.presente ? { ...e.defeitos } : {}, dados: { ...e.dados },
       };
     }
     const m = this.mundo;
@@ -722,6 +739,50 @@ class SimuladorCVX extends EventEmitter {
     this._marcar();
   }
 
+  // -------------------------------------------------------------------
+  // Ligação com a célula robótica 3D (outro simulador do HUB)
+  // -------------------------------------------------------------------
+  /**
+   * A célula informa, várias vezes por segundo, o que está sob a câmera:
+   *   { origem, presente, cena, pose:{dx,dy,ang} (pixels e graus), defeitos, dados, luz (0..1) }
+   * Sem notícia por 4 s, a câmera volta a usar a peça do Painel do simulador.
+   */
+  definirExterno(d = {}) {
+    if (!d || d.ativo === false) { this.externo = null; this.conferirExterno(); return; }
+    const num = (v, min, max) => (Number.isFinite(Number(v)) ? Math.max(min, Math.min(max, Number(v))) : 0);
+    const p = d.pose || {};
+    const defeitos = {};
+    if (d.defeitos && typeof d.defeitos === "object") for (const [k, v] of Object.entries(d.defeitos)) if (v) defeitos[String(k).slice(0, 30)] = true;
+    const dados = {};
+    if (d.dados && typeof d.dados === "object") for (const k of ["validade", "lote"]) if (typeof d.dados[k] === "string" && d.dados[k].trim()) dados[k] = d.dados[k].toUpperCase().replace(/[^0-9A-Z/:.\- ]/g, "").slice(0, 14);
+    this.externo = {
+      t: Date.now(),
+      origem: String(d.origem || "célula 3D").slice(0, 40),
+      presente: d.presente !== false,
+      cena: VIMG.CENAS[d.cena] && d.cena !== "qr" ? d.cena : this.mundo.cena,
+      pose: { dx: num(p.dx, -2000, 2000), dy: num(p.dy, -2000, 2000), ang: num(p.ang, -180, 180) },
+      defeitos, dados,
+      luz: d.luz === undefined ? 1 : num(d.luz, 0, 2),
+    };
+    this.conferirExterno();
+  }
+
+  externoAtivo() {
+    return !!(this.externo && this.geral && Date.now() - this.externo.t < 4000);
+  }
+
+  /** Avisa a tela quando a ligação começa ou cai (chamado também pelo servidor, 1 vez por segundo) */
+  conferirExterno() {
+    const ativo = !!(this.externo && Date.now() - this.externo.t < 4000);
+    if (ativo === this._externoAtivo) return;
+    this._externoAtivo = ativo;
+    this.emit("log", ativo
+      ? `Ligação com "${this.externo.origem}": a peça na frente da câmera agora vem da célula 3D`
+      : "Ligação com a célula 3D encerrada: a peça volta a ser a do Painel do simulador");
+    if (!ativo) this.externo = null;
+    this.emit("mudou");
+  }
+
   definirMundo(d = {}) {
     const m = this.mundo;
     if (d.fonte === "cena" || d.fonte === "foto") m.fonte = d.fonte;
@@ -985,6 +1046,7 @@ class SimuladorCVX extends EventEmitter {
       peca: antigo ? this.peca : null,
       falhas: this.falhasAtuais,
       mundo: this.mundo,
+      externo: this._externoAtivo && this.externo ? { origem: this.externo.origem, presente: this.externo.presente, cena: this.externo.cena, compativel: !!this.geral } : null,
       cenas: Object.entries(VIMG.CENAS).filter(([k]) => k !== "qr").map(([k, c]) => ({ id: k, nome: c.nome, defeitos: c.defeitos })),
       bitsSaida: [...this.s.bitsSaida],
       modo: this.modo,

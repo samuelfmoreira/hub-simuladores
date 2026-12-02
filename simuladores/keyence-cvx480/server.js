@@ -329,7 +329,7 @@ function agendarEstado() {
     }
   }, 100);
 }
-setInterval(agendarEstado, 1000);   // contadores de pacotes
+setInterval(() => { for (const c of cameras.values()) c.cvx.conferirExterno(); agendarEstado(); }, 1000);   // contadores de pacotes
 
 // ---------------------------------------------------------------------
 // Socket.IO (cada navegador escolhe qual câmera está vendo)
@@ -501,6 +501,8 @@ io.on("connection", (socket) => {
   socket.on("set_saida_bytes", naSessao((s, lista, pulada) => { s.cvx.definirSaidaBytes(lista, pulada); log("Área de bytes EtherNet/IP alterada", s); }));
   socket.on("set_execucao", naSessao((s, mapa) => s.cvx.definirExecucao(mapa)));
   socket.on("set_mundo", naSessao((s, d) => s.cvx.definirMundo(d)));
+  // Célula robótica 3D (outro simulador): informa a peça que está sob a câmera
+  socket.on("mundo_externo", naSessao((s, d) => s.cvx.definirExterno(d)));
   socket.on("set_global", naSessao((s, d) => s.cvx.definirGlobal(d)));
   socket.on("remedir", naSessao((s, desc) => s.cvx.remedir(desc)));
   socket.on("foto_remover", naSessao((s, id) => {

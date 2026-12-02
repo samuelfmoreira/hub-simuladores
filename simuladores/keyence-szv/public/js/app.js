@@ -47,6 +47,7 @@ const p3d = criarProcesso3D($('#cena3d'), {
   aoTecla: (k, v) => { display.tecla(k, v); const b = document.querySelector(`[data-k="${k}"]`); if (b) b.classList.toggle('apertada', v); },
 });
 document.querySelectorAll('[data-vista]').forEach((b) => { b.onclick = () => p3d.vista(b.dataset.vista); });
+$('#btAndar').onclick = () => p3d.andar();                    // liga ou desliga o passeio em primeira pessoa
 
 // ------------------------------------------------------------------ SZ-V Configurator (janela flutuante)
 const cz = criarConfigurator({ host: $('#cfgHost'), cmd, getS: () => S, camera: (o) => p3d.cameraSZV(o) });

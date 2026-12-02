@@ -59,6 +59,40 @@ td,th{border:1px solid #d3d7da;padding:5px 8px;text-align:left;vertical-align:to
 </tbody>
 </table>
 <p>Os atalhos servem para o professor preparar a aula ou recomeçar do zero. Para aprender, faça a configuração pelo <strong>SZ-V Configurator</strong> (Parte 2).</p>
+<h2>Andar pela célula (primeira pessoa)</h2>
+<p>O botão <strong>🚶 Andar</strong>, junto dos botões de vista, põe a câmera na altura dos olhos de quem caminha pelo galpão.</p>
+<ul>
+<li><strong>Andar:</strong> <code>W</code> <code>A</code> <code>S</code> <code>D</code> ou as setas (<code>Shift</code> corre, <code>Q</code> e <code>E</code> giram). <strong>Olhar:</strong> arraste o mouse (ou o dedo) pela cena. <strong>Sair:</strong> <code>Esc</code> ou o botão Sair. Em tela de toque, use os seis botões do canto.</li>
+<li>Você não atravessa paredes, cerca, mesa, coluna de comando, palete, esteira, carrinho nem corpo de prova.</li>
+<li>Botoeiras e teclas do SZ-V continuam clicáveis enquanto você anda.</li>
+</ul>
+<p>No painel que aparece embaixo você escolhe como entra na cena:</p>
+<table>
+<thead>
+<tr>
+<th>Modo</th>
+<th>O que acontece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Só câmera</td>
+<td>É um passeio. Nada na célula percebe você e o processo continua.</td>
+</tr>
+<tr>
+<td>Sou uma pessoa (o SZ-V me enxerga)</td>
+<td>Suas pernas passam a existir no plano do laser. Aparecem no display, no Configurator e nas distâncias da rede, como qualquer objeto.</td>
+</tr>
+</tbody>
+</table>
+<p>No modo pessoa a visão continua em primeira pessoa. Olhando para baixo você vê o próprio corpo (colete, pernas, botas) e a sua sombra no piso; a caixa <strong>Mostrar meu corpo</strong> esconde tudo isso sem mudar a detecção. A câmera do SZ-V e as fotos do histórico mostram a pessoa inteira.</p>
+<p>No modo pessoa, <strong>quem para o robô é o SZ-V</strong>, pela zona de proteção que está configurada, com o tempo de resposta e o interlock de sempre. Não existe "sensor de proximidade" à parte. Por isso:</p>
+<ul>
+<li>com a zona configurada, entrar nela desliga a OSSD, abre K1/K2 e o robô fica sem potência; sair não religa sozinho se o interlock for manual (precisa do RESET);</li>
+<li>na zona de aviso o robô continua e só o alerta acende;</li>
+<li><strong>sem configuração, com a zona pequena demais ou com o SZ-V em erro, você chega até a mesa e o robô não para.</strong> É a melhor demonstração de por que a zona precisa ser calculada.</li>
+</ul>
+<p><img alt="Modo pessoa: dentro da zona de proteção, o SZ-V em interlock e o robô sem potência" src="guia/andar-pessoa.png" /></p>
 <h2>Visão geral</h2>
 <ul>
 <li>O scanner fica embaixo da mesa de carga, com o plano de detecção a 14 cm do piso, olhando para a área do operador.</li>

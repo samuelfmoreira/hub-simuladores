@@ -135,3 +135,16 @@ body.sem-lado .corpo { grid-template-columns: 1fr; } body.sem-lado .lado { displ
 @media (max-width: 1250px) { #chCel, #chBanco { display: none; } }
 
 .auto-op { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 12.5px; line-height: 1.35; cursor: pointer; } .auto-op input { flex: 0 0 auto; margin: 2px 0 0; } .auto-op span { flex: 1; min-width: 0; } .auto-op i { display: block; color: var(--quieto); font-style: normal; }
+
+/* modo Andar (primeira pessoa) */
+.vistas button.andar { font-weight: 700; } .vistas button.andar.on { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+.andar-hud { position: absolute; left: 10px; bottom: 10px; max-width: 430px; padding: 10px 12px; border-radius: 8px; background: rgba(20, 24, 28, .88); color: #f2f4f5; font: 13px 'Barlow', sans-serif; line-height: 1.35; z-index: 6; }
+.andar-hud[hidden] { display: none; } .andar-hud b { font-weight: 700; } .andar-hud .modos { display: flex; gap: 6px; margin: 8px 0 6px; }
+.andar-hud .modos button { flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid #5a636b; background: #2b3238; color: #dfe3e6; cursor: pointer; font: inherit; }
+.andar-hud .modos button.on { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; }
+.andar-hud .estado { margin-top: 6px; padding: 5px 8px; border-radius: 6px; background: #2b3238; font-weight: 700; }
+.andar-hud .estado.verde { background: #1d7a3a; } .andar-hud .estado.amarelo { background: #b98500; } .andar-hud .estado.vermelho { background: #c0271f; }
+.andar-hud .sair { float: right; margin-left: 8px; padding: 2px 8px; border-radius: 6px; border: 1px solid #5a636b; background: transparent; color: #dfe3e6; cursor: pointer; font: inherit; }
+.andar-pad { position: absolute; right: 14px; bottom: 14px; display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); gap: 6px; z-index: 6; }
+.andar-pad[hidden] { display: none; } .andar-pad button { border-radius: 10px; border: 1px solid #5a636b; background: rgba(20, 24, 28, .78); color: #fff; font-size: 20px; cursor: pointer; touch-action: none; user-select: none; }
+.andar-hud .corpo { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; cursor: pointer; } .andar-hud .corpo[hidden] { display: none; }

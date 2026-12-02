@@ -141,6 +141,7 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Processo com visão 3D | 3000 | — |
 | Keyence CV-X400 (modo básico) | 3001 | — |
 | Keyence CV-X480 (modo avançado) | 3061 | — |
+| Célula robótica 3D guiada por Sistema de Visão | 3062 | — (CLP virtual dentro do processo; o `TESTAR.bat` abre um CLP de teste na 502) |
 | Estação de bombeamento | 3050 | 127.0.0.50 (OPC UA de demonstração: 127.0.0.1:4841–4850; a 4840 é do CODESYS) |
 | Servomotor SCA06 | 3060 | IHM: 127.0.0.60 |
 | Sistema de Incêndio | 3070 (fora do HUB, alternativas 3071–3099) | 127.0.0.100 a .149 (um por sessão) |
