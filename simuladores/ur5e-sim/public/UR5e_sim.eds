@@ -1,0 +1,101 @@
+$ ============================================================================
+$  EDS do Simulador UR5e (CFP Janez Hlebanha) - EtherNet/IP Adapter
+$  Mesma identidade e assemblies do EDS oficial da Universal Robots:
+$    Vendor 1399, Product Type 43, Product Code 1, Rev 1.1
+$    Assembly 100 = robo -> CLP (480 bytes)  /  Assembly 112 = CLP -> robo (224 bytes)
+$  Somente mensagens implicitas (classe 1). RPI 2 ms a 3200 ms.
+$ ============================================================================
+[File]
+        DescText = "Universal Robots UR5e - Simulador didatico";
+        CreateDate = 12-02-2026;
+        CreateTime = 12:00:00;
+        ModDate = 12-02-2026;
+        ModTime = 12:00:00;
+        Revision = 1.1;
+
+[Device]
+        VendCode = 1399;
+        VendName = "Universal Robots A/S";
+        ProdType = 43;
+        ProdTypeStr = "Generic Device";
+        ProdCode = 1;
+        MajRev = 1;
+        MinRev = 1;
+        ProdName = "Universal Robot";
+        Catalog = "UR";
+
+[Device Classification]
+        Class1 = EtherNetIP;
+
+[Params]
+        Param1 =
+                0,                      $ reservado
+                ,,                      $ caminho
+                0x0000,                 $ descritor
+                0xC8,                   $ tipo de dado UDINT
+                4,                      $ tamanho
+                "RPI",                  $ nome
+                "microsecond",          $ unidade
+                "Requested Packet Interval",
+                2000,3200000,20000,     $ min, max, padrao
+                ,,,,
+                ,,,,
+                ;
+
+[Assembly]
+        Object_Name = "Assembly Object";
+        Object_Class_Code = 0x04;
+        Assem100 =
+                "Robot to PLC (T->O)",
+                "20 04 24 64 30 03",
+                480,
+                0x0000,
+                ,,
+                3840,;
+        Assem112 =
+                "PLC to Robot (O->T)",
+                "20 04 24 70 30 03",
+                224,
+                0x0000,
+                ,,
+                1792,;
+
+[Connection Manager]
+        Object_Name = "Connection Manager Object";
+        Object_Class_Code = 0x06;
+        Connection1 =
+                0x04010002,             $ classe 1, ciclico, Exclusive Owner
+                0x44640305,             $ O->T P2P com cabecalho Run/Idle, T->O P2P/multicast
+                Param1,224,Assem112,    $ O->T: RPI, tamanho, formato
+                Param1,480,Assem100,    $ T->O: RPI, tamanho, formato
+                ,,
+                ,,
+                "Exclusive Owner",
+                "",
+                "20 04 24 01 2C 70 2C 64";
+        Connection2 =
+                0x02010002,             $ classe 1, ciclico, Input Only
+                0x44640205,
+                Param1,0,,
+                Param1,480,Assem100,
+                ,,
+                ,,
+                "Input Only",
+                "",
+                "20 04 24 01 2C FE 2C 64";
+        Connection3 =
+                0x01010002,             $ classe 1, ciclico, Listen Only
+                0x44640205,
+                Param1,0,,
+                Param1,480,Assem100,
+                ,,
+                ,,
+                "Listen Only",
+                "",
+                "20 04 24 01 2C FF 2C 64";
+
+[Capacity]
+        MaxIOConnections = 2;
+        MaxMsgConnections = 2;
+        TSpec1 = Rx, 224, 500;
+        TSpec2 = Tx, 480, 500;

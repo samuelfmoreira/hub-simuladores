@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>CLP virtual — Scanner EtherNet/IP e Mestre Modbus (Simulador UR5e)</title>
+<style>
+  :root { --azul: #0a6ebd; --borda: #c9cdd1; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #eceeef; color: #23282d; font-size: 14px; }
+  header { background: #1f2a33; color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 16px; }
+  header b { font-size: 17px; } header span { color: #9fb0bf; font-size: 13px; }
+  header .esp { flex: 1; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; }
+  .cx { background: #fff; border: 1px solid var(--borda); border-radius: 6px; padding: 12px 14px; }
+  .cx h2 { font-size: 16px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .lin { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  input, select { border: 1px solid #9aa3ab; border-radius: 4px; padding: 5px 7px; font-size: 13.5px; font-family: inherit; }
+  input.num { width: 84px; text-align: right; }
+  button { border: 1px solid #9aa3ab; background: #fff; border-radius: 4px; padding: 6px 12px; cursor: pointer; font-size: 13.5px; }
+  button.prim { background: var(--azul); color: #fff; border-color: var(--azul); }
+  button.dest { background: #fff3cf; border-color: #c49a12; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; display: inline-block; background: #b6bcc2; }
+  .dot.on { background: #27a845; box-shadow: 0 0 6px #27a845; } .dot.am { background: #f0b400; } .dot.verm { background: #d8312b; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  td, th { border-bottom: 1px solid #eceff1; padding: 3px 6px; text-align: left; }
+  td.n { text-align: right; font-family: Consolas, monospace; }
+  .mono { font-family: Consolas, monospace; font-size: 12.5px; }
+  .bits { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+  .bit { border: 1px solid #c9cdd1; border-radius: 4px; padding: 3px; text-align: center; font-size: 11.5px; cursor: pointer; user-select: none; background: #f7f8f9; }
+  .bit.on { background: #27a845; color: #fff; border-color: #1b7a32; }
+  .bit.ro { cursor: default; }
+  .nota { font-size: 12.5px; color: #59626a; background: #f3f7fb; border-left: 3px solid #1488d8; padding: 6px 10px; margin: 8px 0; }
+  .hex { font-family: Consolas, monospace; font-size: 11.5px; word-break: break-all; background: #f6f7f8; padding: 6px; border-radius: 4px; }
+  .full { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<header><b>CLP virtual</b><span>Scanner EtherNet/IP (classe 1) + Mestre Modbus TCP — para testar o Simulador UR5e sem CLP físico</span><div class="esp"></div>
+  <button class="dest" id="btAjuste">⚡ Ajuste rápido (demo)</button><a href="/" style="color:#9fd0ff">← Teach Pendant</a></header>
+<main>
+  <section class="cx">
+    <h2><span class="dot" id="dotEip"></span> Scanner EtherNet/IP</h2>
+    <div class="lin">IP do adapter <input id="eHost" value="127.0.0.1" style="width:130px"> RPI <input id="eRpi" class="num" value="20" style="width:60px"> ms
+      <select id="eTipo"><option value="owner">Exclusive Owner (2C 70 2C 64)</option><option value="input">Input Only (2C FE 2C 64)</option><option value="listen">Listen Only (2C FF 2C 64)</option></select>
+      <label><input type="checkbox" id="eMulti"> T→O multicast</label></div>
+    <div class="lin"><button class="prim" id="btCon">Conectar (Forward Open)</button><button id="btDes">Desconectar (Forward Close)</button>
+      <label><input type="checkbox" id="eRun" checked> Modo RUN (bit 0 do cabeçalho Run/Idle)</label></div>
+    <div class="mono" id="eInfo">—</div>
+    <div class="nota">Este scanner roda dentro do servidor do simulador e usa a mesma porta UDP 2222. Para conectar um CLP real (CODESYS, CompactLogix...), desconecte o CLP virtual: o UR5e aceita só um Exclusive Owner.</div>
+    <label class="lin"><input type="checkbox" id="eAuto"> <b>Lógica automática do CLP (demo)</b> — envia "Iniciar" (input_bit_reg[0]) e mantém "Libera ciclo" (input_bit_reg[1]) enquanto o robô está pronto</label>
+    <label class="lin"><input type="checkbox" id="eMarcha"> <b>Marcha da linha</b> — com a marcha desligada o CLP não envia Iniciar (o Stop ou a Pausa no pendant desligam a marcha)</label>
+    <div class="mono" id="ePasso"></div>
+  </section>
+
+  <section class="cx">
+    <h2>Saída do CLP → robô (Assembly 112, 224 bytes)</h2>
+    <div class="lin"><label><input type="checkbox" id="oSlM"> Máscara do controle deslizante</label> Velocidade <input type="range" id="oSl" min="0" max="100" value="100"> <b id="oSlV">100%</b></div>
+    <div>Máscara DO (byte 8) / Valor DO (byte 10)</div>
+    <div class="bits" id="oDOM"></div><div class="bits" id="oDO" style="margin-top:3px"></div>
+    <div style="margin-top:8px">input_bit_reg 0–31 (byte 24) — 0 = CLP_Iniciar (ação), 1 = CLP_Libera_Ciclo</div>
+    <div class="bits" id="oB0"></div>
+    <div style="margin-top:8px">input_int_reg 0–7 (bytes 32…) e input_float_reg 0–3 (bytes 128…)</div>
+    <div class="lin" id="oInt"></div><div class="lin" id="oFloat"></div>
+  </section>
+
+  <section class="cx">
+    <h2>Entrada do CLP ← robô (Assembly 100, 480 bytes)</h2>
+    <table id="tT2O"></table>
+    <div style="margin-top:8px">output_bit_reg 0–31 (byte 280)</div><div class="bits" id="iB0"></div>
+    <div style="margin-top:8px">output_int_reg 0–7 (bytes 288…)</div><div class="lin mono" id="iInt"></div>
+    <div style="margin-top:8px">Primeiros 64 bytes (hex)</div><div class="hex" id="iHex"></div>
+  </section>
+
+  <section class="cx">
+    <h2>Mestre Modbus TCP (requisição avulsa)</h2>
+    <div class="lin">IP <input id="mHost" value="127.0.0.1" style="width:120px"> Porta <input id="mPorta" class="num" value="502" style="width:70px"> Unit ID <input id="mUid" class="num" value="1" style="width:50px"></div>
+    <div class="lin">Função <select id="mFc"><option value="3">03 Ler holding registers</option><option value="4">04 Ler input registers</option><option value="6">06 Escrever registrador</option><option value="1">01 Ler coils</option><option value="2">02 Ler entradas discretas</option><option value="5">05 Escrever coil</option></select>
+      Endereço <input id="mEnd" class="num" value="270" style="width:70px"> Qtd <input id="mQtd" class="num" value="6" style="width:55px"> Valor <input id="mVal" class="num" value="0" style="width:70px">
+      <button class="prim" id="btMb">Enviar</button></div>
+    <div class="lin">Atalhos:
+      <button data-mb="3,256,11">Estado 256–266</button><button data-mb="3,270,6">Ângulos 270–275</button><button data-mb="3,400,6">TCP 400–405</button><button data-mb="3,0,2">E/S 0–1</button><button data-mb="6,128,1234">Escrever 128 = 1234</button><button data-mb="5,16,1">Coil 16 (DO0) = 1</button></div>
+    <div class="mono" id="mRes"></div>
+    <div class="nota">Endereçamento base 0 (o UR ignora o Unit ID). Ângulos em mrad 0–6283 com contador de voltas em 320–325; TCP em 0,1 mm e mrad com sinal (complemento de dois).</div>
+  </section>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const s = io();
+const cmd = (acao, d = {}) => new Promise(r => s.emit('cmd', Object.assign({ acao }, d), r));
+const $ = id => document.getElementById(id);
+const o2t = { mascaraSlider: false, slider: 1, mascaraDO: 0, do: 0, boolIn0: 0, intIn: Array(24).fill(0), floatIn: Array(24).fill(0) };
+let editando = false;
+const enviar = () => cmd('eipO2T', { o2t });
+function bits(el, n, getter, setter, rot) {
+  el.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('div'); b.className = 'bit' + (setter ? '' : ' ro'); b.textContent = rot ? rot(i) : i;
+    if (setter) b.onclick = () => { setter(i, !getter(i)); enviar(); };
+    b.dataset.i = i; el.append(b);
+  }
+  return () => [...el.children].forEach((b, i) => b.classList.toggle('on', !!getter(i)));
+}
+const upDOM = bits($('oDOM'), 8, i => o2t.mascaraDO >> i & 1, (i, v) => { o2t.mascaraDO = v ? o2t.mascaraDO | 1 << i : o2t.mascaraDO & ~(1 << i); }, i => 'M' + i);
+const upDO = bits($('oDO'), 8, i => o2t.do >> i & 1, (i, v) => { o2t.do = v ? o2t.do | 1 << i : o2t.do & ~(1 << i); }, i => 'DO' + i);
+const upB0 = bits($('oB0'), 32, i => (o2t.boolIn0 >>> i) & 1, (i, v) => { o2t.boolIn0 = (v ? o2t.boolIn0 | (1 << i) : o2t.boolIn0 & ~(1 << i)) >>> 0; });
+for (let i = 0; i < 8; i++) { const x = document.createElement('input'); x.className = 'num'; x.value = 0; x.title = 'input_int_reg ' + i; x.onfocus = () => editando = true; x.onblur = () => editando = false; x.onchange = () => { o2t.intIn[i] = +x.value | 0; enviar(); }; $('oInt').append(i + ':', x); }
+for (let i = 0; i < 4; i++) { const x = document.createElement('input'); x.className = 'num'; x.value = 0; x.onfocus = () => editando = true; x.onblur = () => editando = false; x.onchange = () => { o2t.floatIn[i] = +x.value; enviar(); }; $('oFloat').append('f' + i + ':', x); }
+$('oSlM').onchange = e => { o2t.mascaraSlider = e.target.checked; enviar(); };
+$('oSl').oninput = e => { o2t.slider = e.target.value / 100; $('oSlV').textContent = e.target.value + '%'; enviar(); };
+let tB = null; const iB0 = bits($('iB0'), 32, i => tB && (tB.boolOut[0] >>> i) & 1, null);
+$('btCon').onclick = async () => { const r = await cmd('eipConectar', { host: $('eHost').value, rpi: +$('eRpi').value, tipo: $('eTipo').value, multicast: $('eMulti').checked }); if (!r.ok) alert(r.erro); };
+$('btDes').onclick = () => cmd('eipDesconectar');
+$('eRun').onchange = e => cmd('eipRun', { v: e.target.checked });
+$('eAuto').onchange = e => cmd('clpAuto', { v: e.target.checked });
+$('eMarcha').onchange = e => cmd('clpMarcha', { v: e.target.checked });
+$('btAjuste').onclick = async () => { const r = await cmd('ajusteRapido'); if (!r.ok) alert(r.erro); };
+s.on('config', c => { if (!window._hostDef) { window._hostDef = 1; $('eHost').value = c.ipAdapter; $('mHost').value = c.ipAdapter; $('mPorta').value = c.portaModbus; } });
+const MR = { 0: 'Desconectado', 2: 'Inicializando', 3: 'Desligado', 4: 'Ligado', 5: 'Inativo', 6: 'Liberando freios', 7: 'Executando' };
+const MS = { 1: 'Normal', 2: 'Reduzido', 3: 'Parada protetiva', 4: 'Recuperação', 5: 'Salvaguarda', 6: 'Emerg. sistema', 7: 'Emerg. robô', 8: 'Violação', 9: 'Falha' };
+s.on('com', c => {
+  const sc = c.scanner;
+  $('dotEip').className = 'dot ' + (sc.estado === 'conectado' ? 'on' : sc.estado.startsWith('timeout') ? 'verm' : '');
+  $('eInfo').innerHTML = `Estado: <b>${sc.estado}</b>${sc.identidade ? ` · ${sc.identidade.nome} (vendor ${sc.identidade.vendor}, tipo ${sc.identidade.tipo}, produto ${sc.identidade.produto}, rev ${sc.identidade.rev}, série ${sc.identidade.serial})` : ''}${sc.rpi ? ` · RPI ${sc.rpi} ms · pacotes T→O ${sc.rx}` : ''}${sc.multicast ? ' · multicast ' + sc.multicast : ''}`;
+  $('eAuto').checked = c.clp.auto; $('eMarcha').checked = c.clp.marcha; $('eMarcha').disabled = !c.clp.auto; $('ePasso').textContent = c.clp.auto ? '▶ ' + c.clp.passo : '';
+  if (c.clp.auto || !editando) { Object.assign(o2t, c.clp.o2t); }
+  upDOM(); upDO(); upB0(); $('oSlM').checked = o2t.mascaraSlider;
+  const t = sc.t2o; tB = t;
+  if (t) {
+    const d = 180 / Math.PI;
+    const linhas = [['Versão do controlador', t.versao], ['Modo do robô (byte 4)', `${t.modoRobo} — ${MR[t.modoRobo] || ''}`], ['Status do robô (byte 16)', `0b${t.statusRobo.toString(2).padStart(4, '0')}  ligado=${t.statusRobo & 1} programa=${t.statusRobo >> 1 & 1}`],
+      ['Modo de segurança (byte 24)', `${t.modoSeg} — ${MS[t.modoSeg] || ''}`], ['Bits de segurança (byte 28)', '0b' + t.statusSeg.toString(2).padStart(11, '0')], ['Fração de velocidade (byte 20)', (t.slider * 100).toFixed(0) + '%'],
+      ['DI / CI / DO / CO (bytes 32–35)', [t.di, t.ci, t.do, t.co].map(v => v.toString(2).padStart(8, '0')).join(' / ')], ['TDI / TDO (bytes 80–81)', `${t.tdi.toString(2).padStart(2, '0')} / ${t.tdo.toString(2).padStart(2, '0')}`],
+      ['Juntas (bytes 100–120) [°]', t.q.map(v => (v * d).toFixed(1)).join('  ')], ['Correntes (bytes 148–168) [A]', t.correntes.map(v => v.toFixed(2)).join('  ')], ['Temperaturas (172–192) [°C]', t.temperaturas.map(v => v.toFixed(1)).join('  ')],
+      ['Modos das juntas (196–201)', t.modosJunta.join(' ')], ['TCP (bytes 204–224) [mm, rad]', t.pose.map((v, i) => i < 3 ? (v * 1000).toFixed(1) : v.toFixed(3)).join('  ')], ['Corrente do robô (byte 12)', t.correnteRobo.toFixed(2) + ' A'],
+      ['Tempo de máquina', `${t.tempo.d} d ${t.tempo.h} h ${t.tempo.min} min ${t.tempo.s} s ${t.tempo.ms} ms`]];
+    $('tT2O').innerHTML = linhas.map(([a, b]) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+    iB0(); $('iInt').textContent = t.intOut.slice(0, 8).map((v, i) => `${i}:${v}`).join('   ');
+    $('iHex').textContent = sc.t2oBytes.map(b => b.toString(16).padStart(2, '0')).join(' ');
+  } else { $('tT2O').innerHTML = '<tr><td>Sem dados — conecte o scanner.</td></tr>'; }
+});
+async function mb(fc, end, qtd, val) {
+  const r = await cmd('mbReq', { host: $('mHost').value, porta: +$('mPorta').value, uid: +$('mUid').value, fc, endereco: end, qtd, valor: val });
+  const hx = a => a ? a.map(b => b.toString(16).padStart(2, '0')).join(' ') : '';
+  const res = r.ok ? (r.valores ? r.valores.map((v, i) => `[${end + i}] ${v}${v > 32767 && fc >= 3 ? ' (' + (v - 65536) + ')' : ''}`).join('   ') : 'OK') : '⚠ ' + r.erro;
+  $('mRes').innerHTML = `TX: ${hx(r.tx)}<br>RX: ${hx(r.rx)}<br><b>${res}</b>${r.ms !== undefined ? ` <span style="color:#888">(${r.ms} ms)</span>` : ''}`;
+}
+$('btMb').onclick = () => mb(+$('mFc').value, +$('mEnd').value, +$('mQtd').value, +$('mVal').value);
+document.querySelectorAll('[data-mb]').forEach(b => b.onclick = () => { const [f, a, x] = b.dataset.mb.split(',').map(Number); $('mFc').value = f; $('mEnd').value = a; if (f === 5 || f === 6) { $('mVal').value = x; mb(f, a, 1, x); } else { $('mQtd').value = x; mb(f, a, x, 0); } });
+</script>
+</body>
+</html>

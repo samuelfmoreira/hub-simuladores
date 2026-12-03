@@ -1,0 +1,18 @@
+{
+  "name": "simulador-ur5e",
+  "version": "1.2.2.1",
+  "description": "Robô colaborativo UR5e (Universal Robots e-Series / PolyScope 5) com Modbus TCP e EtherNet/IP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^4.22.3",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}

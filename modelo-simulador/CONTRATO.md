@@ -117,6 +117,7 @@ Todo cartão tem o botão **Restaurar original**, que volta o simulador ao estad
 | 192.168.100.23 | TBEN-L (EtherNet/IP) |
 | 192.168.100.24 | Scanner de segurança Keyence SZ-V (EtherNet/IP + Modbus TCP das E/S da célula, porta 502) |
 | 192.168.100.25 | Keyence CV-X480, modo avançado (câmera 1; câmeras extras pedem IPs extras) |
+| 192.168.100.26 | Robô colaborativo UR5e (Modbus TCP na 502 + EtherNet/IP) |
 | — | Sistema de Incêndio + Soft SSW-05: cliente Modbus TCP, não ocupa IP (conecta no CLP) |
 | — | Bancada didática WEG CFW500 e Bancada didática Soft-Starter SSW05: sem CLP e sem rede, não ocupam IP |
 | — | Estação de bombeamento TQ-01: cliente OPC UA, não ocupa IP (conecta no CLP, porta 4840) |
@@ -142,6 +143,7 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Keyence CV-X400 (modo básico) | 3001 | — |
 | Keyence CV-X480 (modo avançado) | 3061 | — |
 | Célula robótica 3D guiada por Sistema de Visão | 3062 | — (CLP virtual dentro do processo; o `TESTAR.bat` abre um CLP de teste na 502) |
+| Robô colaborativo UR5e | 3010 | — (CLP virtual dentro do processo, por EtherNet/IP; Modbus próprio na 502 do IP .26; sem a rede virtual, 5020) |
 | Estação de bombeamento | 3050 | 127.0.0.50 (OPC UA de demonstração: 127.0.0.1:4841–4850; a 4840 é do CODESYS) |
 | Servomotor SCA06 | 3060 | IHM: 127.0.0.60 |
 | Sistema de Incêndio | 3070 (fora do HUB, alternativas 3071–3099) | 127.0.0.100 a .149 (um por sessão) |

@@ -1,0 +1,74 @@
+{
+  "id": "ur5e",
+  "nome": "Robô colaborativo UR5e",
+  "fabricante": "Universal Robots",
+  "tipo": "Robô colaborativo (cobot)",
+  "versao": "1.2.2.1",
+  "descricao": "Cobot UR5e com Teach Pendant no estilo PolyScope 5 e célula 3D com o modelo do robô. O aluno liga o robô, ensina pontos, monta o programa em árvore (MoverJ, MoverL, Aguardar, Definir, Se, Laço, Script) e configura a comunicação como no real. Cinco processos industriais para praticar: pick & place, paletização, alimentação de máquina CNC, seleção com Sistema de Visão e aplicação de cola, cada um com roteiro, placar de missão e solução de exemplo. Com o CLP: servidor Modbus TCP com o mapa da UR, cliente Modbus e adapter EtherNet/IP (Assemblies 100 e 112, com EDS). Dois usos: o treinamento real, com o CLP de verdade, ou o botão Ajuste rápido, que deixa tudo rodando com um CLP virtual.",
+  "protocolos": [
+    "Modbus TCP",
+    "EtherNet/IP"
+  ],
+  "papel": "Servidor e cliente Modbus TCP, adapter EtherNet/IP",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3010,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": true,
+    "ipSugerido": "192.168.100.26",
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": "{modbus}",
+        "uso": "Modbus TCP (servidor do robô)"
+      },
+      {
+        "proto": "tcp",
+        "porta": 44818,
+        "uso": "EtherNet/IP explícito"
+      },
+      {
+        "proto": "udp",
+        "porta": 44818,
+        "uso": "ListIdentity"
+      },
+      {
+        "proto": "udp",
+        "porta": 2222,
+        "uso": "I/O cíclico EtherNet/IP"
+      }
+    ],
+    "seSemIp": {
+      "modbus": 5020
+    }
+  },
+  "variaveis": {
+    "modbus": 502
+  },
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": [
+      "public/UR5e_sim.eds"
+    ]
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "modbus-tcp",
+    "ethernetip-cip",
+    "arquivo-eds",
+    "diagnostico"
+  ],
+  "cor": "#3E6E9E",
+  "icone": "icone.svg",
+  "ordem": 102,
+  "pacote": "simulador-ur5e"
+}

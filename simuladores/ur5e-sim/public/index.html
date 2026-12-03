@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robô colaborativo UR5e — Teach Pendant (PolyScope 5)</title>
+<link rel="stylesheet" href="css/polyscope.css">
+</head>
+<body>
+<div id="barraSim">
+  <div class="marca"><b>Robô UR5e</b> <span>Universal Robots e-Series · PolyScope 5</span></div>
+  <div class="grupo">
+    <button data-layout="pendant">Pendant</button>
+    <button data-layout="ambos" class="ativo">Pendant + 3D</button>
+    <button data-layout="3d">3D</button>
+  </div>
+  <div class="grupo info" id="infoRede">—</div>
+  <div class="grupo">
+    <button id="btAjusteRapido" class="destaque" title="Pré-configura tudo e conecta um CLP virtual por EtherNet/IP (somente demonstração)">⚡ Ajuste rápido (demo)</button>
+    <a href="clp.html" target="_blank" class="botao">CLP virtual ↗</a>
+  </div>
+</div>
+
+<div id="area" class="ambos">
+  <!-- ===================== TEACH PENDANT ===================== -->
+  <div id="ladoPendant">
+    <div id="pendant">
+      <div class="tpTopo">
+        <div class="tpLogo">UNIVERSAL ROBOTS</div>
+        <button id="tpEstop" class="estop" title="Parada de emergência (clique para pressionar / liberar)"><span>STOP</span></button>
+      </div>
+      <div id="tela"><div id="ps">
+        <!-- CABEÇALHO -->
+        <header id="psCab">
+          <div class="urLogo">UR</div>
+          <nav id="abas">
+            <button data-aba="executar"><i class="ic ic-run"></i><span>Executar</span></button>
+            <button data-aba="programa"><i class="ic ic-prog"></i><span>Programa</span></button>
+            <button data-aba="instalacao"><i class="ic ic-inst"></i><span>Instalação</span></button>
+            <button data-aba="mover"><i class="ic ic-move"></i><span>Mover</span></button>
+            <button data-aba="es"><i class="ic ic-io"></i><span>E/S</span></button>
+            <button data-aba="registro"><i class="ic ic-log"></i><span>Registro</span></button>
+          </nav>
+          <div class="arquivos">
+            <div class="nomes"><div><small>PROGRAMA</small> <b id="cabPrograma">—</b></div><div><small>INSTALAÇÃO</small> <b>default</b></div></div>
+            <button id="btNovo" class="bArq"><i class="ic ic-new"></i>Novo...</button>
+            <button id="btAbrir" class="bArq"><i class="ic ic-open"></i>Abrir...</button>
+            <button id="btSalvar" class="bArq"><i class="ic ic-save"></i>Salvar...</button>
+          </div>
+          <div class="direita">
+            <button id="btOperacional" class="bModo" title="Modo operacional"><i class="ic ic-manual"></i><span>Manual</span></button>
+            <button id="btRemoto" class="bModo" title="Controle Local / Remoto"><i class="ic ic-local"></i><span>Local</span></button>
+            <div class="checksum" title="Soma de verificação da configuração de segurança"><span>A1B2</span><span>C3D4</span></div>
+            <button id="btMenu" class="bModo" title="Menu"><span class="hamb">≡</span></button>
+          </div>
+        </header>
+        <!-- CORPO -->
+        <main id="psCorpo"></main>
+        <!-- RODAPÉ -->
+        <footer id="psRod">
+          <button id="btInit" class="init"><span class="bola"></span><span id="txtInit">Desligado</span></button>
+          <div class="slider">
+            <span>Velocidade</span>
+            <input type="range" id="slVel" min="0" max="100" value="100">
+            <b id="txtVel">100%</b>
+          </div>
+          <div class="simReal">
+            <span>Simulação</span><label class="chave"><input type="checkbox" id="chkReal" checked><i></i></label><span>Robô real</span>
+          </div>
+          <div class="play">
+            <button id="btPlay" class="bPlay" title="Executar"><i class="ic ic-play"></i></button>
+            <button id="btStep" class="bPlay" title="Pausar"><i class="ic ic-pause"></i></button>
+            <button id="btStop" class="bPlay" title="Parar"><i class="ic ic-stop"></i></button>
+          </div>
+        </footer>
+        <div id="psModal"></div>
+      </div></div>
+      <div class="tpBase">
+        <button id="tpFreedrive" class="freedrive" title="Freedrive: clique para ligar/desligar (ou segure a tecla F) e arraste o braço na vista 3D">✋ Freedrive</button>
+        <span class="tpMarca">e-Series Teach Pendant</span>
+      </div>
+    </div>
+  </div>
+  <div id="divisor" title="Arraste para redimensionar · duplo clique volta ao tamanho automático"><i></i></div>
+  <!-- ===================== CÉLULA 3D ===================== -->
+  <div id="lado3d">
+    <canvas id="c3d"></canvas>
+    <button id="btHud" title="Mostrar / ocultar o painel (tecla H)">✕ Ocultar painel</button>
+    <div id="hud3d">
+      <div class="hudCx">
+        <b>Câmera</b>
+        <div class="linha"><button data-cam="geral">Geral</button><button data-cam="frente">Frente</button><button data-cam="topo">Topo</button><button data-cam="garra">Garra</button></div>
+      </div>
+      <div class="hudCx proc">
+        <b>Processo industrial</b>
+        <select id="selProcesso"></select>
+        <div id="procResumo" class="resumo"></div>
+        <div class="linha"><button id="btRoteiro">📋 Roteiro do exercício</button><button id="btSolucao">Ver solução</button></div>
+        <div id="missao"></div>
+      </div>
+      <div class="hudCx">
+        <b>Célula</b>
+        <label><input type="checkbox" id="chkSensores" checked> Sensores ligados nas entradas digitais</label>
+        <label><input type="checkbox" id="chkAlim" checked> Chegada automática de peças</label>
+        <label><input type="checkbox" id="chkRefs" checked> Mostrar pontos de referência</label>
+        <label><input type="checkbox" id="chkRotulos" checked> Mostrar nomes dos equipamentos</label>
+        <button id="btCelulaReset">Reiniciar célula</button>
+      </div>
+      <div class="hudCx seg">
+        <b>Entradas de segurança (mundo externo)</b>
+        <label><input type="checkbox" id="chkEstopExt"> Emergência externa</label>
+        <label><input type="checkbox" id="chkSalva"> Cortina de luz (salvaguarda)</label>
+        <label><input type="checkbox" id="chkReduz"> Modo reduzido</label>
+        <button id="btColisao">Simular colisão</button>
+      </div>
+    </div>
+    <div id="leg3d"></div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="js/cinematica.js"></script>
+<script type="module" src="js/cena3d.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
