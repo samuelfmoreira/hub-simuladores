@@ -1,0 +1,2849 @@
+$ ============================================================================
+$  EDS do Simulador UR5e - EtherNet/IP Adapter - DADOS COM NOMES
+$  Mesma identidade e assemblies do robo Universal Robots e-Series:
+$    Vendor 1399, Product Type 43, Product Code 1
+$    Assembly 100 = robo -> CLP (480 bytes)  /  Assembly 112 = CLP -> robo (224 bytes)
+$  Somente mensagens implicitas (classe 1). RPI 2 ms a 3200 ms.
+$  Arquivo gerado por tools/gerar-eip.js
+$ ============================================================================
+[File]
+        DescText = "Universal Robots UR5e - Simulador didatico (dados com nomes)";
+        CreateDate = 12-03-2026;
+        CreateTime = 12:00:00;
+        ModDate = 12-03-2026;
+        ModTime = 12:00:00;
+        Revision = 1.2;
+
+[Device]
+        VendCode = 1399;
+        VendName = "Universal Robots A/S";
+        ProdType = 43;
+        ProdTypeStr = "Generic Device";
+        ProdCode = 1;
+        MajRev = 1;
+        MinRev = 2;
+        ProdName = "Universal Robot";
+        Catalog = "UR";
+
+[Device Classification]
+        Class1 = EtherNetIP;
+
+[Params]
+        Param1 =
+                0,                      $ reservado
+                ,,                      $ caminho
+                0x0000,                 $ descritor
+                0xC8,                   $ tipo de dado UDINT
+                4,                      $ tamanho
+                "RPI",                  $ nome
+                "microsecond",          $ unidade
+                "Requested Packet Interval",
+                2000,3200000,20000,     $ min, max, padrao
+                ,,,,
+                ,,,,
+                ;
+        Param100 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Versao_Maior",
+                "",
+                "Versao do controlador (maior)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param101 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Versao_Menor",
+                "",
+                "Versao do controlador (menor)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param103 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Modo_Robo",
+                "",
+                "Modo do robo: 3 desligado - 4 ligado - 5 inativo (freios) - 6 liberando freios - 7 executando",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param104 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Tempo_Segundos",
+                "",
+                "Tempo de maquina: segundos",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param105 =
+                0,
+                ,,
+                0x0010,
+                0xC7,
+                2,
+                "Tempo_Milissegundos",
+                "",
+                "Tempo de maquina: milissegundos",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param106 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Tempo_Minutos",
+                "",
+                "Tempo de maquina: minutos",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param107 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Tempo_Horas",
+                "",
+                "Tempo de maquina: horas",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param108 =
+                0,
+                ,,
+                0x0010,
+                0xC7,
+                2,
+                "Tempo_Dias",
+                "",
+                "Tempo de maquina: dias",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param109 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Corrente_Robo",
+                "A",
+                "Corrente total do robo",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param110 =
+                0,
+                ,,
+                0x0010,
+                0xD3,
+                4,
+                "Status_Robo",
+                "",
+                "Bits de estado do robo",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param111 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Fracao_Velocidade",
+                "0..1",
+                "Fracao de velocidade em uso (controle deslizante x limite de seguranca)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param112 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Modo_Seguranca",
+                "",
+                "Modo de seguranca: 1 normal - 2 reduzido - 3 parada protetiva - 4 recuperacao - 5 salvaguarda - 6 emerg. do sistema - 7 emerg. do robo - 8 violacao - 9 falha",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param114 =
+                0,
+                ,,
+                0x0010,
+                0xD3,
+                4,
+                "Status_Seguranca",
+                "",
+                "Bits de seguranca",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param115 =
+                0,
+                ,,
+                0x0010,
+                0xD1,
+                1,
+                "Entradas_Digitais",
+                "",
+                "Entradas digitais padrao DI0-DI7",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param116 =
+                0,
+                ,,
+                0x0010,
+                0xD1,
+                1,
+                "Entradas_Configuraveis",
+                "",
+                "Entradas configuraveis CI0-CI7",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param117 =
+                0,
+                ,,
+                0x0010,
+                0xD1,
+                1,
+                "Saidas_Digitais",
+                "",
+                "Saidas digitais padrao DO0-DO7 (estado atual)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param118 =
+                0,
+                ,,
+                0x0010,
+                0xD1,
+                1,
+                "Saidas_Configuraveis",
+                "",
+                "Saidas configuraveis CO0-CO7 (estado atual)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param119 =
+                0,
+                ,,
+                0x0010,
+                0xD3,
+                4,
+                "Tipos_Analogicos",
+                "",
+                "Dominio das analogicas: 0 = corrente, 1 = tensao",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param120 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Entrada_Analogica_0",
+                "A ou V",
+                "Entrada analogica 0",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param121 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Entrada_Analogica_1",
+                "A ou V",
+                "Entrada analogica 1",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param122 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Saida_Analogica_0",
+                "A ou V",
+                "Saida analogica 0 (valor atual)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param123 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Saida_Analogica_1",
+                "A ou V",
+                "Saida analogica 1 (valor atual)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param124 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Corrente_ES",
+                "A",
+                "Corrente das E/S do Control Box",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param125 =
+                0,
+                ,,
+                0x0010,
+                0xD3,
+                4,
+                "Euromap_Entradas",
+                "",
+                "Euromap 67: entradas (0 se nao instalado)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param126 =
+                0,
+                ,,
+                0x0010,
+                0xD3,
+                4,
+                "Euromap_Saidas",
+                "",
+                "Euromap 67: saidas (0 se nao instalado)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param127 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Euromap_Tensao_24V",
+                "V",
+                "Euromap 67: tensao de 24 V",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param128 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Euromap_Corrente_24V",
+                "A",
+                "Euromap 67: corrente de 24 V",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param129 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Modo_Ferramenta",
+                "",
+                "Modo da ferramenta (253 = executando)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param131 =
+                0,
+                ,,
+                0x0010,
+                0xD1,
+                1,
+                "Ferramenta_Entradas",
+                "",
+                "Entradas digitais da ferramenta TDI0-TDI1",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param132 =
+                0,
+                ,,
+                0x0010,
+                0xD1,
+                1,
+                "Ferramenta_Saidas",
+                "",
+                "Saidas digitais da ferramenta TDO0-TDO1 (estado atual)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param133 =
+                0,
+                ,,
+                0x0010,
+                0xD1,
+                1,
+                "Ferramenta_Tipos_Analogicos",
+                "",
+                "Dominio das analogicas da ferramenta: 0 = corrente, 1 = tensao",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param135 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Ferramenta_Entrada_Analogica_0",
+                "A ou V",
+                "Entrada analogica 0 da ferramenta",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param136 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Ferramenta_Entrada_Analogica_1",
+                "A ou V",
+                "Entrada analogica 1 da ferramenta",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param137 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Ferramenta_Tensao",
+                "V",
+                "Tensao de alimentacao da ferramenta",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param138 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Ferramenta_Corrente",
+                "A",
+                "Corrente da ferramenta",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param139 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta1_Posicao",
+                "rad",
+                "Posicao da junta 1",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param140 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta2_Posicao",
+                "rad",
+                "Posicao da junta 2",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param141 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta3_Posicao",
+                "rad",
+                "Posicao da junta 3",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param142 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta4_Posicao",
+                "rad",
+                "Posicao da junta 4",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param143 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta5_Posicao",
+                "rad",
+                "Posicao da junta 5",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param144 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta6_Posicao",
+                "rad",
+                "Posicao da junta 6",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param145 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta1_Velocidade",
+                "rad/s",
+                "Velocidade da junta 1",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param146 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta2_Velocidade",
+                "rad/s",
+                "Velocidade da junta 2",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param147 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta3_Velocidade",
+                "rad/s",
+                "Velocidade da junta 3",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param148 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta4_Velocidade",
+                "rad/s",
+                "Velocidade da junta 4",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param149 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta5_Velocidade",
+                "rad/s",
+                "Velocidade da junta 5",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param150 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta6_Velocidade",
+                "rad/s",
+                "Velocidade da junta 6",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param151 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta1_Corrente",
+                "A",
+                "Corrente da junta 1",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param152 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta2_Corrente",
+                "A",
+                "Corrente da junta 2",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param153 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta3_Corrente",
+                "A",
+                "Corrente da junta 3",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param154 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta4_Corrente",
+                "A",
+                "Corrente da junta 4",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param155 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta5_Corrente",
+                "A",
+                "Corrente da junta 5",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param156 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta6_Corrente",
+                "A",
+                "Corrente da junta 6",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param157 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta1_Temperatura",
+                "graus C",
+                "Temperatura da junta 1",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param158 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta2_Temperatura",
+                "graus C",
+                "Temperatura da junta 2",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param159 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta3_Temperatura",
+                "graus C",
+                "Temperatura da junta 3",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param160 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta4_Temperatura",
+                "graus C",
+                "Temperatura da junta 4",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param161 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta5_Temperatura",
+                "graus C",
+                "Temperatura da junta 5",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param162 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "Junta6_Temperatura",
+                "graus C",
+                "Temperatura da junta 6",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param163 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Junta1_Modo",
+                "",
+                "Modo da junta 1 (253 executando - 255 inativa - 239 desligada)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param164 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Junta2_Modo",
+                "",
+                "Modo da junta 2 (253 executando - 255 inativa - 239 desligada)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param165 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Junta3_Modo",
+                "",
+                "Modo da junta 3 (253 executando - 255 inativa - 239 desligada)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param166 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Junta4_Modo",
+                "",
+                "Modo da junta 4 (253 executando - 255 inativa - 239 desligada)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param167 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Junta5_Modo",
+                "",
+                "Modo da junta 5 (253 executando - 255 inativa - 239 desligada)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param168 =
+                0,
+                ,,
+                0x0010,
+                0xC6,
+                1,
+                "Junta6_Modo",
+                "",
+                "Modo da junta 6 (253 executando - 255 inativa - 239 desligada)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param170 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_X",
+                "m - rad",
+                "Pose do TCP na base: X (m para X/Y/Z, rad para RX/RY/RZ)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param171 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Y",
+                "m - rad",
+                "Pose do TCP na base: Y (m para X/Y/Z, rad para RX/RY/RZ)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param172 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Z",
+                "m - rad",
+                "Pose do TCP na base: Z (m para X/Y/Z, rad para RX/RY/RZ)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param173 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_RX",
+                "m - rad",
+                "Pose do TCP na base: RX (m para X/Y/Z, rad para RX/RY/RZ)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param174 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_RY",
+                "m - rad",
+                "Pose do TCP na base: RY (m para X/Y/Z, rad para RX/RY/RZ)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param175 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_RZ",
+                "m - rad",
+                "Pose do TCP na base: RZ (m para X/Y/Z, rad para RX/RY/RZ)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param176 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Velocidade_X",
+                "m/s - rad/s",
+                "Velocidade do TCP: X",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param177 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Velocidade_Y",
+                "m/s - rad/s",
+                "Velocidade do TCP: Y",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param178 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Velocidade_Z",
+                "m/s - rad/s",
+                "Velocidade do TCP: Z",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param179 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Velocidade_RX",
+                "m/s - rad/s",
+                "Velocidade do TCP: RX",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param180 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Velocidade_RY",
+                "m/s - rad/s",
+                "Velocidade do TCP: RY",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param181 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Velocidade_RZ",
+                "m/s - rad/s",
+                "Velocidade do TCP: RZ",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param182 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Forca_X",
+                "N - Nm",
+                "Forca / torque no TCP: X",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param183 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Forca_Y",
+                "N - Nm",
+                "Forca / torque no TCP: Y",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param184 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Forca_Z",
+                "N - Nm",
+                "Forca / torque no TCP: Z",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param185 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Forca_RX",
+                "N - Nm",
+                "Forca / torque no TCP: RX",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param186 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Forca_RY",
+                "N - Nm",
+                "Forca / torque no TCP: RY",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param187 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Forca_RZ",
+                "N - Nm",
+                "Forca / torque no TCP: RZ",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param188 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "TCP_Forca_Escalar",
+                "N",
+                "Modulo da forca no TCP",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param189 =
+                0,
+                ,,
+                0x0010,
+                0xD3,
+                4,
+                "output_bit_reg_0_31",
+                "",
+                "Registradores booleanos de SAIDA 0-31 (escritos pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param190 =
+                0,
+                ,,
+                0x0010,
+                0xD3,
+                4,
+                "output_bit_reg_32_63",
+                "",
+                "Registradores booleanos de SAIDA 32-63",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param191 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_0",
+                "",
+                "Registrador inteiro de SAIDA 0 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param192 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_1",
+                "",
+                "Registrador inteiro de SAIDA 1 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param193 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_2",
+                "",
+                "Registrador inteiro de SAIDA 2 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param194 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_3",
+                "",
+                "Registrador inteiro de SAIDA 3 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param195 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_4",
+                "",
+                "Registrador inteiro de SAIDA 4 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param196 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_5",
+                "",
+                "Registrador inteiro de SAIDA 5 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param197 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_6",
+                "",
+                "Registrador inteiro de SAIDA 6 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param198 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_7",
+                "",
+                "Registrador inteiro de SAIDA 7 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param199 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_8",
+                "",
+                "Registrador inteiro de SAIDA 8 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param200 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_9",
+                "",
+                "Registrador inteiro de SAIDA 9 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param201 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_10",
+                "",
+                "Registrador inteiro de SAIDA 10 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param202 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_11",
+                "",
+                "Registrador inteiro de SAIDA 11 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param203 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_12",
+                "",
+                "Registrador inteiro de SAIDA 12 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param204 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_13",
+                "",
+                "Registrador inteiro de SAIDA 13 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param205 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_14",
+                "",
+                "Registrador inteiro de SAIDA 14 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param206 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_15",
+                "",
+                "Registrador inteiro de SAIDA 15 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param207 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_16",
+                "",
+                "Registrador inteiro de SAIDA 16 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param208 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_17",
+                "",
+                "Registrador inteiro de SAIDA 17 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param209 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_18",
+                "",
+                "Registrador inteiro de SAIDA 18 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param210 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_19",
+                "",
+                "Registrador inteiro de SAIDA 19 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param211 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_20",
+                "",
+                "Registrador inteiro de SAIDA 20 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param212 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_21",
+                "",
+                "Registrador inteiro de SAIDA 21 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param213 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_22",
+                "",
+                "Registrador inteiro de SAIDA 22 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param214 =
+                0,
+                ,,
+                0x0010,
+                0xC4,
+                4,
+                "output_int_reg_23",
+                "",
+                "Registrador inteiro de SAIDA 23 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param215 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_0",
+                "",
+                "Registrador real de SAIDA 0 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param216 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_1",
+                "",
+                "Registrador real de SAIDA 1 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param217 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_2",
+                "",
+                "Registrador real de SAIDA 2 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param218 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_3",
+                "",
+                "Registrador real de SAIDA 3 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param219 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_4",
+                "",
+                "Registrador real de SAIDA 4 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param220 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_5",
+                "",
+                "Registrador real de SAIDA 5 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param221 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_6",
+                "",
+                "Registrador real de SAIDA 6 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param222 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_7",
+                "",
+                "Registrador real de SAIDA 7 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param223 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_8",
+                "",
+                "Registrador real de SAIDA 8 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param224 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_9",
+                "",
+                "Registrador real de SAIDA 9 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param225 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_10",
+                "",
+                "Registrador real de SAIDA 10 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param226 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_11",
+                "",
+                "Registrador real de SAIDA 11 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param227 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_12",
+                "",
+                "Registrador real de SAIDA 12 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param228 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_13",
+                "",
+                "Registrador real de SAIDA 13 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param229 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_14",
+                "",
+                "Registrador real de SAIDA 14 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param230 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_15",
+                "",
+                "Registrador real de SAIDA 15 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param231 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_16",
+                "",
+                "Registrador real de SAIDA 16 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param232 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_17",
+                "",
+                "Registrador real de SAIDA 17 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param233 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_18",
+                "",
+                "Registrador real de SAIDA 18 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param234 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_19",
+                "",
+                "Registrador real de SAIDA 19 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param235 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_20",
+                "",
+                "Registrador real de SAIDA 20 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param236 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_21",
+                "",
+                "Registrador real de SAIDA 21 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param237 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_22",
+                "",
+                "Registrador real de SAIDA 22 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param238 =
+                0,
+                ,,
+                0x0010,
+                0xCA,
+                4,
+                "output_float_reg_23",
+                "",
+                "Registrador real de SAIDA 23 (escrito pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param500 =
+                0,
+                ,,
+                0x0000,
+                0xD3,
+                4,
+                "Mascara_Velocidade",
+                "",
+                "Bit 0 = 1: o CLP comanda o controle deslizante de velocidade",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param501 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "Velocidade",
+                "0..1",
+                "Controle deslizante de velocidade pedido pelo CLP",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param502 =
+                0,
+                ,,
+                0x0000,
+                0xD1,
+                1,
+                "Mascara_Saidas_Digitais",
+                "",
+                "Mascara: bit em 1 = o CLP comanda a saida digital correspondente",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param503 =
+                0,
+                ,,
+                0x0000,
+                0xD1,
+                1,
+                "Mascara_Saidas_Configuraveis",
+                "",
+                "Mascara das saidas configuraveis",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param504 =
+                0,
+                ,,
+                0x0000,
+                0xD1,
+                1,
+                "Saidas_Digitais",
+                "",
+                "Valor das saidas digitais DO0-DO7 (vale onde a mascara esta em 1)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param505 =
+                0,
+                ,,
+                0x0000,
+                0xD1,
+                1,
+                "Saidas_Configuraveis",
+                "",
+                "Valor das saidas configuraveis CO0-CO7",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param506 =
+                0,
+                ,,
+                0x0000,
+                0xD1,
+                1,
+                "Mascara_Saidas_Analogicas",
+                "",
+                "Mascara das saidas analogicas AO0-AO1",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param507 =
+                0,
+                ,,
+                0x0000,
+                0xD1,
+                1,
+                "Tipo_Saidas_Analogicas",
+                "",
+                "Dominio das saidas analogicas: 0 = corrente (4-20 mA), 1 = tensao (0-10 V)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param508 =
+                0,
+                ,,
+                0x0000,
+                0xD1,
+                1,
+                "Mascara_Saidas_Ferramenta",
+                "",
+                "Mascara das saidas digitais da ferramenta",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param509 =
+                0,
+                ,,
+                0x0000,
+                0xD1,
+                1,
+                "Saidas_Ferramenta",
+                "",
+                "Valor das saidas digitais da ferramenta TDO0-TDO1",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param510 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "Saida_Analogica_0",
+                "0..1",
+                "Saida analogica 0",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param511 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "Saida_Analogica_1",
+                "0..1",
+                "Saida analogica 1",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param512 =
+                0,
+                ,,
+                0x0000,
+                0xD3,
+                4,
+                "input_bit_reg_0_31",
+                "",
+                "Registradores booleanos de ENTRADA 0-31 (lidos pelo programa do robo). No simulador: bit 0 = CLP_Iniciar, bit 1 = CLP_Libera_Ciclo",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param513 =
+                0,
+                ,,
+                0x0000,
+                0xD3,
+                4,
+                "input_bit_reg_32_63",
+                "",
+                "Registradores booleanos de ENTRADA 32-63",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param514 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_0",
+                "",
+                "Registrador inteiro de ENTRADA 0 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param515 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_1",
+                "",
+                "Registrador inteiro de ENTRADA 1 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param516 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_2",
+                "",
+                "Registrador inteiro de ENTRADA 2 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param517 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_3",
+                "",
+                "Registrador inteiro de ENTRADA 3 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param518 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_4",
+                "",
+                "Registrador inteiro de ENTRADA 4 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param519 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_5",
+                "",
+                "Registrador inteiro de ENTRADA 5 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param520 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_6",
+                "",
+                "Registrador inteiro de ENTRADA 6 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param521 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_7",
+                "",
+                "Registrador inteiro de ENTRADA 7 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param522 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_8",
+                "",
+                "Registrador inteiro de ENTRADA 8 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param523 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_9",
+                "",
+                "Registrador inteiro de ENTRADA 9 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param524 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_10",
+                "",
+                "Registrador inteiro de ENTRADA 10 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param525 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_11",
+                "",
+                "Registrador inteiro de ENTRADA 11 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param526 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_12",
+                "",
+                "Registrador inteiro de ENTRADA 12 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param527 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_13",
+                "",
+                "Registrador inteiro de ENTRADA 13 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param528 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_14",
+                "",
+                "Registrador inteiro de ENTRADA 14 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param529 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_15",
+                "",
+                "Registrador inteiro de ENTRADA 15 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param530 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_16",
+                "",
+                "Registrador inteiro de ENTRADA 16 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param531 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_17",
+                "",
+                "Registrador inteiro de ENTRADA 17 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param532 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_18",
+                "",
+                "Registrador inteiro de ENTRADA 18 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param533 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_19",
+                "",
+                "Registrador inteiro de ENTRADA 19 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param534 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_20",
+                "",
+                "Registrador inteiro de ENTRADA 20 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param535 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_21",
+                "",
+                "Registrador inteiro de ENTRADA 21 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param536 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_22",
+                "",
+                "Registrador inteiro de ENTRADA 22 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param537 =
+                0,
+                ,,
+                0x0000,
+                0xC4,
+                4,
+                "input_int_reg_23",
+                "",
+                "Registrador inteiro de ENTRADA 23 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param538 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_0",
+                "",
+                "Registrador real de ENTRADA 0 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param539 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_1",
+                "",
+                "Registrador real de ENTRADA 1 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param540 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_2",
+                "",
+                "Registrador real de ENTRADA 2 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param541 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_3",
+                "",
+                "Registrador real de ENTRADA 3 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param542 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_4",
+                "",
+                "Registrador real de ENTRADA 4 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param543 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_5",
+                "",
+                "Registrador real de ENTRADA 5 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param544 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_6",
+                "",
+                "Registrador real de ENTRADA 6 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param545 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_7",
+                "",
+                "Registrador real de ENTRADA 7 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param546 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_8",
+                "",
+                "Registrador real de ENTRADA 8 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param547 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_9",
+                "",
+                "Registrador real de ENTRADA 9 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param548 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_10",
+                "",
+                "Registrador real de ENTRADA 10 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param549 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_11",
+                "",
+                "Registrador real de ENTRADA 11 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param550 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_12",
+                "",
+                "Registrador real de ENTRADA 12 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param551 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_13",
+                "",
+                "Registrador real de ENTRADA 13 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param552 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_14",
+                "",
+                "Registrador real de ENTRADA 14 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param553 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_15",
+                "",
+                "Registrador real de ENTRADA 15 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param554 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_16",
+                "",
+                "Registrador real de ENTRADA 16 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param555 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_17",
+                "",
+                "Registrador real de ENTRADA 17 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param556 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_18",
+                "",
+                "Registrador real de ENTRADA 18 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param557 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_19",
+                "",
+                "Registrador real de ENTRADA 19 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param558 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_20",
+                "",
+                "Registrador real de ENTRADA 20 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param559 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_21",
+                "",
+                "Registrador real de ENTRADA 21 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param560 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_22",
+                "",
+                "Registrador real de ENTRADA 22 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+        Param561 =
+                0,
+                ,,
+                0x0000,
+                0xCA,
+                4,
+                "input_float_reg_23",
+                "",
+                "Registrador real de ENTRADA 23 (lido pelo programa do robo)",
+                ,,0,
+                ,,,,
+                ,,,,
+                ;
+
+[Assembly]
+        Object_Name = "Assembly Object";
+        Object_Class_Code = 0x04;
+        Assem100 =
+                "Robot to PLC (T->O)",
+                "20 04 24 64 30 03",
+                480,
+                0x0000,
+                ,,
+                8,Param100,             $ byte 0: Versao_Maior
+                8,Param101,             $ byte 1: Versao_Menor
+                16,,                    $ byte 2: reservado
+                8,Param103,             $ byte 4: Modo_Robo
+                8,Param104,             $ byte 5: Tempo_Segundos
+                16,Param105,            $ byte 6: Tempo_Milissegundos
+                8,Param106,             $ byte 8: Tempo_Minutos
+                8,Param107,             $ byte 9: Tempo_Horas
+                16,Param108,            $ byte 10: Tempo_Dias
+                32,Param109,            $ byte 12: Corrente_Robo
+                32,Param110,            $ byte 16: Status_Robo
+                32,Param111,            $ byte 20: Fracao_Velocidade
+                8,Param112,             $ byte 24: Modo_Seguranca
+                24,,                    $ byte 25: reservado
+                32,Param114,            $ byte 28: Status_Seguranca
+                8,Param115,             $ byte 32: Entradas_Digitais
+                8,Param116,             $ byte 33: Entradas_Configuraveis
+                8,Param117,             $ byte 34: Saidas_Digitais
+                8,Param118,             $ byte 35: Saidas_Configuraveis
+                32,Param119,            $ byte 36: Tipos_Analogicos
+                32,Param120,            $ byte 40: Entrada_Analogica_0
+                32,Param121,            $ byte 44: Entrada_Analogica_1
+                32,Param122,            $ byte 48: Saida_Analogica_0
+                32,Param123,            $ byte 52: Saida_Analogica_1
+                32,Param124,            $ byte 56: Corrente_ES
+                32,Param125,            $ byte 60: Euromap_Entradas
+                32,Param126,            $ byte 64: Euromap_Saidas
+                32,Param127,            $ byte 68: Euromap_Tensao_24V
+                32,Param128,            $ byte 72: Euromap_Corrente_24V
+                8,Param129,             $ byte 76: Modo_Ferramenta
+                24,,                    $ byte 77: reservado
+                8,Param131,             $ byte 80: Ferramenta_Entradas
+                8,Param132,             $ byte 81: Ferramenta_Saidas
+                8,Param133,             $ byte 82: Ferramenta_Tipos_Analogicos
+                8,,                     $ byte 83: reservado
+                32,Param135,            $ byte 84: Ferramenta_Entrada_Analogica_0
+                32,Param136,            $ byte 88: Ferramenta_Entrada_Analogica_1
+                32,Param137,            $ byte 92: Ferramenta_Tensao
+                32,Param138,            $ byte 96: Ferramenta_Corrente
+                32,Param139,            $ byte 100: Junta1_Posicao
+                32,Param140,            $ byte 104: Junta2_Posicao
+                32,Param141,            $ byte 108: Junta3_Posicao
+                32,Param142,            $ byte 112: Junta4_Posicao
+                32,Param143,            $ byte 116: Junta5_Posicao
+                32,Param144,            $ byte 120: Junta6_Posicao
+                32,Param145,            $ byte 124: Junta1_Velocidade
+                32,Param146,            $ byte 128: Junta2_Velocidade
+                32,Param147,            $ byte 132: Junta3_Velocidade
+                32,Param148,            $ byte 136: Junta4_Velocidade
+                32,Param149,            $ byte 140: Junta5_Velocidade
+                32,Param150,            $ byte 144: Junta6_Velocidade
+                32,Param151,            $ byte 148: Junta1_Corrente
+                32,Param152,            $ byte 152: Junta2_Corrente
+                32,Param153,            $ byte 156: Junta3_Corrente
+                32,Param154,            $ byte 160: Junta4_Corrente
+                32,Param155,            $ byte 164: Junta5_Corrente
+                32,Param156,            $ byte 168: Junta6_Corrente
+                32,Param157,            $ byte 172: Junta1_Temperatura
+                32,Param158,            $ byte 176: Junta2_Temperatura
+                32,Param159,            $ byte 180: Junta3_Temperatura
+                32,Param160,            $ byte 184: Junta4_Temperatura
+                32,Param161,            $ byte 188: Junta5_Temperatura
+                32,Param162,            $ byte 192: Junta6_Temperatura
+                8,Param163,             $ byte 196: Junta1_Modo
+                8,Param164,             $ byte 197: Junta2_Modo
+                8,Param165,             $ byte 198: Junta3_Modo
+                8,Param166,             $ byte 199: Junta4_Modo
+                8,Param167,             $ byte 200: Junta5_Modo
+                8,Param168,             $ byte 201: Junta6_Modo
+                16,,                    $ byte 202: reservado
+                32,Param170,            $ byte 204: TCP_X
+                32,Param171,            $ byte 208: TCP_Y
+                32,Param172,            $ byte 212: TCP_Z
+                32,Param173,            $ byte 216: TCP_RX
+                32,Param174,            $ byte 220: TCP_RY
+                32,Param175,            $ byte 224: TCP_RZ
+                32,Param176,            $ byte 228: TCP_Velocidade_X
+                32,Param177,            $ byte 232: TCP_Velocidade_Y
+                32,Param178,            $ byte 236: TCP_Velocidade_Z
+                32,Param179,            $ byte 240: TCP_Velocidade_RX
+                32,Param180,            $ byte 244: TCP_Velocidade_RY
+                32,Param181,            $ byte 248: TCP_Velocidade_RZ
+                32,Param182,            $ byte 252: TCP_Forca_X
+                32,Param183,            $ byte 256: TCP_Forca_Y
+                32,Param184,            $ byte 260: TCP_Forca_Z
+                32,Param185,            $ byte 264: TCP_Forca_RX
+                32,Param186,            $ byte 268: TCP_Forca_RY
+                32,Param187,            $ byte 272: TCP_Forca_RZ
+                32,Param188,            $ byte 276: TCP_Forca_Escalar
+                32,Param189,            $ byte 280: output_bit_reg_0_31
+                32,Param190,            $ byte 284: output_bit_reg_32_63
+                32,Param191,            $ byte 288: output_int_reg_0
+                32,Param192,            $ byte 292: output_int_reg_1
+                32,Param193,            $ byte 296: output_int_reg_2
+                32,Param194,            $ byte 300: output_int_reg_3
+                32,Param195,            $ byte 304: output_int_reg_4
+                32,Param196,            $ byte 308: output_int_reg_5
+                32,Param197,            $ byte 312: output_int_reg_6
+                32,Param198,            $ byte 316: output_int_reg_7
+                32,Param199,            $ byte 320: output_int_reg_8
+                32,Param200,            $ byte 324: output_int_reg_9
+                32,Param201,            $ byte 328: output_int_reg_10
+                32,Param202,            $ byte 332: output_int_reg_11
+                32,Param203,            $ byte 336: output_int_reg_12
+                32,Param204,            $ byte 340: output_int_reg_13
+                32,Param205,            $ byte 344: output_int_reg_14
+                32,Param206,            $ byte 348: output_int_reg_15
+                32,Param207,            $ byte 352: output_int_reg_16
+                32,Param208,            $ byte 356: output_int_reg_17
+                32,Param209,            $ byte 360: output_int_reg_18
+                32,Param210,            $ byte 364: output_int_reg_19
+                32,Param211,            $ byte 368: output_int_reg_20
+                32,Param212,            $ byte 372: output_int_reg_21
+                32,Param213,            $ byte 376: output_int_reg_22
+                32,Param214,            $ byte 380: output_int_reg_23
+                32,Param215,            $ byte 384: output_float_reg_0
+                32,Param216,            $ byte 388: output_float_reg_1
+                32,Param217,            $ byte 392: output_float_reg_2
+                32,Param218,            $ byte 396: output_float_reg_3
+                32,Param219,            $ byte 400: output_float_reg_4
+                32,Param220,            $ byte 404: output_float_reg_5
+                32,Param221,            $ byte 408: output_float_reg_6
+                32,Param222,            $ byte 412: output_float_reg_7
+                32,Param223,            $ byte 416: output_float_reg_8
+                32,Param224,            $ byte 420: output_float_reg_9
+                32,Param225,            $ byte 424: output_float_reg_10
+                32,Param226,            $ byte 428: output_float_reg_11
+                32,Param227,            $ byte 432: output_float_reg_12
+                32,Param228,            $ byte 436: output_float_reg_13
+                32,Param229,            $ byte 440: output_float_reg_14
+                32,Param230,            $ byte 444: output_float_reg_15
+                32,Param231,            $ byte 448: output_float_reg_16
+                32,Param232,            $ byte 452: output_float_reg_17
+                32,Param233,            $ byte 456: output_float_reg_18
+                32,Param234,            $ byte 460: output_float_reg_19
+                32,Param235,            $ byte 464: output_float_reg_20
+                32,Param236,            $ byte 468: output_float_reg_21
+                32,Param237,            $ byte 472: output_float_reg_22
+                32,Param238;            $ byte 476: output_float_reg_23
+        Assem112 =
+                "PLC to Robot (O->T)",
+                "20 04 24 70 30 03",
+                224,
+                0x0000,
+                ,,
+                32,Param500,            $ byte 0: Mascara_Velocidade
+                32,Param501,            $ byte 4: Velocidade
+                8,Param502,             $ byte 8: Mascara_Saidas_Digitais
+                8,Param503,             $ byte 9: Mascara_Saidas_Configuraveis
+                8,Param504,             $ byte 10: Saidas_Digitais
+                8,Param505,             $ byte 11: Saidas_Configuraveis
+                8,Param506,             $ byte 12: Mascara_Saidas_Analogicas
+                8,Param507,             $ byte 13: Tipo_Saidas_Analogicas
+                8,Param508,             $ byte 14: Mascara_Saidas_Ferramenta
+                8,Param509,             $ byte 15: Saidas_Ferramenta
+                32,Param510,            $ byte 16: Saida_Analogica_0
+                32,Param511,            $ byte 20: Saida_Analogica_1
+                32,Param512,            $ byte 24: input_bit_reg_0_31
+                32,Param513,            $ byte 28: input_bit_reg_32_63
+                32,Param514,            $ byte 32: input_int_reg_0
+                32,Param515,            $ byte 36: input_int_reg_1
+                32,Param516,            $ byte 40: input_int_reg_2
+                32,Param517,            $ byte 44: input_int_reg_3
+                32,Param518,            $ byte 48: input_int_reg_4
+                32,Param519,            $ byte 52: input_int_reg_5
+                32,Param520,            $ byte 56: input_int_reg_6
+                32,Param521,            $ byte 60: input_int_reg_7
+                32,Param522,            $ byte 64: input_int_reg_8
+                32,Param523,            $ byte 68: input_int_reg_9
+                32,Param524,            $ byte 72: input_int_reg_10
+                32,Param525,            $ byte 76: input_int_reg_11
+                32,Param526,            $ byte 80: input_int_reg_12
+                32,Param527,            $ byte 84: input_int_reg_13
+                32,Param528,            $ byte 88: input_int_reg_14
+                32,Param529,            $ byte 92: input_int_reg_15
+                32,Param530,            $ byte 96: input_int_reg_16
+                32,Param531,            $ byte 100: input_int_reg_17
+                32,Param532,            $ byte 104: input_int_reg_18
+                32,Param533,            $ byte 108: input_int_reg_19
+                32,Param534,            $ byte 112: input_int_reg_20
+                32,Param535,            $ byte 116: input_int_reg_21
+                32,Param536,            $ byte 120: input_int_reg_22
+                32,Param537,            $ byte 124: input_int_reg_23
+                32,Param538,            $ byte 128: input_float_reg_0
+                32,Param539,            $ byte 132: input_float_reg_1
+                32,Param540,            $ byte 136: input_float_reg_2
+                32,Param541,            $ byte 140: input_float_reg_3
+                32,Param542,            $ byte 144: input_float_reg_4
+                32,Param543,            $ byte 148: input_float_reg_5
+                32,Param544,            $ byte 152: input_float_reg_6
+                32,Param545,            $ byte 156: input_float_reg_7
+                32,Param546,            $ byte 160: input_float_reg_8
+                32,Param547,            $ byte 164: input_float_reg_9
+                32,Param548,            $ byte 168: input_float_reg_10
+                32,Param549,            $ byte 172: input_float_reg_11
+                32,Param550,            $ byte 176: input_float_reg_12
+                32,Param551,            $ byte 180: input_float_reg_13
+                32,Param552,            $ byte 184: input_float_reg_14
+                32,Param553,            $ byte 188: input_float_reg_15
+                32,Param554,            $ byte 192: input_float_reg_16
+                32,Param555,            $ byte 196: input_float_reg_17
+                32,Param556,            $ byte 200: input_float_reg_18
+                32,Param557,            $ byte 204: input_float_reg_19
+                32,Param558,            $ byte 208: input_float_reg_20
+                32,Param559,            $ byte 212: input_float_reg_21
+                32,Param560,            $ byte 216: input_float_reg_22
+                32,Param561;            $ byte 220: input_float_reg_23
+
+[Connection Manager]
+        Object_Name = "Connection Manager Object";
+        Object_Class_Code = 0x06;
+        Connection1 =
+                0x04010002,             $ classe 1, ciclico, Exclusive Owner
+                0x44640405,             $ O->T ponto a ponto com cabecalho Run/Idle de 32 bits; T->O ponto a ponto ou multicast
+                Param1,224,Assem112,    $ O->T: RPI, tamanho, formato
+                Param1,480,Assem100,    $ T->O: RPI, tamanho, formato
+                ,,
+                ,,
+                "Exclusive Owner",
+                "",
+                "20 04 24 01 2C 70 2C 64";
+        Connection2 =
+                0x02010002,             $ classe 1, ciclico, Input Only
+                0x44640305,             $ O->T so heartbeat
+                Param1,0,,
+                Param1,480,Assem100,
+                ,,
+                ,,
+                "Input Only",
+                "",
+                "20 04 24 01 2C FE 2C 64";
+        Connection3 =
+                0x01010002,             $ classe 1, ciclico, Listen Only
+                0x44640305,
+                Param1,0,,
+                Param1,480,Assem100,
+                ,,
+                ,,
+                "Listen Only",
+                "",
+                "20 04 24 01 2C FF 2C 64";
+
+[Capacity]
+        MaxIOConnections = 2;
+        MaxMsgConnections = 2;
+        TSpec1 = Rx, 224, 500;
+        TSpec2 = Tx, 480, 500;

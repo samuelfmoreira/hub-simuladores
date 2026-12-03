@@ -100,7 +100,7 @@ class Robo extends EventEmitter {
     this.botaoPower = false;
     this.emergenciaPendant = false;
     this.emergenciaSistema = false; // entrada de segurança externa
-    this.salvaguarda = false;       // entrada de safeguard (ex.: cortina de luz)
+    this.salvaguarda = false;       // entrada de safeguard (ex.: scanner de segurança a laser)
     this.entradaReduzido = false;
     this.paradaProtetivaMsg = null;
     this.operacional = 'manual';    // 'manual' | 'automatico'

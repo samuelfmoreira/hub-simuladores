@@ -136,7 +136,7 @@ function infoRede() {
   $('#infoRede').innerHTML =
     `<span>IP do robô: <b>${CFG.ipAdapter}</b></span>` +
     `<span class="pill ${COM.modbus.clientes.length ? 'ok' : ''}">Modbus TCP :${CFG.portaModbus} · ${COM.modbus.clientes.length} cliente(s)</span>` +
-    `<span class="pill ${eip.conexoes.length ? 'ok' : ''}">EtherNet/IP: ${eip.conexoes.length ? eip.conexoes.map(c => c.remoto).join(', ') : (CFG.eip.habilitado ? 'aguardando scanner' : 'desabilitado')}</span>` +
+    `<a class="pill ${eip.conexoes.length ? 'ok' : ''}" href="eip.html" target="_blank" title="Abrir o diagnóstico EtherNet/IP: conexões, RPI medido e os dados byte a byte">EtherNet/IP: ${eip.conexoes.length ? eip.conexoes.map(c => c.remoto).join(', ') : (CFG.eip.habilitado ? 'aguardando scanner' : 'desabilitado')} ↗</a>` +
     (COM.scanner.estado === 'conectado' ? (COM.clp.auto
       ? `<button id="btMarcha" class="${COM.clp.marcha ? 'marchaOn' : 'marchaOff'}" title="Liga/desliga a partida do CLP virtual (o Stop do pendant desliga)">CLP virtual: ${COM.clp.marcha ? '▶ em marcha' : '■ parado · dar partida'}</button>`
       : '<span class="pill av">CLP virtual (manual)</span>') : '');
@@ -839,7 +839,7 @@ function instIOSeg(c) {
   c.append(h('h2', null, 'E/S de segurança'), h('div', { class: 'cx' },
     h('div', { class: 'nota' }, 'Simulação das entradas de segurança do Control Box (dupla redundância no robô real).'),
     ck('Parada de emergência do sistema (SI0/SI1 — botão externo)', 'emergenciaSistema', 'emergenciaExterna'),
-    ck('Parada de salvaguarda (SI2/SI3 — cortina de luz, porta) — redefinição automática', 'salvaguarda', 'salvaguarda'),
+    ck('Parada de salvaguarda (SI2/SI3 — scanner de segurança, cortina de luz, porta) — redefinição automática', 'salvaguarda', 'salvaguarda'),
     ck('Modo reduzido (entrada configurável de segurança)', 'entradaReduzido', 'reduzido'),
     h('button', { class: 'b', onclick: () => cmd('colisao') }, 'Simular colisão (força > 150 N)')));
 }
@@ -919,7 +919,9 @@ function instEIP(c) {
       h('div', { class: 'cx', id: 'eipEstado' })),
     h('div', { class: 'cx' }, h('h3', { style: { marginTop: 0 } }, 'Dados para configurar o Scanner (CLP)'),
       h('table', { class: 't' },
-        h('tr', null, h('td', null, 'Arquivo EDS'), h('td', null, h('a', { href: '/UR5e_sim.eds', download: 'UR5e_sim.eds' }, 'UR5e_sim.eds (baixar)'))),
+        h('tr', null, h('td', null, 'Arquivo EDS'), h('td', null, h('a', { href: 'eip/UR5e_sim_nomes.eds', download: 'UR5e_sim_nomes.eds' }, 'UR5e_sim_nomes.eds'), ' (cada dado com nome, recomendado no CODESYS) · ', h('a', { href: 'UR5e_sim.eds', download: 'UR5e_sim.eds' }, 'UR5e_sim.eds'), ' (simples: 480 + 224 bytes)')),
+        h('tr', null, h('td', null, 'Para o programa do CLP'), h('td', null, h('a', { href: 'eip/UR5e_CODESYS.txt', download: 'UR5e_CODESYS.txt' }, 'CODESYS: variáveis, estruturas e exemplo em ST'), ' · Studio 5000: ', h('a', { href: 'eip/UR_Entrada.L5X', download: 'UR_Entrada.L5X' }, 'UR_Entrada.L5X'), ' e ', h('a', { href: 'eip/UR_Saida.L5X', download: 'UR_Saida.L5X' }, 'UR_Saida.L5X'))),
+        h('tr', null, h('td', null, 'Ajuda'), h('td', null, h('a', { href: 'guia-eip.html', target: '_blank' }, 'Guia passo a passo ↗'), ' · ', h('a', { href: 'eip.html', target: '_blank' }, 'Diagnóstico: conexões, RPI medido e dados byte a byte ↗'))),
         h('tr', null, h('td', null, 'Vendor / Tipo / Código'), h('td', { class: 'mono' }, '1399 (Universal Robots A/S) / 43 (Generic Device) / 1 — Revisão 1.1')),
         h('tr', null, h('td', null, 'Entrada (T→O, robô → CLP)'), h('td', { class: 'mono' }, 'Assembly 100 (0x64) — 480 bytes (240 palavras)')),
         h('tr', null, h('td', null, 'Saída (O→T, CLP → robô)'), h('td', { class: 'mono' }, 'Assembly 112 (0x70) — 224 bytes (112 palavras)')),

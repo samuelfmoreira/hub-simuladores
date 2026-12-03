@@ -1,14 +1,18 @@
 /*
- * PROCESSO 2 — PALETIZAÇÃO
- * Caixas chegam pela esteira de entrada (batente + sensor DI0) e são empilhadas em
- * um pallet 3 x 2 com 2 camadas. Pallet cheio: pulso em DO4 para trocar o pallet.
+ * PROCESSO 2 — PALETIZAÇÃO (fim de linha)
+ * Caixas saem da encaixotadora pela esteira de entrada (batente + sensor DI0) e são
+ * empilhadas em um pallet 3 x 2 com 2 camadas. Pallet cheio: pulso em DO4 — o pallet
+ * segue para a envolvedora e o magazine entrega um pallet vazio.
  */
 'use strict';
-const { cx, rot, CORES, PEGA_ENTRADA, esteiraEntrada, passoEntrada, cenaEntrada } = require('./comum.js');
+const { rot, PEGA_ENTRADA, ENTRADA, esteiraEntrada, passoEntrada, cenaEntrada, maquinaLinha, boca, MAQ_ANTERIOR } = require('./comum.js');
 
 const CANTO = [-0.58, 0.20];        // centro da 1ª caixa (coluna 0, linha 0)
 const PX = 0.08, PY = 0.07, H = 0.05, TOPO = 0.04;   // passos da grade, altura da caixa, topo do pallet
 const NC = 3, NL = 2, NK = 2;
+const PALLET = { c: [-0.50, 0.235], d: [0.32, 0.21] };
+const SAI = 0.80, VEM = 0.82, VEL = 0.35;      // percurso de saída (+Y, até a envolvedora), de chegada (do magazine, em -X) e velocidade
+const ENVOLVEDORA = { c: [-0.50, 1.43], d: [0.96, 0.86], rz: -Math.PI / 2 };   // atrás da mesa, com a boca voltada para a célula
 
 module.exports = {
   id: 'paletizacao',
@@ -23,12 +27,18 @@ module.exports = {
     c.apoios = [{ nome: 'pallet', onde: 'pallet', x0: -0.66, x1: -0.34, y0: 0.13, y1: 0.34, z: TOPO, tolQueda: 0.012 }];
   },
   cena() {
-    const L = [...cenaEntrada(), rot('Esteira de entrada', [-0.85, -0.34, 0.2]), rot('Pallet', [-0.50, 0.42, 0.14])];
-    // roletes fixos + pallet (grupo que se desloca na troca)
-    L.push(cx([0.36, 0.02, 0.016], [-0.50, 0.14, 0.008], '#4a5057'), cx([0.36, 0.02, 0.016], [-0.50, 0.33, 0.008], '#4a5057'));
-    for (const y of [0.155, 0.235, 0.315]) L.push(cx([0.30, 0.03, 0.022], [-0.50, y, 0.011 + 0.006], '#a9793f', { g: 'pallet' }));
-    for (const x of [-0.63, -0.565, -0.50, -0.435, -0.37]) L.push(cx([0.055, 0.20, 0.012], [x, 0.235, TOPO - 0.006], '#c69a5b', { g: 'pallet' }));
-    return L;
+    return [
+      ...cenaEntrada(), rot('Esteira de entrada', [-0.85, -0.34, 0.2]),
+      maquinaLinha(MAQ_ANTERIOR, 'ENCAIXOTADORA', 'EC-200', '#1f5f9e', [boca(ENTRADA)]),
+      // posição de paletização: mesa de esferas + trilhos de roletes (chegada pela esquerda, saída para trás)
+      { t: 'mesaEsferas', c: PALLET.c, d: [0.36, 0.25], topo: TOPO },
+      { t: 'trilhoPallet', c: PALLET.c, d: PALLET.d, topo: TOPO, eixo: 'x', de: PALLET.c[0] - VEM - 0.02, ate: PALLET.c[0] - 0.19 },
+      { t: 'trilhoPallet', c: PALLET.c, d: PALLET.d, topo: TOPO, eixo: 'y', de: PALLET.c[1] + 0.135, ate: PALLET.c[1] + SAI + 0.12 },
+      { t: 'pallet', c: PALLET.c, d: PALLET.d, topo: TOPO, g: 'pallet' },
+      { t: 'magazinePallets', c: [PALLET.c[0] - VEM, PALLET.c[1]], d: PALLET.d, topo: TOPO },
+      maquinaLinha(ENVOLVEDORA, 'ENVOLVEDORA', 'EV-120', '#2e7d5b', [{ y: 0, z: TOPO - 0.04, larg: PALLET.d[0] + 0.03, alt: 0.2 }], { rz: ENVOLVEDORA.rz, tunel: 0.2 }),
+      rot('Pallet', [-0.50, 0.42, 0.14]), rot('Magazine de pallets', [-1.33, 0.235, 0.62]),
+    ];
   },
   passo(c, dt) {
     const e = c.e, io = c.robo.io;
@@ -44,15 +54,15 @@ module.exports = {
       e.estado = 'saindo';
     }
     e.antDO4 = io.do[4];
-    if (e.estado === 'saindo') {
-      const d = dt * 0.35; e.pallet += d;
+    if (e.estado === 'saindo') {                        // pallet cheio segue para a envolvedora (+Y)
+      const d = dt * VEL; e.pallet += d;
       for (const p of c.pecas) if (p.onde === 'pallet') p.pose[1] += d;
-      if (e.pallet >= 0.55) { c.pecas = c.pecas.filter(p => p.onde !== 'pallet'); e.estado = 'voltando'; }
-    } else if (e.estado === 'voltando') {
-      e.pallet -= dt * 0.35;
+      if (e.pallet >= SAI) { c.pecas = c.pecas.filter(p => p.onde !== 'pallet'); e.estado = 'voltando'; e.pallet = VEM; }
+    } else if (e.estado === 'voltando') {               // pallet vazio chega do magazine (vem de -X)
+      e.pallet -= dt * VEL;
       if (e.pallet <= 0) { e.pallet = 0; e.estado = 'presente'; }
     }
-    c.din.pallet = { dp: [0, e.pallet, 0] };
+    c.din.pallet = { dp: e.estado === 'voltando' ? [-e.pallet, 0, 0] : [0, e.pallet, 0] };
     c.apoios[0].z = e.estado === 'presente' ? TOPO : -5;   // sem pallet não há onde apoiar
     c.setDI(1, e.estado === 'presente');
   },
@@ -74,12 +84,12 @@ module.exports = {
 
   roteiro: {
     objetivo: 'Programar a paletização de 12 caixas (3 colunas × 2 linhas × 2 camadas) usando UM ponto ensinado e posições calculadas dentro de laços — do jeito que se faz na indústria, sem ensinar 12 pontos.',
-    celula: 'Esteira de entrada com batente e sensor, pallet sobre roletes com troca automática (o pallet sai e volta vazio).',
+    celula: 'Fim de linha: as caixas saem da encaixotadora pela esteira de entrada (batente e sensor). O pallet fica sobre uma mesa de esferas; na troca, o pallet cheio segue por roletes para a envolvedora e o magazine entrega um pallet vazio.',
     sinais: [
       ['DI0', 'Caixa_na_Posicao', 'Caixa parada no batente, pronta para pegar'],
-      ['DI1', 'Pallet_Presente', 'Pallet vazio na posição (0 durante a troca)'],
+      ['DI1', 'Pallet_Presente', 'Pallet na posição de paletização (0 durante a troca, cerca de 5 s)'],
       ['DO3', 'Esteira', 'Liga o motor da esteira de entrada'],
-      ['DO4', 'Trocar_Pallet', 'Pulso: retira o pallet e traz um vazio'],
+      ['DO4', 'Trocar_Pallet', 'Pulso: manda o pallet para a envolvedora e pede um vazio ao magazine'],
     ],
     pontos: [
       ['Pega', -420, -340, 100, 'Centro da caixa no batente'],

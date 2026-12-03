@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia EtherNet/IP: robô UR5e (simulador) + CLP</title>
+<style>
+  :root { --azul: #0a6ebd; --esc: #1f2a33; --borda: #cfd4d8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #23282d; background: #eceeef; font-size: 15px; line-height: 1.5; }
+  header { background: var(--esc); color: #fff; padding: 18px 28px; }
+  header h1 { margin: 0; font-size: 24px; } header p { margin: 4px 0 0; color: #a9b8c5; }
+  main { max-width: 1040px; margin: 0 auto; padding: 18px 20px 60px; }
+  section { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 18px 22px; margin-bottom: 16px; }
+  h2 { font-size: 20px; margin: 0 0 10px; color: var(--esc); border-bottom: 2px solid var(--azul); padding-bottom: 5px; }
+  h3 { font-size: 16px; margin: 16px 0 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0; }
+  th, td { border: 1px solid #dfe3e6; padding: 5px 8px; text-align: left; vertical-align: top; } th { background: #f1f4f6; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f1f4f6; padding: 1px 5px; border-radius: 3px; }
+  pre { background: #1e2227; color: #e6edf3; padding: 12px 14px; border-radius: 6px; overflow-x: auto; font-size: 12.5px; line-height: 1.45; }
+  pre .c { color: #8b949e; }
+  ol.passos { counter-reset: p; list-style: none; padding: 0; margin: 8px 0; }
+  ol.passos > li { counter-increment: p; position: relative; padding: 6px 0 6px 44px; }
+  ol.passos > li::before { content: counter(p); position: absolute; left: 0; top: 5px; width: 30px; height: 30px; border-radius: 50%; background: var(--azul); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .nota { background: #f3f7fb; border-left: 4px solid #1488d8; padding: 8px 12px; margin: 10px 0; font-size: 14px; }
+  .aviso { background: #fff7e0; border-left: 4px solid #e0a800; padding: 8px 12px; margin: 10px 0; font-size: 14px; }
+  .fig { margin: 12px 0; text-align: center; } .fig img, .fig svg { max-width: 100%; border: 1px solid #dfe3e6; border-radius: 6px; background: #fff; } .fig figcaption { font-size: 12.5px; color: #59626a; margin-top: 4px; }
+  .indice a { display: inline-block; margin: 2px 14px 2px 0; color: #0a4f8a; }
+  .arq a { display: inline-block; border: 1px solid #9aa3ab; border-radius: 5px; padding: 5px 10px; margin: 0 6px 6px 0; text-decoration: none; color: #0a4f8a; background: #f7f9fb; font-size: 13.5px; }
+  kbd { border: 1px solid #9aa3ab; border-radius: 4px; padding: 0 5px; background: #f7f8f9; font-size: 12.5px; }
+  @media print { body { background: #fff; } section { border: none; page-break-inside: avoid; } header { background: #fff; color: #000; } header p { color: #333; } pre { background: #f4f4f4; color: #000; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Guia EtherNet/IP: robô UR5e + CLP</h1>
+  <p>Simulador UR5e · como configurar o CLP, o que cada byte significa e como achar o erro quando não conecta</p>
+</header>
+<main>
+<section class="indice">
+  <a href="#visao">1. O que você vai montar</a><a href="#antes">2. Antes de começar</a><a href="#dados">3. Como o robô troca dados</a><a href="#robo">4. Preparar o robô</a>
+  <a href="#codesys">5. CODESYS passo a passo</a><a href="#st">6. Programa do CLP</a><a href="#studio">7. Studio 5000</a><a href="#diag">8. Diagnóstico</a><a href="#erros">9. Erros comuns</a><a href="#exerc">10. Exercícios</a>
+  <div class="arq" style="margin-top:10px">
+    <a href="eip/UR5e_sim_nomes.eds" download>UR5e_sim_nomes.eds</a><a href="UR5e_sim.eds" download>UR5e_sim.eds</a><a href="eip/UR5e_CODESYS.txt" download>UR5e_CODESYS.txt</a><a href="eip/UR_Entrada.L5X" download>UR_Entrada.L5X</a><a href="eip/UR_Saida.L5X" download>UR_Saida.L5X</a><a href="eip.html" target="_blank">Diagnóstico ↗</a>
+  </div>
+</section>
+
+<section id="visao">
+  <h2>1. O que você vai montar</h2>
+  <p>No EtherNet/IP o robô UR é sempre o <b>adapter</b> (o "escravo"): ele fica esperando. Quem abre a conexão é o <b>scanner</b>, que é o CLP. Depois de aberta, os dois trocam dados sozinhos, em ciclos de tempo fixo (o <b>RPI</b>), sem o programa precisar pedir.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 900 250" width="900" role="img" aria-label="CLP scanner ligado ao robô adapter">
+      <defs><marker id="s" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#0a6ebd"/></marker><marker id="s2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#27a845"/></marker></defs>
+      <rect x="20" y="40" width="270" height="170" rx="10" fill="#f1f4f6" stroke="#9aa3ab"/><text x="155" y="68" text-anchor="middle" font-weight="700" font-size="17">CLP — scanner</text>
+      <text x="155" y="92" text-anchor="middle" font-size="13" fill="#59626a">CODESYS, MasterTool, Studio 5000…</text>
+      <rect x="45" y="108" width="220" height="38" rx="5" fill="#fff" stroke="#0a6ebd"/><text x="155" y="132" text-anchor="middle" font-size="13">SAÍDA do CLP · 224 bytes</text>
+      <rect x="45" y="156" width="220" height="38" rx="5" fill="#fff" stroke="#27a845"/><text x="155" y="180" text-anchor="middle" font-size="13">ENTRADA do CLP · 480 bytes</text>
+      <rect x="610" y="40" width="270" height="170" rx="10" fill="#eaf3fb" stroke="#0a6ebd"/><text x="745" y="68" text-anchor="middle" font-weight="700" font-size="17">Robô UR5e — adapter</text>
+      <text x="745" y="92" text-anchor="middle" font-size="13" fill="#59626a">PC com o simulador</text>
+      <rect x="635" y="108" width="220" height="38" rx="5" fill="#fff" stroke="#0a6ebd"/><text x="745" y="132" text-anchor="middle" font-size="13">Assembly 112 (0x70)</text>
+      <rect x="635" y="156" width="220" height="38" rx="5" fill="#fff" stroke="#27a845"/><text x="745" y="180" text-anchor="middle" font-size="13">Assembly 100 (0x64)</text>
+      <line x1="268" y1="127" x2="630" y2="127" stroke="#0a6ebd" stroke-width="3" marker-end="url(#s)"/><text x="450" y="118" text-anchor="middle" font-size="13" fill="#0a4f8a">O→T · comandos do CLP · UDP 2222</text>
+      <line x1="632" y1="175" x2="270" y2="175" stroke="#27a845" stroke-width="3" marker-end="url(#s2)"/><text x="450" y="198" text-anchor="middle" font-size="13" fill="#1b6b2f">T→O · estado do robô · UDP 2222</text>
+      <text x="450" y="30" text-anchor="middle" font-size="13" fill="#59626a">1º o CLP abre a conexão por TCP 44818 (Forward Open) · depois os dados seguem por UDP a cada RPI</text>
+    </svg>
+    <figcaption>"O→T" quer dizer do originador (CLP) para o alvo (robô). "T→O" é o caminho de volta.</figcaption>
+  </figure>
+  <table>
+    <tr><th>Item</th><th>Valor</th></tr>
+    <tr><td>Identidade</td><td>Vendor <b>1399</b> (Universal Robots A/S) · Device Type <b>43</b> · Product Code <b>1</b> · revisão 1.x · nome "Universal Robot"</td></tr>
+    <tr><td>Entrada do CLP (T→O)</td><td>Assembly <b>100</b> · <b>480 bytes</b></td></tr>
+    <tr><td>Saída do CLP (O→T)</td><td>Assembly <b>112</b> · <b>224 bytes</b>, com cabeçalho Run/Idle de 32 bits</td></tr>
+    <tr><td>Configuração</td><td>Assembly <b>1</b> · tamanho 0</td></tr>
+    <tr><td>Conexões</td><td>Exclusive Owner (o CLP comanda) · Input Only e Listen Only (só leitura) · no máximo 2 ao mesmo tempo</td></tr>
+    <tr><td>RPI</td><td>2 a 3200 ms. Para treinar, use 10 ou 20 ms.</td></tr>
+    <tr><td>Portas</td><td>TCP 44818 e UDP 44818 (conexão e descoberta) · UDP 2222 (dados cíclicos)</td></tr>
+  </table>
+  <div class="nota">O robô UR só troca dados pela conexão de I/O (mensagens <b>implícitas</b>, classe 1). Ler ou escrever o Assembly com instrução MSG / Get_Attribute_Single é recusado, igual ao robô real.</div>
+</section>
+
+<section id="antes">
+  <h2>2. Antes de começar</h2>
+  <ol class="passos">
+    <li><b>Mesma rede.</b> O CLP e o PC do simulador precisam estar na mesma faixa de IP (por exemplo 192.168.1.x, máscara 255.255.255.0). O IP do robô aparece no topo da tela do simulador.</li>
+    <li><b>Firewall do Windows.</b> Na primeira execução, permita o acesso do Node.js em redes privadas. As portas são TCP 44818, UDP 44818 e UDP 2222.</li>
+    <li><b>Um scanner por vez.</b> Se o CLP virtual do simulador estiver conectado, desconecte-o (página <a href="clp.html">CLP virtual</a>): o robô aceita só um Exclusive Owner.</li>
+    <li><b>CLP no mesmo PC (CODESYS Control Win).</b> O scanner do CODESYS e o simulador usam a mesma porta UDP 2222, então cada um precisa do seu IP. Use a rede virtual do HUB, ou crie um segundo IP na placa de rede, e inicie o simulador preso ao IP do robô: <code>node server.js --ip 192.168.1.50</code>.</li>
+    <li><b>Um simulador EtherNet/IP por vez</b> no mesmo IP (CFW500, SCA06, CV-X, TBEN-L e este usam as mesmas portas).</li>
+  </ol>
+</section>
+
+<section id="dados">
+  <h2>3. Como o robô troca dados</h2>
+  <p>São dois blocos de bytes de tamanho fixo. Todos os valores vão em <b>little-endian</b> (o mesmo formato do CODESYS em PC e do CompactLogix), então <code>REAL</code> e <code>DINT</code> entram direto, sem trocar bytes.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 960 300" width="960" role="img" aria-label="Mapa resumido dos dois assemblies">
+      <text x="10" y="22" font-weight="700" font-size="15">Entrada do CLP · Assembly 100 · 480 bytes (robô → CLP)</text>
+      <g font-size="11.5" text-anchor="middle">
+        <rect x="10" y="32" width="60" height="46" fill="#dbeafe" stroke="#6b7c8c"/><text x="40" y="52">0–31</text><text x="40" y="68">estado</text>
+        <rect x="70" y="32" width="70" height="46" fill="#dcfce7" stroke="#6b7c8c"/><text x="105" y="52">32–99</text><text x="105" y="68">E/S</text>
+        <rect x="140" y="32" width="190" height="46" fill="#fef9c3" stroke="#6b7c8c"/><text x="235" y="52">100–203</text><text x="235" y="68">juntas (6 × 4 grandezas)</text>
+        <rect x="330" y="32" width="150" height="46" fill="#fde2e2" stroke="#6b7c8c"/><text x="405" y="52">204–279</text><text x="405" y="68">TCP: pose, vel., força</text>
+        <rect x="480" y="32" width="70" height="46" fill="#ede9fe" stroke="#6b7c8c"/><text x="515" y="52">280–287</text><text x="515" y="68">64 bits</text>
+        <rect x="550" y="32" width="200" height="46" fill="#ede9fe" stroke="#6b7c8c"/><text x="650" y="52">288–383</text><text x="650" y="68">24 inteiros (DINT)</text>
+        <rect x="750" y="32" width="200" height="46" fill="#ede9fe" stroke="#6b7c8c"/><text x="850" y="52">384–479</text><text x="850" y="68">24 reais (REAL)</text>
+      </g>
+      <text x="480" y="98" font-size="12" fill="#5b21b6">▲ registradores de SAÍDA do robô: output_bit_reg, output_int_reg, output_float_reg</text>
+      <text x="10" y="150" font-weight="700" font-size="15">Saída do CLP · Assembly 112 · 224 bytes (CLP → robô)</text>
+      <g font-size="11.5" text-anchor="middle">
+        <rect x="10" y="160" width="90" height="46" fill="#dbeafe" stroke="#6b7c8c"/><text x="55" y="180">0–7</text><text x="55" y="196">velocidade</text>
+        <rect x="100" y="160" width="150" height="46" fill="#dcfce7" stroke="#6b7c8c"/><text x="175" y="180">8–23</text><text x="175" y="196">saídas: máscara + valor</text>
+        <rect x="250" y="160" width="100" height="46" fill="#ede9fe" stroke="#6b7c8c"/><text x="300" y="180">24–31</text><text x="300" y="196">64 bits</text>
+        <rect x="350" y="160" width="300" height="46" fill="#ede9fe" stroke="#6b7c8c"/><text x="500" y="180">32–127</text><text x="500" y="196">24 inteiros (DINT)</text>
+        <rect x="650" y="160" width="300" height="46" fill="#ede9fe" stroke="#6b7c8c"/><text x="800" y="180">128–223</text><text x="800" y="196">24 reais (REAL)</text>
+      </g>
+      <text x="250" y="226" font-size="12" fill="#5b21b6">▲ registradores de ENTRADA do robô: input_bit_reg, input_int_reg, input_float_reg</text>
+      <text x="10" y="262" font-size="13">Nos processos do simulador: <tspan font-weight="700">input_bit_reg[0]</tspan> = CLP_Iniciar · <tspan font-weight="700">input_bit_reg[1]</tspan> = CLP_Libera_Ciclo</text>
+      <text x="10" y="284" font-size="13"><tspan font-weight="700">output_bit_reg[0]</tspan> = Robo_Ciclo_OK (pulso) · <tspan font-weight="700">output_int_reg[0]</tspan> = Contador_Pecas</text>
+    </svg>
+    <figcaption>O mapa completo, com o valor de cada byte ao vivo, está na página de Diagnóstico.</figcaption>
+  </figure>
+  <h3>Três regras que costumam pegar o aluno</h3>
+  <table>
+    <tr><th>Regra</th><th>O que acontece</th></tr>
+    <tr><td><b>Máscaras.</b> Para o CLP ligar uma saída digital do robô não basta escrever o valor: é preciso ligar o bit de <b>máscara</b> correspondente.</td><td>Byte 8 = máscara das DO, byte 10 = valor. Sem máscara, a saída continua sendo do programa do robô. Assim o CLP e o robô dividem as saídas sem brigar.</td></tr>
+    <tr><td><b>Run/Idle.</b> Com o CLP em STOP a conexão continua aberta, mas o cabeçalho avisa "Idle".</td><td>O robô mantém a conexão e <b>ignora</b> os dados de saída. No diagnóstico aparece "CLP em IDLE".</td></tr>
+    <tr><td><b>Perda da conexão.</b> Se o robô ficar RPI × multiplicador sem receber nada, a conexão cai.</td><td>O programa do robô faz o que estiver escolhido em Instalação &gt; Fieldbus &gt; EtherNet/IP: Nenhuma, Pausar ou Parar.</td></tr>
+  </table>
+</section>
+
+<section id="robo">
+  <h2>4. Preparar o robô (no Teach Pendant)</h2>
+  <ol class="passos">
+    <li>Aba <b>Instalação &gt; Fieldbus &gt; EtherNet/IP</b>: marque <b>Habilitar EtherNet/IP Adapter</b> e escolha a ação ao perder a conexão (para treinar, <b>Pausar</b>).</li>
+    <li>Aba <b>Instalação &gt; Geral &gt; Configuração de E/S</b>: no registrador booleano de entrada 0 (CLP_Iniciar), escolha a ação <b>Iniciar programa</b>. É por ele que o CLP dá a partida.</li>
+    <li>Menu <b>≡ &gt; Configurações &gt; Sistema &gt; Controle remoto</b>: marque <b>Habilitar controle remoto</b>. Depois passe o robô para <b>Remoto</b> pelo botão Local/Remoto, no topo do pendant. A ação Iniciar só vale em Remoto.</li>
+    <li>No programa do robô, use <code>CLP_Libera_Ciclo</code> em um <b>Esperar</b> antes de cada ciclo, e escreva <code>Robo_Ciclo_OK</code> e <code>Contador_Pecas</code> no fim. As soluções de exemplo já fazem isso.</li>
+  </ol>
+  <figure class="fig"><img src="guia/pendant-eip.png" alt="Tela Instalação, Fieldbus, EtherNet/IP do pendant"><figcaption>Tela de EtherNet/IP do pendant: habilitação, ação na perda da conexão, estado e os dados para o CLP.</figcaption></figure>
+</section>
+
+<section id="codesys">
+  <h2>5. CODESYS passo a passo</h2>
+  <p>Vale para o CODESYS V3.5 (Control Win, Raspberry, etc.) e, com nomes de menu parecidos, para o MasterTool da Altus. O nome exato de um menu pode mudar um pouco conforme a versão.</p>
+  <ol class="passos">
+    <li><b>Instale o EDS.</b> Menu <kbd>Ferramentas</kbd> &gt; <kbd>Repositório de dispositivos</kbd> &gt; <kbd>Instalar</kbd> e escolha <code>UR5e_sim_nomes.eds</code>. Ele aparece em Fieldbus &gt; EtherNet/IP &gt; EtherNet/IP Remote Adapter como "Universal Robot".</li>
+    <li><b>Monte a árvore.</b> No dispositivo: <kbd>Acrescentar dispositivo</kbd> &gt; Ethernet Adapter &gt; <b>Ethernet</b>. Dentro dele: <b>EtherNet/IP Scanner</b>. Dentro do scanner: <b>Universal Robot</b>.</li>
+    <li><b>Placa de rede.</b> Abra o item Ethernet e escolha a interface de rede do CLP (a que está na mesma faixa de IP do robô).</li>
+    <li><b>IP do robô.</b> Abra o Universal Robot, aba <b>Geral</b>, e digite o IP mostrado no topo do simulador. Deixe a verificação de identidade em "Compatibilidade".</li>
+    <li><b>Conexão.</b> Na aba <b>Conexões</b> já vem a <b>Exclusive Owner</b> (saída 224 bytes, entrada 480 bytes). Ajuste o RPI para <b>20 ms</b>.</li>
+    <li><b>Variáveis.</b> Na aba <b>EtherNet/IP I/O Mapping</b> cada dado aparece com nome e tipo (Modo_Robo, input_bit_reg_0_31, output_int_reg_0…). Na coluna Variável, escreva o nome da sua variável global, por exemplo <code>GVL_UR.Modo_Robo</code>. Não há vetor nem conta de byte: cada sinal tem o seu nome.</li>
+    <li>No rodapé dessa aba, em <b>Sempre atualizar variáveis</b>, escolha <b>Habilitado 1</b>. Sem isso o CODESYS só atualiza os canais usados no programa.</li>
+    <li><b>Programa.</b> Crie a GVL e o programa do item 6 deste guia (estão prontos em <code>UR5e_CODESYS.txt</code>).</li>
+    <li><b>Login, download e Start.</b> Os ícones do scanner e do Universal Robot ficam verdes. No simulador, o topo da tela mostra "EtherNet/IP: &lt;IP do CLP&gt;".</li>
+    <li><b>Confira no Diagnóstico.</b> Abra <a href="eip.html" target="_blank">/eip.html</a>: a conexão aparece com o RPI medido, e os bytes que o CLP envia piscam quando mudam.</li>
+  </ol>
+  <div class="nota"><b>EDS simples ou com nomes?</b> Os dois têm a mesma identidade e as mesmas conexões. O <code>UR5e_sim_nomes.eds</code> (revisão 1.2) lista os dados um a um; o <code>UR5e_sim.eds</code> (revisão 1.1) entrega dois blocos de bytes, como muita gente usa com o robô real. Se o seu CODESYS recusar o arquivo com nomes, instale o simples e use as estruturas do <code>UR5e_CODESYS.txt</code>.</div>
+</section>
+
+<section id="st">
+  <h2>6. Programa do CLP (ST) — partida e liberação de ciclo</h2>
+  <p>O CLP dá um pulso em <code>CLP_Iniciar</code> quando o robô está pronto e parado, mantém <code>CLP_Libera_Ciclo</code> enquanto a linha está em marcha, e conta os ciclos pelo pulso <code>Robo_Ciclo_OK</code>.</p>
+<pre>
+<span class="c">(* GVL_UR: variáveis ligadas na aba EtherNet/IP I/O Mapping *)</span>
+VAR_GLOBAL
+    Modo_Robo            : USINT;   <span class="c">(* 7 = executando (freios liberados) *)</span>
+    Status_Robo          : DWORD;   <span class="c">(* bit 1 = programa rodando *)</span>
+    Status_Seguranca     : DWORD;   <span class="c">(* bit 0 = modo Normal *)</span>
+    output_bit_reg_0_31  : DWORD;   <span class="c">(* bit 0 = Robo_Ciclo_OK *)</span>
+    output_int_reg_0     : DINT;    <span class="c">(* Contador_Pecas *)</span>
+    input_bit_reg_0_31   : DWORD;   <span class="c">(* bit 0 = CLP_Iniciar · bit 1 = CLP_Libera_Ciclo *)</span>
+END_VAR
+
+PROGRAM PRG_Robo
+VAR
+    bMarcha       : BOOL;     <span class="c">(* botão Liga da linha *)</span>
+    bRoboPronto   : BOOL;
+    bProgramaRoda : BOOL;
+    bPedePartida  : BOOL;
+    rtPede        : R_TRIG;
+    tonRepete     : TON;      <span class="c">(* tenta de novo a cada 3 s *)</span>
+    tpIniciar     : TP;       <span class="c">(* pulso de 300 ms *)</span>
+    rtCiclo       : R_TRIG;
+    nCiclosOK     : DINT;
+END_VAR
+
+bRoboPronto   := (GVL_UR.Modo_Robo = 7) AND GVL_UR.Status_Seguranca.0;
+bProgramaRoda := GVL_UR.Status_Robo.1;
+
+bPedePartida := bMarcha AND bRoboPronto AND NOT bProgramaRoda;
+rtPede(CLK := bPedePartida);
+tonRepete(IN := bPedePartida AND NOT tonRepete.Q, PT := T#3S);
+tpIniciar(IN := rtPede.Q OR tonRepete.Q, PT := T#300MS);
+GVL_UR.input_bit_reg_0_31.0 := tpIniciar.Q;                 <span class="c">(* CLP_Iniciar *)</span>
+GVL_UR.input_bit_reg_0_31.1 := bMarcha AND bRoboPronto;     <span class="c">(* CLP_Libera_Ciclo *)</span>
+
+rtCiclo(CLK := GVL_UR.output_bit_reg_0_31.0);               <span class="c">(* Robo_Ciclo_OK *)</span>
+IF rtCiclo.Q THEN nCiclosOK := nCiclosOK + 1; END_IF
+</pre>
+  <figure class="fig">
+    <svg viewBox="0 0 920 300" width="920" role="img" aria-label="Diagrama de tempo da partida e do ciclo">
+      <g font-size="12.5"><text x="8" y="44">bMarcha</text><text x="8" y="92">CLP_Iniciar</text><text x="8" y="140">Programa rodando</text><text x="8" y="188">CLP_Libera_Ciclo</text><text x="8" y="236">Robo_Ciclo_OK</text><text x="8" y="284">Contador_Pecas</text></g>
+      <g fill="none" stroke-width="2.4">
+        <path d="M150,50 H210 V26 H900" stroke="#23282d"/>
+        <path d="M150,98 H215 V74 H250 V98 H900" stroke="#0a6ebd"/>
+        <path d="M150,146 H262 V122 H900" stroke="#27a845"/>
+        <path d="M150,194 H210 V170 H900" stroke="#0a6ebd"/>
+        <path d="M150,242 H470 V218 H500 V242 H690 V218 H720 V242 H900" stroke="#27a845"/>
+      </g>
+      <g font-size="12.5" fill="#1b6b2f"><text x="300" y="282">0</text><text x="560" y="282">1</text><text x="790" y="282">2</text></g>
+      <g stroke="#b6bcc2" stroke-dasharray="4 4"><line x1="210" y1="14" x2="210" y2="292"/><line x1="262" y1="60" x2="262" y2="292"/><line x1="485" y1="205" x2="485" y2="292"/><line x1="705" y1="205" x2="705" y2="292"/></g>
+      <g font-size="11.5" fill="#59626a"><text x="214" y="14">operador liga a linha</text><text x="266" y="66">robô aceita a partida</text><text x="415" y="210">fim do 1º ciclo</text><text x="635" y="210">fim do 2º ciclo</text></g>
+    </svg>
+    <figcaption>Azul: sinais do CLP para o robô. Verde: sinais do robô para o CLP.</figcaption>
+  </figure>
+  <p class="nota"><b>Como este programa foi conferido:</b> a mesma lógica (R_TRIG, TON de 3 s e TP de 300 ms, ciclo de 20 ms) foi executada contra o simulador por uma conexão EtherNet/IP de verdade, no processo 1. Resultado: o robô partiu com um único pulso, o CLP contou os mesmos ciclos que o <code>Contador_Pecas</code> e, ao desligar a marcha, o robô terminou a peça e ficou esperando. Para repetir: <code>node tools/validar-st.js</code>. Ainda falta rodar o mesmo texto dentro do CODESYS de verdade.</p>
+</section>
+
+<section id="studio">
+  <h2>7. Studio 5000 (CompactLogix / ControlLogix)</h2>
+  <ol class="passos">
+    <li>Instale o EDS (<kbd>Tools</kbd> &gt; <kbd>EDS Hardware Installation Tool</kbd>) e adicione o módulo "Universal Robot" na rede Ethernet. Sem EDS, use o <b>ETHERNET-MODULE Generic Ethernet Module</b>.</li>
+    <li>No módulo genérico: Comm Format <b>Data - SINT</b> · Input: instância <b>100</b>, tamanho <b>480</b> · Output: instância <b>112</b>, tamanho <b>224</b> · Configuration: instância <b>1</b>, tamanho <b>0</b> · RPI 20 ms.</li>
+    <li>Importe as UDTs: <kbd>Data Types</kbd> &gt; <kbd>User-Defined</kbd> &gt; <kbd>Import Data Type</kbd>, arquivos <code>UR_Entrada.L5X</code> e <code>UR_Saida.L5X</code>.</li>
+    <li>Crie as tags <code>UR_In</code> (tipo UR_Entrada) e <code>UR_Out</code> (tipo UR_Saida) e copie os blocos a cada varredura:
+<pre>COP(UR:I.Data[0], UR_In, 1);        <span class="c">// 480 bytes do robô para a UDT</span>
+COP(UR_Out, UR:O.Data[0], 224);     <span class="c">// UDT para os 224 bytes de saída</span></pre></li>
+    <li>Use os membros pelo nome: <code>UR_In.Modo_Robo</code>, <code>UR_In.output_int_reg_0</code>, <code>UR_Out.input_bit_reg_0_31.0</code> (CLP_Iniciar)…</li>
+  </ol>
+  <div class="aviso">As UDTs foram geradas pelo mesmo mapa de bytes que o simulador usa, mas a importação no Studio 5000 não pôde ser testada aqui. Se o Studio recusar o arquivo, crie a UDT na mão seguindo a tabela da página de Diagnóstico (mesma ordem, SINT para 1 byte, INT para 2, DINT e REAL para 4). Como SINT tem sinal, os modos 253 e 255 aparecem como -3 e -1.</div>
+</section>
+
+<section id="diag">
+  <h2>8. Diagnóstico: veja o que o CLP está mandando</h2>
+  <p>A página <a href="eip.html" target="_blank">Diagnóstico EtherNet/IP</a> mostra a conexão por dentro. Ela abre também pelo atalho "EtherNet/IP ↗" no topo do simulador.</p>
+  <figure class="fig"><img src="guia/diagnostico.png" alt="Página de diagnóstico EtherNet/IP"><figcaption>Conexões com o RPI medido, monitor com a causa de cada recusa e os dois assemblies byte a byte.</figcaption></figure>
+  <table>
+    <tr><th>Onde olhar</th><th>O que mostra</th></tr>
+    <tr><td>Conexões de I/O</td><td>Tipo da conexão, IP do scanner, RPI pedido e <b>medido</b> (média, mínimo, máximo e jitter), pacotes perdidos e atrasados, tempo até o timeout e se o CLP está em RUN ou IDLE.</td></tr>
+    <tr><td>Monitor</td><td>Cada Forward Open que chegou, com os tamanhos e o caminho pedidos. Quando o robô recusa, a linha fica vermelha e traz a causa e o que corrigir no CLP.</td></tr>
+    <tr><td>Entrada do CLP</td><td>Os 480 bytes que o robô envia, com nome, tipo e valor de cada dado. O que muda pisca.</td></tr>
+    <tr><td>Saída do CLP</td><td>Os 224 bytes que o CLP enviou por último. É aqui que você confere se o bit que o seu programa ligou chegou mesmo ao robô.</td></tr>
+  </table>
+</section>
+
+<section id="erros">
+  <h2>9. Erros comuns</h2>
+  <table>
+    <tr><th>Sintoma</th><th>Causa provável</th><th>Como resolver</th></tr>
+    <tr><td>O CLP não acha o robô; nada aparece no Monitor.</td><td>Rede: IPs em faixas diferentes, cabo, firewall, ou o simulador preso a outro IP.</td><td>Faça <code>ping</code> no IP do robô. Libere o Node.js no firewall. Confira o IP no topo do simulador.</td></tr>
+    <tr><td>Monitor: "tamanho O→T inválido" ou "tamanho T→O inválido".</td><td>Tamanhos errados no CLP.</td><td>Saída 224 bytes, entrada 480 bytes. Em palavras de 16 bits: 112 e 240.</td></tr>
+    <tr><td>Monitor: "ponto de conexão inválido".</td><td>Instâncias trocadas.</td><td>Entrada = 100, saída = 112, configuração = 1.</td></tr>
+    <tr><td>Monitor: "chave eletrônica não confere".</td><td>O CLP está com o EDS de outro equipamento.</td><td>Use o EDS do simulador ou desligue a verificação de identidade.</td></tr>
+    <tr><td>Monitor: "conflito de propriedade".</td><td>Já existe um Exclusive Owner (em geral o CLP virtual).</td><td>Desconecte o CLP virtual na página CLP virtual.</td></tr>
+    <tr><td>Conecta e cai a cada poucos segundos (timeout).</td><td>Os pacotes UDP do CLP não chegam: firewall, dois programas na porta 2222 no mesmo PC, RPI muito baixo para a rede.</td><td>Libere UDP 2222. Com o CLP no mesmo PC, use dois IPs (item 2). Suba o RPI para 20 ms.</td></tr>
+    <tr><td>Conectado, mas o robô não parte.</td><td>Robô em Local, ação Iniciar não configurada, robô não inicializado ou CLP em STOP (Idle).</td><td>Robô em Remoto, ação "Iniciar" no registrador booleano 0, robô em Normal, CLP em RUN.</td></tr>
+    <tr><td>O CLP escreve a saída digital e nada acontece.</td><td>Faltou o bit de máscara.</td><td>Ligue o bit correspondente em Mascara_Saidas_Digitais (byte 8).</td></tr>
+    <tr><td>Valores REAL sem sentido no CLP.</td><td>Byte trocado ou campo mapeado no endereço errado.</td><td>Compare com a tabela do Diagnóstico. Os dados são little-endian.</td></tr>
+  </table>
+</section>
+
+<section id="exerc">
+  <h2>10. Exercícios</h2>
+  <ol class="passos">
+    <li>Conecte o CLP, leia <code>Modo_Robo</code> e <code>Modo_Seguranca</code> e acenda uma lâmpada na IHM quando o robô estiver pronto.</li>
+    <li>Dê a partida pelo CLP e conte as peças pelo pulso <code>Robo_Ciclo_OK</code>. Compare com <code>Contador_Pecas</code>.</li>
+    <li>Pare a linha tirando <code>CLP_Libera_Ciclo</code>: o robô termina o ciclo e espera. Compare com o Stop do pendant.</li>
+    <li>Comande a torre luminosa do robô pelo CLP (DO0 a DO2), usando máscara e valor.</li>
+    <li>Reduza a velocidade do robô pelo CLP (<code>Mascara_Velocidade</code> bit 0 e <code>Velocidade</code> = 0.3) e veja o controle deslizante do pendant acompanhar.</li>
+    <li>Desligue o cabo de rede por 2 segundos e veja a ação de perda da conexão. Troque entre Nenhuma, Pausar e Parar.</li>
+    <li>Passe o CLP para STOP e observe "CLP em IDLE" no Diagnóstico. O que acontece com as saídas comandadas pelo CLP?</li>
+    <li>Envie uma receita ao robô por <code>input_int_reg_0</code> e leia no programa do robô com <code>read_input_integer_register(0)</code>.</li>
+  </ol>
+</section>
+</main>
+</body>
+</html>

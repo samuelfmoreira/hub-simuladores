@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="30.00" TargetName="UR_Saida" TargetType="DataType" ContainsContext="true" ExportDate="Thu, 03 Dec 2026 19:03:27 GMT" ExportOptions="References NoRawData L5KData DecoratedData Context Dependencies ForceProtectedEncoding AllProjDocTrans">
+<Controller Use="Context" Name="UR5e_Sim">
+<DataTypes Use="Context">
+<DataType Use="Target" Name="UR_Saida" Family="NoFamily" Class="User">
+<Description>
+<![CDATA[Simulador UR5e - Assembly 112: CLP para robo, 224 bytes. Use COP(UR_Out, UR:O.Data[0], 224).]]>
+</Description>
+<Members>
+<Member Name="Mascara_Velocidade" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 0: Bit 0 = 1: o CLP comanda o controle deslizante de velocidade]]>
+</Description>
+</Member>
+<Member Name="Velocidade" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 4: Controle deslizante de velocidade pedido pelo CLP [0..1]]]>
+</Description>
+</Member>
+<Member Name="Mascara_Saidas_Digitais" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 8: Máscara: bit em 1 = o CLP comanda a saída digital correspondente]]>
+</Description>
+</Member>
+<Member Name="Mascara_Saidas_Configuraveis" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 9: Máscara das saídas configuráveis]]>
+</Description>
+</Member>
+<Member Name="Saidas_Digitais" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 10: Valor das saídas digitais DO0–DO7 (vale onde a máscara está em 1)]]>
+</Description>
+</Member>
+<Member Name="Saidas_Configuraveis" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 11: Valor das saídas configuráveis CO0–CO7]]>
+</Description>
+</Member>
+<Member Name="Mascara_Saidas_Analogicas" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 12: Máscara das saídas analógicas AO0–AO1]]>
+</Description>
+</Member>
+<Member Name="Tipo_Saidas_Analogicas" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 13: Domínio das saídas analógicas: 0 = corrente (4–20 mA), 1 = tensão (0–10 V)]]>
+</Description>
+</Member>
+<Member Name="Mascara_Saidas_Ferramenta" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 14: Máscara das saídas digitais da ferramenta]]>
+</Description>
+</Member>
+<Member Name="Saidas_Ferramenta" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 15: Valor das saídas digitais da ferramenta TDO0–TDO1]]>
+</Description>
+</Member>
+<Member Name="Saida_Analogica_0" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 16: Saída analógica 0 [0..1]]]>
+</Description>
+</Member>
+<Member Name="Saida_Analogica_1" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 20: Saída analógica 1 [0..1]]]>
+</Description>
+</Member>
+<Member Name="input_bit_reg_0_31" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 24: Registradores booleanos de ENTRADA 0–31 (lidos pelo programa do robô). No simulador: bit 0 = CLP_Iniciar, bit 1 = CLP_Libera_Ciclo]]>
+</Description>
+</Member>
+<Member Name="input_bit_reg_32_63" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 28: Registradores booleanos de ENTRADA 32–63]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_0" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 32: Registrador inteiro de ENTRADA 0 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_1" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 36: Registrador inteiro de ENTRADA 1 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_2" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 40: Registrador inteiro de ENTRADA 2 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_3" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 44: Registrador inteiro de ENTRADA 3 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_4" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 48: Registrador inteiro de ENTRADA 4 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_5" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 52: Registrador inteiro de ENTRADA 5 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_6" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 56: Registrador inteiro de ENTRADA 6 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_7" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 60: Registrador inteiro de ENTRADA 7 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_8" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 64: Registrador inteiro de ENTRADA 8 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_9" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 68: Registrador inteiro de ENTRADA 9 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_10" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 72: Registrador inteiro de ENTRADA 10 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_11" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 76: Registrador inteiro de ENTRADA 11 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_12" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 80: Registrador inteiro de ENTRADA 12 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_13" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 84: Registrador inteiro de ENTRADA 13 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_14" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 88: Registrador inteiro de ENTRADA 14 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_15" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 92: Registrador inteiro de ENTRADA 15 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_16" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 96: Registrador inteiro de ENTRADA 16 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_17" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 100: Registrador inteiro de ENTRADA 17 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_18" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 104: Registrador inteiro de ENTRADA 18 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_19" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 108: Registrador inteiro de ENTRADA 19 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_20" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 112: Registrador inteiro de ENTRADA 20 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_21" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 116: Registrador inteiro de ENTRADA 21 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_22" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 120: Registrador inteiro de ENTRADA 22 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_int_reg_23" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 124: Registrador inteiro de ENTRADA 23 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_0" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 128: Registrador real de ENTRADA 0 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_1" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 132: Registrador real de ENTRADA 1 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_2" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 136: Registrador real de ENTRADA 2 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_3" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 140: Registrador real de ENTRADA 3 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_4" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 144: Registrador real de ENTRADA 4 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_5" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 148: Registrador real de ENTRADA 5 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_6" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 152: Registrador real de ENTRADA 6 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_7" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 156: Registrador real de ENTRADA 7 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_8" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 160: Registrador real de ENTRADA 8 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_9" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 164: Registrador real de ENTRADA 9 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_10" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 168: Registrador real de ENTRADA 10 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_11" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 172: Registrador real de ENTRADA 11 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_12" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 176: Registrador real de ENTRADA 12 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_13" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 180: Registrador real de ENTRADA 13 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_14" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 184: Registrador real de ENTRADA 14 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_15" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 188: Registrador real de ENTRADA 15 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_16" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 192: Registrador real de ENTRADA 16 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_17" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 196: Registrador real de ENTRADA 17 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_18" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 200: Registrador real de ENTRADA 18 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_19" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 204: Registrador real de ENTRADA 19 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_20" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 208: Registrador real de ENTRADA 20 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_21" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 212: Registrador real de ENTRADA 21 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_22" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 216: Registrador real de ENTRADA 22 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="input_float_reg_23" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 220: Registrador real de ENTRADA 23 (lido pelo programa do robô)]]>
+</Description>
+</Member>
+</Members>
+</DataType>
+</DataTypes>
+</Controller>
+</RSLogix5000Content>

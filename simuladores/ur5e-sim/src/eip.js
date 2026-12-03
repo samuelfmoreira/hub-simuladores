@@ -38,6 +38,11 @@ function ipLocal(preferido) {
   for (const lista of Object.values(os.networkInterfaces())) for (const a of lista) if (a.family === 'IPv4' && !a.internal) return a.address;
   return '127.0.0.1';
 }
+// dados da interface de rede que tem o IP anunciado (para os objetos TCP/IP Interface e Ethernet Link)
+function interfaceDe(ip) {
+  for (const lista of Object.values(os.networkInterfaces())) for (const a of lista) if (a.family === 'IPv4' && a.address === ip) return { mascara: a.netmask || '255.255.255.0', mac: a.mac || '00:00:00:00:00:00' };
+  return { mascara: '255.0.0.0', mac: '02:00:00:00:00:01' };
+}
 function ipParaU32(ip) { return ip.split('.').reduce((a, b) => ((a << 8) >>> 0) + (+b), 0) >>> 0; }
 function u32ParaIp(v) { return [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255].join('.'); }
 
@@ -242,6 +247,7 @@ class AdapterEIP extends EventEmitter {
     this.monitor = [];
     this._nextId = (Math.random() * 0xffff) << 16 >>> 0;
     this._mcast = 1;
+    this.cont = { foAceitos: 0, foRecusados: 0, timeouts: 0, explicitas: 0, sessoes: 0, listIdentity: 0 };
     this.serial = (parseInt(robo.serial.slice(-8), 10) >>> 0) || 0x00C0FFEE;
   }
 
@@ -258,13 +264,14 @@ class AdapterEIP extends EventEmitter {
     this.udp.on('message', (m, r) => {
       if (!this.robo.fieldbus.eip.habilitado || m.length < 24) return;
       const cmd = m.readUInt16LE(0);
-      if (cmd === CMD.LIST_IDENTITY) this.udp.send(encap(CMD.LIST_IDENTITY, 0, 0, m.subarray(12, 20), this._listIdentity()), r.port, r.address);
+      if (cmd === CMD.LIST_IDENTITY) { this.cont.listIdentity++; this.udp.send(encap(CMD.LIST_IDENTITY, 0, 0, m.subarray(12, 20), this._listIdentity()), r.port, r.address); }
     });
     this.udp.bind(PORTA_ENCAP, this.host, () => { try { this.udp.setBroadcast(true); } catch (e) { /* */ } });
     this._vigia = setInterval(() => this._verificarTimeouts(), 20);
   }
 
-  _registrar(msg) { this.monitor.push({ t: Date.now(), msg }); if (this.monitor.length > 60) this.monitor.shift(); }
+  // monitor do adapter: nivel 'ok' | 'erro' | 'info'; dica = o que conferir no CLP quando algo é recusado
+  _registrar(msg, nivel = 'info', dica) { this.monitor.push({ t: Date.now(), msg, nivel, dica }); if (this.monitor.length > 80) this.monitor.shift(); }
 
   _identidadeDados() {
     const owned = this.conexoes.some(c => c.tipo === 'owner');
@@ -314,7 +321,7 @@ class AdapterEIP extends EventEmitter {
       case CMD.LIST_INTERFACES: return encap(cmd, 0, 0, ctx, Buffer.from([0, 0]));
       case CMD.REGISTER_SESSION: {
         const h = this.prox++ >>> 0;
-        this.sessoes.set(h, { remoto, sock });
+        this.sessoes.set(h, { remoto, sock }); this.cont.sessoes++;
         this._registrar(`RegisterSession de ${remoto} -> sessão 0x${h.toString(16)}`);
         return encap(cmd, h, 0, ctx, Buffer.from([1, 0, 0, 0]));
       }
@@ -347,27 +354,47 @@ class AdapterEIP extends EventEmitter {
     }
     if (caminho.classe === 6 && (servico === 0x54 || servico === 0x5B)) return this._forwardOpen(servico, dados, remoto, extras);
     if (caminho.classe === 6 && servico === 0x4E) return { resp: this._forwardClose(dados, remoto) };
+    this.cont.explicitas++;
+    const u16 = (v) => { const b = Buffer.alloc(2); b.writeUInt16LE(v); return b; }, u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b; };
+    const cipStr = (t) => { const x = Buffer.from(t, 'ascii'); return Buffer.concat([u16(x.length), x, Buffer.alloc(x.length % 2)]); };
+    // atributos de classe (instância 0): revisão e maior instância
+    const deClasse = (rev, maxInst) => {
+      if (servico !== 0x0E) return { resp: respMR(servico, 0x08) };
+      const m = { 1: u16(rev), 2: u16(maxInst), 3: u16(maxInst), 6: u16(7), 7: u16(7) }[caminho.atributo];
+      return { resp: m ? respMR(servico, 0, null, m) : respMR(servico, 0x14) };
+    };
+    const atributos = (mapa, todos) => {
+      if (servico === 0x01) return { resp: respMR(servico, 0, null, Buffer.concat(todos.map(k => mapa[k]))) };
+      if (servico === 0x0E) return { resp: mapa[caminho.atributo] ? respMR(servico, 0, null, mapa[caminho.atributo]) : respMR(servico, 0x14) };
+      return { resp: respMR(servico, 0x08) };
+    };
     if (caminho.classe === 1) { // Identity
+      if (caminho.instancia === 0) return deClasse(1, 1);
+      if (caminho.instancia !== 1) return { resp: respMR(servico, 0x05) };
       if (servico === 0x01) return { resp: respMR(servico, 0, null, Buffer.concat([this._identidadeDados(), Buffer.from([3])])) };
       if (servico === 0x0E) {
         const id = this._identidadeDados();
         const a = caminho.atributo;
-        const mapa = { 1: id.subarray(0, 2), 2: id.subarray(2, 4), 3: id.subarray(4, 6), 4: id.subarray(6, 8), 5: id.subarray(8, 10), 6: id.subarray(10, 14), 7: id.subarray(14) };
+        const mapa = { 1: id.subarray(0, 2), 2: id.subarray(2, 4), 3: id.subarray(4, 6), 4: id.subarray(6, 8), 5: id.subarray(8, 10), 6: id.subarray(10, 14), 7: id.subarray(14), 8: Buffer.from([3]) };
         if (mapa[a]) return { resp: respMR(servico, 0, null, mapa[a]) };
         return { resp: respMR(servico, 0x14) };
       }
-      if (servico === 0x05) return { resp: respMR(servico, 0) };
+      if (servico === 0x05) { this._registrar(`Reset do objeto Identity pedido por ${remoto} (aceito, sem efeito no simulador)`); return { resp: respMR(servico, 0) }; }
       return { resp: respMR(servico, 0x08) };
     }
     if (caminho.classe === 4) { // Assembly — o UR não suporta mensagens explícitas
       if (!this.robo.fieldbus.permitirExplicito) {
-        this._registrar(`Mensagem explícita 0x${servico.toString(16)} no Assembly ${caminho.instancia} recusada (UR só aceita I/O implícito)`);
+        this._registrar(`Mensagem explícita 0x${servico.toString(16)} no Assembly ${caminho.instancia} recusada (UR só aceita I/O implícito)`, 'erro', 'O robô UR troca os dados só pela conexão de I/O (classe 1). Use a conexão Exclusive Owner em vez de MSG / Get_Attribute_Single.');
         return { resp: respMR(servico, 0x08) };
       }
+      if (caminho.instancia === 0) return deClasse(2, ASM_O2T);
+      const tamanho = { [ASM_T2O]: TAM_T2O, [ASM_O2T]: TAM_O2T, [ASM_CFG]: 0 }[caminho.instancia];
+      if (tamanho == null) return { resp: respMR(servico, 0x05) };
+      if (servico === 0x0E && caminho.atributo === 4) return { resp: respMR(servico, 0, null, u16(tamanho)) };
       if (servico === 0x0E && caminho.atributo === 3) {
         if (caminho.instancia === ASM_T2O) return { resp: respMR(servico, 0, null, montarT2O(this.robo)) };
         if (caminho.instancia === ASM_O2T) return { resp: respMR(servico, 0, null, this._ultimoO2T || Buffer.alloc(TAM_O2T)) };
-        return { resp: respMR(servico, 0x05) };
+        return { resp: respMR(servico, 0, null, Buffer.alloc(0)) };
       }
       if (servico === 0x10 && caminho.atributo === 3 && caminho.instancia === ASM_O2T) {
         if (this.conexoes.some(c => c.tipo === 'owner')) return { resp: respMR(servico, 0x10) }; // estado de dispositivo em conflito
@@ -377,14 +404,41 @@ class AdapterEIP extends EventEmitter {
       }
       return { resp: respMR(servico, 0x08) };
     }
-    if (caminho.classe === 0xF5 || caminho.classe === 0xF6 || caminho.classe === 2) return { resp: respMR(servico, 0x08) };
+    if (caminho.classe === 0xF5) { // TCP/IP Interface: endereço IP, máscara e nome (usado por ferramentas de rede)
+      if (caminho.instancia === 0) return deClasse(4, 1);
+      if (caminho.instancia !== 1) return { resp: respMR(servico, 0x05) };
+      const itf = interfaceDe(this.ip), le = (ip) => u32(ipParaU32(ip));
+      return atributos({
+        1: u32(1),                                                  // estado: configuração válida
+        2: u32(0x10),                                               // capacidade: configuração ajustável
+        3: u32(0),                                                  // controle: endereço fixo
+        4: Buffer.concat([u16(2), Buffer.from([0x20, 0xF6, 0x24, 0x01])]),   // objeto do enlace físico
+        5: Buffer.concat([le(this.ip), le(itf.mascara), u32(0), u32(0), u32(0), cipStr('')]),
+        6: cipStr('ur5e-sim'),
+      }, [1, 2, 3, 4, 5, 6]);
+    }
+    if (caminho.classe === 0xF6) { // Ethernet Link: velocidade, estado do enlace e endereço MAC
+      if (caminho.instancia === 0) return deClasse(4, 1);
+      if (caminho.instancia !== 1) return { resp: respMR(servico, 0x05) };
+      const mac = Buffer.from(interfaceDe(this.ip).mac.split(':').map(x => parseInt(x, 16)));
+      return atributos({ 1: u32(1000), 2: u32(0x0F), 3: mac }, [1, 2, 3]);
+    }
+    if (caminho.classe === 2) { // Message Router
+      if (caminho.instancia === 0) return deClasse(1, 1);
+      return { resp: respMR(servico, 0x08) };
+    }
+    if (caminho.classe === 6) { // Connection Manager (os serviços de conexão foram tratados acima)
+      if (caminho.instancia === 0) return deClasse(1, 1);
+      return { resp: respMR(servico, 0x08) };
+    }
     return { resp: respMR(servico, 0x05) };
   }
 
-  _erroFO(servico, cod, d, motivo, remoto) {
+  _erroFO(servico, cod, d, motivo, remoto, dica) {
     const r = Buffer.alloc(10);
     r.writeUInt16LE(d.serial, 0); r.writeUInt16LE(d.vendor, 2); r.writeUInt32LE(d.origSerial, 4); r[8] = 0; r[9] = 0;
-    this._registrar(`Forward Open de ${remoto} RECUSADO: ${motivo} (0x01/0x${cod.toString(16).padStart(4, '0')})`);
+    this.cont.foRecusados++;
+    this._registrar(`Forward Open de ${remoto} RECUSADO: ${motivo} (0x01/0x${cod.toString(16).padStart(4, '0')})`, 'erro', dica);
     this.robo.registrar('aviso', `EtherNet/IP: Forward Open recusado — ${motivo}`, 'EtherNet/IP');
     return { resp: respMR(servico, 0x01, cod, r) };
   }
@@ -409,38 +463,39 @@ class AdapterEIP extends EventEmitter {
     const tipoTO = grande ? (fo.parTO >>> 29) & 3 : (fo.parTO >> 13) & 3; // 1 multicast, 2 ponto-a-ponto
     this._registrar(`Forward Open de ${remoto}: caminho classe ${cam.classe} inst ${cam.instancia} pontos [${cam.pontos.join(', ')}], O->T ${tamOT} B @ ${fo.rpiOT / 1000} ms, T->O ${tamTO} B @ ${fo.rpiTO / 1000} ms ${tipoTO === 1 ? 'multicast' : 'unicast'}`);
 
-    if (!this.robo.fieldbus.eip.habilitado) return this._erroFO(servico, 0x0106, fo, 'adapter desabilitado na Instalação', remoto);
+    if (!this.robo.fieldbus.eip.habilitado) return this._erroFO(servico, 0x0106, fo, 'adapter desabilitado na Instalação', remoto, 'No pendant: Instalação > Fieldbus > EtherNet/IP > marque "Habilitar EtherNet/IP Adapter".');
     if (cam.chave && (cam.chave.vendor || cam.chave.produto)) {
-      if ((cam.chave.vendor && cam.chave.vendor !== VENDOR) || (cam.chave.produto && cam.chave.produto !== COD_PROD)) return this._erroFO(servico, 0x0114, fo, `chave eletrônica não confere (vendor ${cam.chave.vendor}, produto ${cam.chave.produto}; esperado 1399/1)`, remoto);
-      if (cam.chave.tipo && cam.chave.tipo !== TIPO_DISP) return this._erroFO(servico, 0x0115, fo, 'tipo de dispositivo não confere (esperado 43)', remoto);
-      if (cam.chave.maior && cam.chave.maior !== REV[0] && !cam.chave.compat) return this._erroFO(servico, 0x0116, fo, 'revisão não confere (esperado 1.1)', remoto);
+      if ((cam.chave.vendor && cam.chave.vendor !== VENDOR) || (cam.chave.produto && cam.chave.produto !== COD_PROD)) return this._erroFO(servico, 0x0114, fo, `chave eletrônica não confere (vendor ${cam.chave.vendor}, produto ${cam.chave.produto}; esperado 1399/1)`, remoto, 'O CLP está configurado com o EDS de outro equipamento. Instale o EDS do simulador (Vendor 1399, Product Code 1) ou desligue a verificação de identidade (keying).');
+      if (cam.chave.tipo && cam.chave.tipo !== TIPO_DISP) return this._erroFO(servico, 0x0115, fo, 'tipo de dispositivo não confere (esperado 43)', remoto, 'Use o EDS do simulador (Device Type 43) ou desligue a verificação de identidade (keying) no CLP.');
+      if (cam.chave.maior && cam.chave.maior !== REV[0] && !cam.chave.compat) return this._erroFO(servico, 0x0116, fo, 'revisão não confere (esperado 1.1)', remoto, 'No CLP, ajuste a revisão para 1.x ou use "Compatible module" / verificação por compatibilidade.');
     }
-    if (cam.classe !== 4) return this._erroFO(servico, 0x0315, fo, 'segmento de caminho inválido (esperado Assembly classe 4)', remoto);
-    if (cam.instancia !== ASM_CFG && cam.instancia != null) return this._erroFO(servico, 0x0315, fo, `instância de configuração ${cam.instancia} inválida (use 1)`, remoto);
+    if (cam.classe !== 4) return this._erroFO(servico, 0x0315, fo, 'segmento de caminho inválido (esperado Assembly classe 4)', remoto, 'O caminho da conexão deve ser 20 04 24 01 2C 70 2C 64 (classe Assembly, configuração 1, saída 112, entrada 100).');
+    if (cam.instancia !== ASM_CFG && cam.instancia != null) return this._erroFO(servico, 0x0315, fo, `instância de configuração ${cam.instancia} inválida (use 1)`, remoto, 'No CLP, a instância de CONFIGURAÇÃO é 1, com tamanho 0.');
     let pOT, pTO;
     if (cam.pontos.length >= 2) { pOT = cam.pontos[0]; pTO = cam.pontos[1]; }
-    else return this._erroFO(servico, 0x0315, fo, 'faltam os pontos de conexão (esperado 2C 70 2C 64)', remoto);
-    if (pTO !== ASM_T2O) return this._erroFO(servico, 0x0117, fo, `ponto de conexão T->O ${pTO} inválido (use 100)`, remoto);
+    else return this._erroFO(servico, 0x0315, fo, 'faltam os pontos de conexão (esperado 2C 70 2C 64)', remoto, 'Informe as duas instâncias: saída (O->T) 112 e entrada (T->O) 100.');
+    if (pTO !== ASM_T2O) return this._erroFO(servico, 0x0117, fo, `ponto de conexão T->O ${pTO} inválido (use 100)`, remoto, 'No CLP, a instância de ENTRADA (Input / T->O) é 100, com 480 bytes.');
     let tipo;
     if (pOT === ASM_O2T) tipo = 'owner';
     else if (pOT === ASM_HB_INPUT) tipo = 'input';
     else if (pOT === ASM_HB_LISTEN) tipo = 'listen';
-    else return this._erroFO(servico, 0x0117, fo, `ponto de conexão O->T ${pOT} inválido (use 112, 254 ou 255)`, remoto);
-    if (fo.rpiOT < 2000 || fo.rpiOT > 3200000 || fo.rpiTO < 2000 || fo.rpiTO > 3200000) return this._erroFO(servico, 0x0111, fo, 'RPI fora da faixa (2 ms a 3200 ms)', remoto);
+    else return this._erroFO(servico, 0x0117, fo, `ponto de conexão O->T ${pOT} inválido (use 112, 254 ou 255)`, remoto, 'No CLP, a instância de SAÍDA (Output / O->T) é 112, com 224 bytes. Para só ler o robô use Input Only (254).');
+    if (fo.rpiOT < 2000 || fo.rpiOT > 3200000 || fo.rpiTO < 2000 || fo.rpiTO > 3200000) return this._erroFO(servico, 0x0111, fo, 'RPI fora da faixa (2 ms a 3200 ms)', remoto, 'Ajuste o RPI no CLP. Para treinar, 10 a 20 ms funciona bem.');
     // tamanhos (com ou sem contador de sequência de 2 bytes e cabeçalho Run/Idle de 4 bytes)
     let headerOT = false;
     if (tipo === 'owner') {
       const ok = [TAM_O2T, TAM_O2T + 2, TAM_O2T + 4, TAM_O2T + 6];
-      if (!ok.includes(tamOT)) return this._erroFO(servico, 0x0127, fo, `tamanho O->T ${tamOT} inválido (dados 224 B + 2 seq + 4 Run/Idle = 230)`, remoto);
+      if (!ok.includes(tamOT)) return this._erroFO(servico, 0x0127, fo, `tamanho O->T ${tamOT} inválido (dados 224 B + 2 seq + 4 Run/Idle = 230)`, remoto, 'No CLP, o tamanho da SAÍDA deve ser 224 bytes (em palavras de 16 bits: 112; em DINT: 56).');
       headerOT = tamOT === TAM_O2T + 6 || tamOT === TAM_O2T + 4;
-    } else if (![0, 2, 4, 6].includes(tamOT)) return this._erroFO(servico, 0x0127, fo, `tamanho O->T ${tamOT} inválido para heartbeat`, remoto);
-    if (![TAM_T2O, TAM_T2O + 2, TAM_T2O + 6].includes(tamTO)) return this._erroFO(servico, 0x0128, fo, `tamanho T->O ${tamTO} inválido (dados 480 B + 2 seq = 482)`, remoto);
+    } else if (![0, 2, 4, 6].includes(tamOT)) return this._erroFO(servico, 0x0127, fo, `tamanho O->T ${tamOT} inválido para heartbeat`, remoto, 'Em Input Only / Listen Only a saída do CLP tem tamanho 0.');
+    if (![TAM_T2O, TAM_T2O + 2, TAM_T2O + 6].includes(tamTO)) return this._erroFO(servico, 0x0128, fo, `tamanho T->O ${tamTO} inválido (dados 480 B + 2 seq = 482)`, remoto, 'No CLP, o tamanho da ENTRADA deve ser 480 bytes (em palavras de 16 bits: 240; em DINT: 120).');
     // conflitos
     const dup = this.conexoes.find(c => c.serial === fo.serial && c.vendor === fo.vendor && c.origSerial === fo.origSerial);
-    if (dup) return this._erroFO(servico, 0x0100, fo, 'conexão duplicada', remoto);
-    if (tipo === 'owner' && this.conexoes.some(c => c.tipo === 'owner')) return this._erroFO(servico, 0x0106, fo, 'conflito de propriedade (já existe um Exclusive Owner)', remoto);
-    if (tipo === 'listen' && !this.conexoes.some(c => c.tipo !== 'listen')) return this._erroFO(servico, 0x0119, fo, 'Listen Only sem conexão principal aberta', remoto);
-    if (this.conexoes.length >= 2) return this._erroFO(servico, 0x0113, fo, 'número máximo de conexões de I/O (2) atingido', remoto);
+    if (dup && dup.remoto === remoto) this._fechar(dup, 'reaberta pelo mesmo scanner', true);         // o CLP reiniciou e pediu a mesma conexão de novo
+    else if (dup) return this._erroFO(servico, 0x0100, fo, 'conexão duplicada', remoto, 'Outro scanner já usa o mesmo número de série de conexão.');
+    if (tipo === 'owner' && this.conexoes.some(c => c.tipo === 'owner')) return this._erroFO(servico, 0x0106, fo, 'conflito de propriedade (já existe um Exclusive Owner)', remoto, 'Só um CLP pode comandar o robô. Desconecte o CLP virtual (página CLP virtual) ou o outro CLP antes de conectar este.');
+    if (tipo === 'listen' && !this.conexoes.some(c => c.tipo !== 'listen')) return this._erroFO(servico, 0x0119, fo, 'Listen Only sem conexão principal aberta', remoto, 'Listen Only só funciona enquanto outro CLP mantém uma conexão Exclusive Owner ou Input Only.');
+    if (this.conexoes.length >= 2) return this._erroFO(servico, 0x0113, fo, 'número máximo de conexões de I/O (2) atingido', remoto, 'O robô aceita no máximo 2 conexões de I/O ao mesmo tempo.');
 
     const idOT = (this._nextId++) >>> 0;
     let idTO = fo.idTO >>> 0, multicast = null;
@@ -451,14 +506,17 @@ class AdapterEIP extends EventEmitter {
       tipo, idOT, idTO, serial: fo.serial, vendor: fo.vendor, origSerial: fo.origSerial,
       rpiOT: fo.rpiOT, rpiTO: fo.rpiTO, timeoutMs: (fo.rpiOT / 1000) * (4 << fo.mult), headerOT, tamTO,
       remoto, porta: portaDestino, multicast, seqCip: 0, seqEnc: 0, ultimoRx: Date.now(), rx: 0, tx: 0, run: false, desde: Date.now(),
+      grande, tamOT, chave: cam.chave, mult: 4 << fo.mult,
+      // medidas da rede: intervalo real entre pacotes O->T (últimos 200), perdas e atrasos
+      est: { janela: [], tAnt: 0, seqAnt: null, perdidos: 0, atrasados: 0, foraDeOrdem: 0, bytesRx: 0, bytesTx: 0, trocasRun: 0 },
     };
-    this.conexoes.push(con);
-    this.hub.rota(idOT, (dados, rinfo) => this._rxIO(con, dados, rinfo));
+    this.conexoes.push(con); this.cont.foAceitos++;
+    this.hub.rota(idOT, (dados, rinfo, seq) => this._rxIO(con, dados, rinfo, seq));
     con.timer = setInterval(() => this._txIO(con), Math.max(1, fo.rpiTO / 1000));
     this._atualizarStatus();
     const nomeTipo = { owner: 'Exclusive Owner', input: 'Input Only', listen: 'Listen Only' }[tipo];
     this.robo.registrar('info', `EtherNet/IP: conexão ${nomeTipo} aberta por ${remoto} (RPI ${fo.rpiTO / 1000} ms).`, 'EtherNet/IP');
-    this._registrar(`Forward Open ACEITO: ${nomeTipo}, O->T id 0x${idOT.toString(16)}, T->O id 0x${idTO.toString(16)}${multicast ? ' multicast ' + multicast : ''}`);
+    this._registrar(`Forward Open ACEITO: ${nomeTipo}, O->T id 0x${idOT.toString(16)}, T->O id 0x${idTO.toString(16)}${multicast ? ' multicast ' + multicast : ''}${grande ? ' (Large Forward Open)' : ''}`, 'ok');
 
     const r = Buffer.alloc(26);
     r.writeUInt32LE(idOT, 0); r.writeUInt32LE(idTO, 4); r.writeUInt16LE(fo.serial, 8); r.writeUInt16LE(fo.vendor, 10); r.writeUInt32LE(fo.origSerial, 12);
@@ -476,13 +534,15 @@ class AdapterEIP extends EventEmitter {
     return respMR(0x4E, 0, null, r);
   }
 
-  _fechar(c, motivo) {
+  _fechar(c, motivo, reabrindo) {
     clearInterval(c.timer);
     this.hub.semRota(c.idOT);
     this.conexoes = this.conexoes.filter(x => x !== c);
-    this._registrar(`Conexão ${c.tipo} de ${c.remoto} encerrada: ${motivo}`);
-    this.robo.registrar(motivo.startsWith('timeout') ? 'aviso' : 'info', `EtherNet/IP: conexão de ${c.remoto} encerrada (${motivo}).`, 'EtherNet/IP');
-    if (c.tipo !== 'listen' && !this.conexoes.some(x => x.tipo !== 'listen')) {
+    const tm = motivo.startsWith('timeout');
+    if (tm) this.cont.timeouts++;
+    this._registrar(`Conexão ${c.tipo} de ${c.remoto} encerrada: ${motivo}`, tm ? 'erro' : 'info', tm ? 'O CLP parou de enviar dados: cabo ou rede, CLP em STOP sem manter a conexão, ou firewall bloqueando a porta UDP 2222.' : undefined);
+    this.robo.registrar(tm ? 'aviso' : 'info', `EtherNet/IP: conexão de ${c.remoto} encerrada (${motivo}).`, 'EtherNet/IP');
+    if (!reabrindo && c.tipo !== 'listen' && !this.conexoes.some(x => x.tipo !== 'listen')) {
       for (const x of this.conexoes.slice()) this._fechar(x, 'conexão principal fechada');
     }
     this._atualizarStatus();
@@ -497,13 +557,21 @@ class AdapterEIP extends EventEmitter {
     else if (acao === 'parar') { p.parar('perda da conexão EtherNet/IP', true); this.robo.popup('erro', 'EtherNet/IP', 'Conexão com o Scanner EtherNet/IP perdida. Programa parado.'); }
   }
 
-  _rxIO(c, dados, rinfo) {
+  _rxIO(c, dados, rinfo, seq) {
     c.ultimoRx = Date.now(); c.rx++;
+    const e = c.est, agora = Number(process.hrtime.bigint()) / 1e6;
+    if (e.tAnt) { const dt = agora - e.tAnt; e.janela.push(dt); if (e.janela.length > 200) e.janela.shift(); if (dt > (c.rpiOT / 1000) * 2.5 + 2) e.atrasados++; }
+    e.tAnt = agora; e.bytesRx += dados.length;
+    if (seq != null) {                                      // número de sequência do encapsulamento: acusa pacotes perdidos
+      if (e.seqAnt != null) { const d = (seq - e.seqAnt) >>> 0; if (d > 1 && d < 0x80000000) e.perdidos += d - 1; else if (d === 0 || d >= 0x80000000) e.foraDeOrdem++; }
+      e.seqAnt = seq;
+    }
     if (c.tipo !== 'owner') return;
     let o = 2; // contador de sequência CIP
     let run = true;
     if (c.headerOT && dados.length >= 6 + TAM_O2T) { run = !!(dados.readUInt32LE(2) & 1); o = 6; }
     else if (dados.length === TAM_O2T) o = 0;
+    if (c.run !== run && c.rx > 1) { c.est.trocasRun++; this._registrar(`CLP ${c.remoto} passou para ${run ? 'RUN' : 'IDLE (programa parado)'}`, run ? 'ok' : 'info', run ? undefined : 'Em IDLE o robô mantém a conexão, mas ignora os dados de saída do CLP.'); }
     c.run = run;
     if (!run) return; // modo Idle: dados não são aplicados
     const d = dados.subarray(o, o + TAM_O2T);
@@ -520,7 +588,7 @@ class AdapterEIP extends EventEmitter {
     partes.push(dados);
     const pkt = cpf([{ tipo: 0x8002, dados: end }, { tipo: 0x00B1, dados: Buffer.concat(partes) }]);
     this.hub.enviar(pkt, c.multicast ? PORTA_IO : c.porta, c.multicast || c.remoto);
-    c.tx++;
+    c.tx++; c.est.bytesTx += pkt.length;
   }
 
   _verificarTimeouts() {
@@ -536,6 +604,14 @@ class AdapterEIP extends EventEmitter {
     e.status = !e.habilitado ? 'desabilitado' : this.conexoes.length ? 'conectado' : 'sem conexão';
   }
 
+  _medidas(c) {
+    const j = c.est.janela, n = j.length;
+    if (!n) return { n: 0 };
+    let soma = 0, min = Infinity, max = 0;
+    for (const v of j) { soma += v; if (v < min) min = v; if (v > max) max = v; }
+    const media = soma / n; let q = 0; for (const v of j) q += (v - media) * (v - media);
+    return { n, media, min, max, jitter: Math.sqrt(q / n) };
+  }
   estado() {
     this._atualizarStatus();
     return {
@@ -543,6 +619,23 @@ class AdapterEIP extends EventEmitter {
       conexoes: this.conexoes.map(c => ({ tipo: c.tipo, remoto: c.remoto, rpiOT: c.rpiOT / 1000, rpiTO: c.rpiTO / 1000, rx: c.rx, tx: c.tx, run: c.run, multicast: c.multicast, desde: c.desde, idOT: c.idOT, idTO: c.idTO })),
       monitor: this.monitor.slice(-25),
       ultimoO2T: this._ultimoO2T ? [...this._ultimoO2T.subarray(0, 48)] : null,
+    };
+  }
+  // tudo o que a página de diagnóstico mostra (public/eip.html)
+  diagnostico() {
+    this._atualizarStatus();
+    const itf = interfaceDe(this.ip);
+    return {
+      habilitado: this.robo.fieldbus.eip.habilitado, status: this.robo.fieldbus.eip.status, acaoPerda: this.robo.fieldbus.eip.acaoPerda, permitirExplicito: this.robo.fieldbus.permitirExplicito,
+      ip: this.ip, mascara: itf.mascara, mac: itf.mac, erro: this.erro, sessoesAbertas: this.sessoes.size, contadores: this.cont,
+      identidade: { vendor: VENDOR, tipo: TIPO_DISP, produto: COD_PROD, revisao: REV.join('.'), nome: NOME, serie: this.serial },
+      conexoes: this.conexoes.map(c => ({
+        tipo: c.tipo, remoto: c.remoto, porta: c.porta, rpiOT: c.rpiOT / 1000, rpiTO: c.rpiTO / 1000, timeoutMs: c.timeoutMs, mult: c.mult, rx: c.rx, tx: c.tx, run: c.run, multicast: c.multicast,
+        desde: c.desde, idOT: c.idOT, idTO: c.idTO, tamOT: c.tamOT, tamTO: c.tamTO, cabecalhoRunIdle: c.headerOT, grande: c.grande, chave: c.chave, semDadosMs: Date.now() - c.ultimoRx,
+        medidas: this._medidas(c), perdidos: c.est.perdidos, atrasados: c.est.atrasados, foraDeOrdem: c.est.foraDeOrdem, bytesRx: c.est.bytesRx, bytesTx: c.est.bytesTx, trocasRun: c.est.trocasRun,
+      })),
+      monitor: this.monitor.slice(-60),
+      t2o: [...montarT2O(this.robo)], o2t: this._ultimoO2T ? [...this._ultimoO2T] : null, t: Date.now(),
     };
   }
 }

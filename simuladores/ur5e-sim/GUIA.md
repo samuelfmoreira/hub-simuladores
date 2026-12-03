@@ -1,6 +1,6 @@
 # Robô colaborativo UR5e
 
-Cobot **UR5e** (Universal Robots e-Series) com o Teach Pendant no estilo PolyScope 5 e uma célula 3D. Você liga o robô, ensina pontos, monta o programa e faz a comunicação com o CLP por **Modbus TCP** e **EtherNet/IP**, como no robô de verdade.
+Cobot **UR5e** (Universal Robots e-Series) com o Teach Pendant no estilo PolyScope 5 e uma célula 3D, num laboratório de escola técnica ou num galpão de fábrica. Você liga o robô, ensina pontos, monta o programa e faz a comunicação com o CLP por **Modbus TCP** e **EtherNet/IP**, como no robô de verdade.
 
 ![Teach Pendant e célula 3D com o processo Pick & Place rodando](guia/tela-geral.png)
 
@@ -21,7 +21,7 @@ O Ajuste rápido não ensina a programar: use para mostrar o resultado e depois 
 | Tela | Porta **3010**. O CLP virtual de teste abre em `/clp.html`, pelo botão **CLP virtual** do topo |
 | Modbus TCP | Servidor do robô na porta **502** do IP do robô. Sem a rede virtual criada, o HUB usa a **5020** |
 | EtherNet/IP | Adapter no IP do robô: TCP e UDP 44818, UDP 2222 |
-| Arquivo EDS | `UR5e_sim.eds`, em *Arquivos para o CLP* no cartão |
+| Arquivos para o CLP | No cartão: `UR5e_sim_nomes.eds` (recomendado), `UR5e_sim.eds`, `UR5e_CODESYS.txt` e as UDTs do Studio 5000 |
 | Seus programas | Ficam guardados na pasta `data` do simulador e voltam na próxima abertura |
 | Restaurar original | Apaga os seus programas e a instalação (nomes de sinais, fieldbus, TCP) e volta ao Pick & Place de fábrica |
 
@@ -33,17 +33,20 @@ O IP e as portas em uso aparecem no topo da tela ("IP do robô", "Modbus TCP", "
 
 | Parte | O que é |
 |---|---|
-| Barra do topo | Botões **Pendant**, **Pendant + 3D** e **3D**; IP e estado da comunicação; **⚡ Ajuste rápido (demo)**; **CLP virtual** |
+| Barra do topo | Botões **Pendant**, **Pendant + 3D** e **3D**; IP e estado da comunicação (o indicador **EtherNet/IP ↗** abre o diagnóstico); **⚡ Ajuste rápido (demo)**; **CLP virtual** |
 | Teach Pendant | A tela do robô: abas Executar, Programa, Instalação, Mover, E/S e Registro. Embaixo: estado do robô, velocidade, Executar, Pausa e Parar. O botão vermelho **STOP** é a parada de emergência |
 | Vista 3D | A célula com o robô. Arraste para girar, roda do mouse para zoom |
-| Painel da vista 3D | Câmera, **Processo industrial** (com o roteiro e o placar da Missão), Célula e Entradas de segurança |
+| Painel da vista 3D | Vista 3D (câmeras e opções), **Processo industrial** (com o roteiro e o placar da Missão), Célula e Entradas de segurança |
 
 | Atalho | O que faz |
 |---|---|
 | Alça entre o pendant e a vista 3D | Arraste para redimensionar. Duplo clique volta ao tamanho automático |
 | **Ocultar painel** ou tecla **H** | Esconde o painel da vista 3D. Clique no título de uma caixa para recolher só ela |
 | **✋ Freedrive** ou tecla **F** (segurando) | Solta o braço: arraste o robô na vista 3D com o mouse |
-| Câmera: Geral, Frente, Topo, Garra | Vistas prontas da célula |
+| Câmeras: Geral, Frente, Topo, Garra, Operador, Fábrica | Vistas prontas da célula |
+| **Mostrar o TCP** | O triedro colorido na ponta da ferramenta é o TCP, o ponto que o robô posiciona: X vermelho, Y verde, Z azul |
+| **Mostrar o ambiente em volta** | Desmarque para ver só a célula |
+| **Qualidade alta** | Sombras de contato. Desliga sozinha se o computador ficar lento |
 
 ## 4. Ligar o robô
 
@@ -136,23 +139,25 @@ Em **Instalação > Configuração de E/S** você dá nome a cada sinal e escolh
 
 No painel da vista 3D, em **Processo industrial**, escolha a célula. Mudam os equipamentos, os nomes dos sinais e a ferramenta. Ao trocar, você escolhe: **programar do zero** (o seu programa `meu_<processo>` fica salvo) ou **carregar a solução** de exemplo.
 
+Cada processo é uma **mini linha**: a máquina anterior, as esteiras, a célula do robô e a máquina seguinte. O processo 1 fica num laboratório de escola técnica; os outros, num galpão de fábrica. A célula é aberta, sem gradil: o robô é colaborativo, e a proteção é um scanner de segurança a laser na frente da mesa.
+
 Cada processo tem o **📋 Roteiro do exercício** (página para imprimir, com objetivo, sinais, pontos, passos e desafios) e o placar **Missão**, que confere o resultado sozinho.
 
-| Processo | O que se pratica | Sinais principais |
-|---|---|---|
-| 1 · Pick & Place | Movimentos, garra, sensor e uma saída | DI0 sensor do alimentador · DO3 esteira |
-| 2 · Paletização | Laços aninhados, um ponto ensinado e posições calculadas com `pose_add` | DI0 caixa na posição · DI1 pallet presente · DO3 esteira · DO4 trocar pallet |
-| 3 · Alimentação de máquina (CNC) | Troca de sinais e intertravamento com porta, morsa e ciclo | DI0 a DI6 (peça, porta, morsa, ciclo, alarme) · DO4 porta · DO5 morsa · DO6 iniciar ciclo · DO7 reset |
-| 4 · Seleção com Sistema de Visão | Disparo, leitura do resultado, Se/Senão e registrador Modbus | DI0 a DI3 · DO3 esteira · DO4 disparo · registrador Modbus 128 = classe da peça |
-| 5 · Aplicação de cola | MoverL com velocidade constante e sincronismo da válvula | DI0 peça no gabarito · DI1 última peça OK · DO4 válvula · DO5 peça pronta |
+| Processo | Cenário | O que se pratica | Sinais principais |
+|---|---|---|---|
+| 1 · Pick & Place | Laboratório: alimentador por gravidade → esteira → caixa coletora | Movimentos, garra, sensor e uma saída | DI0 sensor do alimentador · DO3 esteira |
+| 2 · Paletização | Fim de linha: encaixotadora → esteira → pallet → envolvedora | Laços aninhados, um ponto ensinado e posições calculadas com `pose_add` | DI0 caixa na posição · DI1 pallet presente · DO3 esteira · DO4 trocar pallet |
+| 3 · Alimentação de máquina (CNC) | Linha de usinagem: serra → esteira → centro de usinagem → esteira → lavadora | Troca de sinais e intertravamento com porta, morsa e ciclo | DI0 a DI6 (peça, porta, morsa, ciclo, alarme) · DO4 porta · DO5 morsa · DO6 iniciar ciclo · DO7 reset |
+| 4 · Seleção com Sistema de Visão | Linha de inspeção: montagem → esteira → Sistema de Visão → Linha A, Linha B e Refugo | Disparo, leitura do resultado, Se/Senão e registrador Modbus | DI0 a DI3 · DO3 esteira · DO4 disparo · registrador Modbus 128 = classe da peça |
+| 5 · Aplicação de cola | Linha de montagem: injetora → esteira → estação de transferência → gabarito → esteira → estufa de cura | MoverL com velocidade constante e sincronismo da válvula | DI0 peça no gabarito · DI1 última peça OK · DO4 válvula · DO5 peça pronta |
 
-![1 · Pick & Place: do alimentador para a esteira de saída](guia/processo-pickplace.png)
+![1 · Pick & Place, no laboratório: do alimentador para a esteira de saída](guia/processo-pickplace.png)
 
-![2 · Paletização: 12 caixas em 2 camadas](guia/processo-paletizacao.png)
+![2 · Paletização: 12 caixas em 2 camadas, com o magazine de pallets ao fundo](guia/processo-paletizacao.png)
 
 ![3 · Alimentação de máquina: centro de usinagem com porta e morsa](guia/processo-maquina.png)
 
-![4 · Seleção com Sistema de Visão: Coletor A, Coletor B e Refugo](guia/processo-visao.png)
+![4 · Seleção com Sistema de Visão: Linha A, Linha B e Refugo](guia/processo-visao.png)
 
 ![5 · Aplicação de cola: cordão sobre o traçado da peça](guia/processo-cola.png)
 
@@ -188,11 +193,11 @@ O robô tem três recursos, todos em **Instalação > Fieldbus**:
 
 ### EtherNet/IP
 
-![Instalação > EtherNet/IP: estado da conexão e dados para o CLP](guia/instalacao-eip.png)
+![Instalação > EtherNet/IP: estado da conexão, arquivos e dados para o CLP](guia/instalacao-eip.png)
 
 | Dado | Valor |
 |---|---|
-| Identidade | Vendor 1399, tipo 43, código 1, revisão 1.1, nome "Universal Robot" |
+| Identidade | Vendor 1399, tipo 43, código 1, nome "Universal Robot" |
 | Entrada (robô → CLP) | Assembly **100**, **480 bytes** |
 | Saída (CLP → robô) | Assembly **112**, **224 bytes** |
 | Configuração | Assembly 1, 0 bytes |
@@ -200,52 +205,70 @@ O robô tem três recursos, todos em **Instalação > Fieldbus**:
 | RPI | 2 a 3200 ms (sugestão: 20 ms) |
 | Ao perder o scanner | Nenhuma ação, Pausar ou Parar o programa (você escolhe) |
 
-Saída do CLP (Assembly 112). Uma variável por sinal, com nome próprio:
+Arquivos prontos (em *Arquivos para o CLP*, no cartão do HUB, e na tela *Instalação > EtherNet/IP*):
 
-| Byte | Tipo | Nome sugerido | Conteúdo |
+| Arquivo | Para quê |
+|---|---|
+| `UR5e_sim_nomes.eds` | EDS com **cada dado nomeado e tipado** (revisão 1.2). No CODESYS cada sinal aparece com o seu nome, sem vetor e sem conta de byte. É o recomendado |
+| `UR5e_sim.eds` | EDS simples (revisão 1.1): dois blocos, de 480 e de 224 bytes, como se usa com o robô real |
+| `UR5e_CODESYS.txt` | Lista de variáveis com os nomes, programa de exemplo em texto estruturado (partida e liberação de ciclo) e as estruturas completas |
+| `UR_Entrada.L5X`, `UR_Saida.L5X` | UDTs para o Studio 5000 |
+
+Saída do CLP (Assembly 112), com os nomes do EDS:
+
+| Byte | Tipo | Nome | Conteúdo |
 |---|---|---|---|
-| 0 | UDINT | UR_MascaraVelocidade | Bit 0 = 1: o CLP comanda a velocidade |
-| 4 | REAL | UR_Velocidade | 0,0 a 1,0 |
-| 8 | USINT | UR_MascaraDO | Quais saídas digitais o CLP comanda (1 bit por saída) |
-| 10 | USINT | UR_DO | Valor das saídas DO0 a DO7 |
-| 9 e 11 | USINT | UR_MascaraCO, UR_CO | O mesmo para as saídas configuráveis |
-| 14 e 15 | USINT | UR_MascaraTDO, UR_TDO | O mesmo para as saídas da ferramenta |
-| 24 | UDINT | UR_BitsEntrada | `input_bit_reg` 0 a 31. Bit 0 = CLP_Iniciar, bit 1 = CLP_Libera_Ciclo |
-| 28 | UDINT | | `input_bit_reg` 32 a 63 |
-| 32 a 124 | 24 × DINT | UR_IntEntrada0... | `input_int_reg` 0 a 23 |
-| 128 a 220 | 24 × REAL | UR_RealEntrada0... | `input_float_reg` 0 a 23 |
+| 0 | DWORD | Mascara_Velocidade | Bit 0 = 1: o CLP comanda a velocidade |
+| 4 | REAL | Velocidade | 0,0 a 1,0 |
+| 8 | BYTE | Mascara_Saidas_Digitais | Quais saídas digitais o CLP comanda (1 bit por saída) |
+| 10 | BYTE | Saidas_Digitais | Valor das saídas DO0 a DO7 |
+| 9 e 11 | BYTE | Mascara_Saidas_Configuraveis, Saidas_Configuraveis | O mesmo para as saídas configuráveis |
+| 14 e 15 | BYTE | Mascara_Saidas_Ferramenta, Saidas_Ferramenta | O mesmo para as saídas da ferramenta |
+| 24 | DWORD | input_bit_reg_0_31 | Bit 0 = CLP_Iniciar, bit 1 = CLP_Libera_Ciclo |
+| 28 | DWORD | input_bit_reg_32_63 | |
+| 32 a 124 | DINT | input_int_reg_0 a input_int_reg_23 | Inteiros para o programa do robô |
+| 128 a 220 | REAL | input_float_reg_0 a input_float_reg_23 | Reais para o programa do robô |
 
 Entrada do CLP (Assembly 100):
 
-| Byte | Tipo | Nome sugerido | Conteúdo |
+| Byte | Tipo | Nome | Conteúdo |
 |---|---|---|---|
-| 4 | USINT | UR_ModoRobo | 3 desligado, 5 inativo, 7 em execução |
-| 16 | UDINT | UR_Status | Bit 0 robô ligado, bit 1 programa rodando |
-| 20 | REAL | UR_FracaoVelocidade | 0,0 a 1,0 |
-| 24 | USINT | UR_ModoSeguranca | 1 normal, 2 reduzido, 3 parada protetiva, 5 salvaguarda, 6 e 7 emergência, 9 falha |
-| 28 | UDINT | UR_BitsSeguranca | Bit 0 normal, bit 1 reduzido, bit 2 parada protetiva, bit 3 recuperação |
-| 32, 33, 34, 35 | USINT | UR_DI, UR_CI, UR_DO_Lido, UR_CO_Lido | Entradas e saídas, 1 bit por sinal |
-| 80, 81 | USINT | UR_TDI, UR_TDO_Lido | Ferramenta |
-| 100 a 120 | 6 × REAL | UR_Junta1... | Ângulo das juntas, em rad |
-| 204 a 224 | 6 × REAL | UR_TCP_X... | Posição da ferramenta: X, Y, Z em metros; RX, RY, RZ em rad |
-| 280 | UDINT | UR_BitsSaida | `output_bit_reg` 0 a 31. Bit 0 = Robo_Ciclo_OK |
-| 288 a 380 | 24 × DINT | UR_IntSaida0... | `output_int_reg` 0 a 23. O 0 é o Contador_Pecas |
-| 384 a 476 | 24 × REAL | UR_RealSaida0... | `output_float_reg` 0 a 23 |
-
-A mesma tela do pendant tem o mapa completo de bytes ("Mapa de bytes do Assembly").
+| 4 | USINT | Modo_Robo | 3 desligado, 5 inativo, 7 em execução |
+| 16 | DWORD | Status_Robo | Bit 0 robô ligado, bit 1 programa rodando |
+| 20 | REAL | Fracao_Velocidade | 0,0 a 1,0 |
+| 24 | USINT | Modo_Seguranca | 1 normal, 2 reduzido, 3 parada protetiva, 5 salvaguarda, 6 e 7 emergência, 9 falha |
+| 28 | DWORD | Status_Seguranca | Bit 0 normal, bit 2 parada protetiva, bit 7 emergência |
+| 32, 33 | BYTE | Entradas_Digitais, Entradas_Configuraveis | 1 bit por sinal |
+| 34, 35 | BYTE | Saidas_Digitais, Saidas_Configuraveis | Estado atual das saídas |
+| 80, 81 | BYTE | Ferramenta_Entradas, Ferramenta_Saidas | TDI0 e TDI1; TDO0 e TDO1 |
+| 100 a 120 | REAL | Junta1_Posicao a Junta6_Posicao | Ângulo das juntas, em rad |
+| 204 a 224 | REAL | TCP_X, TCP_Y, TCP_Z, TCP_RX, TCP_RY, TCP_RZ | Posição da ferramenta: metros e rad |
+| 280 | DWORD | output_bit_reg_0_31 | Bit 0 = Robo_Ciclo_OK |
+| 288 a 380 | DINT | output_int_reg_0 a output_int_reg_23 | O 0 é o Contador_Pecas |
+| 384 a 476 | REAL | output_float_reg_0 a output_float_reg_23 | Reais escritos pelo programa do robô |
 
 ### No CODESYS, passo a passo (EtherNet/IP)
 
-1. *Ferramentas > Repositório de dispositivos > Instalar*: escolha o `UR5e_sim.eds`.
+1. *Ferramentas > Repositório de dispositivos > Instalar*: escolha o `UR5e_sim_nomes.eds`.
 2. No projeto: *Ethernet* (placa SIM-HUB, 192.168.100.10) > *Adicionar dispositivo* > **EtherNet/IP Scanner**.
 3. No scanner, *Adicionar dispositivo* > **Universal Robot**.
 4. No dispositivo, aba *Geral*: IP **192.168.100.26**.
 5. Aba *Conexões*: **Exclusive Owner**, RPI 20 ms.
-6. Aba *Mapeamento de E/S*: crie uma variável para cada sinal que for usar, nos bytes das tabelas acima.
+6. Aba *EtherNet/IP I/O Mapping*: cada dado aparece com o seu nome. Escreva a sua variável ao lado de cada sinal que for usar (ex.: `GVL_UR.Modo_Robo`). A lista de variáveis pronta está no `UR5e_CODESYS.txt`.
 7. No pendant, em *Instalação > EtherNet/IP*, marque **Habilitar EtherNet/IP Adapter**.
 8. Compile, faça Login e Start. No topo da tela do simulador, "EtherNet/IP" fica verde com o IP do CLP.
 
+Se o seu CODESYS não aceitar o EDS com nomes, use o `UR5e_sim.eds` simples com as estruturas do `UR5e_CODESYS.txt`.
+
 > **Atenção:** o CLP virtual do simulador também é um scanner. Antes de conectar o CODESYS, desconecte o CLP virtual (página *CLP virtual*, botão **Desconectar**): o robô aceita só um Exclusive Owner.
+
+### Diagnóstico e guia do EtherNet/IP
+
+O indicador **EtherNet/IP ↗**, no topo da tela, abre o **diagnóstico**: conexões abertas, RPI pedido e medido, pacotes perdidos, CLP em RUN ou IDLE, tempo até o timeout, e os dois Assemblies byte a byte, com nome e valor. Cada conexão recusada aparece no Monitor com a causa e o que corrigir no CLP.
+
+![Diagnóstico EtherNet/IP: conexão, monitor e os dados byte a byte](guia/diagnostico-eip.png)
+
+Na mesma tela, o link **Guia de configuração** abre um guia só de EtherNet/IP, com o CODESYS passo a passo, o programa do CLP, o Studio 5000, erros comuns e exercícios.
 
 ### Servidor Modbus do robô
 
@@ -313,7 +336,7 @@ O botão **CLP virtual**, no topo, abre uma página com um scanner EtherNet/IP e
 |---|---|---|
 | Parada de emergência | Botão **STOP** do pendant, ou "Emergência externa" no painel 3D | O robô para e perde potência. Solte o botão, abra a tela Inicializar, clique em **Redefinir** e ligue de novo |
 | Parada protetiva | Colisão ou erro do processo ("Simular colisão") | O programa para. Na tela Inicializar, clique em **Habilitar robô (liberar parada protetiva)** |
-| Salvaguarda | "Cortina de luz" no painel 3D | O robô pausa e retoma sozinho quando a cortina é liberada |
+| Salvaguarda | "Scanner de segurança (salvaguarda)" no painel 3D | Alguém entrou no campo do scanner: o robô pausa, o campo fica vermelho no piso e ele retoma quando o campo é liberado |
 | Modo reduzido | "Modo reduzido" no painel 3D | Limites de velocidade menores |
 | Limites | *Instalação > Segurança* | Velocidade da ferramenta e das juntas; o programa é reduzido para respeitar |
 
@@ -322,13 +345,15 @@ O botão **CLP virtual**, no topo, abre uma página com um scanner EtherNet/IP e
 | É simulado | Não é simulado |
 |---|---|
 | Cinemática oficial do UR5e (alcance 850 mm, carga 5 kg, juntas ±360°, 180 °/s) | Interfaces de script e dados: portas 30001, 30002, 30004 (RTDE) e 29999 (Dashboard) |
-| Modos do robô e de segurança, inicialização, freios, emergência, protetiva, salvaguarda | PROFINET |
+| Modos do robô e de segurança, inicialização, freios, emergência, protetiva, salvaguarda por scanner a laser | PROFINET |
 | MoverJ e MoverL com rampas, redução automática de velocidade | MoverP e raio de mesclagem (blend) |
 | E/S digitais, analógicas, configuráveis e da ferramenta, com ações | URScript completo: o Script aceita uma chamada ou atribuição por linha |
-| Servidor e cliente Modbus TCP, adapter EtherNet/IP classe 1 | Mensagem explícita nos Assemblies (o UR real também recusa) |
+| Servidor e cliente Modbus TCP, adapter EtherNet/IP classe 1 com diagnóstico | Mensagem explícita nos Assemblies: recusada, como no UR real (há uma opção didática para liberar) |
 | Correntes e temperaturas das juntas calculadas pela carga | Sensor de força da ferramenta |
 
 O braço 3D usa as malhas do pacote `ur_description`, publicado pela Universal Robots com licença BSD-3 (o texto está em `public/modelos/ur5e/`).
+
+O EtherNet/IP foi testado por fora, com soquetes reais, mas ainda não com um CLP físico, o CODESYS ou o Studio 5000 de verdade.
 
 ## 13. Usar fora do HUB
 
@@ -349,4 +374,4 @@ Fora do HUB o robô responde em todas as placas de rede do PC. Para prender num 
 | O robô para sozinho com parada protetiva | Leia o motivo na aba **Registro**: colisão com a máquina, bico encostado na peça ou limite de segurança |
 | O programa volta a rodar depois do Stop | O CLP (ou o CLP virtual em marcha) está reenviando o Iniciar. Desligue a marcha |
 | O braço aparece simplificado, sem detalhes | As malhas 3D não carregaram. Recarregue com Ctrl + F5 |
-| A vista 3D fica lenta | Use o botão **Pendant** para programar e volte ao 3D para testar |
+| A vista 3D fica lenta | No painel *Vista 3D*, desmarque **Qualidade alta** e **Mostrar o ambiente em volta**. Para programar, use o botão **Pendant** e volte ao 3D para testar |

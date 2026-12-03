@@ -2,6 +2,11 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.33.0
+- **Robô colaborativo UR5e (1.3.0.1)**: cena 3D nova. Cada processo virou uma mini linha, com a máquina anterior, as esteiras e a máquina seguinte; o Pick & Place fica num laboratório de escola técnica e os outros quatro num galpão de fábrica. Célula aberta, sem gradil, protegida por scanner de segurança a laser. Mesa de perfil de alumínio, painel elétrico com IHM, mais câmeras (Operador, Fábrica), triedro do TCP e opção de qualidade alta, que desliga sozinha em computador lento.
+- EtherNet/IP ampliado: EDS com **cada dado nomeado** (`UR5e_sim_nomes.eds`, sem vetor nem conta de byte no CODESYS), variáveis e programa de exemplo em texto estruturado, UDTs para o Studio 5000, tela de **diagnóstico** (conexões, RPI medido, dados byte a byte) e guia passo a passo. Todos os arquivos estão em *Arquivos para o CLP*, no cartão.
+- Guia do HUB refeito para esta versão, com 16 imagens da tela nova.
+
 ## 1.32.0
 - Novo: **Robô colaborativo UR5e** (1.2.2.1). Cobot Universal Robots com Teach Pendant no estilo PolyScope 5 e célula 3D com o modelo do robô. O aluno liga o robô (LIGAR e INICIAR), ensina pontos, monta o programa em árvore (MoverJ, MoverL, Esperar, Definir, Laço, Se, Script) e configura a comunicação como no real. Cinco processos industriais para praticar, cada um com roteiro, placar de missão e solução de exemplo: pick & place, paletização, alimentação de máquina CNC, seleção com Sistema de Visão e aplicação de cola. Com o CLP: servidor Modbus TCP com o mapa da UR, cliente Modbus e adapter EtherNet/IP (Assemblies 100 e 112, com arquivo EDS). Dois usos: o treinamento real ou o botão Ajuste rápido, que deixa tudo rodando com um CLP virtual.
 - IP novo na rede virtual: **192.168.100.26** (clique em *Configurar a rede* depois de atualizar). Tela na porta 3010, Modbus TCP na 502. Ajustes do HUB: IP e porta do Modbus vindos do HUB, tela em todas as placas, dados do usuário na pasta data, "Restaurar original", nome e cartão desenhado, guia novo com 15 imagens da tela, INICIAR_SIMULADOR.bat e INSTALAR.bat. Correção: com o robô num IP próprio, o CLP virtual do Ajuste rápido passa a sair por esse mesmo IP (sem isso podia não receber os dados do robô).

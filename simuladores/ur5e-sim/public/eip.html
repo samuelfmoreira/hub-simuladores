@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico EtherNet/IP — Simulador UR5e</title>
+<style>
+  :root { --azul: #0a6ebd; --borda: #c9cdd1; --ok: #27a845; --am: #f0b400; --verm: #d8312b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #eceeef; color: #23282d; font-size: 14px; }
+  header { background: #1f2a33; color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header b { font-size: 17px; } header span { color: #9fb0bf; font-size: 13px; } header .esp { flex: 1; } header a { color: #9fd0ff; text-decoration: none; }
+  main { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; padding: 14px; max-width: 1700px; margin: 0 auto; }
+  .cx { background: #fff; border: 1px solid var(--borda); border-radius: 6px; padding: 12px 14px; min-width: 0; }
+  .cx h2 { font-size: 16px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .c12 { grid-column: span 12; } .c7 { grid-column: span 7; } .c6 { grid-column: span 6; } .c5 { grid-column: span 5; } .c4 { grid-column: span 4; }
+  @media (max-width: 1100px) { .c7, .c6, .c5, .c4 { grid-column: span 12; } }
+  .dot { width: 13px; height: 13px; border-radius: 50%; display: inline-block; background: #b6bcc2; flex: none; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 6px var(--ok); } .dot.am { background: var(--am); } .dot.verm { background: var(--verm); }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  td, th { border-bottom: 1px solid #eceff1; padding: 3px 6px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f6; position: sticky; top: 0; z-index: 1; font-weight: 600; }
+  td.n, th.n { text-align: right; font-family: Consolas, monospace; white-space: nowrap; }
+  .mono { font-family: Consolas, monospace; font-size: 12.5px; }
+  .rol { max-height: 560px; overflow-y: auto; border: 1px solid #e3e6e8; border-radius: 4px; }
+  .res { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .res div { background: #f3f5f6; border-radius: 5px; padding: 7px 10px; } .res small { display: block; color: #59626a; font-size: 11.5px; } .res b { font-size: 15px; font-family: Consolas, monospace; }
+  .con { border: 1px solid #dfe3e6; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+  .con h3 { margin: 0 0 8px; font-size: 14.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tag { font-size: 11.5px; border-radius: 10px; padding: 2px 9px; background: #e3e8ec; color: #23282d; font-weight: 600; }
+  .tag.ok { background: #d8f3de; color: #135c26; } .tag.am { background: #fff0c2; color: #6b4d00; } .tag.verm { background: #fbd9d6; color: #7c1712; }
+  .barra { height: 8px; background: #e3e8ec; border-radius: 4px; position: relative; margin-top: 4px; }
+  .barra i { position: absolute; top: 0; bottom: 0; background: #7fb8e6; border-radius: 4px; } .barra u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #23282d; }
+  .log div { padding: 3px 6px; border-bottom: 1px solid #f0f2f3; } .log .erro { background: #fdeceb; } .log .ok { background: #ecf8ef; }
+  .log small { display: block; color: #6b4d00; margin-left: 66px; }
+  .bits { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+  .bit { border: 1px solid #c9cdd1; border-radius: 4px; padding: 1px 5px; font-size: 11px; background: #f7f8f9; color: #59626a; }
+  .bit.on { background: var(--ok); color: #fff; border-color: #1b7a32; }
+  tr.mudou td { animation: pisca 0.9s; } @keyframes pisca { from { background: #fff3bf; } to { background: transparent; } }
+  tr.pad td { color: #a3abb2; }
+  input[type=search] { border: 1px solid #9aa3ab; border-radius: 4px; padding: 5px 8px; font-size: 13px; width: 230px; }
+  .lin { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .nota { font-size: 12.5px; color: #59626a; background: #f3f7fb; border-left: 3px solid #1488d8; padding: 6px 10px; margin: 8px 0; }
+  .arq a { display: inline-block; border: 1px solid #9aa3ab; border-radius: 5px; padding: 6px 11px; margin: 0 6px 6px 0; text-decoration: none; color: #0a4f8a; background: #f7f9fb; font-size: 13px; }
+  .arq a b { display: block; } .arq a small { color: #59626a; }
+  .vazio { color: #6b757d; padding: 14px; text-align: center; }
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><b>Diagnóstico EtherNet/IP</b><span id="sub">Adapter do robô UR5e (simulador)</span><div class="esp"></div>
+  <a href="guia-eip.html" target="_blank">Guia de configuração ↗</a><a href="clp.html">CLP virtual</a><a href="/">← Teach Pendant</a></header>
+<main>
+  <section class="cx c7">
+    <h2>Conexões de I/O (classe 1)</h2>
+    <div id="conexoes"></div>
+    <div class="nota">O <b>RPI medido</b> é o intervalo real entre os pacotes que chegam do CLP. Se a média fica longe do RPI pedido, ou se aparecem pacotes perdidos, o problema está na rede ou no ciclo do CLP, não no programa do robô. A conexão cai quando o robô fica <b>RPI × multiplicador</b> sem receber dados.</div>
+  </section>
+  <section class="cx c5">
+    <h2>Adapter</h2>
+    <div class="res" id="resumo"></div>
+    <h2 style="margin-top:14px">Monitor</h2>
+    <div class="rol log mono" id="monitor" style="max-height:290px"></div>
+  </section>
+  <section class="cx c6">
+    <h2>Entrada do CLP · Assembly 100 (0x64) · robô → CLP · 480 bytes</h2>
+    <div class="lin"><input type="search" id="fT" placeholder="Filtrar (nome ou byte)"><label><input type="checkbox" id="hexT"> valor em hexadecimal</label><span class="mono" id="infoT"></span></div>
+    <div class="rol"><table id="tabT"></table></div>
+  </section>
+  <section class="cx c6">
+    <h2>Saída do CLP · Assembly 112 (0x70) · CLP → robô · 224 bytes</h2>
+    <div class="lin"><input type="search" id="fO" placeholder="Filtrar (nome ou byte)"><label><input type="checkbox" id="hexO"> valor em hexadecimal</label><span class="mono" id="infoO"></span></div>
+    <div class="rol"><table id="tabO"></table></div>
+  </section>
+  <section class="cx c12 arq">
+    <h2>Arquivos para configurar o CLP</h2>
+    <a href="eip/UR5e_sim_nomes.eds" download><b>UR5e_sim_nomes.eds</b><small>EDS com cada dado nomeado (recomendado no CODESYS)</small></a>
+    <a href="UR5e_sim.eds" download><b>UR5e_sim.eds</b><small>EDS simples: blocos de 480 e 224 bytes</small></a>
+    <a href="eip/UR5e_CODESYS.txt" download><b>UR5e_CODESYS.txt</b><small>Variáveis, estruturas e exemplo em ST</small></a>
+    <a href="eip/UR_Entrada.L5X" download><b>UR_Entrada.L5X</b><small>UDT da entrada para Studio 5000</small></a>
+    <a href="eip/UR_Saida.L5X" download><b>UR_Saida.L5X</b><small>UDT da saída para Studio 5000</small></a>
+    <a href="guia-eip.html" target="_blank"><b>Guia passo a passo</b><small>Configuração, programa do CLP e erros comuns</small></a>
+  </section>
+</main>
+<script src="js/eip-campos.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const C = window.EipCampos;
+const TIPO_CON = { owner: 'Exclusive Owner', input: 'Input Only', listen: 'Listen Only' };
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const dur = (ms) => { const s = Math.floor(ms / 1000); return s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min'; };
+const kb = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' kB' : (n / 1048576).toFixed(2) + ' MB';
+
+// ---------- tabelas dos assemblies (montadas uma vez; depois só os valores mudam) ----------
+function montar(tab, lista) {
+  tab.innerHTML = '<thead><tr><th class="n">Byte</th><th>Tipo</th><th>Nome</th><th class="n">Valor</th><th>O que é</th></tr></thead>';
+  const tb = document.createElement('tbody'); tab.append(tb);
+  const linhas = [];
+  for (const f of lista) {
+    const tr = document.createElement('tr');
+    const fim = f.o + C.tam(f) - 1;
+    if (f.t === 'PAD') { tr.className = 'pad'; tr.innerHTML = `<td class="n">${f.o}${fim > f.o ? '–' + fim : ''}</td><td>—</td><td>reservado</td><td class="n"></td><td></td>`; tb.append(tr); linhas.push({ f, tr, pad: true, txt: 'reservado ' + f.o }); continue; }
+    tr.innerHTML = `<td class="n">${f.o}${fim > f.o ? '–' + fim : ''}</td><td class="mono">${f.t}</td><td class="mono">${esc(f.n)}</td><td class="n"></td><td>${esc(f.d)}${f.u ? ' <span style="color:#59626a">[' + esc(f.u) + ']</span>' : ''}</td>`;
+    const l = { f, tr, cel: tr.children[3], ant: null, txt: (f.n + ' ' + f.d + ' ' + f.o).toLowerCase() };
+    if (f.bits) { const d = document.createElement('div'); d.className = 'bits'; l.bits = f.bits.map((nome, i) => { const b = document.createElement('span'); b.className = 'bit'; b.textContent = f.bits.length > 11 ? i + (f.bits.length === 32 ? Number(f.bits[0].match(/\[(\d+)\]/)[1]) : 0) : nome; b.title = `bit ${i}: ${nome}`; d.append(b); return b; }); tr.children[4].append(d); }
+    tb.append(tr); linhas.push(l);
+  }
+  return linhas;
+}
+const LT = montar($('tabT'), C.T2O), LO = montar($('tabO'), C.O2T);
+function valor(f, v, hex) {
+  if (f.t === 'REAL') return Math.abs(v) >= 1000 || (v !== 0 && Math.abs(v) < 0.001) ? v.toExponential(3) : v.toFixed(4);
+  if (hex || f.t === 'DWORD' || f.t === 'BYTE') return '0x' + (v >>> 0).toString(16).toUpperCase().padStart(C.tam(f) * 2, '0') + (hex ? '' : '');
+  return String(v);
+}
+function atualizar(linhas, bytes, hex) {
+  for (const l of linhas) {
+    if (l.pad) continue;
+    if (!bytes) { l.cel.textContent = '—'; continue; }
+    const v = C.ler(bytes, l.f), txt = valor(l.f, v, hex);
+    if (txt !== l.ant) { if (l.ant !== null && l.f.t !== 'REAL' && !/^Tempo_/.test(l.f.n)) { l.tr.classList.remove('mudou'); void l.tr.offsetWidth; l.tr.classList.add('mudou'); } l.ant = txt; l.cel.textContent = txt; }
+    if (l.bits) l.bits.forEach((b, i) => b.classList.toggle('on', !!((v >>> i) & 1)));
+  }
+}
+function filtrar(linhas, q) { q = q.trim().toLowerCase(); for (const l of linhas) l.tr.style.display = !q || l.txt.includes(q) ? '' : 'none'; }
+$('fT').oninput = (e) => filtrar(LT, e.target.value); $('fO').oninput = (e) => filtrar(LO, e.target.value);
+
+// ---------- conexões, resumo e monitor ----------
+function desenhar(d) {
+  const temOwner = d.conexoes.some(c => c.tipo === 'owner'), idle = d.conexoes.some(c => c.tipo === 'owner' && !c.run);
+  $('dot').className = 'dot ' + (!d.habilitado ? '' : d.conexoes.length ? (idle ? 'am' : 'on') : 'am');
+  $('sub').textContent = !d.habilitado ? 'Adapter DESABILITADO (habilite em Instalação > Fieldbus > EtherNet/IP)' : d.conexoes.length ? `${d.conexoes.length} conexão(ões) ativa(s)` : 'Aguardando o scanner (CLP) abrir a conexão';
+  $('resumo').innerHTML = [
+    ['IP do robô', d.ip], ['Máscara', d.mascara], ['MAC', d.mac], ['Portas', 'TCP/UDP 44818 · UDP 2222'],
+    ['Identidade', `Vendor ${d.identidade.vendor} · tipo ${d.identidade.tipo} · código ${d.identidade.produto} · rev ${d.identidade.revisao}`], ['Nome', d.identidade.nome],
+    ['Sessões TCP abertas', d.sessoesAbertas], ['Forward Open aceitos / recusados', `${d.contadores.foAceitos} / ${d.contadores.foRecusados}`],
+    ['Quedas por timeout', d.contadores.timeouts], ['Ação ao perder o scanner', { nenhuma: 'Nenhuma', pausar: 'Pausar o programa', parar: 'Parar o programa' }[d.acaoPerda] || d.acaoPerda],
+  ].map(([a, b]) => `<div><small>${a}</small><b style="font-size:13px">${esc(b)}</b></div>`).join('') + (d.erro ? `<div style="background:#fbd9d6"><small>Erro de porta</small><b style="font-size:13px">${esc(d.erro)}</b></div>` : '');
+  const cx = $('conexoes');
+  if (!d.conexoes.length) cx.innerHTML = `<div class="vazio">Nenhuma conexão de I/O aberta.<br>No CLP, adicione o dispositivo "Universal Robot" com o IP <b>${esc(d.ip)}</b> e a conexão <b>Exclusive Owner</b>. Para testar sem CLP, use a página <a href="clp.html">CLP virtual</a>.</div>`;
+  else cx.innerHTML = d.conexoes.map((c) => {
+    const m = c.medidas, temM = m.n > 0, desvio = temM ? Math.abs(m.media - c.rpiOT) / c.rpiOT : 0;
+    const esc2 = Math.max(c.rpiOT * 2, temM ? m.max * 1.1 : 0), p = (v) => Math.min(100, v / esc2 * 100);
+    const saude = c.perdidos || c.atrasados > 5 || desvio > 0.3 ? 'am' : 'ok';
+    return `<div class="con"><h3><span class="dot ${c.tipo === 'owner' && !c.run ? 'am' : 'on'}"></span>${TIPO_CON[c.tipo]} · scanner ${esc(c.remoto)}
+      ${c.tipo === 'owner' ? `<span class="tag ${c.run ? 'ok' : 'am'}">${c.run ? 'CLP em RUN' : 'CLP em IDLE (dados ignorados)'}</span>` : ''}
+      <span class="tag">${c.multicast ? 'T→O multicast ' + c.multicast : 'T→O ponto a ponto, porta ' + c.porta}</span>${c.grande ? '<span class="tag">Large Forward Open</span>' : ''}
+      <span class="tag ${saude}">${saude === 'ok' ? 'rede estável' : 'rede com perdas ou atrasos'}</span></h3>
+      <div class="res">
+        <div><small>RPI pedido (CLP→robô / robô→CLP)</small><b>${c.rpiOT} / ${c.rpiTO} ms</b></div>
+        <div><small>RPI medido (média)</small><b>${temM ? m.media.toFixed(2) + ' ms' : '—'}</b>
+          <div class="barra">${temM ? `<i style="left:${p(m.min)}%;width:${Math.max(1, p(m.max) - p(m.min))}%"></i>` : ''}<u style="left:${p(c.rpiOT)}%" title="RPI pedido"></u></div></div>
+        <div><small>mínimo / máximo / jitter</small><b>${temM ? `${m.min.toFixed(1)} / ${m.max.toFixed(1)} / ${m.jitter.toFixed(2)}` : '—'}</b></div>
+        <div><small>Pacotes perdidos / atrasados</small><b style="color:${c.perdidos ? 'var(--verm)' : 'inherit'}">${c.perdidos} / ${c.atrasados}</b></div>
+        <div><small>Recebidos / enviados</small><b>${c.rx} / ${c.tx}</b></div>
+        <div><small>Tráfego (rx / tx)</small><b>${kb(c.bytesRx)} / ${kb(c.bytesTx)}</b></div>
+        <div><small>Timeout da conexão</small><b>${Math.round(c.timeoutMs)} ms</b><small>RPI × ${c.mult} · sem dados há ${c.semDadosMs} ms</small></div>
+        <div><small>Tamanho O→T / T→O</small><b>${c.tamOT} / ${c.tamTO} B</b><small>${c.tipo === 'owner' ? (c.cabecalhoRunIdle ? 'com cabeçalho Run/Idle' : 'sem cabeçalho Run/Idle') : 'heartbeat'}</small></div>
+        <div><small>Identificadores O→T / T→O</small><b style="font-size:12px">0x${c.idOT.toString(16)} / 0x${c.idTO.toString(16)}</b></div>
+        <div><small>Verificação de identidade</small><b style="font-size:12.5px">${c.chave ? `${c.chave.vendor}/${c.chave.tipo}/${c.chave.produto} rev ${c.chave.maior}.${c.chave.menor}${c.chave.compat ? ' (compatível)' : ''}` : 'desligada no CLP'}</b></div>
+        <div><small>Conectado há</small><b>${dur(d.t - c.desde)}</b></div>
+      </div></div>`;
+  }).join('');
+  const mon = $('monitor'), chave = d.monitor.length + '|' + (d.monitor.length ? d.monitor[d.monitor.length - 1].t : 0);
+  if (mon.dataset.k !== chave) {
+    mon.dataset.k = chave;
+    mon.innerHTML = d.monitor.slice().reverse().map(m => `<div class="${m.nivel || ''}">${new Date(m.t).toLocaleTimeString()}&nbsp; ${esc(m.msg)}${m.dica ? `<small>➜ ${esc(m.dica)}</small>` : ''}</div>`).join('') || '<div class="vazio">Sem eventos ainda.</div>';
+  }
+  atualizar(LT, d.t2o, $('hexT').checked);
+  atualizar(LO, d.o2t, $('hexO').checked);
+  $('infoT').textContent = d.conexoes.length ? 'sendo enviado ao CLP' : 'valores atuais do robô (ninguém conectado)';
+  $('infoO').textContent = d.o2t ? (temOwner ? 'recebido do CLP agora' : 'último recebido (sem Exclusive Owner no momento)') : 'nenhum dado recebido ainda';
+}
+async function laco() {
+  try { desenhar(await (await fetch('/api/eip')).json()); } catch (e) { $('sub').textContent = 'Sem resposta do simulador'; $('dot').className = 'dot verm'; }
+  setTimeout(laco, document.hidden ? 1500 : 300);
+}
+laco();
+</script>
+</body>
+</html>

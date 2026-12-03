@@ -1,15 +1,16 @@
 $ ============================================================================
-$  EDS do Simulador UR5e (CFP Janez Hlebanha) - EtherNet/IP Adapter
-$  Mesma identidade e assemblies do EDS oficial da Universal Robots:
-$    Vendor 1399, Product Type 43, Product Code 1, Rev 1.1
+$  EDS do Simulador UR5e - EtherNet/IP Adapter
+$  Mesma identidade e assemblies do robo Universal Robots e-Series:
+$    Vendor 1399, Product Type 43, Product Code 1
 $    Assembly 100 = robo -> CLP (480 bytes)  /  Assembly 112 = CLP -> robo (224 bytes)
 $  Somente mensagens implicitas (classe 1). RPI 2 ms a 3200 ms.
+$  Arquivo gerado por tools/gerar-eip.js
 $ ============================================================================
 [File]
         DescText = "Universal Robots UR5e - Simulador didatico";
-        CreateDate = 12-02-2026;
+        CreateDate = 12-03-2026;
         CreateTime = 12:00:00;
-        ModDate = 12-02-2026;
+        ModDate = 12-03-2026;
         ModTime = 12:00:00;
         Revision = 1.1;
 
@@ -65,7 +66,7 @@ $ ============================================================================
         Object_Class_Code = 0x06;
         Connection1 =
                 0x04010002,             $ classe 1, ciclico, Exclusive Owner
-                0x44640305,             $ O->T P2P com cabecalho Run/Idle, T->O P2P/multicast
+                0x44640405,             $ O->T ponto a ponto com cabecalho Run/Idle de 32 bits; T->O ponto a ponto ou multicast
                 Param1,224,Assem112,    $ O->T: RPI, tamanho, formato
                 Param1,480,Assem100,    $ T->O: RPI, tamanho, formato
                 ,,
@@ -75,7 +76,7 @@ $ ============================================================================
                 "20 04 24 01 2C 70 2C 64";
         Connection2 =
                 0x02010002,             $ classe 1, ciclico, Input Only
-                0x44640205,
+                0x44640305,             $ O->T so heartbeat
                 Param1,0,,
                 Param1,480,Assem100,
                 ,,
@@ -85,7 +86,7 @@ $ ============================================================================
                 "20 04 24 01 2C FE 2C 64";
         Connection3 =
                 0x01010002,             $ classe 1, ciclico, Listen Only
-                0x44640205,
+                0x44640305,
                 Param1,0,,
                 Param1,480,Assem100,
                 ,,

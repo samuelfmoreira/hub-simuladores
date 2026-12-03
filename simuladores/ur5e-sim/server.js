@@ -6,6 +6,7 @@
  *   Uso:   node server.js [--http 3010] [--modbus 502] [--ip 0.0.0.0] [--sem-eip]
  *   Abra:  http://localhost:3010           (Teach Pendant + célula 3D)
  *          http://localhost:3010/clp.html  (CLP virtual: scanner EtherNet/IP e mestre Modbus)
+ * ============================================================================
  *
  *   [HUB] Contrato do HUB de Simuladores (modelo-simulador/CONTRATO.md):
  *     SIM_HTTP_PORT  porta da tela escolhida pelo HUB (sozinho: 3010)
@@ -13,7 +14,6 @@
  *     SIM_MODBUS     porta do servidor Modbus TCP do robô (502)
  *     Os dados do usuário (instalação e programas) ficam em data/, apagada pelo "Restaurar original" do HUB.
  *     A tela escuta em todas as placas; os argumentos --http, --modbus e --ip continuam valendo e têm prioridade.
- * ============================================================================
  */
 'use strict';
 const path = require('path');
@@ -124,10 +124,12 @@ setInterval(() => {
 // ---------------- Web ----------------
 const app = express();
 app.use(express.json({ limit: '5mb' }));
+app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/api/estado', (req, res) => res.json(robo.estado()));
 app.get('/api/cena', (req, res) => res.json(robo.celula.dadosCena()));
 app.get('/api/processos', (req, res) => res.json({ atual: robo.celula.id, lista: robo.celula.lista() }));
+app.get('/api/eip', (req, res) => res.json(adapter.diagnostico()));            // diagnóstico do adapter EtherNet/IP (página /eip.html)
 app.get('/api/roteiro/:id', (req, res) => { const r = robo.celula.roteiro(req.params.id === 'atual' ? null : req.params.id); if (r) res.json(r); else res.status(404).json({ erro: 'processo não encontrado' }); });
 const srvHttp = http.createServer(app);
 const io = new Server(srvHttp);

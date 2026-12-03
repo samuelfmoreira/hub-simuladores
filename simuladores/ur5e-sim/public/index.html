@@ -90,8 +90,11 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <button id="btHud" title="Mostrar / ocultar o painel (tecla H)">✕ Ocultar painel</button>
     <div id="hud3d">
       <div class="hudCx">
-        <b>Câmera</b>
-        <div class="linha"><button data-cam="geral">Geral</button><button data-cam="frente">Frente</button><button data-cam="topo">Topo</button><button data-cam="garra">Garra</button></div>
+        <b>Vista 3D</b>
+        <div class="linha"><button data-cam="geral">Geral</button><button data-cam="frente">Frente</button><button data-cam="topo">Topo</button><button data-cam="garra">Garra</button><button data-cam="operador">Operador</button><button data-cam="fabrica">Fábrica</button></div>
+        <label title="Triedro colorido na ponta da ferramenta: é o TCP (Ponto Central da Ferramenta), o ponto que o robô posiciona. X vermelho, Y verde, Z azul."><input type="checkbox" id="chkTcp" checked> Mostrar o TCP (ponto da ferramenta)</label>
+        <label title="Galpão de fábrica ou laboratório de escola, conforme o processo. Desmarque para ver só a célula."><input type="checkbox" id="chkFabrica" checked> Mostrar o ambiente em volta (fábrica / laboratório)</label>
+        <label title="Sombras de contato (oclusão de ambiente). Exige placa de vídeo; desliga sozinha se o computador ficar lento."><input type="checkbox" id="chkQualidade" checked> Qualidade alta (sombras de contato)</label>
       </div>
       <div class="hudCx proc">
         <b>Processo industrial</b>
@@ -111,7 +114,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       <div class="hudCx seg">
         <b>Entradas de segurança (mundo externo)</b>
         <label><input type="checkbox" id="chkEstopExt"> Emergência externa</label>
-        <label><input type="checkbox" id="chkSalva"> Cortina de luz (salvaguarda)</label>
+        <label title="Simula alguém entrando no campo do scanner de segurança, na frente da mesa: o robô faz a parada de salvaguarda."><input type="checkbox" id="chkSalva"> Scanner de segurança (salvaguarda)</label>
         <label><input type="checkbox" id="chkReduz"> Modo reduzido</label>
         <button id="btColisao">Simular colisão</button>
       </div>
@@ -122,6 +125,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="js/cinematica.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 <script type="module" src="js/cena3d.js"></script>
 <script src="js/app.js"></script>
 </body>

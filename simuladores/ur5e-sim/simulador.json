@@ -3,8 +3,8 @@
   "nome": "Robô colaborativo UR5e",
   "fabricante": "Universal Robots",
   "tipo": "Robô colaborativo (cobot)",
-  "versao": "1.2.2.1",
-  "descricao": "Cobot UR5e com Teach Pendant no estilo PolyScope 5 e célula 3D com o modelo do robô. O aluno liga o robô, ensina pontos, monta o programa em árvore (MoverJ, MoverL, Aguardar, Definir, Se, Laço, Script) e configura a comunicação como no real. Cinco processos industriais para praticar: pick & place, paletização, alimentação de máquina CNC, seleção com Sistema de Visão e aplicação de cola, cada um com roteiro, placar de missão e solução de exemplo. Com o CLP: servidor Modbus TCP com o mapa da UR, cliente Modbus e adapter EtherNet/IP (Assemblies 100 e 112, com EDS). Dois usos: o treinamento real, com o CLP de verdade, ou o botão Ajuste rápido, que deixa tudo rodando com um CLP virtual.",
+  "versao": "1.3.0.1",
+  "descricao": "Cobot UR5e com Teach Pendant no estilo PolyScope 5 e célula 3D com o modelo oficial do robô. O aluno liga o robô, ensina pontos, monta o programa em árvore (MoverJ, MoverL, Esperar, Definir, Se, Laço, Script) e configura a comunicação como no real. Cinco processos para praticar, cada um numa mini linha com a máquina anterior, as esteiras e a máquina seguinte: pick & place (laboratório de escola técnica), paletização, alimentação de máquina CNC, seleção com Sistema de Visão e aplicação de cola (galpão de fábrica). Célula aberta, protegida por scanner de segurança a laser. Cada processo tem roteiro, placar de missão e solução de exemplo. Com o CLP: servidor Modbus TCP com o mapa da UR, cliente Modbus e adapter EtherNet/IP (Assemblies 100 e 112), com EDS de sinais nomeados, tela de diagnóstico e guia passo a passo para o CODESYS. Dois usos: o treinamento real, com o CLP de verdade, ou o botão Ajuste rápido, que deixa tudo rodando com um CLP virtual.",
   "protocolos": [
     "Modbus TCP",
     "EtherNet/IP"
@@ -55,7 +55,13 @@
   "arquivos": {
     "guia": "GUIA.md",
     "eds": [
+      "public/eip/UR5e_sim_nomes.eds",
       "public/UR5e_sim.eds"
+    ],
+    "downloads": [
+      "public/eip/UR5e_CODESYS.txt",
+      "public/eip/UR_Entrada.L5X",
+      "public/eip/UR_Saida.L5X"
     ]
   },
   "preservarAoAtualizar": [

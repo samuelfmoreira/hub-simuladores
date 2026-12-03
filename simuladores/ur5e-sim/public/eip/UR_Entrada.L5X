@@ -1,0 +1,739 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="30.00" TargetName="UR_Entrada" TargetType="DataType" ContainsContext="true" ExportDate="Thu, 03 Dec 2026 19:03:27 GMT" ExportOptions="References NoRawData L5KData DecoratedData Context Dependencies ForceProtectedEncoding AllProjDocTrans">
+<Controller Use="Context" Name="UR5e_Sim">
+<DataTypes Use="Context">
+<DataType Use="Target" Name="UR_Entrada" Family="NoFamily" Class="User">
+<Description>
+<![CDATA[Simulador UR5e - Assembly 100: robo para CLP, 480 bytes. Use COP(UR:I.Data[0], UR_In, 1).]]>
+</Description>
+<Members>
+<Member Name="Versao_Maior" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 0: Versão do controlador (maior)]]>
+</Description>
+</Member>
+<Member Name="Versao_Menor" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 1: Versão do controlador (menor)]]>
+</Description>
+</Member>
+<Member Name="Reservado_2" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 2]]>
+</Description>
+</Member>
+<Member Name="Reservado_3" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 3]]>
+</Description>
+</Member>
+<Member Name="Modo_Robo" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 4: Modo do robô: 3 desligado · 4 ligado · 5 inativo (freios) · 6 liberando freios · 7 executando (SINT com sinal: 253 aparece como -3, 255 como -1)]]>
+</Description>
+</Member>
+<Member Name="Tempo_Segundos" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 5: Tempo de máquina: segundos]]>
+</Description>
+</Member>
+<Member Name="Tempo_Milissegundos" DataType="INT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 6: Tempo de máquina: milissegundos]]>
+</Description>
+</Member>
+<Member Name="Tempo_Minutos" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 8: Tempo de máquina: minutos]]>
+</Description>
+</Member>
+<Member Name="Tempo_Horas" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 9: Tempo de máquina: horas]]>
+</Description>
+</Member>
+<Member Name="Tempo_Dias" DataType="INT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 10: Tempo de máquina: dias]]>
+</Description>
+</Member>
+<Member Name="Corrente_Robo" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 12: Corrente total do robô [A]]]>
+</Description>
+</Member>
+<Member Name="Status_Robo" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 16: Bits de estado do robô]]>
+</Description>
+</Member>
+<Member Name="Fracao_Velocidade" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 20: Fração de velocidade em uso (controle deslizante × limite de segurança) [0..1]]]>
+</Description>
+</Member>
+<Member Name="Modo_Seguranca" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 24: Modo de segurança: 1 normal · 2 reduzido · 3 parada protetiva · 4 recuperação · 5 salvaguarda · 6 emerg. do sistema · 7 emerg. do robô · 8 violação · 9 falha (SINT com sinal: 253 aparece como -3, 255 como -1)]]>
+</Description>
+</Member>
+<Member Name="Reservado_25" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 25]]>
+</Description>
+</Member>
+<Member Name="Reservado_26" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 26]]>
+</Description>
+</Member>
+<Member Name="Reservado_27" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 27]]>
+</Description>
+</Member>
+<Member Name="Status_Seguranca" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 28: Bits de segurança]]>
+</Description>
+</Member>
+<Member Name="Entradas_Digitais" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 32: Entradas digitais padrão DI0–DI7]]>
+</Description>
+</Member>
+<Member Name="Entradas_Configuraveis" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 33: Entradas configuráveis CI0–CI7]]>
+</Description>
+</Member>
+<Member Name="Saidas_Digitais" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 34: Saídas digitais padrão DO0–DO7 (estado atual)]]>
+</Description>
+</Member>
+<Member Name="Saidas_Configuraveis" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 35: Saídas configuráveis CO0–CO7 (estado atual)]]>
+</Description>
+</Member>
+<Member Name="Tipos_Analogicos" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 36: Domínio das analógicas: 0 = corrente, 1 = tensão]]>
+</Description>
+</Member>
+<Member Name="Entrada_Analogica_0" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 40: Entrada analógica 0 [A ou V]]]>
+</Description>
+</Member>
+<Member Name="Entrada_Analogica_1" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 44: Entrada analógica 1 [A ou V]]]>
+</Description>
+</Member>
+<Member Name="Saida_Analogica_0" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 48: Saída analógica 0 (valor atual) [A ou V]]]>
+</Description>
+</Member>
+<Member Name="Saida_Analogica_1" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 52: Saída analógica 1 (valor atual) [A ou V]]]>
+</Description>
+</Member>
+<Member Name="Corrente_ES" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 56: Corrente das E/S do Control Box [A]]]>
+</Description>
+</Member>
+<Member Name="Euromap_Entradas" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 60: Euromap 67: entradas (0 se não instalado)]]>
+</Description>
+</Member>
+<Member Name="Euromap_Saidas" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 64: Euromap 67: saídas (0 se não instalado)]]>
+</Description>
+</Member>
+<Member Name="Euromap_Tensao_24V" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 68: Euromap 67: tensão de 24 V [V]]]>
+</Description>
+</Member>
+<Member Name="Euromap_Corrente_24V" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 72: Euromap 67: corrente de 24 V [A]]]>
+</Description>
+</Member>
+<Member Name="Modo_Ferramenta" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 76: Modo da ferramenta (253 = executando) (SINT com sinal: 253 aparece como -3, 255 como -1)]]>
+</Description>
+</Member>
+<Member Name="Reservado_77" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 77]]>
+</Description>
+</Member>
+<Member Name="Reservado_78" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 78]]>
+</Description>
+</Member>
+<Member Name="Reservado_79" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 79]]>
+</Description>
+</Member>
+<Member Name="Ferramenta_Entradas" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 80: Entradas digitais da ferramenta TDI0–TDI1]]>
+</Description>
+</Member>
+<Member Name="Ferramenta_Saidas" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 81: Saídas digitais da ferramenta TDO0–TDO1 (estado atual)]]>
+</Description>
+</Member>
+<Member Name="Ferramenta_Tipos_Analogicos" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 82: Domínio das analógicas da ferramenta: 0 = corrente, 1 = tensão]]>
+</Description>
+</Member>
+<Member Name="Reservado_83" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 83]]>
+</Description>
+</Member>
+<Member Name="Ferramenta_Entrada_Analogica_0" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 84: Entrada analógica 0 da ferramenta [A ou V]]]>
+</Description>
+</Member>
+<Member Name="Ferramenta_Entrada_Analogica_1" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 88: Entrada analógica 1 da ferramenta [A ou V]]]>
+</Description>
+</Member>
+<Member Name="Ferramenta_Tensao" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 92: Tensão de alimentação da ferramenta [V]]]>
+</Description>
+</Member>
+<Member Name="Ferramenta_Corrente" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 96: Corrente da ferramenta [A]]]>
+</Description>
+</Member>
+<Member Name="Junta1_Posicao" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 100: Posição da junta 1 [rad]]]>
+</Description>
+</Member>
+<Member Name="Junta2_Posicao" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 104: Posição da junta 2 [rad]]]>
+</Description>
+</Member>
+<Member Name="Junta3_Posicao" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 108: Posição da junta 3 [rad]]]>
+</Description>
+</Member>
+<Member Name="Junta4_Posicao" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 112: Posição da junta 4 [rad]]]>
+</Description>
+</Member>
+<Member Name="Junta5_Posicao" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 116: Posição da junta 5 [rad]]]>
+</Description>
+</Member>
+<Member Name="Junta6_Posicao" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 120: Posição da junta 6 [rad]]]>
+</Description>
+</Member>
+<Member Name="Junta1_Velocidade" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 124: Velocidade da junta 1 [rad/s]]]>
+</Description>
+</Member>
+<Member Name="Junta2_Velocidade" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 128: Velocidade da junta 2 [rad/s]]]>
+</Description>
+</Member>
+<Member Name="Junta3_Velocidade" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 132: Velocidade da junta 3 [rad/s]]]>
+</Description>
+</Member>
+<Member Name="Junta4_Velocidade" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 136: Velocidade da junta 4 [rad/s]]]>
+</Description>
+</Member>
+<Member Name="Junta5_Velocidade" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 140: Velocidade da junta 5 [rad/s]]]>
+</Description>
+</Member>
+<Member Name="Junta6_Velocidade" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 144: Velocidade da junta 6 [rad/s]]]>
+</Description>
+</Member>
+<Member Name="Junta1_Corrente" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 148: Corrente da junta 1 [A]]]>
+</Description>
+</Member>
+<Member Name="Junta2_Corrente" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 152: Corrente da junta 2 [A]]]>
+</Description>
+</Member>
+<Member Name="Junta3_Corrente" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 156: Corrente da junta 3 [A]]]>
+</Description>
+</Member>
+<Member Name="Junta4_Corrente" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 160: Corrente da junta 4 [A]]]>
+</Description>
+</Member>
+<Member Name="Junta5_Corrente" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 164: Corrente da junta 5 [A]]]>
+</Description>
+</Member>
+<Member Name="Junta6_Corrente" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 168: Corrente da junta 6 [A]]]>
+</Description>
+</Member>
+<Member Name="Junta1_Temperatura" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 172: Temperatura da junta 1 [°C]]]>
+</Description>
+</Member>
+<Member Name="Junta2_Temperatura" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 176: Temperatura da junta 2 [°C]]]>
+</Description>
+</Member>
+<Member Name="Junta3_Temperatura" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 180: Temperatura da junta 3 [°C]]]>
+</Description>
+</Member>
+<Member Name="Junta4_Temperatura" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 184: Temperatura da junta 4 [°C]]]>
+</Description>
+</Member>
+<Member Name="Junta5_Temperatura" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 188: Temperatura da junta 5 [°C]]]>
+</Description>
+</Member>
+<Member Name="Junta6_Temperatura" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 192: Temperatura da junta 6 [°C]]]>
+</Description>
+</Member>
+<Member Name="Junta1_Modo" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 196: Modo da junta 1 (253 executando · 255 inativa · 239 desligada) (SINT com sinal: 253 aparece como -3, 255 como -1)]]>
+</Description>
+</Member>
+<Member Name="Junta2_Modo" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 197: Modo da junta 2 (253 executando · 255 inativa · 239 desligada) (SINT com sinal: 253 aparece como -3, 255 como -1)]]>
+</Description>
+</Member>
+<Member Name="Junta3_Modo" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 198: Modo da junta 3 (253 executando · 255 inativa · 239 desligada) (SINT com sinal: 253 aparece como -3, 255 como -1)]]>
+</Description>
+</Member>
+<Member Name="Junta4_Modo" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 199: Modo da junta 4 (253 executando · 255 inativa · 239 desligada) (SINT com sinal: 253 aparece como -3, 255 como -1)]]>
+</Description>
+</Member>
+<Member Name="Junta5_Modo" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 200: Modo da junta 5 (253 executando · 255 inativa · 239 desligada) (SINT com sinal: 253 aparece como -3, 255 como -1)]]>
+</Description>
+</Member>
+<Member Name="Junta6_Modo" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 201: Modo da junta 6 (253 executando · 255 inativa · 239 desligada) (SINT com sinal: 253 aparece como -3, 255 como -1)]]>
+</Description>
+</Member>
+<Member Name="Reservado_202" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 202]]>
+</Description>
+</Member>
+<Member Name="Reservado_203" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 203]]>
+</Description>
+</Member>
+<Member Name="TCP_X" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 204: Pose do TCP na base: X (m para X/Y/Z, rad para RX/RY/RZ) [m · rad]]]>
+</Description>
+</Member>
+<Member Name="TCP_Y" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 208: Pose do TCP na base: Y (m para X/Y/Z, rad para RX/RY/RZ) [m · rad]]]>
+</Description>
+</Member>
+<Member Name="TCP_Z" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 212: Pose do TCP na base: Z (m para X/Y/Z, rad para RX/RY/RZ) [m · rad]]]>
+</Description>
+</Member>
+<Member Name="TCP_RX" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 216: Pose do TCP na base: RX (m para X/Y/Z, rad para RX/RY/RZ) [m · rad]]]>
+</Description>
+</Member>
+<Member Name="TCP_RY" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 220: Pose do TCP na base: RY (m para X/Y/Z, rad para RX/RY/RZ) [m · rad]]]>
+</Description>
+</Member>
+<Member Name="TCP_RZ" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 224: Pose do TCP na base: RZ (m para X/Y/Z, rad para RX/RY/RZ) [m · rad]]]>
+</Description>
+</Member>
+<Member Name="TCP_Velocidade_X" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 228: Velocidade do TCP: X [m/s · rad/s]]]>
+</Description>
+</Member>
+<Member Name="TCP_Velocidade_Y" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 232: Velocidade do TCP: Y [m/s · rad/s]]]>
+</Description>
+</Member>
+<Member Name="TCP_Velocidade_Z" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 236: Velocidade do TCP: Z [m/s · rad/s]]]>
+</Description>
+</Member>
+<Member Name="TCP_Velocidade_RX" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 240: Velocidade do TCP: RX [m/s · rad/s]]]>
+</Description>
+</Member>
+<Member Name="TCP_Velocidade_RY" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 244: Velocidade do TCP: RY [m/s · rad/s]]]>
+</Description>
+</Member>
+<Member Name="TCP_Velocidade_RZ" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 248: Velocidade do TCP: RZ [m/s · rad/s]]]>
+</Description>
+</Member>
+<Member Name="TCP_Forca_X" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 252: Força / torque no TCP: X [N · Nm]]]>
+</Description>
+</Member>
+<Member Name="TCP_Forca_Y" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 256: Força / torque no TCP: Y [N · Nm]]]>
+</Description>
+</Member>
+<Member Name="TCP_Forca_Z" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 260: Força / torque no TCP: Z [N · Nm]]]>
+</Description>
+</Member>
+<Member Name="TCP_Forca_RX" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 264: Força / torque no TCP: RX [N · Nm]]]>
+</Description>
+</Member>
+<Member Name="TCP_Forca_RY" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 268: Força / torque no TCP: RY [N · Nm]]]>
+</Description>
+</Member>
+<Member Name="TCP_Forca_RZ" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 272: Força / torque no TCP: RZ [N · Nm]]]>
+</Description>
+</Member>
+<Member Name="TCP_Forca_Escalar" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 276: Módulo da força no TCP [N]]]>
+</Description>
+</Member>
+<Member Name="output_bit_reg_0_31" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 280: Registradores booleanos de SAÍDA 0–31 (escritos pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_bit_reg_32_63" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 284: Registradores booleanos de SAÍDA 32–63]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_0" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 288: Registrador inteiro de SAÍDA 0 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_1" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 292: Registrador inteiro de SAÍDA 1 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_2" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 296: Registrador inteiro de SAÍDA 2 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_3" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 300: Registrador inteiro de SAÍDA 3 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_4" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 304: Registrador inteiro de SAÍDA 4 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_5" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 308: Registrador inteiro de SAÍDA 5 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_6" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 312: Registrador inteiro de SAÍDA 6 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_7" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 316: Registrador inteiro de SAÍDA 7 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_8" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 320: Registrador inteiro de SAÍDA 8 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_9" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 324: Registrador inteiro de SAÍDA 9 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_10" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 328: Registrador inteiro de SAÍDA 10 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_11" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 332: Registrador inteiro de SAÍDA 11 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_12" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 336: Registrador inteiro de SAÍDA 12 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_13" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 340: Registrador inteiro de SAÍDA 13 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_14" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 344: Registrador inteiro de SAÍDA 14 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_15" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 348: Registrador inteiro de SAÍDA 15 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_16" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 352: Registrador inteiro de SAÍDA 16 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_17" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 356: Registrador inteiro de SAÍDA 17 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_18" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 360: Registrador inteiro de SAÍDA 18 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_19" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 364: Registrador inteiro de SAÍDA 19 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_20" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 368: Registrador inteiro de SAÍDA 20 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_21" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 372: Registrador inteiro de SAÍDA 21 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_22" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 376: Registrador inteiro de SAÍDA 22 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_int_reg_23" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 380: Registrador inteiro de SAÍDA 23 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_0" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 384: Registrador real de SAÍDA 0 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_1" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 388: Registrador real de SAÍDA 1 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_2" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 392: Registrador real de SAÍDA 2 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_3" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 396: Registrador real de SAÍDA 3 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_4" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 400: Registrador real de SAÍDA 4 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_5" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 404: Registrador real de SAÍDA 5 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_6" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 408: Registrador real de SAÍDA 6 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_7" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 412: Registrador real de SAÍDA 7 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_8" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 416: Registrador real de SAÍDA 8 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_9" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 420: Registrador real de SAÍDA 9 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_10" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 424: Registrador real de SAÍDA 10 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_11" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 428: Registrador real de SAÍDA 11 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_12" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 432: Registrador real de SAÍDA 12 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_13" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 436: Registrador real de SAÍDA 13 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_14" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 440: Registrador real de SAÍDA 14 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_15" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 444: Registrador real de SAÍDA 15 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_16" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 448: Registrador real de SAÍDA 16 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_17" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 452: Registrador real de SAÍDA 17 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_18" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 456: Registrador real de SAÍDA 18 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_19" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 460: Registrador real de SAÍDA 19 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_20" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 464: Registrador real de SAÍDA 20 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_21" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 468: Registrador real de SAÍDA 21 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_22" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 472: Registrador real de SAÍDA 22 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+<Member Name="output_float_reg_23" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[byte 476: Registrador real de SAÍDA 23 (escrito pelo programa do robô)]]>
+</Description>
+</Member>
+</Members>
+</DataType>
+</DataTypes>
+</Controller>
+</RSLogix5000Content>

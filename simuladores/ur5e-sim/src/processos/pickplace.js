@@ -1,13 +1,17 @@
 /*
- * PROCESSO 1 — PICK & PLACE
- * Alimentador por gravidade (sensor em DI0) -> esteira de saída (motor em DO3).
+ * PROCESSO 1 — PICK & PLACE (bancada didática, em laboratório de escola técnica)
+ * Alimentador por gravidade (sensor em DI0) -> esteira de saída (motor em DO3),
+ * que entrega as peças em uma caixa coletora ao lado da bancada.
  */
 'use strict';
-const { rot, est, CORES, alimentador, apoioAlimentador, alimentar } = require('./comum.js');
+const { rot, est, CORES, alimentador, apoioAlimentador, alimentar, coletor } = require('./comum.js');
 
 const A = [-0.45, -0.30, 0.10];                       // centro da peça no alimentador
-const EST = { id: 'est1', o: [-0.14, 0.30], dir: [-1, 0], comp: 0.84, larg: 0.16, z: 0.075, vel: 0.12 };
+const EST = { id: 'est1', o: [-0.14, 0.30], dir: [-1, 0], comp: 0.99, larg: 0.16, z: 0.075, vel: 0.12 };
+const CONTA = 0.84;                                   // sensor de contagem, a 840 mm do início da esteira
 const SOLTA = [-0.42, 0.30, 0.10];
+const CAIXA = { c: [-1.295, 0.30], d: [0.26, 0.19, 0.12], z: -0.20 };   // caixa coletora pendurada na lateral da bancada
+const NX = 4, NY = 3, CAMADAS = 2;
 
 module.exports = {
   id: 'pickplace',
@@ -16,17 +20,54 @@ module.exports = {
   ferramenta: 'garra',
   nomes: { di0: 'Sensor_Alimentador', do3: 'Esteira' },
 
+  ambiente: 'laboratorio',
+
   iniciar(c) {
+    c.e = { naCaixa: 0 };
     c.apoios = [apoioAlimentador(A)];
-    c.esteiras = [Object.assign({}, EST, { ligada: () => c.robo.io.do[3], aoSair: () => c.produziu() })];
+    c.esteiras = [Object.assign({}, EST, {
+      ligada: () => c.robo.io.do[3],
+      aoSair: (p) => {                                // a peça cai da ponta da esteira na caixa coletora
+        const n = c.e.naCaixa++, k = n % (NX * NY), cam = Math.floor(n / (NX * NY));
+        const jx = ((p.id * 37) % 9 - 4) * 0.0008, jy = ((p.id * 53) % 9 - 4) * 0.0008;
+        p.onde = 'caindo'; p.tCai = 0; p.de = p.pose.slice(0, 3);
+        p.para = [CAIXA.c[0] + ((k % NX) - (NX - 1) / 2) * 0.06 + jx, CAIXA.c[1] + (Math.floor(k / NX) - (NY - 1) / 2) * 0.058 + jy, CAIXA.z + 0.008 + 0.025 + cam * 0.05];
+        p.giro = ((p.id * 29) % 11 - 5) * 0.012;
+        c.pecas.push(p);
+      },
+    })];
   },
   cena() {
-    return [...alimentador(A, 'ledA'), est(EST), rot('Alimentador', [A[0], A[1] - 0.2, 0.26]), rot('Esteira de saída', [-0.75, 0.30, 0.2])];
+    return [
+      ...alimentador(A, 'ledA'), rot('Alimentador', [A[0], A[1] - 0.2, 0.26]),
+      est(EST, { motor: 'inicio', lado: 1 }), rot('Esteira de saída', [-0.75, 0.30, 0.2]),
+      { t: 'sensor', p: [EST.o[0] - CONTA, EST.o[1] - EST.larg / 2 - 0.036, EST.z + 0.022], rz: Math.PI / 2, id: 'ledS', refletor: EST.larg + 0.072 },
+      ...coletor(CAIXA.c, CAIXA.d, '#2a6fb8', 'PEÇAS PRONTAS', CAIXA.z), { t: 'suporteCaixa', c: CAIXA.c, d: CAIXA.d, z: CAIXA.z },
+    ];
   },
   passo(c, dt) {
     const tem = alimentar(c, A, dt, () => ({ cor: [CORES.laranja, CORES.azul, CORES.verde, CORES.amarelo][c._id % 4] }));
     c.setDI(0, tem);
     c.din.ledA = { on: c.robo.io.di[0] };
+    // sensor de contagem no fim da esteira
+    let passando = false;
+    for (const p of c.pecas) {
+      if (p.onde === 'est:est1') {
+        const s = EST.o[0] - p.pose[0];
+        if (Math.abs(s - CONTA) < 0.03) passando = true;
+        if (s >= CONTA && !p.contada) { p.contada = true; c.produziu(); }
+      } else if (p.onde === 'caindo') {               // queda da ponta da esteira até a caixa (0,3 s)
+        p.tCai += dt;
+        const k = Math.min(1, p.tCai / 0.32), f = 1 - (1 - k) * (1 - k);     // avança primeiro, depois cai
+        p.pose = [p.de[0] + (p.para[0] - p.de[0]) * f, p.de[1] + (p.para[1] - p.de[1]) * f, p.de[2] + (p.para[2] - p.de[2]) * k * k * k + 0.02 * Math.sin(Math.PI * k), 0, 0, p.giro * k];
+        if (k >= 1) p.onde = 'caixa';
+      }
+    }
+    c.din.ledS = { on: passando };
+    if (c.e.naCaixa >= NX * NY * CAMADAS && !c.pecas.some(p => p.onde === 'caindo')) {   // caixa cheia: o operador troca por uma vazia
+      c.pecas = c.pecas.filter(p => p.onde !== 'caixa'); c.e.naCaixa = 0;
+      c.evento('Caixa coletora cheia: trocada por uma vazia.');
+    }
   },
   missao(c) {
     return [
@@ -38,7 +79,7 @@ module.exports = {
 
   roteiro: {
     objetivo: 'Programar o robô para retirar cada peça do alimentador e colocá-la sobre a esteira de saída, que leva a peça embora. É o primeiro programa de todo integrador: movimento, garra, sensor e uma saída digital.',
-    celula: 'Alimentador por gravidade com sensor de presença, esteira de saída com motor comandado pelo robô e torre luminosa.',
+    celula: 'Bancada didática: alimentador por gravidade com sensor de presença, esteira de saída com motor comandado pelo robô (as peças caem em uma caixa coletora no fim da esteira) e torre luminosa.',
     sinais: [
       ['DI0', 'Sensor_Alimentador', 'Peça presente na posição de pega'],
       ['DO3', 'Esteira', 'Liga o motor da esteira de saída'],

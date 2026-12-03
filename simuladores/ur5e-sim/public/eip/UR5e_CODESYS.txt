@@ -1,0 +1,339 @@
+﻿(* =====================================================================
+   SIMULADOR UR5e — EtherNet/IP no CODESYS
+   Arquivo gerado por tools/gerar-eip.js a partir do mapa de dados do robô.
+
+   CAMINHO 1 (recomendado, sem vetores): instale o EDS "UR5e_sim_nomes.eds".
+     Na aba "EtherNet/IP I/O Mapping" do dispositivo cada dado aparece com o
+     seu nome e tipo. Escreva o nome da variável na coluna "Variável" (por
+     exemplo GVL_UR.Modo_Robo) e pronto: não há conta de bytes.
+     As variáveis da GVL abaixo já estão com os nomes certos.
+
+   CAMINHO 2 (EDS simples "UR5e_sim.eds"): o CODESYS mostra 480 bytes de
+     entrada e 224 de saída. Use as estruturas ST_UR_Entrada / ST_UR_Saida
+     e copie os bytes com SysMemCpy, como no fim deste arquivo.
+
+   Todos os valores são little-endian (padrão do EtherNet/IP), o mesmo do
+   CODESYS em PC: REAL e DINT entram direto, sem troca de bytes.
+   ===================================================================== *)
+
+
+(* ---------------------------------------------------------------------
+   1) GVL_UR — variáveis mais usadas (crie uma GVL e cole)
+   --------------------------------------------------------------------- *)
+VAR_GLOBAL
+    (* --- robô -> CLP (Assembly 100) --- *)
+    Modo_Robo            : USINT;   (* 7 = executando (freios liberados) *)
+    Modo_Seguranca       : USINT;   (* 1 = normal *)
+    Status_Robo          : DWORD;   (* bit 0 robô ligado · bit 1 programa rodando *)
+    Status_Seguranca     : DWORD;   (* bit 0 normal · bit 2 parada protetiva · bit 7 emergência *)
+    Entradas_Digitais    : BYTE;    (* DI0..DI7 do robô *)
+    Saidas_Digitais_Robo : BYTE;    (* DO0..DO7 do robô (estado atual) *)
+    output_bit_reg_0_31  : DWORD;   (* bit 0 = Robo_Ciclo_OK *)
+    output_int_reg_0     : DINT;    (* Contador_Pecas *)
+    TCP_X                : REAL;    (* m *)
+    TCP_Y                : REAL;
+    TCP_Z                : REAL;
+    (* --- CLP -> robô (Assembly 112) --- *)
+    input_bit_reg_0_31   : DWORD;   (* bit 0 = CLP_Iniciar · bit 1 = CLP_Libera_Ciclo *)
+    input_int_reg_0      : DINT;
+    Mascara_Velocidade   : DWORD;   (* bit 0 = 1: o CLP comanda a velocidade *)
+    Velocidade           : REAL;    (* 0.0 a 1.0 *)
+    Mascara_Saidas_Digitais : BYTE; (* bit em 1 = o CLP comanda aquela saída *)
+    Saidas_Digitais      : BYTE;
+END_VAR
+
+
+(* ---------------------------------------------------------------------
+   2) Exemplo de programa (ST): partida do robô e liberação de ciclo
+      Pré-requisitos no pendant: Controle Remoto habilitado e ação
+      "Iniciar" no registrador booleano de entrada 0 (Instalação > E/S).
+   --------------------------------------------------------------------- *)
+PROGRAM PRG_Robo
+VAR
+    bMarcha        : BOOL;       (* botão Liga da linha (sua IHM ou entrada do CLP) *)
+    bRoboPronto    : BOOL;
+    bProgramaRoda  : BOOL;
+    bPedePartida   : BOOL;
+    rtPede         : R_TRIG;
+    tonRepete      : TON;        (* tenta de novo a cada 3 s enquanto o programa não rodar *)
+    tpIniciar      : TP;         (* pulso de 300 ms em CLP_Iniciar *)
+    rtCiclo        : R_TRIG;
+    nCiclosOK      : DINT;
+    nPecasRobo     : DINT;
+END_VAR
+
+bRoboPronto   := (GVL_UR.Modo_Robo = 7) AND GVL_UR.Status_Seguranca.0;   (* executando e em modo Normal *)
+bProgramaRoda := GVL_UR.Status_Robo.1;
+
+(* CLP_Iniciar (input_bit_reg[0]): pulso quando o robô está pronto e o programa parado *)
+bPedePartida := bMarcha AND bRoboPronto AND NOT bProgramaRoda;
+rtPede(CLK := bPedePartida);
+tonRepete(IN := bPedePartida AND NOT tonRepete.Q, PT := T#3S);
+tpIniciar(IN := rtPede.Q OR tonRepete.Q, PT := T#300MS);
+GVL_UR.input_bit_reg_0_31.0 := tpIniciar.Q;
+
+(* CLP_Libera_Ciclo (input_bit_reg[1]): o robô só pega a próxima peça com este bit em 1 *)
+GVL_UR.input_bit_reg_0_31.1 := bMarcha AND bRoboPronto;
+
+(* Robo_Ciclo_OK (output_bit_reg[0]) é um pulso a cada ciclo; Contador_Pecas vem em output_int_reg[0] *)
+rtCiclo(CLK := GVL_UR.output_bit_reg_0_31.0);
+IF rtCiclo.Q THEN nCiclosOK := nCiclosOK + 1; END_IF
+nPecasRobo := GVL_UR.output_int_reg_0;
+END_PROGRAM
+
+
+(* ---------------------------------------------------------------------
+   3) Estruturas completas (para o CAMINHO 2). Crie dois DUTs e cole.
+   --------------------------------------------------------------------- *)
+{attribute 'pack_mode' := '1'}
+TYPE ST_UR_Entrada :   (* Assembly 100 (0x64): robô -> CLP, 480 bytes *)
+STRUCT
+    Versao_Maior : USINT;                     (* byte 0 · Versão do controlador (maior) *)
+    Versao_Menor : USINT;                     (* byte 1 · Versão do controlador (menor) *)
+    Reservado_2 : BYTE;                       (* byte 2 *)
+    Reservado_3 : BYTE;                       (* byte 3 *)
+    Modo_Robo : USINT;                        (* byte 4 · Modo do robô: 3 desligado · 4 ligado · 5 inativo (freios) · 6 liberando freios · 7 executando *)
+    Tempo_Segundos : USINT;                   (* byte 5 · Tempo de máquina: segundos *)
+    Tempo_Milissegundos : UINT;               (* byte 6 · Tempo de máquina: milissegundos *)
+    Tempo_Minutos : USINT;                    (* byte 8 · Tempo de máquina: minutos *)
+    Tempo_Horas : USINT;                      (* byte 9 · Tempo de máquina: horas *)
+    Tempo_Dias : UINT;                        (* byte 10 · Tempo de máquina: dias *)
+    Corrente_Robo : REAL;                     (* byte 12 · Corrente total do robô [A] *)
+    Status_Robo : DWORD;                      (* byte 16 · Bits de estado do robô *)
+        (* bits: 0 Robo_Ligado · 1 Programa_Rodando · 2 Botao_Teach · 3 Botao_Power *)
+    Fracao_Velocidade : REAL;                 (* byte 20 · Fração de velocidade em uso (controle deslizante × limite de segurança) [0..1] *)
+    Modo_Seguranca : USINT;                   (* byte 24 · Modo de segurança: 1 normal · 2 reduzido · 3 parada protetiva · 4 recuperação · 5 salvaguarda · 6 emerg. do sistema · 7 emerg. do robô · 8 violação · 9 falha *)
+    Reservado_25 : BYTE;                      (* byte 25 *)
+    Reservado_26 : BYTE;                      (* byte 26 *)
+    Reservado_27 : BYTE;                      (* byte 27 *)
+    Status_Seguranca : DWORD;                 (* byte 28 · Bits de segurança *)
+        (* bits: 0 Normal · 1 Reduzido · 2 Parada_Protetiva · 3 Recuperacao · 4 Salvaguarda · 5 Emergencia_Sistema · 6 Emergencia_Robo · 7 Emergencia · 8 Violacao · 9 Falha · 10 Parado_por_Seguranca *)
+    Entradas_Digitais : BYTE;                 (* byte 32 · Entradas digitais padrão DI0–DI7 *)
+        (* bits: 0 DI0 · 1 DI1 · 2 DI2 · 3 DI3 · 4 DI4 · 5 DI5 · 6 DI6 · 7 DI7 *)
+    Entradas_Configuraveis : BYTE;            (* byte 33 · Entradas configuráveis CI0–CI7 *)
+        (* bits: 0 CI0 · 1 CI1 · 2 CI2 · 3 CI3 · 4 CI4 · 5 CI5 · 6 CI6 · 7 CI7 *)
+    Saidas_Digitais : BYTE;                   (* byte 34 · Saídas digitais padrão DO0–DO7 (estado atual) *)
+        (* bits: 0 DO0 · 1 DO1 · 2 DO2 · 3 DO3 · 4 DO4 · 5 DO5 · 6 DO6 · 7 DO7 *)
+    Saidas_Configuraveis : BYTE;              (* byte 35 · Saídas configuráveis CO0–CO7 (estado atual) *)
+        (* bits: 0 CO0 · 1 CO1 · 2 CO2 · 3 CO3 · 4 CO4 · 5 CO5 · 6 CO6 · 7 CO7 *)
+    Tipos_Analogicos : DWORD;                 (* byte 36 · Domínio das analógicas: 0 = corrente, 1 = tensão *)
+        (* bits: 0 AI0_Tensao · 1 AI1_Tensao · 2 AO0_Tensao · 3 AO1_Tensao *)
+    Entrada_Analogica_0 : REAL;               (* byte 40 · Entrada analógica 0 [A ou V] *)
+    Entrada_Analogica_1 : REAL;               (* byte 44 · Entrada analógica 1 [A ou V] *)
+    Saida_Analogica_0 : REAL;                 (* byte 48 · Saída analógica 0 (valor atual) [A ou V] *)
+    Saida_Analogica_1 : REAL;                 (* byte 52 · Saída analógica 1 (valor atual) [A ou V] *)
+    Corrente_ES : REAL;                       (* byte 56 · Corrente das E/S do Control Box [A] *)
+    Euromap_Entradas : DWORD;                 (* byte 60 · Euromap 67: entradas (0 se não instalado) *)
+    Euromap_Saidas : DWORD;                   (* byte 64 · Euromap 67: saídas (0 se não instalado) *)
+    Euromap_Tensao_24V : REAL;                (* byte 68 · Euromap 67: tensão de 24 V [V] *)
+    Euromap_Corrente_24V : REAL;              (* byte 72 · Euromap 67: corrente de 24 V [A] *)
+    Modo_Ferramenta : USINT;                  (* byte 76 · Modo da ferramenta (253 = executando) *)
+    Reservado_77 : BYTE;                      (* byte 77 *)
+    Reservado_78 : BYTE;                      (* byte 78 *)
+    Reservado_79 : BYTE;                      (* byte 79 *)
+    Ferramenta_Entradas : BYTE;               (* byte 80 · Entradas digitais da ferramenta TDI0–TDI1 *)
+        (* bits: 0 TDI0 · 1 TDI1 *)
+    Ferramenta_Saidas : BYTE;                 (* byte 81 · Saídas digitais da ferramenta TDO0–TDO1 (estado atual) *)
+        (* bits: 0 TDO0 · 1 TDO1 *)
+    Ferramenta_Tipos_Analogicos : BYTE;       (* byte 82 · Domínio das analógicas da ferramenta: 0 = corrente, 1 = tensão *)
+        (* bits: 0 TAI0_Tensao · 1 TAI1_Tensao *)
+    Reservado_83 : BYTE;                      (* byte 83 *)
+    Ferramenta_Entrada_Analogica_0 : REAL;    (* byte 84 · Entrada analógica 0 da ferramenta [A ou V] *)
+    Ferramenta_Entrada_Analogica_1 : REAL;    (* byte 88 · Entrada analógica 1 da ferramenta [A ou V] *)
+    Ferramenta_Tensao : REAL;                 (* byte 92 · Tensão de alimentação da ferramenta [V] *)
+    Ferramenta_Corrente : REAL;               (* byte 96 · Corrente da ferramenta [A] *)
+    Junta1_Posicao : REAL;                    (* byte 100 · Posição da junta 1 [rad] *)
+    Junta2_Posicao : REAL;                    (* byte 104 · Posição da junta 2 [rad] *)
+    Junta3_Posicao : REAL;                    (* byte 108 · Posição da junta 3 [rad] *)
+    Junta4_Posicao : REAL;                    (* byte 112 · Posição da junta 4 [rad] *)
+    Junta5_Posicao : REAL;                    (* byte 116 · Posição da junta 5 [rad] *)
+    Junta6_Posicao : REAL;                    (* byte 120 · Posição da junta 6 [rad] *)
+    Junta1_Velocidade : REAL;                 (* byte 124 · Velocidade da junta 1 [rad/s] *)
+    Junta2_Velocidade : REAL;                 (* byte 128 · Velocidade da junta 2 [rad/s] *)
+    Junta3_Velocidade : REAL;                 (* byte 132 · Velocidade da junta 3 [rad/s] *)
+    Junta4_Velocidade : REAL;                 (* byte 136 · Velocidade da junta 4 [rad/s] *)
+    Junta5_Velocidade : REAL;                 (* byte 140 · Velocidade da junta 5 [rad/s] *)
+    Junta6_Velocidade : REAL;                 (* byte 144 · Velocidade da junta 6 [rad/s] *)
+    Junta1_Corrente : REAL;                   (* byte 148 · Corrente da junta 1 [A] *)
+    Junta2_Corrente : REAL;                   (* byte 152 · Corrente da junta 2 [A] *)
+    Junta3_Corrente : REAL;                   (* byte 156 · Corrente da junta 3 [A] *)
+    Junta4_Corrente : REAL;                   (* byte 160 · Corrente da junta 4 [A] *)
+    Junta5_Corrente : REAL;                   (* byte 164 · Corrente da junta 5 [A] *)
+    Junta6_Corrente : REAL;                   (* byte 168 · Corrente da junta 6 [A] *)
+    Junta1_Temperatura : REAL;                (* byte 172 · Temperatura da junta 1 [°C] *)
+    Junta2_Temperatura : REAL;                (* byte 176 · Temperatura da junta 2 [°C] *)
+    Junta3_Temperatura : REAL;                (* byte 180 · Temperatura da junta 3 [°C] *)
+    Junta4_Temperatura : REAL;                (* byte 184 · Temperatura da junta 4 [°C] *)
+    Junta5_Temperatura : REAL;                (* byte 188 · Temperatura da junta 5 [°C] *)
+    Junta6_Temperatura : REAL;                (* byte 192 · Temperatura da junta 6 [°C] *)
+    Junta1_Modo : USINT;                      (* byte 196 · Modo da junta 1 (253 executando · 255 inativa · 239 desligada) *)
+    Junta2_Modo : USINT;                      (* byte 197 · Modo da junta 2 (253 executando · 255 inativa · 239 desligada) *)
+    Junta3_Modo : USINT;                      (* byte 198 · Modo da junta 3 (253 executando · 255 inativa · 239 desligada) *)
+    Junta4_Modo : USINT;                      (* byte 199 · Modo da junta 4 (253 executando · 255 inativa · 239 desligada) *)
+    Junta5_Modo : USINT;                      (* byte 200 · Modo da junta 5 (253 executando · 255 inativa · 239 desligada) *)
+    Junta6_Modo : USINT;                      (* byte 201 · Modo da junta 6 (253 executando · 255 inativa · 239 desligada) *)
+    Reservado_202 : BYTE;                     (* byte 202 *)
+    Reservado_203 : BYTE;                     (* byte 203 *)
+    TCP_X : REAL;                             (* byte 204 · Pose do TCP na base: X (m para X/Y/Z, rad para RX/RY/RZ) [m · rad] *)
+    TCP_Y : REAL;                             (* byte 208 · Pose do TCP na base: Y (m para X/Y/Z, rad para RX/RY/RZ) [m · rad] *)
+    TCP_Z : REAL;                             (* byte 212 · Pose do TCP na base: Z (m para X/Y/Z, rad para RX/RY/RZ) [m · rad] *)
+    TCP_RX : REAL;                            (* byte 216 · Pose do TCP na base: RX (m para X/Y/Z, rad para RX/RY/RZ) [m · rad] *)
+    TCP_RY : REAL;                            (* byte 220 · Pose do TCP na base: RY (m para X/Y/Z, rad para RX/RY/RZ) [m · rad] *)
+    TCP_RZ : REAL;                            (* byte 224 · Pose do TCP na base: RZ (m para X/Y/Z, rad para RX/RY/RZ) [m · rad] *)
+    TCP_Velocidade_X : REAL;                  (* byte 228 · Velocidade do TCP: X [m/s · rad/s] *)
+    TCP_Velocidade_Y : REAL;                  (* byte 232 · Velocidade do TCP: Y [m/s · rad/s] *)
+    TCP_Velocidade_Z : REAL;                  (* byte 236 · Velocidade do TCP: Z [m/s · rad/s] *)
+    TCP_Velocidade_RX : REAL;                 (* byte 240 · Velocidade do TCP: RX [m/s · rad/s] *)
+    TCP_Velocidade_RY : REAL;                 (* byte 244 · Velocidade do TCP: RY [m/s · rad/s] *)
+    TCP_Velocidade_RZ : REAL;                 (* byte 248 · Velocidade do TCP: RZ [m/s · rad/s] *)
+    TCP_Forca_X : REAL;                       (* byte 252 · Força / torque no TCP: X [N · Nm] *)
+    TCP_Forca_Y : REAL;                       (* byte 256 · Força / torque no TCP: Y [N · Nm] *)
+    TCP_Forca_Z : REAL;                       (* byte 260 · Força / torque no TCP: Z [N · Nm] *)
+    TCP_Forca_RX : REAL;                      (* byte 264 · Força / torque no TCP: RX [N · Nm] *)
+    TCP_Forca_RY : REAL;                      (* byte 268 · Força / torque no TCP: RY [N · Nm] *)
+    TCP_Forca_RZ : REAL;                      (* byte 272 · Força / torque no TCP: RZ [N · Nm] *)
+    TCP_Forca_Escalar : REAL;                 (* byte 276 · Módulo da força no TCP [N] *)
+    output_bit_reg_0_31 : DWORD;              (* byte 280 · Registradores booleanos de SAÍDA 0–31 (escritos pelo programa do robô) *)
+    output_bit_reg_32_63 : DWORD;             (* byte 284 · Registradores booleanos de SAÍDA 32–63 *)
+    output_int_reg_0 : DINT;                  (* byte 288 · Registrador inteiro de SAÍDA 0 (escrito pelo programa do robô) *)
+    output_int_reg_1 : DINT;                  (* byte 292 · Registrador inteiro de SAÍDA 1 (escrito pelo programa do robô) *)
+    output_int_reg_2 : DINT;                  (* byte 296 · Registrador inteiro de SAÍDA 2 (escrito pelo programa do robô) *)
+    output_int_reg_3 : DINT;                  (* byte 300 · Registrador inteiro de SAÍDA 3 (escrito pelo programa do robô) *)
+    output_int_reg_4 : DINT;                  (* byte 304 · Registrador inteiro de SAÍDA 4 (escrito pelo programa do robô) *)
+    output_int_reg_5 : DINT;                  (* byte 308 · Registrador inteiro de SAÍDA 5 (escrito pelo programa do robô) *)
+    output_int_reg_6 : DINT;                  (* byte 312 · Registrador inteiro de SAÍDA 6 (escrito pelo programa do robô) *)
+    output_int_reg_7 : DINT;                  (* byte 316 · Registrador inteiro de SAÍDA 7 (escrito pelo programa do robô) *)
+    output_int_reg_8 : DINT;                  (* byte 320 · Registrador inteiro de SAÍDA 8 (escrito pelo programa do robô) *)
+    output_int_reg_9 : DINT;                  (* byte 324 · Registrador inteiro de SAÍDA 9 (escrito pelo programa do robô) *)
+    output_int_reg_10 : DINT;                 (* byte 328 · Registrador inteiro de SAÍDA 10 (escrito pelo programa do robô) *)
+    output_int_reg_11 : DINT;                 (* byte 332 · Registrador inteiro de SAÍDA 11 (escrito pelo programa do robô) *)
+    output_int_reg_12 : DINT;                 (* byte 336 · Registrador inteiro de SAÍDA 12 (escrito pelo programa do robô) *)
+    output_int_reg_13 : DINT;                 (* byte 340 · Registrador inteiro de SAÍDA 13 (escrito pelo programa do robô) *)
+    output_int_reg_14 : DINT;                 (* byte 344 · Registrador inteiro de SAÍDA 14 (escrito pelo programa do robô) *)
+    output_int_reg_15 : DINT;                 (* byte 348 · Registrador inteiro de SAÍDA 15 (escrito pelo programa do robô) *)
+    output_int_reg_16 : DINT;                 (* byte 352 · Registrador inteiro de SAÍDA 16 (escrito pelo programa do robô) *)
+    output_int_reg_17 : DINT;                 (* byte 356 · Registrador inteiro de SAÍDA 17 (escrito pelo programa do robô) *)
+    output_int_reg_18 : DINT;                 (* byte 360 · Registrador inteiro de SAÍDA 18 (escrito pelo programa do robô) *)
+    output_int_reg_19 : DINT;                 (* byte 364 · Registrador inteiro de SAÍDA 19 (escrito pelo programa do robô) *)
+    output_int_reg_20 : DINT;                 (* byte 368 · Registrador inteiro de SAÍDA 20 (escrito pelo programa do robô) *)
+    output_int_reg_21 : DINT;                 (* byte 372 · Registrador inteiro de SAÍDA 21 (escrito pelo programa do robô) *)
+    output_int_reg_22 : DINT;                 (* byte 376 · Registrador inteiro de SAÍDA 22 (escrito pelo programa do robô) *)
+    output_int_reg_23 : DINT;                 (* byte 380 · Registrador inteiro de SAÍDA 23 (escrito pelo programa do robô) *)
+    output_float_reg_0 : REAL;                (* byte 384 · Registrador real de SAÍDA 0 (escrito pelo programa do robô) *)
+    output_float_reg_1 : REAL;                (* byte 388 · Registrador real de SAÍDA 1 (escrito pelo programa do robô) *)
+    output_float_reg_2 : REAL;                (* byte 392 · Registrador real de SAÍDA 2 (escrito pelo programa do robô) *)
+    output_float_reg_3 : REAL;                (* byte 396 · Registrador real de SAÍDA 3 (escrito pelo programa do robô) *)
+    output_float_reg_4 : REAL;                (* byte 400 · Registrador real de SAÍDA 4 (escrito pelo programa do robô) *)
+    output_float_reg_5 : REAL;                (* byte 404 · Registrador real de SAÍDA 5 (escrito pelo programa do robô) *)
+    output_float_reg_6 : REAL;                (* byte 408 · Registrador real de SAÍDA 6 (escrito pelo programa do robô) *)
+    output_float_reg_7 : REAL;                (* byte 412 · Registrador real de SAÍDA 7 (escrito pelo programa do robô) *)
+    output_float_reg_8 : REAL;                (* byte 416 · Registrador real de SAÍDA 8 (escrito pelo programa do robô) *)
+    output_float_reg_9 : REAL;                (* byte 420 · Registrador real de SAÍDA 9 (escrito pelo programa do robô) *)
+    output_float_reg_10 : REAL;               (* byte 424 · Registrador real de SAÍDA 10 (escrito pelo programa do robô) *)
+    output_float_reg_11 : REAL;               (* byte 428 · Registrador real de SAÍDA 11 (escrito pelo programa do robô) *)
+    output_float_reg_12 : REAL;               (* byte 432 · Registrador real de SAÍDA 12 (escrito pelo programa do robô) *)
+    output_float_reg_13 : REAL;               (* byte 436 · Registrador real de SAÍDA 13 (escrito pelo programa do robô) *)
+    output_float_reg_14 : REAL;               (* byte 440 · Registrador real de SAÍDA 14 (escrito pelo programa do robô) *)
+    output_float_reg_15 : REAL;               (* byte 444 · Registrador real de SAÍDA 15 (escrito pelo programa do robô) *)
+    output_float_reg_16 : REAL;               (* byte 448 · Registrador real de SAÍDA 16 (escrito pelo programa do robô) *)
+    output_float_reg_17 : REAL;               (* byte 452 · Registrador real de SAÍDA 17 (escrito pelo programa do robô) *)
+    output_float_reg_18 : REAL;               (* byte 456 · Registrador real de SAÍDA 18 (escrito pelo programa do robô) *)
+    output_float_reg_19 : REAL;               (* byte 460 · Registrador real de SAÍDA 19 (escrito pelo programa do robô) *)
+    output_float_reg_20 : REAL;               (* byte 464 · Registrador real de SAÍDA 20 (escrito pelo programa do robô) *)
+    output_float_reg_21 : REAL;               (* byte 468 · Registrador real de SAÍDA 21 (escrito pelo programa do robô) *)
+    output_float_reg_22 : REAL;               (* byte 472 · Registrador real de SAÍDA 22 (escrito pelo programa do robô) *)
+    output_float_reg_23 : REAL;               (* byte 476 · Registrador real de SAÍDA 23 (escrito pelo programa do robô) *)
+END_STRUCT
+END_TYPE
+
+
+{attribute 'pack_mode' := '1'}
+TYPE ST_UR_Saida :   (* Assembly 112 (0x70): CLP -> robô, 224 bytes *)
+STRUCT
+    Mascara_Velocidade : DWORD;               (* byte 0 · Bit 0 = 1: o CLP comanda o controle deslizante de velocidade *)
+        (* bits: 0 Habilita_Velocidade *)
+    Velocidade : REAL;                        (* byte 4 · Controle deslizante de velocidade pedido pelo CLP [0..1] *)
+    Mascara_Saidas_Digitais : BYTE;           (* byte 8 · Máscara: bit em 1 = o CLP comanda a saída digital correspondente *)
+        (* bits: 0 Mascara_DO0 · 1 Mascara_DO1 · 2 Mascara_DO2 · 3 Mascara_DO3 · 4 Mascara_DO4 · 5 Mascara_DO5 · 6 Mascara_DO6 · 7 Mascara_DO7 *)
+    Mascara_Saidas_Configuraveis : BYTE;      (* byte 9 · Máscara das saídas configuráveis *)
+        (* bits: 0 Mascara_CO0 · 1 Mascara_CO1 · 2 Mascara_CO2 · 3 Mascara_CO3 · 4 Mascara_CO4 · 5 Mascara_CO5 · 6 Mascara_CO6 · 7 Mascara_CO7 *)
+    Saidas_Digitais : BYTE;                   (* byte 10 · Valor das saídas digitais DO0–DO7 (vale onde a máscara está em 1) *)
+        (* bits: 0 DO0 · 1 DO1 · 2 DO2 · 3 DO3 · 4 DO4 · 5 DO5 · 6 DO6 · 7 DO7 *)
+    Saidas_Configuraveis : BYTE;              (* byte 11 · Valor das saídas configuráveis CO0–CO7 *)
+        (* bits: 0 CO0 · 1 CO1 · 2 CO2 · 3 CO3 · 4 CO4 · 5 CO5 · 6 CO6 · 7 CO7 *)
+    Mascara_Saidas_Analogicas : BYTE;         (* byte 12 · Máscara das saídas analógicas AO0–AO1 *)
+        (* bits: 0 Mascara_AO0 · 1 Mascara_AO1 *)
+    Tipo_Saidas_Analogicas : BYTE;            (* byte 13 · Domínio das saídas analógicas: 0 = corrente (4–20 mA), 1 = tensão (0–10 V) *)
+        (* bits: 0 AO0_Tensao · 1 AO1_Tensao *)
+    Mascara_Saidas_Ferramenta : BYTE;         (* byte 14 · Máscara das saídas digitais da ferramenta *)
+        (* bits: 0 Mascara_TDO0 · 1 Mascara_TDO1 *)
+    Saidas_Ferramenta : BYTE;                 (* byte 15 · Valor das saídas digitais da ferramenta TDO0–TDO1 *)
+        (* bits: 0 TDO0 · 1 TDO1 *)
+    Saida_Analogica_0 : REAL;                 (* byte 16 · Saída analógica 0 [0..1] *)
+    Saida_Analogica_1 : REAL;                 (* byte 20 · Saída analógica 1 [0..1] *)
+    input_bit_reg_0_31 : DWORD;               (* byte 24 · Registradores booleanos de ENTRADA 0–31 (lidos pelo programa do robô). No simulador: bit 0 = CLP_Iniciar, bit 1 = CLP_Libera_Ciclo *)
+    input_bit_reg_32_63 : DWORD;              (* byte 28 · Registradores booleanos de ENTRADA 32–63 *)
+    input_int_reg_0 : DINT;                   (* byte 32 · Registrador inteiro de ENTRADA 0 (lido pelo programa do robô) *)
+    input_int_reg_1 : DINT;                   (* byte 36 · Registrador inteiro de ENTRADA 1 (lido pelo programa do robô) *)
+    input_int_reg_2 : DINT;                   (* byte 40 · Registrador inteiro de ENTRADA 2 (lido pelo programa do robô) *)
+    input_int_reg_3 : DINT;                   (* byte 44 · Registrador inteiro de ENTRADA 3 (lido pelo programa do robô) *)
+    input_int_reg_4 : DINT;                   (* byte 48 · Registrador inteiro de ENTRADA 4 (lido pelo programa do robô) *)
+    input_int_reg_5 : DINT;                   (* byte 52 · Registrador inteiro de ENTRADA 5 (lido pelo programa do robô) *)
+    input_int_reg_6 : DINT;                   (* byte 56 · Registrador inteiro de ENTRADA 6 (lido pelo programa do robô) *)
+    input_int_reg_7 : DINT;                   (* byte 60 · Registrador inteiro de ENTRADA 7 (lido pelo programa do robô) *)
+    input_int_reg_8 : DINT;                   (* byte 64 · Registrador inteiro de ENTRADA 8 (lido pelo programa do robô) *)
+    input_int_reg_9 : DINT;                   (* byte 68 · Registrador inteiro de ENTRADA 9 (lido pelo programa do robô) *)
+    input_int_reg_10 : DINT;                  (* byte 72 · Registrador inteiro de ENTRADA 10 (lido pelo programa do robô) *)
+    input_int_reg_11 : DINT;                  (* byte 76 · Registrador inteiro de ENTRADA 11 (lido pelo programa do robô) *)
+    input_int_reg_12 : DINT;                  (* byte 80 · Registrador inteiro de ENTRADA 12 (lido pelo programa do robô) *)
+    input_int_reg_13 : DINT;                  (* byte 84 · Registrador inteiro de ENTRADA 13 (lido pelo programa do robô) *)
+    input_int_reg_14 : DINT;                  (* byte 88 · Registrador inteiro de ENTRADA 14 (lido pelo programa do robô) *)
+    input_int_reg_15 : DINT;                  (* byte 92 · Registrador inteiro de ENTRADA 15 (lido pelo programa do robô) *)
+    input_int_reg_16 : DINT;                  (* byte 96 · Registrador inteiro de ENTRADA 16 (lido pelo programa do robô) *)
+    input_int_reg_17 : DINT;                  (* byte 100 · Registrador inteiro de ENTRADA 17 (lido pelo programa do robô) *)
+    input_int_reg_18 : DINT;                  (* byte 104 · Registrador inteiro de ENTRADA 18 (lido pelo programa do robô) *)
+    input_int_reg_19 : DINT;                  (* byte 108 · Registrador inteiro de ENTRADA 19 (lido pelo programa do robô) *)
+    input_int_reg_20 : DINT;                  (* byte 112 · Registrador inteiro de ENTRADA 20 (lido pelo programa do robô) *)
+    input_int_reg_21 : DINT;                  (* byte 116 · Registrador inteiro de ENTRADA 21 (lido pelo programa do robô) *)
+    input_int_reg_22 : DINT;                  (* byte 120 · Registrador inteiro de ENTRADA 22 (lido pelo programa do robô) *)
+    input_int_reg_23 : DINT;                  (* byte 124 · Registrador inteiro de ENTRADA 23 (lido pelo programa do robô) *)
+    input_float_reg_0 : REAL;                 (* byte 128 · Registrador real de ENTRADA 0 (lido pelo programa do robô) *)
+    input_float_reg_1 : REAL;                 (* byte 132 · Registrador real de ENTRADA 1 (lido pelo programa do robô) *)
+    input_float_reg_2 : REAL;                 (* byte 136 · Registrador real de ENTRADA 2 (lido pelo programa do robô) *)
+    input_float_reg_3 : REAL;                 (* byte 140 · Registrador real de ENTRADA 3 (lido pelo programa do robô) *)
+    input_float_reg_4 : REAL;                 (* byte 144 · Registrador real de ENTRADA 4 (lido pelo programa do robô) *)
+    input_float_reg_5 : REAL;                 (* byte 148 · Registrador real de ENTRADA 5 (lido pelo programa do robô) *)
+    input_float_reg_6 : REAL;                 (* byte 152 · Registrador real de ENTRADA 6 (lido pelo programa do robô) *)
+    input_float_reg_7 : REAL;                 (* byte 156 · Registrador real de ENTRADA 7 (lido pelo programa do robô) *)
+    input_float_reg_8 : REAL;                 (* byte 160 · Registrador real de ENTRADA 8 (lido pelo programa do robô) *)
+    input_float_reg_9 : REAL;                 (* byte 164 · Registrador real de ENTRADA 9 (lido pelo programa do robô) *)
+    input_float_reg_10 : REAL;                (* byte 168 · Registrador real de ENTRADA 10 (lido pelo programa do robô) *)
+    input_float_reg_11 : REAL;                (* byte 172 · Registrador real de ENTRADA 11 (lido pelo programa do robô) *)
+    input_float_reg_12 : REAL;                (* byte 176 · Registrador real de ENTRADA 12 (lido pelo programa do robô) *)
+    input_float_reg_13 : REAL;                (* byte 180 · Registrador real de ENTRADA 13 (lido pelo programa do robô) *)
+    input_float_reg_14 : REAL;                (* byte 184 · Registrador real de ENTRADA 14 (lido pelo programa do robô) *)
+    input_float_reg_15 : REAL;                (* byte 188 · Registrador real de ENTRADA 15 (lido pelo programa do robô) *)
+    input_float_reg_16 : REAL;                (* byte 192 · Registrador real de ENTRADA 16 (lido pelo programa do robô) *)
+    input_float_reg_17 : REAL;                (* byte 196 · Registrador real de ENTRADA 17 (lido pelo programa do robô) *)
+    input_float_reg_18 : REAL;                (* byte 200 · Registrador real de ENTRADA 18 (lido pelo programa do robô) *)
+    input_float_reg_19 : REAL;                (* byte 204 · Registrador real de ENTRADA 19 (lido pelo programa do robô) *)
+    input_float_reg_20 : REAL;                (* byte 208 · Registrador real de ENTRADA 20 (lido pelo programa do robô) *)
+    input_float_reg_21 : REAL;                (* byte 212 · Registrador real de ENTRADA 21 (lido pelo programa do robô) *)
+    input_float_reg_22 : REAL;                (* byte 216 · Registrador real de ENTRADA 22 (lido pelo programa do robô) *)
+    input_float_reg_23 : REAL;                (* byte 220 · Registrador real de ENTRADA 23 (lido pelo programa do robô) *)
+END_STRUCT
+END_TYPE
+
+
+(* Uso com o EDS simples: mapeie o primeiro byte de entrada e o primeiro de saída
+   em endereços fixos e copie os blocos a cada ciclo.
+
+   VAR
+       abEntrada AT %IB1000 : ARRAY[0..479] OF BYTE;   (* ajuste o endereço ao do seu projeto *)
+       abSaida   AT %QB1000 : ARRAY[0..223] OF BYTE;
+       stEntrada : ST_UR_Entrada;
+       stSaida   : ST_UR_Saida;
+   END_VAR
+   SysMemCpy(ADR(stEntrada), ADR(abEntrada), SIZEOF(stEntrada));   (* biblioteca SysMem *)
+   SysMemCpy(ADR(abSaida), ADR(stSaida), SIZEOF(stSaida));
+*)

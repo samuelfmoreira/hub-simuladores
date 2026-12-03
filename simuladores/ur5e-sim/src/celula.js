@@ -145,14 +145,15 @@ class Celula {
     let m = null;
     const tenta = (top, onde, extra) => { if (top <= base + 0.02 && (!m || top > m.top)) m = Object.assign({ top, onde }, extra); };
     for (const a of this.apoios) if (x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1) tenta(a.z, a.onde || a.nome, { apoio: a });
-    for (const e of this.esteiras) { const [s, l] = this._sl(e, x, y); if (s >= 0 && s <= e.comp && Math.abs(l) <= e.larg / 2) tenta(e.z, 'est:' + e.id, {}); }
-    for (const o of this.pecas) if (o !== p && o.onde !== 'garra' && Math.abs(o.pose[0] - x) < o.d[0] * 0.6 && Math.abs(o.pose[1] - y) < o.d[1] * 0.6) tenta(o.pose[2] + o.d[2] / 2, o.onde, { sobre: o });
+    for (const e of this.esteiras) { const [s, l] = this._sl(e, x, y); if (s >= 0 && s <= e.comp && Math.abs(l) <= e.larg / 2) tenta(e.z, 'est:' + e.id, { est: e }); }
+    // peça solta em cima de outra: herda o lugar da de baixo (e o apoio onde ela está, para a contagem do processo)
+    for (const o of this.pecas) if (o !== p && o.onde !== 'garra' && Math.abs(o.pose[0] - x) < o.d[0] * 0.6 && Math.abs(o.pose[1] - y) < o.d[1] * 0.6) tenta(o.pose[2] + o.d[2] / 2, o.onde, { sobre: o, apoioBase: this.apoios.find(a => (a.onde || a.nome) === o.onde && x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1) });
     if (!m) {
       if (x > MESA.x0 && x < MESA.x1 && y > MESA.y0 && y < MESA.y1) m = { top: 0, onde: 'mesa' };
       else m = { top: -0.86, onde: 'chao' };
     }
     const queda = base - m.top;
-    const tol = m.apoio && m.apoio.tolQueda != null ? m.apoio.tolQueda : 0.03;
+    const tol = m.apoio && m.apoio.tolQueda != null ? m.apoio.tolQueda : m.est && m.est.tolQueda != null ? m.est.tolQueda : 0.03;
     let px = x, py = y;
     if (m.apoio && m.apoio.encaixe && Math.hypot(x - m.apoio.encaixe.x, y - m.apoio.encaixe.y) <= m.apoio.encaixe.tol) { px = m.apoio.encaixe.x; py = m.apoio.encaixe.y; yaw = 0; }
     p.pose = [px, py, m.top + h / 2, 0, 0, yaw];
@@ -160,7 +161,8 @@ class Celula {
     if (m.onde === 'chao') { this.cont.quedas++; p.expira = this.t + 6; this.evento('Uma peça caiu no chão (foi solta fora da mesa).', 'erro'); }
     else if (queda > tol) { this.cont.quedas++; this.evento(`Peça solta de ${Math.round(queda * 1000)} mm de altura (aproxime mais antes de abrir a garra).`, 'aviso'); }
     else if (m.onde === 'mesa') { this.cont.quedas++; this.evento('Peça deixada sobre a mesa, fora do lugar previsto.', 'aviso'); }
-    if (m.apoio && m.apoio.aoPousar) m.apoio.aoPousar(p, m);
+    const ap = m.apoio || m.apoioBase;
+    if (ap && ap.aoPousar) ap.aoPousar(p, m);
     if (this.def.aoPousar) this.def.aoPousar(this, p, m);
   }
 
@@ -187,7 +189,7 @@ class Celula {
   estado() {
     return {
       processo: this.id, ferramenta: this.ferramenta, serieCena: this.serieCena,
-      pecas: this.pecas.map(p => ({ id: p.id, pose: p.pose, cor: p.cor, d: p.d, marca: p.marca || 0 })),
+      pecas: this.pecas.map(p => ({ id: p.id, pose: p.pose, cor: p.cor, d: p.d, marca: p.marca || 0, tp: p.tipo })),
       abertura: this.abertura, produzidas: this.cont.produzidas, din: this.din,
       missao: this.def.missao(this),
       sensoresConectados: this.sensoresConectados, alimentacaoAuto: this.alimentacaoAuto,
@@ -195,7 +197,7 @@ class Celula {
   }
   dadosCena() {
     const rt = this.def.roteiro || {};
-    return { serie: this.serieCena, processo: this.id, nome: this.def.nome, ferramenta: this.ferramenta, lista: this.cena, pontos: (rt.pontos || []).map(p => ({ nome: p[0], p: [p[1] / 1000, p[2] / 1000, p[3] / 1000] })) };
+    return { serie: this.serieCena, processo: this.id, nome: this.def.nome, ferramenta: this.ferramenta, ambiente: this.def.ambiente || 'fabrica', lista: this.cena, pontos: (rt.pontos || []).map(p => ({ nome: p[0], p: [p[1] / 1000, p[2] / 1000, p[3] / 1000] })) };
   }
   roteiro(id) {
     const def = PROCESSOS[id || this.id]; if (!def) return null;

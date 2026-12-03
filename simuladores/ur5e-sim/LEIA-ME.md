@@ -1,8 +1,9 @@
 # Robô colaborativo UR5e — Universal Robots e-Series (PolyScope 5)
 
-> **No HUB de Simuladores** este simulador aparece como **Robô colaborativo UR5e** (versão 1.2.2.1 = a 1.2.2 com os ajustes do HUB), no IP 192.168.100.26,
+> **No HUB de Simuladores** este simulador aparece como **Robô colaborativo UR5e** (versão 1.3.0.1 = a 1.3.0 com os ajustes do HUB), no IP 192.168.100.26,
 > tela na porta 3010 e Modbus TCP na 502. O guia de uso é o `GUIA.md` (botão *Guia* do cartão). Ajustes do HUB, marcados com `[HUB]` no código:
 > `server.js` lê `SIM_IP` e `SIM_MODBUS`, a tela escuta em todas as placas e os dados do usuário foram de `dados/` para `data/`;
+> `src/eip.js`: o CLP virtual sai pelo IP do robô (`localAddress`), senão o Ajuste rápido não recebe o I/O cíclico quando o robô tem IP próprio;
 > `public/index.html` ganhou o trecho do "Restaurar original" e o nome no topo e na aba; entraram `simulador.json`, `GUIA.md`, `guia/`, `icone.svg`,
 > `INICIAR_SIMULADOR.bat`, `INSTALAR.bat` e `scripts/` (o `iniciar.bat` saiu).
 
@@ -13,11 +14,28 @@ comunicação industrial **real** (os protocolos funcionam na rede, com CLP de v
 - **Modbus TCP — cliente do robô** (Instalação > Fieldbus > MODBUS), como descrito no manual (seção 12.2).
 - **EtherNet/IP — adapter do robô** (classe 1 / I/O implícito), Assemblies 100 e 112 com o leiaute de bytes oficial.
 
-## Modelo 3D
+## Vista 3D (versão 1.3.0)
 
-O braço usa as **malhas oficiais do UR5e** publicadas pela Universal Robots no pacote `ur_description`
-(licença BSD-3, em `public/modelos/ur5e/LICENSE-ur_description.txt`), posicionadas pela cadeia cinemática oficial —
-a mesma do controlador simulado. Se as malhas não carregarem, o simulador volta sozinho ao modelo simplificado.
+- **Robô:** malhas oficiais do UR5e publicadas pela Universal Robots no pacote `ur_description` (licença BSD-3, em
+  `public/modelos/ur5e/LICENSE-ur_description.txt`), posicionadas pela mesma cinemática do controlador simulado, com as
+  superfícies alisadas, parafusos da base, garra elétrica detalhada e dispensador de cola.
+- **Triedro colorido na ponta da ferramenta = TCP** (Ponto Central da Ferramenta): é o ponto que o robô posiciona e o que
+  aparece em X/Y/Z na aba Mover. X vermelho, Y verde, Z azul. Pode ser escondido no painel da vista 3D.
+- **Célula aberta, sem gradil:** é um robô colaborativo. A proteção é um **scanner de segurança a laser** na frente da
+  mesa (entrada de salvaguarda): quando alguém entra no campo, o robô para e o campo fica vermelho no piso.
+- **Mesa:** perfil de alumínio com tampo furado M6, Control Box, Teach Pendant, unidade de ar, ilha de válvulas, módulo de
+  E/S remoto, botão de emergência e rearme.
+- **Painel elétrico QCC-01:** coluna de 2,0 m com a IHM do operador na porta, na altura dos olhos, mostrando o estado real
+  da célula e a missão do exercício.
+- **Dois ambientes, escolhidos pelo processo:**
+  - *Laboratório de escola técnica* (processo 1): sala limpa, quadro branco, TV com o placar do exercício e a bancada do
+    CLP ligada ao robô por cabo de rede.
+  - *Galpão de fábrica* (processos 2 a 5): cada processo é uma **mini linha**, com a máquina anterior, as esteiras e a
+    máquina seguinte, quadro de produção (andon) com os números reais, eletrocalha e sinalização.
+- **Qualidade alta (sombras de contato):** ligada por padrão; desliga sozinha se a placa de vídeo não der conta.
+
+Arquivos: `public/js/cena3d.js` (laço e câmeras) e `public/js/3d/` (`robo3d`, `ambiente`, `galpao`, `laboratorio`,
+`equip`, `linha`, `materiais`, `base`). Nada depende da internet: o three.js vai junto em `public/vendor`.
 
 ## Como rodar
 
@@ -30,7 +48,9 @@ node server.js            # ou: INSTALAR.bat e depois INICIAR_SIMULADOR.bat (Win
 |---|---|
 | Teach Pendant + célula 3D | http://localhost:3010 |
 | CLP virtual (scanner EtherNet/IP + mestre Modbus) | http://localhost:3010/clp.html |
-| Arquivo EDS para o CLP | http://localhost:3010/UR5e_sim.eds |
+| Diagnóstico EtherNet/IP (conexões, RPI medido, dados byte a byte) | http://localhost:3010/eip.html |
+| Guia EtherNet/IP passo a passo (CODESYS, Studio 5000, erros comuns) | http://localhost:3010/guia-eip.html |
+| Arquivos EDS para o CLP | http://localhost:3010/eip/UR5e_sim_nomes.eds · http://localhost:3010/UR5e_sim.eds |
 
 Opções: `--http 3010` · `--modbus 502` · `--ip 192.168.1.50` (escuta só nesse IP, útil no HUB com vários IPs) · `--sem-eip`.
 No Linux, a porta 502 exige root: se não der, o simulador usa a 5020 automaticamente (aparece no topo da página).
@@ -48,6 +68,7 @@ No Linux, a porta 502 exige root: se não der, o simulador usa a 5020 automatica
 
 - **Alça entre o pendant e a vista 3D:** arraste para redimensionar; duplo clique volta ao tamanho automático.
 - **Painel da vista 3D:** botão "Ocultar painel" (ou tecla **H**); clique no título de cada caixa para recolher só ela.
+  Na caixa **Vista 3D**: câmeras (Geral, Frente, Topo, Garra, Operador, Fábrica), mostrar o TCP, mostrar o ambiente em volta e qualidade alta.
 - **Freedrive:** com o robô em Normal e sem programa rodando, clique em "✋ Freedrive" (ou segure a tecla **F**), arraste o braço na vista 3D e clique de novo para desligar.
 - **CLP virtual em marcha / parado** (topo da tela): o Stop ou a Pausa do pendant desligam a marcha do CLP virtual, para ele não dar partida de novo sozinho. Clique no botão para dar partida outra vez.
 
@@ -89,23 +110,38 @@ Unit ID ignorado; Siemens: endereço x também em 10000+x … 40000+x.
 - **Entrada** (robô → CLP): Assembly **100**, **480 bytes** · **Saída** (CLP → robô): Assembly **112**, **224 bytes** · Configuração: Assembly **1**, 0 bytes.
 - Exclusive Owner `20 04 24 01 2C 70 2C 64` · Input Only `… 2C FE 2C 64` · Listen Only `… 2C FF 2C 64`.
 - RPI de 2 a 3200 ms. Só I/O implícito (o UR real recusa mensagem explícita no Assembly).
-- Saída do CLP: byte 8 = máscara DO, byte 10 = DO; bytes 24–31 = input_bit_reg 0–63; 32–124 = input_int_reg 0–23 (DINT); 128–220 = input_float_reg 0–23 (REAL).
-- Entrada do CLP: byte 4 = modo do robô; 16 = bits (ligado, programa rodando); 24 = modo de segurança; 32–35 = DI/CI/DO/CO; 100–120 = juntas (rad); 204–224 = TCP (m, rad); 280–287 = output_bit_reg; 288–380 = output_int_reg; 384–476 = output_float_reg.
 
-**CODESYS:** instale o `UR5e_sim.eds` (Ferramentas > Repositório de dispositivos), adicione Ethernet > EtherNet/IP Scanner > "Universal Robot", coloque o IP do PC do simulador e use a conexão Exclusive Owner.
+**Arquivos prontos** (pasta `public/eip`, gerados por `node tools/gerar-eip.js` a partir de um único mapa de dados, `public/js/eip-campos.js`):
+
+| Arquivo | Para quê |
+|---|---|
+| `UR5e_sim_nomes.eds` | EDS com cada dado nomeado e tipado (revisão 1.2). No CODESYS cada sinal aparece com o seu nome, sem vetor nem conta de byte. |
+| `UR5e_sim.eds` | EDS simples (revisão 1.1): blocos de 480 e 224 bytes. |
+| `UR5e_CODESYS.txt` | GVL com os nomes, programa de exemplo em ST (partida e liberação de ciclo) e as estruturas completas. |
+| `UR_Entrada.L5X`, `UR_Saida.L5X` | UDTs para o Studio 5000 (usar com `COP`). |
+
+**Diagnóstico** (`/eip.html`, ou o atalho "EtherNet/IP ↗" no topo): conexões abertas, RPI pedido e medido, jitter, pacotes
+perdidos, CLP em RUN ou IDLE, tempo até o timeout, e os dois assemblies byte a byte com nome e valor. Cada Forward Open
+recusado aparece no monitor com a causa e o que corrigir no CLP.
+
+**O adapter também responde** ao que as ferramentas de rede perguntam: ListIdentity, objeto Identity, TCP/IP Interface
+(IP, máscara, nome) e Ethernet Link (MAC). Aceita Forward Open comum e Large Forward Open, com ou sem chave eletrônica,
+e reabre a conexão quando o mesmo CLP reinicia.
+
+**Guia** (`/guia-eip.html`): configuração no CODESYS passo a passo, programa do CLP, Studio 5000, erros comuns e exercícios.
 
 ## Processos industriais (para programar na prática)
 
 No painel da vista 3D, escolha o **Processo industrial**. A célula, os nomes dos sinais e a ferramenta mudam, e cada processo traz
 um **roteiro do exercício** (página imprimível em `/roteiro.html`), um placar **Missão** que confere o resultado sozinho e uma **solução de exemplo**.
 
-| Processo | O que se pratica | Sinais principais |
-|---|---|---|
-| 1 · Pick & Place | Movimentos, garra, sensor e uma saída | DI0 sensor do alimentador · DO3 esteira |
-| 2 · Paletização | Laços aninhados, um ponto ensinado e posições calculadas (`pose_add`, pontos variáveis) | DI0 caixa na posição · DI1 pallet presente · DO3 esteira · DO4 trocar pallet |
-| 3 · Alimentação de máquina (CNC) | Handshake e intertravamento com porta, morsa e ciclo | DI0–DI6 (porta, morsa, ciclo, alarme) · DO4 porta · DO5 morsa · DO6 iniciar · DO7 reset |
-| 4 · Seleção com Sistema de Visão | Disparo, leitura de resultado, Se/Senão, registrador Modbus | DI0–DI3 · DO3 esteira · DO4 trigger · Modbus 128 = classe da peça |
-| 5 · Aplicação de cola | MoverL com velocidade constante, sincronismo da válvula | DI0 peça no gabarito · DI1 última OK · DO4 válvula · DO5 peça pronta |
+| Processo | Cenário | O que se pratica | Sinais principais |
+|---|---|---|---|
+| 1 · Pick & Place | Laboratório: alimentador por gravidade → esteira → caixa coletora | Movimentos, garra, sensor e uma saída | DI0 sensor do alimentador · DO3 esteira |
+| 2 · Paletização | Fim de linha: encaixotadora → esteira → pallet → envolvedora; magazine de pallets | Laços aninhados, um ponto ensinado e posições calculadas (`pose_add`, pontos variáveis) | DI0 caixa na posição · DI1 pallet presente · DO3 esteira · DO4 trocar pallet |
+| 3 · Alimentação de máquina (CNC) | Linha de usinagem: serra → esteira → centro de usinagem → esteira → lavadora | Handshake e intertravamento com porta, morsa e ciclo | DI0–DI6 (porta, morsa, ciclo, alarme) · DO4 porta · DO5 morsa · DO6 iniciar · DO7 reset |
+| 4 · Seleção com Sistema de Visão | Linha de inspeção: montagem → esteira → Sistema de Visão → Linha A, Linha B (esteiras) e Refugo | Disparo, leitura de resultado, Se/Senão, registrador Modbus | DI0–DI3 · DO3 esteira · DO4 trigger · Modbus 128 = classe da peça |
+| 5 · Aplicação de cola | Linha de montagem: injetora → esteira → estação de transferência → gabarito → esteira → estufa de cura | MoverL com velocidade constante, sincronismo da válvula | DI0 peça no gabarito · DI1 última OK · DO4 válvula · DO5 peça pronta |
 
 Ao trocar de processo você escolhe: **programar do zero** (o programa `meu_<processo>` é salvo e reaberto) ou **carregar a solução** (`sol_<processo>`).
 Erros de programação têm consequência, como no robô real: entrar na máquina com a porta fechada, puxar a peça com a morsa fechada,
@@ -115,11 +151,22 @@ Recursos de programação usados nos processos: pontos de posição **variável*
 `pose_add`, `pose_trans`, e as variáveis `<nome do ponto>_p` e `<nome do ponto>_q` criadas para cada ponto ensinado.
 
 Para criar um processo novo, copie um arquivo de `src/processos/` (cena 3D, sinais, lógica, missão, roteiro e solução ficam no mesmo arquivo) e registre em `src/processos/index.js`.
+A cena é uma lista de equipamentos prontos (`est`, `maq`, `sensor`, `coletor`, `visao`, `cnc`…), descritos no começo de `src/processos/comum.js`; `ambiente: 'laboratorio'` troca o galpão pelo laboratório.
 
 Sinais comuns a todos: garra **TDO0** fecha, **TDI0** garra fechada, **TDI1** peça na garra; torre DO0 verde, DO1 amarela, DO2 vermelha;
 **input_bit_reg[0]** = iniciar (ação, em Controle Remoto), **input_bit_reg[1]** = libera ciclo; **output_int_reg[0]** = contador; **output_bit_reg[0]** = pulso de ciclo OK.
 
+## Testes (rodam sem tela)
+
+```bash
+node tools/testar-solucoes.js      # roda a solução dos 5 processos em tempo acelerado e mostra a missão
+node tools/testar-eip.js           # 32 verificações do EtherNet/IP por soquetes reais (simulador rodando, CLP virtual desconectado)
+node tools/validar-st.js           # executa o programa de exemplo em ST, ciclo a ciclo, contra o simulador
+node tools/gerar-eip.js            # refaz os EDS, o texto do CODESYS e as UDTs a partir do mapa de dados
+```
+
 ## Limitações (por enquanto)
 
+O EtherNet/IP foi testado por fora com soquetes reais e com a biblioteca pycomm3, mas ainda não com um CLP físico nem com o CODESYS ou o Studio 5000 de verdade.
 Sem interfaces URScript (Primary/Secondary 30001/30002, RTDE 30004, Dashboard 29999) e sem PROFINET; raio de mesclagem (blend) e MoveP não implementados;
 o URScript aceito no nó Script é um subconjunto (uma chamada ou atribuição por linha).

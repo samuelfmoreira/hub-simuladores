@@ -193,3 +193,5 @@ table.t td.n { text-align: right; font-variant-numeric: tabular-nums; font-famil
 #area.pendant #divisor, #area.d3 #divisor { display: none; }
 body.redimensionando { cursor: col-resize; user-select: none; } body.redimensionando #c3d, body.redimensionando #pendant { pointer-events: none; }
 #barraSim .grupo.info { white-space: nowrap; overflow: hidden; min-width: 0; }
+
+#barraSim a.pill { color: #cfd6dc; text-decoration: none; } #barraSim a.pill.ok { color: #8ff0a8; } #barraSim a.pill:hover { outline: 1px solid #5d6770; }

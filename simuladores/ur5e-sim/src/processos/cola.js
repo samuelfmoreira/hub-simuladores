@@ -1,14 +1,23 @@
 /*
- * PROCESSO 5 — APLICAÇÃO DE COLA (dispensação)
- * A ferramenta é um dispensador. O robô aplica um cordão de cola seguindo o traçado
- * retangular marcado na peça. A célula mede cobertura, cola fora do traçado e velocidade.
+ * PROCESSO 5 — APLICAÇÃO DE COLA (dispensação), em uma linha de montagem
+ * A ferramenta é um dispensador. As tampas chegam da injetora por esteira até a estação de
+ * transferência, que coloca uma tampa no gabarito; o gabarito traz a tampa até o robô, que
+ * aplica um cordão de cola seguindo o traçado retangular. A tampa colada volta à estação
+ * e segue por esteira para a estufa de cura. A célula mede cobertura, cola fora do traçado
+ * e velocidade.
  */
 'use strict';
-const { cx, cil, rot } = require('./comum.js');
+const { rot, est, defEntrada, defSaida, esteiraEntrada, passoEntrada, maquinaLinha, boca, MAQ_ANTERIOR, MAQ_SEGUINTE } = require('./comum.js');
 
 const C = [-0.50, 0.0], TOPO = 0.06;             // centro e topo da peça
 const HX = 0.08, HY = 0.05;                      // meio-lados do traçado (160 x 100 mm)
 const PASSO = 0.004;
+const D_TAMPA = [0.22, 0.16, 0.02], COR_TAMPA = '#e9ebec';
+const TROCA = 0.42;                              // curso do gabarito até a estação de transferência
+// esteiras da linha (sempre ligadas): tampas novas chegam, tampas coladas seguem para a cura
+const CHEGA = defEntrada([-0.96, -0.30, 0.05], { id: 'estT', larg: 0.20, altPeca: 0.02, comp: 1.13, vel: 0.08, folga: 0.05, passo: 0.30, max: 4, visivel: 0.02, livre: 0.30, nasce: 0.12 });
+const SEGUE = defSaida('estS', [-0.82, 0.30], { larg: 0.20, z: 0.04 });
+const ESTACAO = { x: [-1.10, -0.765], y: [-0.455, 0.455], h: 0.27 };
 function amostras() {
   const pts = [], cantos = [[-HX, -HY], [HX, -HY], [HX, HY], [-HX, HY]];
   for (let k = 0; k < 4; k++) {
@@ -35,22 +44,27 @@ module.exports = {
   iniciar(c) {
     c.e = { am: amostras(), cob: null, fora: 0, comp: 0, tDep: 0, ar: 0, estado: 'presente', pos: 0, ant5: false, serie: 1, aprovadas: 0, reprovadas: 0, ultima: null, ultOK: false, tocou: false, ult: null };
     c.e.cob = new Uint8Array(c.e.am.length);
+    esteiraEntrada(c, () => ({ d: D_TAMPA.slice(), cor: COR_TAMPA, tipo: 'tampa' }), CHEGA, () => true);
+    c.esteiras.push(Object.assign({}, SEGUE, { ligada: () => true }));
   },
   cena() {
     const pts = [[-HX, -HY], [HX, -HY], [HX, HY], [-HX, HY]].map(p => [C[0] + p[0], C[1] + p[1], TOPO + 0.0006]);
     return [
-      cx([0.70, 0.02, 0.012], [-0.72, -0.085, 0.006], '#4a5057', { m: 'metal' }), cx([0.70, 0.02, 0.012], [-0.72, 0.085, 0.006], '#4a5057', { m: 'metal' }),
-      cx([0.26, 0.21, 0.028], [C[0], 0, 0.026], '#59626a', { g: 'gab', m: 'metal' }),
-      cx([0.22, 0.16, 0.02], [C[0], 0, TOPO - 0.01], '#eceef0', { g: 'gab' }),
-      cil(0.006, 0.012, 'z', [C[0] - 0.118, -0.088, 0.046], '#d6b21d', { g: 'gab' }), cil(0.006, 0.012, 'z', [C[0] + 0.118, 0.088, 0.046], '#d6b21d', { g: 'gab' }),
+      { t: 'gabarito', c: C, g: 'gab' },
       { t: 'lin', pts, cor: '#1f6fd6', fechado: true, g: 'gab' },
       rot('Gabarito', [C[0], 0.16, 0.14]),
-      // reservatório de cola
-      cil(0.035, 0.16, 'z', [-0.20, 0.42, 0.08], '#c9cdd1', { m: 'metal' }), cil(0.02, 0.03, 'z', [-0.20, 0.42, 0.175], '#2b2f33'), rot('Reservatório de cola', [-0.20, 0.42, 0.26]),
+      // linha: injetora -> esteira -> estação de transferência -> esteira -> estufa de cura
+      est(CHEGA, { motor: 'nenhum' }), est(SEGUE, { motor: 'nenhum' }),
+      { t: 'estacaoTroca', x: ESTACAO.x, y: ESTACAO.y, h: ESTACAO.h, esteiras: [{ y: CHEGA.o[1], larg: CHEGA.larg, z: CHEGA.z }, { y: SEGUE.o[1], larg: SEGUE.larg, z: SEGUE.z }] },
+      rot('Estação de transferência', [-0.93, 0, 0.36]),
+      maquinaLinha(MAQ_ANTERIOR, 'INJETORA', 'IM-120', '#b3541e', [boca(CHEGA, 0.08)]),
+      maquinaLinha(MAQ_SEGUINTE, 'ESTUFA DE CURA', 'EC-60', '#8a3b2b', [boca(SEGUE, 0.08)]),
+      { t: 'reservatorio', p: [-0.20, 0.42] }, rot('Reservatório de cola', [-0.20, 0.42, 0.26]),
     ];
   },
   passo(c, dt) {
     const e = c.e, io = c.robo.io, r = c.robo, tcp = r.poseTcp();
+    const naEstacao = passoEntrada(c, dt);       // tampa nova parada na estação de transferência
     const sobre = Math.abs(tcp[0] - C[0]) < 0.11 && Math.abs(tcp[1] - C[1]) < 0.08;
     const h = tcp[2] - TOPO;
     const presente = e.estado === 'presente';
@@ -86,8 +100,13 @@ module.exports = {
     if (e.estado !== 'presente') {
       if (sobre && tcp[2] < TOPO + 0.03 && e.pos > 0 && e.pos < 0.1 && r.pronto() && !e.tocou) { e.tocou = true; r.paradaProtetiva('Colisão: o gabarito se moveu com o bico ainda sobre a peça (suba antes de sinalizar Peca_Pronta).'); }
       if (e.estado === 'saindo') {
-        e.pos += dt * 0.35;
-        if (e.pos >= 0.42) { e.estado = 'voltando'; e.serie++; e.cob.fill(0); e.fora = 0; e.comp = 0; e.tDep = 0; e.ar = 0; }
+        e.pos = Math.min(TROCA, e.pos + dt * 0.35);
+        // na estação: a tampa colada vai para a esteira de saída e uma tampa nova entra no gabarito
+        if (e.pos >= TROCA && naEstacao) {
+          c.remover(naEstacao);
+          c.novaPeca({ pos: [SEGUE.o[0] - 0.14, SEGUE.o[1], SEGUE.z + D_TAMPA[2] / 2], d: D_TAMPA.slice(), cor: COR_TAMPA, tipo: 'tampaColada', marca: e.ultOK ? 0 : 2, onde: 'est:estS' });
+          e.estado = 'voltando'; e.serie++; e.cob.fill(0); e.fora = 0; e.comp = 0; e.tDep = 0; e.ar = 0;
+        }
       } else { e.pos -= dt * 0.35; if (e.pos <= 0) { e.pos = 0; e.estado = 'presente'; } }
     }
     c.din.gab = { dp: [-e.pos, 0, 0] };
@@ -106,12 +125,12 @@ module.exports = {
 
   roteiro: {
     objetivo: 'Programar a aplicação de um cordão de cola contínuo sobre o traçado azul da peça (retângulo de 160 × 100 mm). O foco é o movimento linear (MoverL) com velocidade constante e o sincronismo da válvula com o movimento.',
-    celula: 'Dispensador de cola na flange (TCP na ponta do bico, a 160 mm da flange), gabarito sobre trilhos com troca automática de peça e inspeção do cordão a cada peça.',
+    celula: 'Linha de montagem: as tampas chegam da injetora por esteira até a estação de transferência, que coloca uma tampa no gabarito sobre guias lineares; depois da cola, a tampa volta à estação e segue por esteira para a estufa de cura. Dispensador de cola na flange (TCP na ponta do bico, a 160 mm da flange) e inspeção do cordão a cada peça.',
     sinais: [
-      ['DI0', 'Peca_no_Gabarito', 'Peça posicionada e travada (0 durante a troca)'],
+      ['DI0', 'Peca_no_Gabarito', 'Tampa posicionada e travada na frente do robô (0 durante a troca na estação de transferência)'],
       ['DI1', 'Ultima_Peca_OK', 'Resultado da inspeção da última peça'],
       ['DO4', 'Valvula_Cola', 'Nível: 1 = cola saindo'],
-      ['DO5', 'Peca_Pronta', 'Pulso: inspeciona o cordão e troca a peça'],
+      ['DO5', 'Peca_Pronta', 'Pulso: inspeciona o cordão e manda o gabarito à estação para trocar a tampa'],
     ],
     pontos: [
       ['P1', -580, -50, 63, 'Canto 1 do traçado (bico 3 mm acima da peça)'],
