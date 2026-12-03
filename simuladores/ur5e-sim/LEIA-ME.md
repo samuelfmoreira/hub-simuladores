@@ -1,6 +1,6 @@
 # Robô colaborativo UR5e — Universal Robots e-Series (PolyScope 5)
 
-> **No HUB de Simuladores** este simulador aparece como **Robô colaborativo UR5e** (versão 1.4.0.1 = a 1.4.0 com os ajustes do HUB), no IP 192.168.100.26,
+> **No HUB de Simuladores** este simulador aparece como **Robô colaborativo UR5e** (versão 1.4.1.1 = a 1.4.1 com os ajustes do HUB), no IP 192.168.100.26,
 > tela na porta 3010 e Modbus TCP do robô na 502. O **Modbus da célula** ganha um IP só dele, **192.168.100.27, também na porta 502**
 > (sem a rede virtual criada, fica na 503 do IP do robô). O guia de uso é o `GUIA.md` (botão *Guia* do cartão). Ajustes do HUB, marcados com `[HUB]` no código:
 > `server.js` lê `SIM_IP`, `SIM_MODBUS` e `SIM_IP_CELULA`, a tela escuta em todas as placas e os dados do usuário foram de `dados/` para `data/`;
@@ -38,6 +38,11 @@ comunicação industrial **real** (os protocolos funcionam na rede, com CLP de v
 
 Arquivos: `public/js/cena3d.js` (laço e câmeras) e `public/js/3d/` (`robo3d`, `ambiente`, `galpao`, `laboratorio`,
 `equip`, `linha`, `materiais`, `base`). Nada depende da internet: o three.js vai junto em `public/vendor`.
+
+## Novidades da 1.4.1
+
+- Centro de usinagem (processo 3) com abertura de porta mais alta: o braço não atravessa mais a moldura; e agora existe **colisão com a moldura e o teto** (parada protetiva se o aluno entrar com o punho alto demais).
+- Botão **🏷 Ocultar rótulos** na vista 3D (tecla **R**) para esconder e mostrar os nomes dos pontos e dos equipamentos.
 
 ## Como rodar
 

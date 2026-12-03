@@ -219,26 +219,26 @@ function cnc(o, ctx) {
   g.add(cx(0.1, 0.24, 0.5, cz, [-0.865, 0, 0.29], 0.006));                                              // coluna
   for (const s of [-1, 1]) g.add(cx(0.012, 0.022, 0.42, MAT.aco, [-0.812, s * 0.07, 0.33]));
   for (const s of [-1, 1]) {
-    g.add(cx(0.03, 0.03, 1.1, cz, [X0, s * Y, 0.59], 0.003)); g.add(cx(0.03, 0.03, 0.54, cz, [X1, s * Y, 0.31], 0.003));
-    g.add(cx(0.455, 0.03, 0.03, cz, [-0.7075, s * Y, 0.575], 0.003));
+    g.add(cx(0.03, 0.03, 1.54, cz, [X0, s * Y, 0.81], 0.003)); g.add(cx(0.03, 0.03, 0.76, cz, [X1, s * Y, 0.42], 0.003));
+    g.add(cx(0.455, 0.03, 0.03, cz, [-0.7075, s * Y, 0.795], 0.003));
     g.add(cx(0.395, 0.008, 0.17, cz, [-0.7075, s * Y, 0.125]));                                          // chapa inferior
-    g.add(semAO(semSombra(cx(0.39, 0.005, 0.345, MAT.vidro, [-0.7075, s * Y, 0.385]))));                 // janela
-    g.add(cx(0.395, 0.012, 0.012, MAT.borracha, [-0.7075, s * Y, 0.214])); g.add(cx(0.395, 0.012, 0.012, MAT.borracha, [-0.7075, s * Y, 0.556]));
-    g.add(semSombra(cx(0.008, 0.014, 0.5, MAT.aco, [X0 - 0.012, s * 0.205, 0.83])));                     // guia da porta (acima do teto)
+    g.add(semAO(semSombra(cx(0.39, 0.005, 0.565, MAT.vidro, [-0.7075, s * Y, 0.495]))));                 // janela
+    g.add(cx(0.395, 0.012, 0.012, MAT.borracha, [-0.7075, s * Y, 0.214])); g.add(cx(0.395, 0.012, 0.012, MAT.borracha, [-0.7075, s * Y, 0.776]));
+    g.add(semSombra(cx(0.008, 0.014, 0.74, MAT.aco, [X0 - 0.012, s * 0.205, 1.19])));                     // guia da porta (acima do teto)
   }
-  g.add(cx(0.008, 0.45, 0.54, cz, [X1, 0, 0.31])); g.add(cx(0.03, 0.48, 0.03, cz, [X0, 0, 1.125], 0.003));
-  g.add(cx(0.46, 0.48, 0.016, cz, [-0.7075, 0, 0.598], 0.003));                                          // teto
-  g.add(cx(0.012, 0.42, 0.05, az, [X0 + 0.021, 0, 0.6], 0.002));
-  const nome = placaX(0.2, 0.034, etiqueta('VMC-200', '#ffffff', '#1f5f9e', 256, 44, 30)); nome.position.set(X0 + 0.0275, 0.09, 0.6); g.add(nome);
+  g.add(cx(0.008, 0.45, 0.76, cz, [X1, 0, 0.42])); g.add(cx(0.03, 0.48, 0.03, cz, [X0, 0, 1.565], 0.003));
+  g.add(cx(0.46, 0.48, 0.016, cz, [-0.7075, 0, 0.818], 0.003));                                          // teto
+  g.add(cx(0.012, 0.42, 0.05, az, [X0 + 0.021, 0, 0.82], 0.002));
+  const nome = placaX(0.2, 0.034, etiqueta('VMC-200', '#ffffff', '#1f5f9e', 256, 44, 30)); nome.position.set(X0 + 0.0275, 0.09, 0.82); g.add(nome);
   // sinaleiro da máquina
-  g.add(cil(0.006, 0.05, MAT.aluminio, 'z', [-0.56, -0.16, 0.63], 10));
-  [['mVerde', '#1fb84a'], ['mAmarelo', '#f2b705'], ['mVermelho', '#e0332b']].forEach(([id, cor], k) => g.add(lampada(ctx, id, cor, cil(0.016, 0.026, null, 'z', [-0.56, -0.16, 0.668 + k * 0.028], 20))));
-  g.add(cil(0.0165, 0.006, MAT.plasticoPreto, 'z', [-0.56, -0.16, 0.668 + 3 * 0.028 - 0.01], 20));
+  g.add(cil(0.006, 0.05, MAT.aluminio, 'z', [-0.56, -0.16, 0.85], 10));
+  [['mVerde', '#1fb84a'], ['mAmarelo', '#f2b705'], ['mVermelho', '#e0332b']].forEach(([id, cor], k) => g.add(lampada(ctx, id, cor, cil(0.016, 0.026, null, 'z', [-0.56, -0.16, 0.888 + k * 0.028], 20))));
+  g.add(cil(0.0165, 0.006, MAT.plasticoPreto, 'z', [-0.56, -0.16, 0.888 + 3 * 0.028 - 0.01], 20));
   // porta (sobe para abrir)
   const p = grp(ctx, 'porta');
-  for (const s of [-1, 1]) p.add(cx(0.014, 0.022, 0.52, MAT.anodPreto, [X0, s * 0.189, 0.30]));
-  p.add(cx(0.014, 0.4, 0.03, MAT.anodPreto, [X0, 0, 0.055])); p.add(cx(0.014, 0.4, 0.03, MAT.anodPreto, [X0, 0, 0.545]));
-  p.add(semAO(semSombra(cx(0.005, 0.36, 0.46, MAT.vidro, [X0, 0, 0.30]))));
+  for (const s of [-1, 1]) p.add(cx(0.014, 0.022, 0.74, MAT.anodPreto, [X0, s * 0.189, 0.41]));
+  p.add(cx(0.014, 0.4, 0.03, MAT.anodPreto, [X0, 0, 0.055])); p.add(cx(0.014, 0.4, 0.03, MAT.anodPreto, [X0, 0, 0.765]));
+  p.add(semAO(semSombra(cx(0.005, 0.36, 0.68, MAT.vidro, [X0, 0, 0.41]))));
   p.add(cx(0.012, 0.012, 0.15, MAT.aco, [X0 + 0.03, 0.14, 0.3], 0.003)); for (const dz of [-0.06, 0.06]) p.add(cx(0.03, 0.008, 0.008, MAT.aco, [X0 + 0.016, 0.14, 0.3 + dz]));
   const av = placaX(0.045, 0.045, TX_PERIGO); av.position.set(X0 + 0.0035, -0.13, 0.13); av.userData.semAO = true; p.add(av);
   // painel de comando (lado esquerdo), com tela que mostra o estado real
@@ -262,8 +262,8 @@ function cnc(o, ctx) {
   ferr.add(cil(0.006, 0.026, MAT.cromado, 'z', [0, 0, 0.283], 5));
   f.add(ferr);
   f.add(tubo([[-0.785, 0.045, 0.38], [-0.775, 0.045, 0.34], [-0.79, 0.03, 0.305]], 0.003, std({ color: 0x2a6fd0, roughness: 0.4 }), 12));
-  const luz = new THREE.PointLight(0xfff1dc, 0.35, 0.9, 1.4); luz.position.set(-0.68, 0, 0.52); g.add(luz);
-  g.add(semSombra(cx(0.14, 0.03, 0.008, std({ color: 0xffffff, emissive: 0xfff1dc, emissiveIntensity: 1.2 }), [-0.68, 0.19, 0.566])));
+  const luz = new THREE.PointLight(0xfff1dc, 0.35, 1.1, 1.4); luz.position.set(-0.68, 0, 0.72); g.add(luz);
+  g.add(semSombra(cx(0.14, 0.03, 0.008, std({ color: 0xffffff, emissive: 0xfff1dc, emissiveIntensity: 1.2 }), [-0.68, 0.19, 0.786])));
   // cavacos durante o corte
   const N = 90, pos = new Float32Array(N * 3), vel = [], vida = new Float32Array(N);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));

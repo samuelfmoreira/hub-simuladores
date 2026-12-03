@@ -178,8 +178,9 @@ table.t td.n { text-align: right; font-variant-numeric: tabular-nums; font-famil
 #missao .m.ok b { color: #7ee79a; } #missao .m.ruim b { color: #ff8f85; }
 #missao .tit { font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; color: #7f8b95; margin-bottom: 2px; }
 
-#btHud { position: absolute; top: 10px; right: 10px; z-index: 5; background: #11151acc; color: #dfe6ec; border: 1px solid #47505a; border-radius: 6px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; backdrop-filter: blur(4px); }
-#btHud.fechado { background: #0a6ebd; border-color: #1488d8; color: #fff; }
+#botoes3d { position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; gap: 6px; }
+#btRotulos, #btHud { background: #11151acc; color: #dfe6ec; border: 1px solid #47505a; border-radius: 6px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; backdrop-filter: blur(4px); }
+#btRotulos.fechado, #btHud.fechado { background: #0a6ebd; border-color: #1488d8; color: #fff; }
 .hudCx > b:first-child { cursor: pointer; user-select: none; position: relative; padding-right: 16px; }
 .hudCx > b:first-child::after { content: "▾"; position: absolute; right: 0; top: 0; color: #8b959e; }
 .hudCx.fechada > b:first-child { margin-bottom: 0; } .hudCx.fechada > b:first-child::after { content: "▸"; }

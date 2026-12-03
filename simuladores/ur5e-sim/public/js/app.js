@@ -255,6 +255,22 @@ function painelVisivel(v) {
 }
 $('#btHud').onclick = () => painelVisivel($('#hud3d').style.display === 'none');
 window.addEventListener('keydown', (ev) => { if ((ev.key === 'h' || ev.key === 'H') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) $('#btHud').click(); });
+// Rótulos da vista 3D (nomes dos pontos e dos equipamentos): botão sempre visível + tecla R.
+// Usa as mesmas caixas do painel Célula, então a escolha fica lembrada.
+function rotulosVisiveis() { return $('#chkRefs').checked || $('#chkRotulos').checked; }
+function atualizarBtRotulos() {
+  const v = rotulosVisiveis();
+  $('#btRotulos').textContent = v ? '🏷 Ocultar rótulos' : '🏷 Mostrar rótulos';
+  $('#btRotulos').classList.toggle('fechado', !v);
+}
+$('#btRotulos').onclick = () => {
+  const v = !rotulosVisiveis();
+  for (const id of ['#chkRefs', '#chkRotulos']) { const el = $(id); if (el.checked !== v) { el.checked = v; el.dispatchEvent(new Event('change')); } }
+  atualizarBtRotulos();
+};
+$('#chkRefs').addEventListener('change', atualizarBtRotulos); $('#chkRotulos').addEventListener('change', atualizarBtRotulos);
+setTimeout(atualizarBtRotulos, 0); setTimeout(atualizarBtRotulos, 1500);
+window.addEventListener('keydown', (ev) => { if ((ev.key === 'r' || ev.key === 'R') && !ev.ctrlKey && !ev.metaKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) $('#btRotulos').click(); });
 $$('#hud3d .hudCx').forEach((cx, i) => {
   const t = cx.querySelector('b'); t.title = 'Clique para recolher / expandir';
   if (lembrar('ur5e.cx' + i) === '1') cx.classList.add('fechada');

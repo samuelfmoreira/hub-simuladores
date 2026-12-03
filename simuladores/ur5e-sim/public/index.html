@@ -87,7 +87,10 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   <!-- ===================== CÉLULA 3D ===================== -->
   <div id="lado3d">
     <canvas id="c3d"></canvas>
-    <button id="btHud" title="Mostrar / ocultar o painel (tecla H)">✕ Ocultar painel</button>
+    <div id="botoes3d">
+      <button id="btRotulos" title="Mostrar / ocultar os rótulos: nomes dos pontos e dos equipamentos (tecla R)">🏷 Ocultar rótulos</button>
+      <button id="btHud" title="Mostrar / ocultar o painel (tecla H)">✕ Ocultar painel</button>
+    </div>
     <div id="hud3d">
       <div class="hudCx">
         <b>Vista 3D</b>

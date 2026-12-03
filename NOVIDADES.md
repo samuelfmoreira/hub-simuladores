@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.35.0
+- **Robô colaborativo UR5e (1.4.1.1)**: o centro de usinagem (processo 3) ficou mais alto, para o braço entrar pela porta sem atravessar a moldura. Agora o braço inteiro é conferido contra a moldura e o teto da máquina: entrar com o punho alto demais dá parada protetiva. Botão **🏷 Ocultar rótulos** (tecla R) na vista 3D, para esconder e mostrar os nomes dos pontos e dos equipamentos. Guia com três prints novos.
+
 ## 1.34.0
 - **Robô colaborativo UR5e (1.4.0.1)**: agora dá para escolher **quem comanda a célula**. Além da fiação no robô (DI/DO), as esteiras, a máquina, o Sistema de Visão e os sensores podem ir para o **CLP**, por um servidor Modbus TCP só da célula. O CLP passa a conversar com dois equipamentos, a célula e o robô, como numa linha de verdade. Página nova **Mapa Modbus da célula**, com valores ao vivo, endereços e nomes que podem ser trocados e mapa em CSV. As soluções dos cinco processos e o Ajuste rápido funcionam nos dois modos.
 - IP novo na rede virtual: **192.168.100.27**, para o Modbus da célula do UR5e, **na porta 502** (clique em *Configurar a rede* depois de atualizar). Sem esse IP, a célula responde na porta 503 do IP do robô, e o HUB avisa no registro do simulador.

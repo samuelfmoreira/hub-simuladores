@@ -12,7 +12,26 @@ const ALIM = defEntrada(A, { id: 'estE', visivel: 0.02, passo: 0.10, max: 6 });
 const MORSA = [-0.66, 0.0, 0.13];               // centro da peça bruta apoiada na morsa (base em z = 0,105)
 const SAIDA = defSaida('estS', [-0.16, 0.42]);
 const CONTA = 0.74;                             // sensor de contagem na esteira de saída
-const DENTRO = (p) => p[0] < -0.50 && p[0] > -0.92 && Math.abs(p[1]) < 0.20 && p[2] < 0.56;
+const DENTRO = (p) => p[0] < -0.50 && p[0] > -0.92 && Math.abs(p[1]) < 0.20 && p[2] < 0.78;
+// Moldura da máquina: abertura da porta de 0,78 m de altura e |y| < 0,178 m; teto em 0,81 m.
+// Testa o braço inteiro (não só o punho): segmentos entre as juntas, com o raio de cada elo do UR5e.
+const ABERTURA_Z = 0.78, ABERTURA_Y = 0.178, PLANO_X = -0.495, TETO_Z = 0.81;
+const RAIO_ELO = [0, 0.06, 0.045, 0.045, 0.045, 0.045, 0.04];
+function bateuNaMoldura(fk) {
+  if (!fk) return null;
+  const P = fk.frames.map(F => [F[3], F[7], F[11]]).concat([[fk.tcp[3], fk.tcp[7], fk.tcp[11]]]);
+  for (let i = 1; i + 1 < P.length; i++) {
+    const a = P[i], b = P[i + 1], R = RAIO_ELO[i];
+    for (let s = 0; s <= 1.0001; s += 0.1) {
+      const x = a[0] + (b[0] - a[0]) * s, y = a[1] + (b[1] - a[1]) * s, z = a[2] + (b[2] - a[2]) * s;
+      if (Math.abs(y) > 0.26) continue;
+      const naMoldura = Math.abs(x - PLANO_X) < 0.015 + R;            // atravessando o plano da porta
+      if (naMoldura && (z + R > ABERTURA_Z || Math.abs(y) + R > ABERTURA_Y + 0.01 && z - R < ABERTURA_Z)) return 'o braço bateu na moldura da porta da máquina';
+      if (x < PLANO_X - 0.015 && x > -0.92 && z + R > TETO_Z - 0.008 && z - R < TETO_Z + 0.008) return 'o braço bateu no teto da máquina';
+    }
+  }
+  return null;
+}
 const T_CICLO = 7;
 
 module.exports = {
@@ -62,6 +81,9 @@ module.exports = {
     // ---------- porta (DO4 em nível: 1 abre, 0 fecha; travada durante o ciclo) ----------
     let alvoP = emCiclo ? 0 : (c.cmd(4) ? 1 : 0);
     const dentro = c.pontosRobo().some(DENTRO);
+    const moldura = bateuNaMoldura(r.fk);
+    if (moldura && !e.bateuMoldura && r.pronto()) { e.colisoes++; r.paradaProtetiva('Colisão: ' + moldura + '. Entre pela abertura da porta com o punho mais baixo.'); }
+    e.bateuMoldura = !!moldura;
     if (dentro && e.porta < 0.98) {
       if (!e.colidiu && r.pronto()) {
         e.colidiu = true; e.colisoes++;
@@ -70,7 +92,7 @@ module.exports = {
       if (e.porta > 0.03) alvoP = 1;      // borda sensível: a porta reabre
     } else if (!dentro) e.colidiu = false;
     e.porta = Math.max(0, Math.min(1, e.porta + Math.sign(alvoP - e.porta) * dt / 1.2));
-    c.din.porta = { dp: [0, 0, 0.56 * e.porta] };
+    c.din.porta = { dp: [0, 0, 0.78 * e.porta] };
     c.setDI(1, e.porta > 0.98); c.setDI(2, e.porta < 0.02);
     // ---------- morsa (DO5 em nível) ----------
     const alvoM = emCiclo || c.cmd(5) ? 1 : 0;

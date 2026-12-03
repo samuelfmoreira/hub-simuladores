@@ -43,6 +43,7 @@ O IP e as portas em uso aparecem no topo da tela ("IP", "Robô Modbus", "Célula
 |---|---|
 | Alça entre o pendant e a vista 3D | Arraste para redimensionar. Duplo clique volta ao tamanho automático |
 | **Ocultar painel** ou tecla **H** | Esconde o painel da vista 3D. Clique no título de uma caixa para recolher só ela |
+| **🏷 Ocultar rótulos** ou tecla **R** | Esconde e mostra juntos os nomes dos pontos e dos equipamentos na vista 3D. O navegador lembra a escolha |
 | **✋ Freedrive** ou tecla **F** (segurando) | Solta o braço: arraste o robô na vista 3D com o mouse |
 | Câmeras: Geral, Frente, Topo, Garra, Operador, Fábrica | Vistas prontas da célula |
 | **Mostrar o TCP** | O triedro colorido na ponta da ferramenta é o TCP, o ponto que o robô posiciona: X vermelho, Y verde, Z azul |
@@ -162,7 +163,7 @@ Cada processo tem o **📋 Roteiro do exercício** (página para imprimir, com o
 
 ![5 · Aplicação de cola: cordão sobre o traçado da peça](guia/processo-cola.png)
 
-Erro de programação tem consequência, como no real: entrar na máquina com a porta fechada, puxar a peça com a morsa fechada, encostar o bico na peça ou soltar a peça do alto geram parada protetiva, alarme ou perda de pontos na Missão.
+Erro de programação tem consequência, como no real: entrar na máquina com a porta fechada, puxar a peça com a morsa fechada, encostar o bico na peça ou soltar a peça do alto geram parada protetiva, alarme ou perda de pontos na Missão. No processo 3, o braço inteiro (não só a garra) é conferido contra a moldura da porta e o teto do centro de usinagem: entrar com o punho alto demais dá parada protetiva "o braço bateu na moldura da porta da máquina". Entre pela abertura com o punho baixo.
 
 ![Roteiro do exercício da Alimentação de máquina](guia/roteiro.png)
 
