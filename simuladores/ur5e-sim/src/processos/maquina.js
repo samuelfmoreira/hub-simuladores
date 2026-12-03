@@ -48,7 +48,7 @@ module.exports = {
   passo(c, dt) {
     const e = c.e, io = c.robo.io, r = c.robo;
     c.setDI(0, !!passoEntrada(c, dt));
-    c.din.ledE = { on: io.di[0] };
+    c.din.ledE = { on: c.sen(0) };
     // sensor de contagem na saída: só conta peça usinada
     let passando = false;
     for (const p of c.pecas) {
@@ -60,7 +60,7 @@ module.exports = {
     c.din.ledS = { on: passando };
     const emCiclo = e.estado === 'ciclo';
     // ---------- porta (DO4 em nível: 1 abre, 0 fecha; travada durante o ciclo) ----------
-    let alvoP = emCiclo ? 0 : (io.do[4] ? 1 : 0);
+    let alvoP = emCiclo ? 0 : (c.cmd(4) ? 1 : 0);
     const dentro = c.pontosRobo().some(DENTRO);
     if (dentro && e.porta < 0.98) {
       if (!e.colidiu && r.pronto()) {
@@ -73,7 +73,7 @@ module.exports = {
     c.din.porta = { dp: [0, 0, 0.56 * e.porta] };
     c.setDI(1, e.porta > 0.98); c.setDI(2, e.porta < 0.02);
     // ---------- morsa (DO5 em nível) ----------
-    const alvoM = emCiclo || io.do[5] ? 1 : 0;
+    const alvoM = emCiclo || c.cmd(5) ? 1 : 0;
     e.morsa = Math.max(0, Math.min(1, e.morsa + Math.sign(alvoM - e.morsa) * dt / 0.4));
     const fechada = e.morsa > 0.95;
     const naMorsa = c.pecas.find(p => Math.abs(p.pose[0] - MORSA[0]) < 0.012 && Math.abs(p.pose[1] - MORSA[1]) < 0.012 && Math.abs(p.pose[2] - (0.105 + p.d[2] / 2)) < 0.012);
@@ -85,7 +85,7 @@ module.exports = {
     c.setDI(3, fechada);
     // ---------- início de ciclo (borda de subida em DO6) ----------
     const alarmar = (msg) => { e.estado = 'alarme'; e.alarmes++; c.evento('ALARME da máquina: ' + msg, 'erro'); };
-    if (io.do[6] && !e.ant6 && (e.estado === 'parada' || e.estado === 'concluido')) {
+    if (c.cmd(6) && !e.ant6 && (e.estado === 'parada' || e.estado === 'concluido')) {
       if (e.porta > 0.02) alarmar('início de ciclo com a porta aberta.');
       else if (dentro) alarmar('robô dentro da área de usinagem.');
       else if (!fechada) alarmar('morsa aberta.');
@@ -94,9 +94,9 @@ module.exports = {
       else if (c.pecaNaGarra === naMorsa || c.presa === naMorsa) alarmar('a garra ainda está segurando a peça.');
       else { e.estado = 'ciclo'; e.tc = 0; c.evento('Máquina: ciclo de usinagem iniciado.'); }
     }
-    e.ant6 = io.do[6];
-    if (io.do[7] && !e.ant7 && e.estado === 'alarme') { e.estado = naMorsa && naMorsa.tipo === 'usinada' ? 'concluido' : 'parada'; c.evento('Máquina: alarme reconhecido.'); }
-    e.ant7 = io.do[7];
+    e.ant6 = c.cmd(6);
+    if (c.cmd(7) && !e.ant7 && e.estado === 'alarme') { e.estado = naMorsa && naMorsa.tipo === 'usinada' ? 'concluido' : 'parada'; c.evento('Máquina: alarme reconhecido.'); }
+    e.ant7 = c.cmd(7);
     // ---------- ciclo de usinagem ----------
     let fuso = [0, 0, 0];
     if (e.estado === 'ciclo') {

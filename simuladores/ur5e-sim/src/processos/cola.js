@@ -39,6 +39,7 @@ module.exports = {
   ferramenta: 'dispensador',
   tcp: [0, 0, 0.16, 0, 0, 0],
   payload: { massa: 0.8, cog: [0, 0, 0.07] },
+  ficaNoRobo: ['do4'],   // a válvula de cola acompanha o movimento do robô: continua na saída do robô também no modo CLP
   nomes: { di0: 'Peca_no_Gabarito', di1: 'Ultima_Peca_OK', do4: 'Valvula_Cola', do5: 'Peca_Pronta' },
 
   iniciar(c) {
@@ -72,7 +73,7 @@ module.exports = {
     if (presente && sobre && h < 0.0003) {
       if (!e.tocou && r.pronto()) { e.tocou = true; r.paradaProtetiva('Colisão: o bico do dispensador tocou a peça (mantenha 2 a 4 mm de altura).'); }
     } else e.tocou = false;
-    if (io.do[4]) {
+    if (c.cmd(4)) {
       if (presente && sobre && h >= 0.0003 && h <= 0.006) {
         depositando = true;
         const passo = e.ult ? Math.hypot(tcp[0] - e.ult[0], tcp[1] - e.ult[1]) : 0;
@@ -84,7 +85,7 @@ module.exports = {
     } else e.ult = null;
     c.din.cola = { ativo: depositando, serie: e.serie };
     // peça pronta: avalia e troca (borda de subida em DO5)
-    if (io.do[5] && !e.ant5 && presente) {
+    if (c.cmd(5) && !e.ant5 && presente) {
       const cob = e.cob.reduce((a, b) => a + b, 0) / e.cob.length, vel = e.tDep > 0 ? e.comp / e.tDep : 0;
       const motivos = [];
       if (cob < 0.95) motivos.push(`cobertura de ${(cob * 100).toFixed(0)}% (mínimo 95%)`);
@@ -96,7 +97,7 @@ module.exports = {
       if (ok) { e.aprovadas++; c.produziu(); c.evento('Peça APROVADA na inspeção do cordão.'); } else { e.reprovadas++; c.evento('Peça REPROVADA: ' + motivos.join('; ') + '.', 'aviso'); }
       e.estado = 'saindo';
     }
-    e.ant5 = io.do[5];
+    e.ant5 = c.cmd(5);
     if (e.estado !== 'presente') {
       if (sobre && tcp[2] < TOPO + 0.03 && e.pos > 0 && e.pos < 0.1 && r.pronto() && !e.tocou) { e.tocou = true; r.paradaProtetiva('Colisão: o gabarito se moveu com o bico ainda sobre a peça (suba antes de sinalizar Peca_Pronta).'); }
       if (e.estado === 'saindo') {

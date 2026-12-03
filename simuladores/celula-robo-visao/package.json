@@ -1,6 +1,6 @@
 {
   "name": "simulador-celula-robo-visao",
-  "version": "1.3.0",
+  "version": "1.3.2",
   "description": "Célula robótica 3D guiada por Sistema de Visão: esteira, câmera, robô e paletização. Máquina em Modbus TCP (cliente) ligada ao simulador Keyence CV-X480 (EtherNet/IP)",
   "main": "server.js",
   "private": true,

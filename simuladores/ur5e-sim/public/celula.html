@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modbus da célula — Simulador UR5e</title>
+<style>
+  :root { --azul: #0a6ebd; --borda: #c9cdd1; --ok: #27a845; --am: #f0b400; --verm: #d8312b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #eceeef; color: #23282d; font-size: 14px; }
+  header { background: #1f2a33; color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header b { font-size: 17px; } header span { color: #9fb0bf; font-size: 13px; } header .esp { flex: 1; } header a { color: #9fd0ff; text-decoration: none; }
+  main { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; padding: 14px; max-width: 1700px; margin: 0 auto; }
+  .cx { background: #fff; border: 1px solid var(--borda); border-radius: 6px; padding: 12px 14px; min-width: 0; }
+  .cx h2 { font-size: 16px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cx h3 { font-size: 14px; margin: 14px 0 6px; }
+  .c12 { grid-column: span 12; } .c7 { grid-column: span 7; } .c5 { grid-column: span 5; }
+  @media (max-width: 1150px) { .c7, .c5 { grid-column: span 12; } }
+  .sub { color: #59626a; font-size: 13px; margin: 0 0 8px; line-height: 1.45; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  td, th { border-bottom: 1px solid #eceff1; padding: 4px 6px; text-align: left; vertical-align: middle; }
+  th { background: #f3f5f6; font-weight: 600; white-space: nowrap; }
+  td.n { font-family: Consolas, monospace; white-space: nowrap; }
+  .mono { font-family: Consolas, monospace; font-size: 12.5px; }
+  input.end { width: 64px; font-family: Consolas, monospace; font-size: 13px; padding: 2px 4px; border: 1px solid #c9cdd1; border-radius: 3px; }
+  input.nome { width: 190px; font-family: Consolas, monospace; font-size: 13px; padding: 2px 4px; border: 1px solid #c9cdd1; border-radius: 3px; }
+  input.erro { border-color: var(--verm); background: #fdeceb; }
+  .val { display: inline-block; min-width: 34px; text-align: center; border-radius: 10px; padding: 1px 8px; font-family: Consolas, monospace; font-weight: 600; background: #e3e8ec; color: #59626a; }
+  .val.on { background: var(--ok); color: #fff; }
+  .tag { font-size: 12px; border-radius: 10px; padding: 2px 10px; background: #e3e8ec; font-weight: 600; }
+  .tag.ok { background: #d8f3de; color: #135c26; } .tag.am { background: #fff0c2; color: #6b4d00; }
+  button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 4px; border: 1px solid #9aa3ab; background: #f6f7f8; cursor: pointer; }
+  button.prim { background: var(--azul); color: #fff; border-color: #085a9a; }
+  .barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
+  .grupo td:first-child { width: 1%; }
+  .robo { color: #0a5a99; font-size: 12.5px; }
+  .aviso { background: #fff7db; border: 1px solid #f0d27a; border-radius: 5px; padding: 10px 12px; margin-bottom: 10px; line-height: 1.5; }
+  .passos li { margin: 4px 0; line-height: 1.45; }
+  .log div { padding: 3px 6px; border-bottom: 1px solid #f0f2f3; font-family: Consolas, monospace; font-size: 12px; }
+  .log .exc { background: #fdeceb; }
+  .msg { min-height: 18px; font-size: 13px; color: var(--verm); }
+</style>
+</head>
+<body>
+<header>
+  <b>Modbus da célula</b><span id="cab">carregando…</span><span class="esp"></span>
+  <a href="/" target="_blank">Teach Pendant</a><a href="roteiro.html" target="_blank">Roteiro</a><a href="eip.html" target="_blank">EtherNet/IP</a>
+</header>
+<main>
+  <section class="cx c12" id="cxModo"></section>
+
+  <section class="cx c7">
+    <h2>1 · Célula <span class="tag" id="tagCel"></span></h2>
+    <p class="sub" id="subCel"></p>
+    <div class="barra">
+      <button id="btPadrao">Restaurar endereços e nomes padrão</button>
+      <button id="btCsv">Baixar mapa (CSV)</button>
+      <span class="msg" id="msg"></span>
+    </div>
+    <div id="tabCel"></div>
+  </section>
+
+  <section class="cx c5">
+    <h2>2 · Robô <span class="tag" id="tagRobo"></span></h2>
+    <p class="sub">O que o CLP troca com o robô. Use <b>Modbus</b> (servidor do robô, porta <span id="pRobo">502</span>) <b>ou</b> <b>EtherNet/IP</b> (Assemblies 100/112). Os nomes são os do programa do robô.</p>
+    <div id="tabRobo"></div>
+    <h3>Últimas requisições na célula</h3>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section class="cx c12">
+    <h2>Como montar no CLP (treinamento)</h2>
+    <ol class="passos">
+      <li>No pendant, no painel <b>Célula</b> da vista 3D, escolha <b>"CLP, pelo Modbus da célula"</b>. A partir daí as esteiras, a máquina e os sensores não estão mais ligados no robô: só respondem ao CLP.</li>
+      <li>No software do CLP, crie <b>dois dispositivos Modbus TCP</b> (mestre/cliente): o <b>robô</b> (IP do robô, porta do robô) e a <b>célula</b> (mesmo IP, porta da célula). Se o robô for por EtherNet/IP, importe o EDS no lugar do dispositivo Modbus do robô.</li>
+      <li>Para cada linha da tabela 1, crie uma variável com o nome da coluna <b>Nome</b> (uma variável por sinal, sem vetor) e associe ao endereço. Comandos são <b>coils</b>; sensores e estados são <b>entradas discretas</b>; números são <b>registradores de entrada</b>.</li>
+      <li>Faça o mesmo com a tabela 2 para os sinais do robô (bits de entrada e saída do robô e os registradores).</li>
+      <li>Programe a lógica: ligue as esteiras com a partida da linha; repasse cada sensor ao bit do robô indicado em "Repassar ao robô"; transforme cada pedido do robô no comando da célula; mande <b>CLP_Iniciar</b> e <b>CLP_Libera_Ciclo</b>.</li>
+      <li>No pendant, carregue a solução do processo (botão <b>Ver solução</b>): no modo CLP ela já usa os bits do robô no lugar das DI/DO. Configure <b>Instalação &gt; E/S</b>: ação "Iniciar programa" em <span class="mono">CLP_Iniciar</span> e, se quiser o retorno, "Alta quando executando" em <span class="mono">Robo_Executando</span>. Ponha o robô em <b>Controle Remoto</b>.</li>
+    </ol>
+    <p class="sub">Endereços em base 0. Se o software do CLP numera a partir de 1 (estilo 00001 / 10001 / 30001), some 1. O Unit ID da célula pode ser qualquer um. Escrever num endereço que não está no mapa responde exceção 02, o que ajuda a achar endereço errado.</p>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+let D = null, desenhadoPara = '';
+const TIPOS = {
+  coil: { tit: 'Comandos do CLP para a célula', fc: 'Coil · FC 01 lê, FC 05/15 escreve', pref: '0x' },
+  di: { tit: 'Sensores e estados (o CLP lê)', fc: 'Entrada discreta · FC 02', pref: '1x' },
+  ir: { tit: 'Números (o CLP lê)', fc: 'Registrador de entrada · FC 04 (FC 03 lê o mesmo)', pref: '3x' },
+};
+function roboTxt(r) {
+  if (!r) return '—';
+  if (r.tipo === 'bit_entrada') return `bit de entrada ${r.n} → Modbus coil ${300 + r.n} · EIP 112 byte ${24 + (r.n >> 3)}.${r.n & 7}`;
+  if (r.tipo === 'bit_saida') return `vem do bit de saída ${r.n} ← Modbus coil ${500 + r.n} · EIP 100 byte ${280 + (r.n >> 3)}.${r.n & 7}`;
+  if (r.tipo === 'registrador') return `registrador ${r.n} do robô (Modbus FC 06/16)`;
+  return '';
+}
+async function post(url, corpo) { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo || {}) }); return r.json(); }
+
+function desenharModo() {
+  const clp = D.ligacao === 'clp', ip = D.ipRobo === '0.0.0.0' ? 'IP deste PC' : D.ipRobo;
+  $('#cxModo').innerHTML = `<h2>Quem comanda a célula agora: <span class="tag ${clp ? 'ok' : 'am'}">${clp ? 'o CLP, pelo Modbus da célula' : 'o robô (fiação nas DI/DO)'}</span></h2>
+    <p class="sub">Processo: <b>${D.nome}</b> · Robô: <span class="mono">${ip}:${D.portaRobo}</span> · Célula: <span class="mono">${D.servidor.host && D.servidor.host !== '0.0.0.0' ? D.servidor.host : ip}:${D.servidor.porta}</span>
+    ${clp ? '' : ' · <b>Com a fiação no robô, o Modbus da célula fica desligado</b> (responde exceção 04).'}</p>
+    <div class="barra"><button class="prim" id="btLig">${clp ? 'Voltar para a fiação no robô' : 'Passar o comando da célula para o CLP'}</button>
+    <span class="sub" style="margin:0">CLP virtual: ${D.clp.auto ? (D.clp.modo === 'modbus' ? D.clp.passo : 'por EtherNet/IP (só robô)') : 'desligado'}</span></div>`;
+  $('#btLig').onclick = async () => { await post('/api/celula/ligacao', { v: clp ? 'robo' : 'clp' }); desenhadoPara = ''; atualizar(); };
+}
+
+function desenharTabelas() {
+  const chave = D.processo + D.ligacao + JSON.stringify(D.mapa.map(x => [x.chave, x.end, x.nome]));
+  if (chave === desenhadoPara) return;
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;   // não redesenha enquanto o usuário digita
+  desenhadoPara = chave;
+  let h = '';
+  for (const t of ['coil', 'di', 'ir']) {
+    const xs = D.mapa.filter(x => x.tipo === t); if (!xs.length) continue;
+    h += `<h3>${TIPOS[t].tit} <span class="sub">— ${TIPOS[t].fc}</span></h3><table class="grupo"><tr><th>Endereço</th><th>Nome (variável no CLP)</th><th>Função</th><th>Valor</th><th>Repassar ao robô</th></tr>`;
+    for (const x of xs) h += `<tr><td><input class="end" data-c="${x.chave}" value="${x.end}" type="number" min="0" max="65535"></td>
+      <td><input class="nome" data-c="${x.chave}" value="${x.nome}"></td><td>${x.desc || ''}</td><td data-v="${x.chave}"></td><td class="robo">${roboTxt(x.robo)}</td></tr>`;
+    h += '</table>';
+  }
+  $('#tabCel').innerHTML = h;
+  document.querySelectorAll('input.end, input.nome').forEach(inp => inp.onchange = async () => {
+    const campo = inp.classList.contains('end') ? 'end' : 'nome';
+    const r = await post('/api/celula/mapa', { chave: inp.dataset.c, [campo]: inp.value });
+    inp.classList.toggle('erro', !r.ok); $('#msg').textContent = r.ok ? '' : r.erro;
+    if (r.ok) { desenhadoPara = ''; inp.blur(); atualizar(); }
+  });
+  // tabela do robô
+  const L = [
+    ['CLP_Iniciar', 'CLP → robô', 'coil 300', 'EIP 112 byte 24.0', 'Pulso: inicia o programa (ação "Iniciar" em Instalação > E/S; robô em Remoto)'],
+    ['CLP_Libera_Ciclo', 'CLP → robô', 'coil 301', 'EIP 112 byte 24.1', 'Libera o próximo ciclo'],
+  ];
+  for (const x of D.mapa.filter(m => m.robo && m.robo.tipo === 'bit_entrada')) L.push([x.nome, 'CLP → robô', `coil ${300 + x.robo.n}`, `EIP 112 byte ${24 + (x.robo.n >> 3)}.${x.robo.n & 7}`, `Cópia do sensor da célula (input_bit_reg[${x.robo.n}])`]);
+  for (const x of D.mapa.filter(m => m.robo && m.robo.tipo === 'registrador')) L.push([x.nome, 'CLP → robô', `registrador ${x.robo.n}`, `EIP: input_int_register[${x.robo.n - 128}] (byte ${32 + 4 * (x.robo.n - 128)})*`, `O programa lê com read_port_register(${x.robo.n})`]);
+  L.push(['Robo_Ciclo_OK', 'robô → CLP', 'coil 500', 'EIP 100 byte 280.0', 'Pulso a cada ciclo concluído'], ['Robo_Executando', 'robô → CLP', 'coil 501', 'EIP 100 byte 280.1', 'Programa rodando (ação "Alta quando executando")']);
+  for (const x of D.mapa.filter(m => m.robo && m.robo.tipo === 'bit_saida')) L.push([x.nome, 'robô → CLP', `coil ${500 + x.robo.n}`, `EIP 100 byte ${280 + (x.robo.n >> 3)}.${x.robo.n & 7}`, `Pedido do robô (output_bit_reg[${x.robo.n}]) → comando da célula`]);
+  $('#tabRobo').innerHTML = `<table><tr><th>Sinal</th><th>Sentido</th><th>Modbus do robô</th><th>EtherNet/IP</th><th>Uso</th></tr>${L.map(r => `<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</table>
+    ${L.some(r => r[3].includes('*')) ? '<p class="sub">* Pelo EtherNet/IP não existe o registrador 128: mande o número em input_int_register e troque no programa read_port_register(128) por read_input_integer_register(0).</p>' : ''}`;
+}
+
+function desenharValores() {
+  for (const x of D.mapa) {
+    const td = document.querySelector(`[data-v="${CSS.escape(x.chave)}"]`); if (!td) continue;
+    if (x.valor == null) { td.innerHTML = '<span class="val">—</span>'; continue; }
+    const on = x.tipo === 'ir' ? x.valor !== 0 : x.valor;
+    td.innerHTML = `<span class="val ${on && x.tipo !== 'ir' ? 'on' : ''}">${x.tipo === 'ir' ? x.valor : x.valor ? 1 : 0}</span>`;
+  }
+  const s = D.servidor, clp = D.ligacao === 'clp';
+  $('#tagCel').className = 'tag ' + (clp && s.clientes.length ? 'ok' : clp ? 'am' : '');
+  $('#tagCel').textContent = clp ? `porta ${s.porta} · ${s.clientes.length} cliente(s)` : 'desligado (fiação no robô)';
+  $('#subCel').innerHTML = `Servidor Modbus TCP próprio da célula, separado do robô: porta <b class="mono">${s.porta}</b>, Unit ID qualquer. Você pode trocar o <b>endereço</b> e o <b>nome</b> de cada sinal (fica salvo por processo).`;
+  $('#tagRobo').textContent = `Modbus :${D.portaRobo}`; $('#pRobo').textContent = D.portaRobo;
+  $('#log').innerHTML = s.monitor.slice().reverse().map(m => `<div class="${/exceção/.test(m.desc) ? 'exc' : ''}">${new Date(m.t).toLocaleTimeString()} ${m.cli} · ${m.desc}</div>`).join('') || '<div>(nenhuma requisição ainda)</div>';
+  $('#cab').textContent = `${D.nome} · célula ${clp ? 'no CLP' : 'na fiação do robô'}`;
+}
+
+async function atualizar() {
+  try { D = await (await fetch('/api/celula')).json(); } catch (e) { $('#cab').textContent = 'sem conexão com o simulador'; return; }
+  desenharModo(); desenharTabelas(); desenharValores();
+}
+$('#btPadrao').onclick = async () => { await post('/api/celula/padrao'); desenhadoPara = ''; atualizar(); };
+$('#btCsv').onclick = () => {
+  const lin = [['Tipo', 'Endereco', 'Nome', 'Funcao', 'Repassar ao robo']].concat(D.mapa.map(x => [TIPOS[x.tipo].fc, x.end, x.nome, x.desc || '', roboTxt(x.robo)]));
+  const csv = '﻿' + lin.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `mapa_celula_${D.processo}.csv`; a.click();
+};
+atualizar(); setInterval(atualizar, 500);
+</script>
+</body>
+</html>

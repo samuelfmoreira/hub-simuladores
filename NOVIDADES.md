@@ -2,6 +2,12 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.34.0
+- **Robô colaborativo UR5e (1.4.0.1)**: agora dá para escolher **quem comanda a célula**. Além da fiação no robô (DI/DO), as esteiras, a máquina, o Sistema de Visão e os sensores podem ir para o **CLP**, por um servidor Modbus TCP só da célula. O CLP passa a conversar com dois equipamentos, a célula e o robô, como numa linha de verdade. Página nova **Mapa Modbus da célula**, com valores ao vivo, endereços e nomes que podem ser trocados e mapa em CSV. As soluções dos cinco processos e o Ajuste rápido funcionam nos dois modos.
+- IP novo na rede virtual: **192.168.100.27**, para o Modbus da célula do UR5e, **na porta 502** (clique em *Configurar a rede* depois de atualizar). Sem esse IP, a célula responde na porta 503 do IP do robô, e o HUB avisa no registro do simulador.
+- HUB: um simulador pode pedir mais de um IP na rede virtual (campo `rede.ipsAdicionais` da ficha). A aba Rede lista e cria todos.
+- **Célula robótica 3D guiada por Sistema de Visão (1.3.2)**: botão **–** em cada quadro sobre o 3D (imagem da câmera, botões do operador e indicadores) e botão **»** no painel, para ocultar e deixar o 3D livre. O **+** mostra de novo, e o navegador lembra a escolha.
+
 ## 1.33.0
 - **Robô colaborativo UR5e (1.3.0.1)**: cena 3D nova. Cada processo virou uma mini linha, com a máquina anterior, as esteiras e a máquina seguinte; o Pick & Place fica num laboratório de escola técnica e os outros quatro num galpão de fábrica. Célula aberta, sem gradil, protegida por scanner de segurança a laser. Mesa de perfil de alumínio, painel elétrico com IHM, mais câmeras (Operador, Fábrica), triedro do TCP e opção de qualidade alta, que desliga sozinha em computador lento.
 - EtherNet/IP ampliado: EDS com **cada dado nomeado** (`UR5e_sim_nomes.eds`, sem vetor nem conta de byte no CODESYS), variáveis e programa de exemplo em texto estruturado, UDTs para o Studio 5000, tela de **diagnóstico** (conexões, RPI medido, dados byte a byte) e guia passo a passo. Todos os arquivos estão em *Arquivos para o CLP*, no cartão.

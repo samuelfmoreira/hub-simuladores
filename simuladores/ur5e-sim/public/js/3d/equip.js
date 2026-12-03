@@ -244,7 +244,7 @@ function cnc(o, ctx) {
   // painel de comando (lado esquerdo), com tela que mostra o estado real
   g.add(cx(0.03, 0.08, 0.03, cz, [-0.47, -0.262, 0.4])); g.add(cx(0.055, 0.15, 0.21, cz, [-0.455, -0.335, 0.38], 0.008));
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 192; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-  const tl = placaX(0.11, 0.0825, tx, true); tl.position.set(-0.4268, -0.335, 0.425); tl.userData.semAO = true; g.add(tl);
+  const tl = placaX(0.11, 0.0825, tx, true); tl.position.set(-0.4252, -0.335, 0.425); tl.userData.semAO = true; g.add(tl);
   g.add(cx(0.003, 0.122, 0.094, MAT.plasticoPreto, [-0.4272, -0.335, 0.425]));
   [['#2e9b4b', -0.37], ['#c9302a', -0.335]].forEach(([cor, y]) => { g.add(cil(0.011, 0.004, MAT.aco, 'x', [-0.4265, y, 0.34], 14)); g.add(cil(0.0085, 0.008, plastico(cor), 'x', [-0.4235, y, 0.34], 14)); });
   g.add(cil(0.016, 0.004, pintura(RAL.amarelo, 0.3), 'x', [-0.4265, -0.295, 0.34], 16)); g.add(cil(0.012, 0.012, pintura(RAL.vermelho, 0.6), 'x', [-0.42, -0.295, 0.34], 16));

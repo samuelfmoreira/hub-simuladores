@@ -134,10 +134,11 @@ function infoRede() {
   if (!CFG || !COM) return;
   const eip = COM.eip;
   $('#infoRede').innerHTML =
-    `<span>IP do robô: <b>${CFG.ipAdapter}</b></span>` +
-    `<span class="pill ${COM.modbus.clientes.length ? 'ok' : ''}">Modbus TCP :${CFG.portaModbus} · ${COM.modbus.clientes.length} cliente(s)</span>` +
-    `<a class="pill ${eip.conexoes.length ? 'ok' : ''}" href="eip.html" target="_blank" title="Abrir o diagnóstico EtherNet/IP: conexões, RPI medido e os dados byte a byte">EtherNet/IP: ${eip.conexoes.length ? eip.conexoes.map(c => c.remoto).join(', ') : (CFG.eip.habilitado ? 'aguardando scanner' : 'desabilitado')} ↗</a>` +
-    (COM.scanner.estado === 'conectado' ? (COM.clp.auto
+    `<span>${COM.celula && COM.celula.ligacao === 'clp' ? 'IP' : 'IP do robô'}: <b>${CFG.ipAdapter}</b></span>` +
+    `<span class="pill ${COM.modbus.clientes.length ? 'ok' : ''}">${COM.celula && COM.celula.ligacao === 'clp' ? `Robô Modbus :${CFG.portaModbus} (${COM.modbus.clientes.length})` : `Modbus TCP :${CFG.portaModbus} · ${COM.modbus.clientes.length} cliente(s)`}</span>` +
+    (COM.celula && COM.celula.ligacao === 'clp' ? `<a class="pill ${COM.celula.clientes.length ? 'ok' : ''}" href="celula.html" target="_blank" title="Mapa Modbus da célula (esteiras, máquina, sensores)">Célula Modbus ${COM.celula.host && COM.celula.host !== '0.0.0.0' ? COM.celula.host : ''}:${COM.celula.porta} (${COM.celula.clientes.length}) ↗</a>` : '') +
+    `<a class="pill ${eip.conexoes.length ? 'ok' : ''}" href="eip.html" target="_blank" title="Abrir o diagnóstico EtherNet/IP: conexões, RPI medido e os dados byte a byte">EtherNet/IP: ${eip.conexoes.length ? eip.conexoes.map(c => c.remoto).join(', ') : (CFG.eip.habilitado ? (COM.celula && COM.celula.ligacao === 'clp' ? 'livre' : 'aguardando scanner') : 'desabilitado')} ↗</a>` +
+    (COM.scanner.estado === 'conectado' || COM.clp.modo === 'modbus' ? (COM.clp.auto
       ? `<button id="btMarcha" class="${COM.clp.marcha ? 'marchaOn' : 'marchaOff'}" title="Liga/desliga a partida do CLP virtual (o Stop do pendant desliga)">CLP virtual: ${COM.clp.marcha ? '▶ em marcha' : '■ parado · dar partida'}</button>`
       : '<span class="pill av">CLP virtual (manual)</span>') : '');
 }
@@ -224,7 +225,15 @@ function atualizarRodape() {
   const ico2 = bo.querySelector('.ic'); const n2 = E.operacional === 'manual' ? 'ic-manual' : 'ic-auto';
   if (!ico2.classList.contains(n2)) { ico2.className = 'ic ' + n2; ico2.innerHTML = ''; icones(bo); }
   $('#chkEstopExt').checked = E.emergenciaSistema; $('#chkSalva').checked = E.salvaguarda; $('#chkReduz').checked = E.entradaReduzido;
-  if (E.celula) { $('#chkSensores').checked = E.celula.sensoresConectados; $('#chkAlim').checked = E.celula.alimentacaoAuto; }
+  if (E.celula) {
+    $('#chkSensores').checked = E.celula.sensoresConectados; $('#chkAlim').checked = E.celula.alimentacaoAuto;
+    const sl = $('#selLigacao'); if (document.activeElement !== sl) sl.value = E.celula.ligacao || 'robo';
+    $('#lblSensores').style.display = E.celula.ligacao === 'clp' ? 'none' : '';
+    $('#notaLigacao').style.display = E.celula.ligacao === 'clp' ? '' : 'none';
+    // [HUB] a nota mostra o endereço real do Modbus da célula (no HUB com a rede virtual: IP próprio na porta 502)
+    const nl = $('#notaLigacao'), cc = COM && COM.celula;
+    if (cc && nl.firstChild && nl.firstChild.nodeType === 3) nl.firstChild.textContent = `O CLP fala com dois equipamentos: o robô (Modbus TCP ou EtherNet/IP) e a célula (Modbus TCP, ${cc.host && cc.host !== '0.0.0.0' ? cc.host + ':' + cc.porta : 'porta ' + cc.porta}). `;
+  }
 }
 
 // ---------------------------------------------------------------- HUD 3D
@@ -234,6 +243,7 @@ $('#chkReduz').onchange = e => cmd('reduzido', { ativo: e.target.checked });
 $('#btColisao').onclick = () => cmd('colisao');
 $('#chkSensores').onchange = e => cmd('celulaSensores', { v: e.target.checked });
 $('#chkAlim').onchange = e => cmd('celulaAlimentacao', { v: e.target.checked });
+$('#selLigacao').onchange = async e => { const r = await cmd('celulaLigacao', { v: e.target.value }); if (r && !r.ok) aviso('Ligação da célula', r.erro); };
 $('#btCelulaReset').onclick = () => cmd('celulaReiniciar');
 // ---- ocultar o painel da vista 3D (botão ou tecla H) e recolher cada caixa pelo título ----
 const lembrar = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };

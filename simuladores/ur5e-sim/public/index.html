@@ -105,7 +105,13 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       </div>
       <div class="hudCx">
         <b>Célula</b>
-        <label><input type="checkbox" id="chkSensores" checked> Sensores ligados nas entradas digitais</label>
+        <label class="rotSel">Quem comanda a célula (esteiras, máquina, sensores)
+          <select id="selLigacao">
+            <option value="robo">Fiação no robô (DI/DO)</option>
+            <option value="clp">CLP, pelo Modbus da célula</option>
+          </select></label>
+        <div id="notaLigacao" class="notaHud" style="display:none">O CLP fala com dois equipamentos: o robô (Modbus 502 ou EtherNet/IP) e a célula (Modbus 503). <a href="celula.html" target="_blank">Mapa Modbus da célula ↗</a></div>
+        <label id="lblSensores"><input type="checkbox" id="chkSensores" checked> Sensores ligados nas entradas digitais</label>
         <label><input type="checkbox" id="chkAlim" checked> Chegada automática de peças</label>
         <label><input type="checkbox" id="chkRefs" checked> Mostrar pontos de referência</label>
         <label><input type="checkbox" id="chkRotulos" checked> Mostrar nomes dos equipamentos</label>

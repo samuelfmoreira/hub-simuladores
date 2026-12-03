@@ -165,6 +165,12 @@ class Gerenciador extends EventEmitter {
     const args = argsFicha;
     const env = { ...process.env, HUB: '1', SIM_IP: plano.ip, SIM_HTTP_PORT: String(plano.httpPort), FORCE_COLOR: '0' };
     for (const [k, v] of Object.entries(plano.vars)) env[`SIM_${k.toUpperCase()}`] = String(v);
+    // IPs adicionais da ficha (rede.ipsAdicionais): só vão para o simulador os que existem neste PC, como SIM_<VARIAVEL>
+    for (const a of ficha.rede.ipsAdicionais || []) {
+      if (!a || !a.ip || !a.variavel) continue;
+      if (portas.ipExiste(a.ip)) env[`SIM_${String(a.variavel).toUpperCase()}`] = a.ip;
+      else this.log(ficha.id, `O IP ${a.ip} (${a.papel || 'IP adicional'}) não existe neste PC. ${a.semIp || 'Crie a rede virtual na aba Rede para usar esse IP.'}`, 'aviso');
+    }
 
     if (modo) this.log(ficha.id, `Modo: ${modo.nome}`, 'hub');
     const onde = ficha.rede.precisaIp ? `IP ${plano.ip === '0.0.0.0' ? 'todas as placas' : plano.ip}, ` : '';

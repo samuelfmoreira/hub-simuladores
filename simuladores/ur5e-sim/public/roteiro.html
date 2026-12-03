@@ -46,6 +46,7 @@ const e = (s) => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', 
     <h2>A célula</h2><p>${e(r.celula)}</p>
     <h2>Sinais do processo</h2>${tab(['Sinal', 'Nome no programa', 'Função'], r.sinais, ['m', 'm', ''])}
     <h2>Sinais comuns</h2>${tab(['Sinal', 'Nome no programa', 'Função'], garra ? r.sinaisComuns : r.sinaisComuns.slice(3), ['m', 'm', ''])}
+    <h2>Variante: o CLP comanda a célula</h2><p>A tabela acima vale com a célula ligada na fiação do robô. No painel <b>Célula</b> da vista 3D dá para passar a célula para o <b>CLP</b>: as esteiras, a máquina e os sensores passam a ter um <b>servidor Modbus próprio</b> (no HUB de Simuladores: IP 192.168.100.27, porta 502; fora do HUB: porta 503 do IP do robô), e o robô só troca com o CLP os bits de ciclo (<code>input_bit_reg[8+n]</code> com os sensores, <code>output_bit_reg[8+n]</code> com os pedidos) e os números. O mapa completo, com endereços que podem ser alterados, fica na página <b>celula.html</b> do simulador.</p>
     <h2>Pontos de referência</h2>
     <p>Coordenadas do TCP em relação à <b>Base</b> do robô. Em todos, a ferramenta aponta para baixo: <code>RX = 3,1416</code>, <code>RY = 0</code>, <code>RZ = 0</code>. Eles aparecem em rosa na vista 3D.</p>
     ${tab(['Ponto', 'X (mm)', 'Y (mm)', 'Z (mm)', 'O que é'], r.pontos, ['m', 'n', 'n', 'n', ''])}

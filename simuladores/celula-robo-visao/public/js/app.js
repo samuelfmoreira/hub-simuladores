@@ -51,8 +51,29 @@ $("#btnPainel").addEventListener("click", () => {
   const g = $("#gaveta"); g.hidden = !g.hidden;
   $("#btnPainel").setAttribute("aria-expanded", String(!g.hidden));
 });
-$$(".abas button").forEach((b) => b.addEventListener("click", () => {
-  $$(".abas button").forEach((x) => x.classList.toggle("sel", x === b));
+$("#gavetaFechar").addEventListener("click", () => { $("#gaveta").hidden = true; $("#btnPainel").setAttribute("aria-expanded", "false"); });
+
+// Botão "–" de cada quadro sobre o 3D (câmera, operador, indicadores): oculta ou mostra; o navegador lembra
+const OCULTOS = {};
+try { Object.assign(OCULTOS, JSON.parse(localStorage.getItem("celula.ocultos") || "{}")); } catch (e) { /* sem armazenamento */ }
+$$("[data-recolher]").forEach((b) => {
+  const id = b.dataset.recolher, alvo = $("#" + id);
+  const aplicar = () => {
+    const oculto = !!OCULTOS[id];
+    alvo.classList.toggle("recolhido", oculto);
+    b.textContent = oculto ? "+" : "–";
+    b.title = (oculto ? "Mostrar " : "Ocultar ") + b.dataset.nome;
+    b.setAttribute("aria-expanded", String(!oculto));
+  };
+  const alternar = (ev) => { ev.stopPropagation(); OCULTOS[id] = !OCULTOS[id]; try { localStorage.setItem("celula.ocultos", JSON.stringify(OCULTOS)); } catch (e) { /* sem armazenamento */ } aplicar(); };
+  b.addEventListener("click", alternar);
+  const cab = b.closest(".foto-cab, .placar-cab");      // o título inteiro do quadro também oculta/mostra
+  if (cab) cab.addEventListener("click", alternar);
+  aplicar();
+});
+
+$$(".abas button[data-aba]").forEach((b) => b.addEventListener("click", () => {
+  $$(".abas button[data-aba]").forEach((x) => x.classList.toggle("sel", x === b));
   $$(".aba").forEach((a) => { a.hidden = a.id !== "aba-" + b.dataset.aba; });
 }));
 
@@ -166,7 +187,7 @@ function modoNaTela() {
 let ultInsp = null;
 function mostrarInspecao(i) {
   ultInsp = i;
-  try { $("#fotoImg").src = cena.imagemCanvas(i.desc).toDataURL("image/jpeg", 0.85); } catch (e) { /* cena desconhecida */ }
+  try { $("#fotoImg").src = cena.imagemCanvas(i.desc).toDataURL("image/jpeg", 0.85); $("#fotoImg").alt = "Imagem capturada pela câmera"; } catch (e) { /* cena desconhecida */ }
   $("#foto").dataset.julg = i.ok ? "ok" : "ng";
   $("#fotoJulg").textContent = i.ok ? "OK" : "NG";
   const origem = i.origem === "cvx" ? "CV-X480, programa " + String(i.programa).padStart(3, "0") : "inspeção interna (CV-X desligado)";

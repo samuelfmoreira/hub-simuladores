@@ -59,13 +59,14 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       <div class="nota" id="nota" hidden role="status"></div>
 
       <section class="foto" id="foto" aria-label="Última imagem da câmera">
-        <div class="foto-cab"><span>Câmera</span><strong id="fotoJulg">—</strong></div>
-        <img id="fotoImg" alt="Imagem capturada pela câmera" width="320" height="240">
-        <div class="foto-dados" id="fotoDados">Aguardando a primeira inspeção</div>
+        <div class="foto-cab" title="Clique para ocultar ou mostrar a imagem da câmera"><span>Câmera</span><strong id="fotoJulg"></strong><button type="button" class="mini" data-recolher="foto" data-nome="a imagem da câmera">–</button></div>
+        <img id="fotoImg" alt="" width="320" height="240">
+        <div class="foto-vazia" id="fotoVazia"><span>📷</span>Sem imagem ainda</div>
+        <div class="foto-dados" id="fotoDados">Aguardando a primeira inspeção do Sistema de Visão</div>
       </section>
 
-      <section class="operador" aria-label="Painel do operador">
-        <div class="op-msg" id="opMsg">—</div>
+      <section class="operador" id="operador" aria-label="Painel do operador">
+        <div class="op-cab"><div class="op-msg" id="opMsg">—</div><button type="button" class="mini" data-recolher="operador" data-nome="os botões do operador">–</button></div>
         <div class="op-botoes">
           <button type="button" class="bt verde" data-acao="liga">LIGA</button>
           <button type="button" class="bt preto" data-acao="desliga">DESLIGA</button>
@@ -75,7 +76,10 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         </div>
       </section>
 
-      <section class="placar" id="placar" aria-label="Indicadores de produção"></section>
+      <section class="placar-caixa" id="placarCaixa" aria-label="Indicadores de produção">
+        <div class="placar-cab"><span>Indicadores</span><button type="button" class="mini" data-recolher="placarCaixa" data-nome="os indicadores">–</button></div>
+        <div class="placar" id="placar"></div>
+      </section>
 
     </div>
 
@@ -85,6 +89,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <button type="button" data-aba="conexoes">Conexões</button>
         <button type="button" data-aba="processo">Processo</button>
         <button type="button" data-aba="eventos">Eventos</button>
+        <button type="button" class="mini" id="gavetaFechar" title="Ocultar o painel (o botão Painel, em cima, mostra de novo)" aria-label="Ocultar o painel">»</button>
       </nav>
       <div class="aba" id="aba-sinais"></div>
       <div class="aba" id="aba-conexoes" hidden></div>

@@ -19,13 +19,15 @@ const SH = path.join(RAIZ, 'rede', 'rede-hub.sh');
 const WIN = process.platform === 'win32';
 const ehIp = (t) => /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(t || '') && t.split('.').every((n) => +n <= 255);
 
-/** Lista do que a rede precisa ter: CLP + um IP por simulador que pede IP + extras. */
+/** Lista do que a rede precisa ter: CLP + um IP por simulador que pede IP (e os IPs adicionais da ficha) + extras. */
 function planoDeIps(cfg, fichas) {
   const itens = [{ ip: cfg.rede.ipClp, papel: 'CLP / CODESYS', id: null, origem: true }];
   for (const f of fichas) {
     if (!f.rede.precisaIp) continue;
     const ip = cfg.ips[f.id] || f.rede.ipSugerido;
     if (ehIp(ip)) itens.push({ ip, papel: f.nome, id: f.id, origem: false });
+    // IPs adicionais do mesmo simulador (ex.: a célula do UR5e, com o seu próprio servidor Modbus). Ficha: rede.ipsAdicionais = [{ ip, papel, variavel }]
+    for (const a of f.rede.ipsAdicionais || []) if (a && ehIp(a.ip)) itens.push({ ip: a.ip, papel: `${f.nome} · ${a.papel || 'IP adicional'}`, id: null, origem: false, adicional: true });
   }
   for (const ip of cfg.rede.ipsExtras || []) if (ehIp(ip)) itens.push({ ip, papel: 'IP extra', id: null, origem: false, extra: true });
   return itens;

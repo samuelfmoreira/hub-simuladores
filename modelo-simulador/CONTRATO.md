@@ -97,6 +97,7 @@ Todo cartão tem o botão **Restaurar original**, que volta o simulador ao estad
 | `rede.portas` | portas que o simulador abre; o HUB verifica conflitos antes de iniciar |
 | `rede.descricaoIp` | opcional, para quem não usa IP do HUB: texto mostrado no lugar do IP (ex.: "IP gravado pelo CLP via DCP") |
 | `rede.seSemIp` | valores de variáveis quando não houver IP próprio (ex.: Modbus 502 → 5020) |
+| `rede.ipsAdicionais` | opcional, para o simulador que tem mais de um equipamento na rede: lista de `{ "ip", "papel", "variavel", "semIp" }`. A aba Rede lista e cria cada IP. Ao iniciar, o HUB envia `SIM_<VARIAVEL>` com o IP **só se ele existir no PC**; se não existir, a variável não vai e o texto de `semIp` aparece como aviso no registro. Ex.: a célula do UR5e, `ip_celula` → `SIM_IP_CELULA` |
 | `variaveis` | valores padrão enviados como `SIM_<NOME>` |
 | `preservarAoAtualizar` | arquivos e pastas mantidos ao importar uma versão nova |
 | `aprender` | aulas relacionadas, pelo id (`modbus-tcp`, `ethernetip-cip`, `arquivo-eds`, `redes-ip`, `diagnostico`) |
@@ -118,6 +119,7 @@ Todo cartão tem o botão **Restaurar original**, que volta o simulador ao estad
 | 192.168.100.24 | Scanner de segurança Keyence SZ-V (EtherNet/IP + Modbus TCP das E/S da célula, porta 502) |
 | 192.168.100.25 | Keyence CV-X480, modo avançado (câmera 1; câmeras extras pedem IPs extras) |
 | 192.168.100.26 | Robô colaborativo UR5e (Modbus TCP na 502 + EtherNet/IP) |
+| 192.168.100.27 | Célula do UR5e: Modbus TCP na 502 das esteiras, máquina e sensores (IP adicional do mesmo simulador) |
 | — | Sistema de Incêndio + Soft SSW-05: cliente Modbus TCP, não ocupa IP (conecta no CLP) |
 | — | Bancada didática WEG CFW500 e Bancada didática Soft-Starter SSW05: sem CLP e sem rede, não ocupam IP |
 | — | Estação de bombeamento TQ-01: cliente OPC UA, não ocupa IP (conecta no CLP, porta 4840) |

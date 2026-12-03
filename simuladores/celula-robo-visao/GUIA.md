@@ -82,7 +82,8 @@ O modo **Manual** liga cada atuador com um clique na aba Sinais. Serve para test
 | Painel do operador | LIGA, DESLIGA, RESET, EMERGÊNCIA e a porta. Também dá para clicar nos botões e na porta no 3D |
 | Indicadores | boas na bandeja, refugo correto, bandejas, peças por minuto e os quatro erros |
 | **Tela do CV-X** | abre o simulador da câmera dentro da célula, em três tamanhos (veja abaixo) |
-| **Painel** | abas Sinais, Conexões, Processo e Eventos |
+| **Painel** | abas Sinais, Conexões, Processo e Eventos. O **»** ao lado das abas oculta o painel; o botão Painel mostra de novo |
+| Botão **–** dos quadros (ou clique no título do quadro) | oculta a imagem da câmera, os botões do operador ou os indicadores, para deixar o 3D livre. O **+** (ou o título de novo) mostra outra vez. O navegador lembra a escolha |
 
 ![Vista Câmera: a placa parada no campo da imagem, o robô esperando e a bandeja](guia/vista-camera.webp)
 

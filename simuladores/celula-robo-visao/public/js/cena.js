@@ -175,7 +175,12 @@ export function criarCena(canvas) {
   // "alta": oclusão de ambiente (sombra de contato nos cantos e sob as peças) e brilho nas luzes.
   // "normal": só o desenho direto, para PCs mais simples. Se a alta ficar lenta, a cena troca sozinha.
   const pedido = new URLSearchParams(location.search).get("q");
-  let guardada = null; try { guardada = localStorage.getItem("celula.qualidade"); } catch (e) { /* sem armazenamento */ }
+  let guardada = null;
+  try {
+    guardada = localStorage.getItem("celula.qualidade");
+    // "normal" gravado pela medição antiga (que contava o engasgo da abertura): mede de novo, uma vez
+    if (guardada === "normal" && !["manual", "auto2"].includes(localStorage.getItem("celula.qualidadeOrigem"))) guardada = null;
+  } catch (e) { /* sem armazenamento */ }
   let qualidade = pedido || guardada || "alta", composer = null, medida = { n: 0, soma: 0, ant: 0, feita: !!pedido || !!window.__filme };
   function montarPos() {
     if (composer) { composer.dispose(); composer = null; }
@@ -185,8 +190,8 @@ export function criarCena(canvas) {
     composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
     composer.addPass(new RenderPass(cena, camera));
     const ao = new GTAOPass(cena, camera, w, h);
-    ao.updateGtaoMaterial({ radius: 60, distanceExponent: 1.5, thickness: 1.4, scale: 1.15, samples: 12, screenSpaceRadius: false });
-    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+    ao.updateGtaoMaterial({ radius: 60, distanceExponent: 1.5, thickness: 1.4, scale: 1.15, samples: 8, screenSpaceRadius: false });
+    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
     ao.blendIntensity = 0.85;
     composer.addPass(ao);
     composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.16, 0.35, 2.6));
@@ -195,7 +200,7 @@ export function criarCena(canvas) {
   function definirQualidade(q, automatico) {
     qualidade = q === "normal" ? "normal" : "alta";
     if (!automatico) medida.feita = true;
-    try { localStorage.setItem("celula.qualidade", qualidade); } catch (e) { /* sem armazenamento */ }
+    try { localStorage.setItem("celula.qualidade", qualidade); localStorage.setItem("celula.qualidadeOrigem", automatico ? "auto2" : "manual"); } catch (e) { /* sem armazenamento */ }
     montarPos();
     if (api.aoQualidade) api.aoQualidade(qualidade, !!automatico);
   }
@@ -857,12 +862,16 @@ export function criarCena(canvas) {
       cogumelo.position.y += ((cur.op.emergencia ? 79 : 86) - cogumelo.position.y) * 0.3;
     }
     if (composer) composer.render(); else renderer.render(cena, camera);
-    // mede os primeiros quadros: se a qualidade alta passar de ~45 ms por quadro (ou em 3 s, o que vier antes), volta para a normal
+    // Mede a qualidade alta depois que a abertura assentou (2,5 s: texturas, modelo do robô, primeiras sombras).
+    // Se a média passar de 50 ms por quadro em 60 quadros (ou em 4 s), volta para a normal.
     if (!medida.feita && qualidade === "alta") {
       const agora = performance.now();
-      if (!medida.ant) medida.ant = agora; else medida.n++;
-      const passou = agora - medida.ant;
-      if (medida.n >= 60 || (passou >= 3000 && medida.n >= 2)) { medida.feita = true; if (passou / medida.n > 45) definirQualidade("normal", true); }
+      if (!medida.t0) medida.t0 = agora;
+      else if (agora - medida.t0 > 2500) {
+        if (!medida.ant) medida.ant = agora; else medida.n++;
+        const passou = agora - medida.ant;
+        if (medida.n >= 60 || (passou >= 4000 && medida.n >= 2)) { medida.feita = true; if (passou / medida.n > 50) definirQualidade("normal", true); }
+      }
     }
   }
   function quadro() { if (!filme) desenhar(); requestAnimationFrame(quadro); }

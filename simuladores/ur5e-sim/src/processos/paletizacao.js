@@ -44,16 +44,16 @@ module.exports = {
     const e = c.e, io = c.robo.io;
     const naPega = passoEntrada(c, dt);
     c.setDI(0, !!naPega);
-    c.din.ledE = { on: io.di[0] };
+    c.din.ledE = { on: c.sen(0) };
     // troca de pallet: borda de subida em DO4
-    if (io.do[4] && !e.antDO4 && e.estado === 'presente') {
+    if (c.cmd(4) && !e.antDO4 && e.estado === 'presente') {
       const n = c.pecas.filter(p => p.onde === 'pallet').length;
       const certas = c.pecas.filter(p => p.onde === 'pallet' && this._naGrade(p)).length;
       if (certas === NC * NL * NK && n === certas) { e.completos++; c.produziu(); c.evento('Pallet completo retirado (12 caixas no lugar).'); }
       else { e.incompletos++; c.evento(`Pallet retirado INCOMPLETO ou desalinhado: ${certas} de 12 caixas na posição.`, 'aviso'); }
       e.estado = 'saindo';
     }
-    e.antDO4 = io.do[4];
+    e.antDO4 = c.cmd(4);
     if (e.estado === 'saindo') {                        // pallet cheio segue para a envolvedora (+Y)
       const d = dt * VEL; e.pallet += d;
       for (const p of c.pecas) if (p.onde === 'pallet') p.pose[1] += d;

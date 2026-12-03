@@ -50,7 +50,7 @@ Ao receber uma versão nova, o GitHub Actions (`.github/workflows/publicar.yml`)
 | Servomotor WEG SCA06 | EtherNet/IP adapter, Modbus TCP servidor | 192.168.100.22 | 3000 |
 | Processo com visão 3D | Modbus TCP cliente | (cliente) | 3000 → 3100 se ocupada |
 | Remoto IO-Link TBEN-L | PROFINET device, mestre IO-Link | IP via DCP (CODESYS) | 8081 |
-| Robô colaborativo UR5e | Modbus TCP servidor e cliente, EtherNet/IP adapter | 192.168.100.26 | 3010 |
+| Robô colaborativo UR5e | Modbus TCP servidor e cliente, EtherNet/IP adapter; Modbus TCP servidor da célula | 192.168.100.26 (robô) e 192.168.100.27 (célula) | 3010 |
 
 O CLP / CODESYS fica em **192.168.100.10**.
 
@@ -98,7 +98,7 @@ Todas marcadas com `[HUB]` no código. Mantenha nas suas cópias principais:
 | SCA06 | lê `SIM_HTTP_PORT`, `SIM_IP` e `SIM_MODBUS`; Modbus no IP do adapter; ListIdentity informa o IP certo; CLP virtual usa o IP do adapter |
 | Keyence CV-X400 | lê `SIM_HTTP_PORT`; sem `config_cameras.json`, a câmera 1 usa `SIM_IP` |
 | Processo com visão 3D | lê `SIM_HTTP_PORT` |
-| Robô colaborativo UR5e 1.3.0.1 | `server.js`: lê `SIM_IP` e `SIM_MODBUS`, tela em todas as placas, dados em `data/` (era `dados/`); `src/eip.js`: o CLP virtual sai pelo IP do robô; `public/index.html`: trecho do "Restaurar original", nome no topo ("Robô UR5e") e na aba; entraram `simulador.json`, `GUIA.md`, `guia/`, `icone.svg`, `INICIAR_SIMULADOR.bat`, `INSTALAR.bat`, `scripts/` (saiu o `iniciar.bat`); nota no topo do `LEIA-ME.md`; ficou de fora o `PASSAGEM-PARA-OUTRO-CLAUDE.md` do zip original; a ficha lista os EDS em `arquivos.eds` e os demais em `arquivos.downloads` |
+| Robô colaborativo UR5e 1.4.0.1 | `server.js`: lê `SIM_IP`, `SIM_MODBUS` e `SIM_IP_CELULA` (com esse IP, o Modbus da célula escuta nele na porta 502; sem ele, fica na 503 do IP do robô), tela em todas as placas, dados em `data/` (era `dados/`); `src/eip.js`: o CLP virtual sai pelo IP do robô; `public/index.html`: trecho do "Restaurar original", nome no topo ("Robô UR5e") e na aba; `public/js/app.js`, `public/celula.html` e `public/roteiro.html`: mostram o IP e a porta reais da célula; entraram `simulador.json` (com `rede.ipsAdicionais`), `GUIA.md`, `guia/`, `icone.svg`, `INICIAR_SIMULADOR.bat`, `INSTALAR.bat`, `scripts/` (saiu o `iniciar.bat`); nota no topo do `LEIA-ME.md`; ficou de fora o `PASSAGEM-PARA-OUTRO-CLAUDE.md` do zip original; a ficha lista os EDS em `arquivos.eds` e os demais em `arquivos.downloads` |
 | Célula robótica 3D guiada por Sistema de Visão | nenhum desde a 1.3.0 (já vem com o nome "guiada por Sistema de Visão") |
 | Sistema de visão CV-X480 (modo avançado) 1.2.0.1 | nome da célula ("guiada por Sistema de Visão") na seção "Ligação com a célula robótica 3D" do GUIA.md |
 | Bancada didática Soft-Starter SSW05 | lê `SIM_HTTP_PORT`; com `HUB=1` não abre o navegador; porta padrão 3400 (era 3001); trecho do "Restaurar original" no `index.html`; nome no topo e na aba; `APP_VERSION` e `package.json` em 3.2.0.1; .bat no padrão do HUB |

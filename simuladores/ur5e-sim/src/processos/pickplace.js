@@ -26,7 +26,7 @@ module.exports = {
     c.e = { naCaixa: 0 };
     c.apoios = [apoioAlimentador(A)];
     c.esteiras = [Object.assign({}, EST, {
-      ligada: () => c.robo.io.do[3],
+      ligada: () => c.cmd(3),
       aoSair: (p) => {                                // a peça cai da ponta da esteira na caixa coletora
         const n = c.e.naCaixa++, k = n % (NX * NY), cam = Math.floor(n / (NX * NY));
         const jx = ((p.id * 37) % 9 - 4) * 0.0008, jy = ((p.id * 53) % 9 - 4) * 0.0008;
@@ -48,7 +48,7 @@ module.exports = {
   passo(c, dt) {
     const tem = alimentar(c, A, dt, () => ({ cor: [CORES.laranja, CORES.azul, CORES.verde, CORES.amarelo][c._id % 4] }));
     c.setDI(0, tem);
-    c.din.ledA = { on: c.robo.io.di[0] };
+    c.din.ledA = { on: c.sen(0) };
     // sensor de contagem no fim da esteira
     let passando = false;
     for (const p of c.pecas) {

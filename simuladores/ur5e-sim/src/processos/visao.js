@@ -23,6 +23,12 @@ module.exports = {
   nome: '4 · Seleção com Sistema de Visão',
   resumo: 'Inspecionar cada peça com o Sistema de Visão e separar em Linha A, Linha B ou Refugo.',
   ferramenta: 'garra',
+  // modo "CLP comanda a célula": o Sistema de Visão entrega a classe e o contador no Modbus da célula;
+  // o CLP repassa a classe para o registrador 128 do robô (o programa lê com read_port_register(128))
+  numerosCelula: [
+    { chave: 'r0', nome: 'Classe_Peca', desc: 'Classe da peça: 0 = sem peça, 1 = A (azul), 2 = B (laranja), 3 = refugo', registroRobo: 128 },
+    { chave: 'r1', nome: 'Contador_Inspecoes', desc: 'Contador de inspeções do Sistema de Visão', registroRobo: 129 },
+  ],
   nomes: { di0: 'Peca_na_Inspecao', di1: 'Inspecao_Concluida', di2: 'Resultado_OK', di3: 'Resultado_NG', do3: 'Esteira', do4: 'Trigger_Visao' },
 
   iniciar(c) {
@@ -50,7 +56,7 @@ module.exports = {
         if (c.e.noRefugo > 8) { c.pecas = c.pecas.filter(x => x.onde !== 'refugo' || x === p); c.e.noRefugo = 1; p.pose[0] = REFUGO.c[0] - 0.031; p.pose[1] = REFUGO.c[1] - 0.031; p.pose[2] = 0.033; c.evento('Caixa de refugo cheia: esvaziada.'); }
       },
     }];
-    c.robo.reg.porta[0] = 0;
+    c.num(0, 0);
   },
   // peça solta sobre uma das esteiras de saída: confere a classe
   aoPousar(c, p, m) {
@@ -73,22 +79,22 @@ module.exports = {
     const e = c.e, io = c.robo.io;
     const naPos = passoEntrada(c, dt);
     c.setDI(0, !!naPos);
-    c.din.ledE = { on: io.di[0] };
+    c.din.ledE = { on: c.sen(0) };
     // disparo (borda de subida em DO4)
-    if (io.do[4] && !e.ant4 && e.tVis <= 0) { e.tVis = T_VISAO; e.flash = 0.12; e.res = null; }
-    e.ant4 = io.do[4];
+    if (c.cmd(4) && !e.ant4 && e.tVis <= 0) { e.tVis = T_VISAO; e.flash = 0.12; e.res = null; }
+    e.ant4 = c.cmd(4);
     if (e.tVis > 0) {
       e.tVis -= dt;
       if (e.tVis <= 0) {
         e.inspecoes++;
-        c.robo.reg.porta[1] = e.inspecoes & 0xffff;
+        c.num(1, e.inspecoes & 0xffff);
         if (naPos) { naPos.inspecionada = true; e.res = { classe: naPos.classe, peca: naPos }; }
         else { e.res = { classe: 0, peca: null }; c.evento('Sistema de Visão: disparo sem peça parada no campo de visão (resultado NG, classe 0).', 'aviso'); }
-        c.robo.reg.porta[0] = e.res.classe;
+        c.num(0, e.res.classe);
       }
     }
     // o resultado é mantido até a peça sair da posição de inspeção
-    if (e.res && e.res.peca && e.res.peca !== naPos) { e.res = null; c.robo.reg.porta[0] = 0; }
+    if (e.res && e.res.peca && e.res.peca !== naPos) { e.res = null; c.num(0, 0); }
     e.flash = Math.max(0, e.flash - dt);
     c.din.flash = { on: e.flash > 0 };
     c.setDI(1, !!e.res && e.tVis <= 0);

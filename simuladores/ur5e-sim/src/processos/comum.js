@@ -85,7 +85,7 @@ const ENTRADA = defEntrada(PEGA_ENTRADA);
 // gerar() devolve as propriedades de cada peça nova; ligada() diz se o motor está ligado (padrão: DO3 do robô)
 function esteiraEntrada(c, gerar, def = ENTRADA, ligada) {
   const e = Object.assign({}, def, {
-    ligada: ligada || (() => c.robo.io.do[3]),
+    ligada: ligada || (() => c.cmd(3)),
     aoSair: () => { c.cont.quedas++; c.evento('Uma peça passou do fim da esteira e caiu.', 'aviso'); },
   });
   c.esteiras.push(e);

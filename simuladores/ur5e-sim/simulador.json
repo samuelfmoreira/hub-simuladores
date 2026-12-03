@@ -3,8 +3,8 @@
   "nome": "Robô colaborativo UR5e",
   "fabricante": "Universal Robots",
   "tipo": "Robô colaborativo (cobot)",
-  "versao": "1.3.0.1",
-  "descricao": "Cobot UR5e com Teach Pendant no estilo PolyScope 5 e célula 3D com o modelo oficial do robô. O aluno liga o robô, ensina pontos, monta o programa em árvore (MoverJ, MoverL, Esperar, Definir, Se, Laço, Script) e configura a comunicação como no real. Cinco processos para praticar, cada um numa mini linha com a máquina anterior, as esteiras e a máquina seguinte: pick & place (laboratório de escola técnica), paletização, alimentação de máquina CNC, seleção com Sistema de Visão e aplicação de cola (galpão de fábrica). Célula aberta, protegida por scanner de segurança a laser. Cada processo tem roteiro, placar de missão e solução de exemplo. Com o CLP: servidor Modbus TCP com o mapa da UR, cliente Modbus e adapter EtherNet/IP (Assemblies 100 e 112), com EDS de sinais nomeados, tela de diagnóstico e guia passo a passo para o CODESYS. Dois usos: o treinamento real, com o CLP de verdade, ou o botão Ajuste rápido, que deixa tudo rodando com um CLP virtual.",
+  "versao": "1.4.0.1",
+  "descricao": "Cobot UR5e com Teach Pendant no estilo PolyScope 5 e célula 3D com o modelo oficial do robô. O aluno liga o robô, ensina pontos, monta o programa em árvore (MoverJ, MoverL, Esperar, Definir, Se, Laço, Script) e configura a comunicação como no real. Cinco processos para praticar, cada um numa mini linha com a máquina anterior, as esteiras e a máquina seguinte: pick & place (laboratório de escola técnica), paletização, alimentação de máquina CNC, seleção com Sistema de Visão e aplicação de cola (galpão de fábrica). Célula aberta, protegida por scanner de segurança a laser. Cada processo tem roteiro, placar de missão e solução de exemplo. A célula pode ficar na fiação do robô ou ser comandada pelo CLP, por um servidor Modbus TCP próprio (esteiras, máquina, Sistema de Visão e sensores). Com o CLP: servidor Modbus TCP com o mapa da UR, cliente Modbus e adapter EtherNet/IP (Assemblies 100 e 112), com EDS de sinais nomeados, tela de diagnóstico e guia passo a passo para o CODESYS. Dois usos: o treinamento real, com o CLP de verdade, ou o botão Ajuste rápido, que deixa tudo rodando com um CLP virtual.",
   "protocolos": [
     "Modbus TCP",
     "EtherNet/IP"
@@ -31,6 +31,11 @@
       },
       {
         "proto": "tcp",
+        "porta": 503,
+        "uso": "Modbus TCP da célula, só quando o IP 192.168.100.27 não existe (com ele: porta 502 no IP da célula)"
+      },
+      {
+        "proto": "tcp",
         "porta": 44818,
         "uso": "EtherNet/IP explícito"
       },
@@ -47,7 +52,16 @@
     ],
     "seSemIp": {
       "modbus": 5020
-    }
+    },
+    "ipsAdicionais": [
+      {
+        "ip": "192.168.100.27",
+        "papel": "célula (Modbus TCP na 502)",
+        "variavel": "ip_celula",
+        "semIp": "O Modbus da célula fica na porta 503 do IP do robô. Crie a rede virtual na aba Rede para a célula ter o IP próprio."
+      }
+    ],
+    "observacao": "Dois endereços: o robô em 192.168.100.26 (Modbus TCP 502 e EtherNet/IP) e a célula em 192.168.100.27 (Modbus TCP 502), usada quando o CLP comanda a célula."
   },
   "variaveis": {
     "modbus": 502

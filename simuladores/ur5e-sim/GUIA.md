@@ -19,15 +19,16 @@ O Ajuste rápido não ensina a programar: use para mostrar o resultado e depois 
 |---|---|
 | IP do robô | **192.168.100.26**, na rede virtual do HUB (botão *Configurar a rede*) |
 | Tela | Porta **3010**. O CLP virtual de teste abre em `/clp.html`, pelo botão **CLP virtual** do topo |
-| Modbus TCP | Servidor do robô na porta **502** do IP do robô. Sem a rede virtual criada, o HUB usa a **5020** |
+| Modbus TCP do robô | Servidor do robô na porta **502** do IP do robô. Sem a rede virtual criada, o HUB usa a **5020** |
+| Modbus TCP da célula | As esteiras, a máquina e os sensores têm um servidor separado, com IP próprio: **192.168.100.27**, porta **502**. Só vale quando a célula é comandada pelo CLP (seção 9). Sem a rede virtual criada, fica na porta **503** do IP do robô |
 | EtherNet/IP | Adapter no IP do robô: TCP e UDP 44818, UDP 2222 |
 | Arquivos para o CLP | No cartão: `UR5e_sim_nomes.eds` (recomendado), `UR5e_sim.eds`, `UR5e_CODESYS.txt` e as UDTs do Studio 5000 |
 | Seus programas | Ficam guardados na pasta `data` do simulador e voltam na próxima abertura |
 | Restaurar original | Apaga os seus programas e a instalação (nomes de sinais, fieldbus, TCP) e volta ao Pick & Place de fábrica |
 
-O IP e as portas em uso aparecem no topo da tela ("IP do robô", "Modbus TCP", "EtherNet/IP").
+O IP e as portas em uso aparecem no topo da tela ("IP", "Robô Modbus", "Célula Modbus", "EtherNet/IP").
 
-> **Atenção:** depois de instalar esta versão do HUB, clique em **Configurar a rede** uma vez, para o Windows ganhar o IP 192.168.100.26.
+> **Atenção:** depois de instalar esta versão do HUB, clique em **Configurar a rede** uma vez, para o Windows ganhar os IPs 192.168.100.26 (robô) e 192.168.100.27 (célula).
 
 ## 3. A tela
 
@@ -165,6 +166,8 @@ Erro de programação tem consequência, como no real: entrar na máquina com a 
 
 ![Roteiro do exercício da Alimentação de máquina](guia/roteiro.png)
 
+Nos cinco processos dá para escolher **quem comanda a célula**: o robô, pela fiação nas DI/DO (é como vem), ou o CLP, pelo Modbus da célula. Veja "A célula comandada pelo CLP", na seção 9.
+
 Sinais iguais em todos os processos:
 
 | Sinal | Nome | Sentido |
@@ -183,6 +186,8 @@ O robô tem três recursos, todos em **Instalação > Fieldbus**:
 | **Servidor MODBUS** | Servidor (escravo) na porta 502 | O CLP lê o estado do robô e escreve saídas e registradores |
 | **EtherNet/IP** | Adapter | Troca cíclica com o CLP (scanner): é o caminho mais usado em célula |
 | **MODBUS (cliente)** | Cliente (mestre) | O robô lê e escreve em módulos de E/S ou em outro CLP |
+
+A célula (esteiras, máquina, Sistema de Visão e sensores) também pode falar direto com o CLP, por um **servidor Modbus TCP só dela**. Isso fica no fim desta seção.
 
 ### Sinais do CLP para dar partida
 
@@ -316,6 +321,61 @@ No CODESYS: *Ethernet* > **Modbus TCP Master** > **Modbus TCP Slave**, IP 192.16
 
 Em *Instalação > MODBUS (cliente)* o robô vira mestre: adicione a unidade (IP e porta), crie os sinais (entrada digital, saída digital, registrador de entrada ou de saída), dê nome a cada um e use o nome no programa. Serve para ler um módulo de E/S remoto ou conversar com o CLP sem o CLP ter de comandar o robô.
 
+### A célula comandada pelo CLP (Modbus da célula)
+
+Numa célula de verdade, nem sempre os sensores e as esteiras são ligados no robô. Muitas vezes eles vão para o **CLP da linha**, e o robô só recebe do CLP o que precisa saber. O simulador faz os dois jeitos. A escolha fica no painel **Célula** da vista 3D, em **Quem comanda a célula**:
+
+| Opção | Como fica |
+|---|---|
+| **Fiação no robô (DI/DO)** | É o padrão. Os sensores entram nas entradas digitais do robô, e as esteiras e a máquina saem das saídas digitais do robô |
+| **CLP, pelo Modbus da célula** | As esteiras, a máquina, o Sistema de Visão e os sensores saem do robô e passam para um servidor Modbus TCP próprio. O CLP conversa com **dois equipamentos**: a célula e o robô |
+
+![Painel Célula com "CLP, pelo Modbus da célula" e o indicador Célula Modbus no topo](guia/celula-clp.png)
+
+Endereços no HUB, com a rede virtual criada:
+
+| Equipamento | IP | Protocolo |
+|---|---|---|
+| Robô | 192.168.100.26 | Modbus TCP na porta 502 **ou** EtherNet/IP |
+| Célula | 192.168.100.27 | Modbus TCP na porta 502 |
+
+Sem a rede virtual, a célula responde na porta **503** do IP do robô. O endereço em uso aparece no topo da tela ("Célula Modbus") e na nota do painel Célula.
+
+**O que o CLP faz com a célula:** liga e desliga as esteiras, abre a porta, fecha a morsa, inicia o ciclo da máquina, dispara o Sistema de Visão; e lê os sensores, o "ciclo concluído" e a classe da peça.
+
+**O que o CLP faz com o robô:** além de `CLP_Iniciar` e `CLP_Libera_Ciclo`, entrega ao robô a **cópia de cada sensor** que o programa do robô precisa e recebe os **pedidos** do robô:
+
+| Sentido | No robô | Modbus do robô | Para quê |
+|---|---|---|---|
+| CLP → robô | `input_bit_reg[8+n]`, onde n é o número da entrada digital que o sensor usava | coil 308+n | Cópia dos sensores da célula (peça na posição, porta aberta, ciclo concluído...) |
+| Robô → CLP | `output_bit_reg[8+n]`, onde n é o número da saída digital que o comando usava | coil 508+n | Pedidos do robô (abrir porta, fechar morsa, iniciar ciclo, disparar a inspeção...) que o CLP repassa à célula |
+| CLP → robô | registrador 128 em diante | registrador 128 em diante | Números (classe da peça, contador de inspeções) |
+
+A página **Mapa Modbus da célula** (`/celula.html`, pelo link do painel ou pelo indicador do topo) mostra tudo isso para o processo escolhido, com os valores ao vivo, e diz para cada sinal da célula **em qual bit do robô** o CLP deve repassar.
+
+![Mapa Modbus da célula: comandos, sensores, números, o que repassar ao robô e as últimas requisições](guia/celula-modbus.png)
+
+No print, o simulador rodava num PC de teste, com outros IPs. No HUB aparecem 192.168.100.26 e 192.168.100.27.
+
+Nessa página você pode **trocar o endereço e o nome** de cada sinal (fica salvo por processo), **baixar o mapa em CSV** para montar a lista de variáveis do CLP e **restaurar o padrão**.
+
+Mapa padrão da célula em cada processo. Coil = comando do CLP (FC 01 lê, FC 05 e 15 escrevem); entrada discreta = sensor ou estado (FC 02); registrador de entrada = número (FC 04):
+
+| Processo | Coils (CLP comanda) | Entradas discretas (CLP lê) | Registradores de entrada |
+|---|---|---|---|
+| 1 · Pick & Place | 0 Liga_Esteira_Saida | 0 Sensor_Alimentador · 1 Esteira_Saida_Ligada | 0 Pecas_Produzidas |
+| 2 · Paletização | 0 Liga_Esteira_Entrada · 1 Trocar_Pallet (pulso) | 0 Caixa_na_Posicao · 1 Pallet_Presente · 2 Esteira_Entrada_Ligada | 0 Pecas_Produzidas |
+| 3 · Alimentação de máquina | 0 Liga_Esteira_Entrada · 1 Liga_Esteira_Saida · 2 Abrir_Porta · 3 Fechar_Morsa · 4 Iniciar_Ciclo (pulso) · 5 Reset_Maquina (pulso) | 0 Peca_Bruta · 1 Porta_Aberta · 2 Porta_Fechada · 3 Morsa_Fechada · 4 Maquina_em_Ciclo · 5 Ciclo_Concluido · 6 Alarme_Maquina · 7 Esteira_Entrada_Ligada · 8 Esteira_Saida_Ligada | 0 Pecas_Produzidas |
+| 4 · Seleção com Sistema de Visão | 0 Liga_Esteira_Entrada · 1 Liga_Esteira_Linha_A · 2 Liga_Esteira_Linha_B · 3 Trigger_Visao (pulso) | 0 Peca_na_Inspecao · 1 Inspecao_Concluida · 2 Resultado_OK · 3 Resultado_NG · 4 Esteira_Entrada_Ligada · 5 Esteira_Linha_A_Ligada · 6 Esteira_Linha_B_Ligada | 0 Classe_Peca (0 sem peça, 1 A, 2 B, 3 refugo) · 1 Contador_Inspecoes · 2 Pecas_Produzidas |
+| 5 · Aplicação de cola | 0 Liga_Esteira_Entrada · 1 Liga_Esteira_Saida · 2 Peca_Pronta (pulso) | 0 Peca_no_Gabarito · 1 Ultima_Peca_OK · 2 Esteira_Entrada_Ligada · 3 Esteira_Saida_Ligada | 0 Pecas_Produzidas |
+
+Observações:
+
+- A **solução de exemplo** de cada processo se converte sozinha para esse modo: as saídas da célula viram bits para o CLP e a esteira sai do programa do robô.
+- No processo 5, a **válvula de cola** continua na saída do robô, porque acompanha o movimento.
+- Endereço fora do mapa responde com exceção Modbus (código 2), como num equipamento real. Com a célula em "Fiação no robô", o servidor da célula responde com a exceção 4.
+- O **Ajuste rápido** nesse modo liga o CLP virtual falando Modbus com o robô e com a célula, pelos dois servidores, para você ver o conjunto funcionando antes de programar o seu CLP.
+
 ## 10. CLP virtual (para testar sem CLP)
 
 O botão **CLP virtual**, no topo, abre uma página com um scanner EtherNet/IP e um mestre Modbus de teste.
@@ -361,7 +421,7 @@ O EtherNet/IP foi testado por fora, com soquetes reais, mas ainda não com um CL
 2. Dê dois cliques em **INSTALAR.bat**: confere o Node.js, baixa as dependências (precisa de internet) e cria o atalho.
 3. Dê dois cliques em **INICIAR_SIMULADOR.bat**. O navegador abre em `http://localhost:3010`. Deixe a janela preta aberta.
 
-Fora do HUB o robô responde em todas as placas de rede do PC. Para prender num IP: `node server.js --ip 192.168.1.50`. Outras opções: `--http 3010`, `--modbus 502`, `--sem-eip`.
+Fora do HUB o robô responde em todas as placas de rede do PC. Para prender num IP: `node server.js --ip 192.168.1.50`. Outras opções: `--http 3010`, `--modbus 502`, `--modbus-celula 503`, `--ip-celula 192.168.1.51` (IP próprio para a célula), `--sem-eip`. Fora do HUB, o Modbus da célula fica na porta 503 do mesmo IP do robô (sem permissão para a 503, vai para a 5030).
 
 ## 14. Problemas comuns
 
@@ -371,6 +431,10 @@ Fora do HUB o robô responde em todas as placas de rede do PC. Para prender num 
 | O CLP manda Iniciar e nada acontece | Confira: robô em **Remoto**, ação "Iniciar programa" no `input_bit_reg[0]`, robô em modo 7 e segurança Normal. O Iniciar é por pulso (borda de subida) |
 | O CODESYS não conecta por EtherNet/IP | Desconecte o CLP virtual; confira o IP 192.168.100.26, o adapter habilitado no pendant e a rede virtual criada |
 | "Modbus TCP :5020" no topo | A porta 502 não estava livre ou a rede virtual não foi criada. Use a porta que aparece no topo ou clique em *Configurar a rede* no HUB |
+| "Célula Modbus :503" no topo, e não o IP 192.168.100.27 | A rede virtual ainda não tem o IP da célula. No HUB, clique em *Configurar a rede*, pare e inicie o simulador |
+| O CLP conecta no Modbus da célula, mas toda leitura dá erro (exceção 4) | A célula está em **Fiação no robô**. No painel Célula, escolha **CLP, pelo Modbus da célula** |
+| O CLP não conecta no Modbus da célula | Confira o IP e a porta no topo da tela ("Célula Modbus") e se a rede virtual tem o IP 192.168.100.27 |
+| As esteiras não ligam mais pelo programa do robô | A célula está no modo CLP. Volte para **Fiação no robô (DI/DO)** no painel Célula, ou comande pelo CLP |
 | O robô para sozinho com parada protetiva | Leia o motivo na aba **Registro**: colisão com a máquina, bico encostado na peça ou limite de segurança |
 | O programa volta a rodar depois do Stop | O CLP (ou o CLP virtual em marcha) está reenviando o Iniciar. Desligue a marcha |
 | O braço aparece simplificado, sem detalhes | As malhas 3D não carregaram. Recarregue com Ctrl + F5 |

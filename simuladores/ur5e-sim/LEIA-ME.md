@@ -1,10 +1,12 @@
 # Robô colaborativo UR5e — Universal Robots e-Series (PolyScope 5)
 
-> **No HUB de Simuladores** este simulador aparece como **Robô colaborativo UR5e** (versão 1.3.0.1 = a 1.3.0 com os ajustes do HUB), no IP 192.168.100.26,
-> tela na porta 3010 e Modbus TCP na 502. O guia de uso é o `GUIA.md` (botão *Guia* do cartão). Ajustes do HUB, marcados com `[HUB]` no código:
-> `server.js` lê `SIM_IP` e `SIM_MODBUS`, a tela escuta em todas as placas e os dados do usuário foram de `dados/` para `data/`;
+> **No HUB de Simuladores** este simulador aparece como **Robô colaborativo UR5e** (versão 1.4.0.1 = a 1.4.0 com os ajustes do HUB), no IP 192.168.100.26,
+> tela na porta 3010 e Modbus TCP do robô na 502. O **Modbus da célula** ganha um IP só dele, **192.168.100.27, também na porta 502**
+> (sem a rede virtual criada, fica na 503 do IP do robô). O guia de uso é o `GUIA.md` (botão *Guia* do cartão). Ajustes do HUB, marcados com `[HUB]` no código:
+> `server.js` lê `SIM_IP`, `SIM_MODBUS` e `SIM_IP_CELULA`, a tela escuta em todas as placas e os dados do usuário foram de `dados/` para `data/`;
 > `src/eip.js`: o CLP virtual sai pelo IP do robô (`localAddress`), senão o Ajuste rápido não recebe o I/O cíclico quando o robô tem IP próprio;
-> `public/index.html` ganhou o trecho do "Restaurar original" e o nome no topo e na aba; entraram `simulador.json`, `GUIA.md`, `guia/`, `icone.svg`,
+> `public/index.html` ganhou o trecho do "Restaurar original" e o nome no topo e na aba; `public/js/app.js`, `public/celula.html` e `public/roteiro.html`
+> mostram o endereço real da célula (IP e porta); entraram `simulador.json`, `GUIA.md`, `guia/`, `icone.svg`,
 > `INICIAR_SIMULADOR.bat`, `INSTALAR.bat` e `scripts/` (o `iniciar.bat` saiu).
 
 Simulador didático do cobot **UR5e** com Teach Pendant no estilo PolyScope 5, célula 3D e
@@ -41,7 +43,7 @@ Arquivos: `public/js/cena3d.js` (laço e câmeras) e `public/js/3d/` (`robo3d`, 
 
 ```bash
 npm install
-node server.js            # ou: INSTALAR.bat e depois INICIAR_SIMULADOR.bat (Windows)
+node server.js            # no Windows: INSTALAR.bat uma vez e depois INICIAR_SIMULADOR.bat
 ```
 
 | Página | Endereço |
@@ -50,9 +52,10 @@ node server.js            # ou: INSTALAR.bat e depois INICIAR_SIMULADOR.bat (Win
 | CLP virtual (scanner EtherNet/IP + mestre Modbus) | http://localhost:3010/clp.html |
 | Diagnóstico EtherNet/IP (conexões, RPI medido, dados byte a byte) | http://localhost:3010/eip.html |
 | Guia EtherNet/IP passo a passo (CODESYS, Studio 5000, erros comuns) | http://localhost:3010/guia-eip.html |
+| Mapa Modbus da célula (endereços editáveis, valores ao vivo) | http://localhost:3010/celula.html |
 | Arquivos EDS para o CLP | http://localhost:3010/eip/UR5e_sim_nomes.eds · http://localhost:3010/UR5e_sim.eds |
 
-Opções: `--http 3010` · `--modbus 502` · `--ip 192.168.1.50` (escuta só nesse IP, útil no HUB com vários IPs) · `--sem-eip`.
+Opções: `--http 3010` · `--modbus 502` · `--modbus-celula 503` · `--ip-celula 192.168.1.51` (IP próprio para a célula) · `--ip 192.168.1.50` (escuta só nesse IP, útil no HUB com vários IPs) · `--sem-eip`.
 No Linux, a porta 502 exige root: se não der, o simulador usa a 5020 automaticamente (aparece no topo da página).
 
 > EtherNet/IP usa TCP/UDP 44818 e UDP 2222. Rode **um simulador EtherNet/IP por vez** (CFW500, SCA06, CV-X, TBEN-L e este disputam as mesmas portas), ou dê um IP diferente para cada um com `--ip`.
@@ -63,6 +66,23 @@ No Linux, a porta 502 exige root: se não der, o simulador usa a 5020 automatica
    configura a comunicação e programa o CLP (CODESYS, Studio 5000, TIA Portal com gateway...).
 2. **Ajuste rápido (demo)** — botão ⚡ no topo: carrega a solução do processo selecionado, habilita EtherNet/IP e Controle Remoto,
    liga o robô e conecta o **CLP virtual** interno, que dá partida e libera os ciclos sozinho.
+
+## Quem comanda a célula: o robô ou o CLP (versão 1.4.0)
+
+No painel **Célula** da vista 3D há a escolha **"Quem comanda a célula"**:
+
+- **Fiação no robô (DI/DO):** como antes. Sensores nas entradas digitais do robô, esteiras e máquina nas saídas digitais.
+- **CLP, pelo Modbus da célula:** as esteiras, a máquina, o Sistema de Visão e os sensores passam a ter um **servidor Modbus TCP próprio**,
+  separado do robô (porta **503**; sem permissão, 5030). O CLP fala com **dois equipamentos**:
+  - **célula** por Modbus: liga/desliga esteira, abre porta, inicia ciclo; lê sensores, "ciclo concluído", classe da peça;
+  - **robô** por Modbus (porta 502) **ou** EtherNet/IP: `CLP_Iniciar`, `CLP_Libera_Ciclo`, a cópia de cada sensor em
+    `input_bit_reg[8+n]` (coil 308+n), os pedidos do robô em `output_bit_reg[8+n]` (coil 508+n) e números nos registradores 128+.
+
+O mapa da célula já vem pronto para cada processo (coils = comandos, entradas discretas = sensores e estados, registradores de entrada = números)
+e cada endereço e nome pode ser trocado na página **/celula.html** (fica salvo por processo; há "Baixar mapa (CSV)" e "Restaurar padrão").
+A solução de cada processo se converte sozinha para esse modo (as DO da célula viram bits para o CLP; a esteira sai do programa).
+O **Ajuste rápido** nesse modo liga o CLP virtual falando **Modbus com o robô e com a célula** (dois servidores, pela rede).
+A válvula de cola (processo 5) continua na saída do robô, porque acompanha o movimento.
 
 ## Tela
 
@@ -162,6 +182,8 @@ Sinais comuns a todos: garra **TDO0** fecha, **TDI0** garra fechada, **TDI1** pe
 node tools/testar-solucoes.js      # roda a solução dos 5 processos em tempo acelerado e mostra a missão
 node tools/testar-eip.js           # 32 verificações do EtherNet/IP por soquetes reais (simulador rodando, CLP virtual desconectado)
 node tools/validar-st.js           # executa o programa de exemplo em ST, ciclo a ciclo, contra o simulador
+node tools/testar-celula-clp.js    # as 5 soluções no modo "CLP comanda a célula", com a lógica do CLP virtual
+node tools/testar-modbus-celula.js # Modbus da célula pela rede: mapa, exceções, endereço personalizado e Ajuste rápido (simulador rodando)
 node tools/gerar-eip.js            # refaz os EDS, o texto do CODESYS e as UDTs a partir do mapa de dados
 ```
 
