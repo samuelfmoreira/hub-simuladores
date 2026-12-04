@@ -6,6 +6,7 @@
  * vêm do servidor; aqui só entra a aparência.
  */
 import { THREE, PI, cx, cil, esfera, tubo, parafuso, grupo, semAO, semSombra, tela, placa, rotulo } from './base.js';
+import { caboMesa, cinta } from './cabos.js';
 import { MAT, T, rep, pintura, plastico, luminoso, RAL } from './materiais.js';
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -38,7 +39,8 @@ function sensor(o, ctx) {
   g.add(lampada(ctx, o.id, '#ff9a00', esfera(0.003, null, [0, 0, 0.0175], 10)));
   g.add(semSombra(esfera(0.002, std({ color: 0x0b3014, emissive: 0x2cff7a, emissiveIntensity: 1.6 }), [0.005, 0, 0.0172], 8)));   // LED "alimentado"
   g.add(cil(0.004, 0.012, MAT.aco, 'z', [-0.004, 0, -0.02], 10));                             // conector M8
-  g.add(tubo([[-0.004, 0, -0.026], [-0.008, 0.004, -0.04], [-0.02, 0.012, -h + 0.006], [-0.05, 0.02, -h + 0.003], [-0.09, 0.022, -h + 0.003]], 0.002, MAT.caboCinza, 16));
+  g.add(caboMesa([[-0.004, 0, -0.026], [-0.005, 0.006, -0.036], [-0.012, 0.0145, -0.05], [-0.0125, 0.0145, -h + 0.035], [-0.02, 0.016, -h + 0.01], [-0.045, 0.02, -h], [-0.075, 0.024, -h], [-0.1, 0.026, -h]], 0.002, MAT.caboCinza, { zMesa: -h, abracadeiras: [6] }));
+  if (h > 0.07) g.add(cinta(-0.0162, -0.0103, -0.0122, 0.0167, -h / 2));   // abraçadeira prendendo o cabo na haste
   if (o.refletor) {                                             // espelho prismático do outro lado
     const d = o.refletor;
     g.add(cx(0.004, 0.024, h + 0.012, MAT.aco, [d + 0.008, 0, -h / 2 + 0.006])); g.add(cx(0.03, 0.03, 0.004, MAT.aco, [d + 0.014, 0, -h + 0.002]));
@@ -125,7 +127,7 @@ function esteira(o, ctx) {
     g.add(cil(0.0275, 0.018, MAT.plasticoPreto, 'y', [u, y0 + s * 0.14, zm], 26));
     g.add(cx(0.036, 0.034, 0.018, azul, [u, y0 + s * 0.085, zm + 0.034], 0.003));
     const du = o.motor === 'inicio' ? 1 : -1;
-    g.add(tubo([[u + du * 0.018, y0 + s * 0.085, zm + 0.034], [u + du * 0.04, y0 + s * 0.09, zm + 0.025], [u + du * 0.05, y0 + s * 0.1, 0.006], [u + du * 0.09, y0 + s * 0.13, 0.004]], 0.0035, MAT.cabo, 18));
+    g.add(caboMesa([[u + du * 0.018, y0 + s * 0.085, zm + 0.034], [u + du * 0.034, y0 + s * 0.088, zm + 0.03], [u + du * 0.044, y0 + s * 0.094, zm], [u + du * 0.05, y0 + s * 0.1, Math.min(zm - 0.04, 0.05)], [u + du * 0.058, y0 + s * 0.108, 0], [u + du * 0.085, y0 + s * 0.125, 0], [u + du * 0.11, y0 + s * 0.135, 0]], 0.0035, MAT.cabo));
   }
   ctx.esteiras[o.id] = { tx, periodo: PER };
   return g;
@@ -152,9 +154,12 @@ function alimentador(o, ctx) {
   const et = placa(0.045, 0.045, TX_PERIGO); et.position.set(0, -0.325, 0.0633); r.add(et);
   // retentor pneumático (segura a fila e solta uma peça por vez)
   r.add(cx(0.02, 0.02, 0.022, MAT.aluminio, [0.046, -0.168, 0.02], 0.002)); r.add(cil(0.008, 0.05, MAT.aluminio, 'x', [0.078, -0.168, 0.02], 12)); r.add(cil(0.003, 0.016, MAT.cromado, 'x', [0.04, -0.168, 0.02], 8));
-  r.add(tubo([[0.1, -0.168, 0.026], [0.11, -0.19, 0.02], [0.1, -0.24, -0.02], [0.06, -0.26, -0.05]], 0.002, std({ color: 0x2a6fd0, roughness: 0.5 }), 12));
   g.add(r);
   const sa = 0.24, ya = ay - 0.03 - sa * Math.cos(a), za = zs + sa * Math.sin(a) - 0.004;      // coluna de apoio da calha
+  // mangueira do retentor: sai do cilindro, desce ao lado da coluna de apoio e entra num passa-cabos
+  const naCalha = (x, y, z) => [ax + x, ay - 0.03 + y * Math.cos(a) + z * Math.sin(a), zs - y * Math.sin(a) + z * Math.cos(a)];
+  const f0 = naCalha(0.104, -0.168, 0.02), f1 = naCalha(0.118, -0.172, 0.012);
+  g.add(caboMesa([f0, f1, [ax + 0.05, f1[1] - 0.01, f1[2] - 0.03], [ax + 0.04, ya + 0.02, za * 0.5], [ax + 0.04, ya + 0.02, 0.03], [ax + 0.05, ya + 0.02, 0], [ax + 0.08, ya + 0.015, 0], [ax + 0.105, ya + 0.01, 0]], 0.002, std({ color: 0x2a6fd0, roughness: 0.5 })));
   g.add(cx(0.03, 0.03, za - 0.006, MAT.perfil, [ax, ya, 0.006 + (za - 0.006) / 2], 0.002)); g.add(cx(0.07, 0.06, 0.006, MAT.aco, [ax, ya, 0.003], 0.001));
   for (const s of [-1, 1]) g.add(parafuso(MAT.acoEscuro, [ax + s * 0.026, ya, 0.006], 0.003, 0.003));
   g.add(sensor({ p: [ax + 0.072, ay, az - 0.004], rz: PI, id: o.id }, ctx));
@@ -194,7 +199,8 @@ function visao(o, ctx) {
   cam.add(cil(0.005, 0.014, MAT.aco, 'z', [0.012, 0.012, -0.068], 10));
   cam.add(semSombra(esfera(0.002, std({ color: 0x0b3014, emissive: 0x2cff7a, emissiveIntensity: 1.6 }), [-0.014, 0.0235, -0.05], 6)));
   g.add(cam);
-  g.add(tubo([[cp.x + 0.012, cp.y - 0.02, cp.z + 0.06], [cp.x + 0.02, cp.y - 0.02, zb - 0.02], [bx + 0.02, by + 0.01, zb - 0.025], [bx + 0.02, by, 0.2], [bx + 0.02, by, 0.01], [bx + 0.05, by + 0.03, 0.004]], 0.003, MAT.cabo, 30));
+  g.add(caboMesa([[cp.x + 0.012, cp.y - 0.02, cp.z + 0.06], [cp.x + 0.02, cp.y - 0.02, zb - 0.02], [bx + 0.02, by + 0.01, zb - 0.025], [bx + 0.0185, by, 0.2], [bx + 0.0185, by, 0.03], [bx + 0.025, by + 0.008, 0], [bx + 0.05, by + 0.03, 0], [bx + 0.075, by + 0.045, 0]], 0.003, MAT.cabo));
+  for (const z of [0.08, 0.2]) g.add(cinta(bx - 0.015, bx + 0.0217, by - 0.015, by + 0.015, z));   // abraçadeiras prendendo o cabo no perfil
   const luz = new THREE.PointLight(0xffffff, 0, 0.9, 1.5); luz.position.copy(cp).lerp(alvo, 0.15); g.add(luz);
   const liga = ctx.leds[o.id + '_anel'];
   ctx.leds[o.id] = (v) => { liga(0.12 + v * 0.9); luz.intensity = v * 1.6; };
@@ -252,7 +258,7 @@ function cnc(o, ctx) {
   g.add(cx(0.15, 0.11, 0.053, MAT.acoEscuro, [-0.66, 0, 0.0785], 0.003));
   for (const s of [-1, 1]) g.add(cx(0.15, 0.012, 0.006, MAT.aco, [-0.66, s * 0.047, 0.108]));
   for (const [id, s] of [['mordA', -1], ['mordB', 1]]) { const m = grp(ctx, id); m.add(cx(0.085, 0.014, 0.035, MAT.aco, [-0.66, s * 0.032, 0.1225], 0.001)); m.add(cx(0.08, 0.003, 0.026, MAT.acoEscuro, [-0.66, s * 0.0245, 0.124])); m.add(cx(0.04, 0.03, 0.02, MAT.acoEscuro, [-0.66, s * 0.054, 0.115], 0.002)); }
-  g.add(cil(0.014, 0.05, MAT.aluminio, 'y', [-0.72, 0.0, 0.078], 16)); g.add(tubo([[-0.735, 0.02, 0.078], [-0.76, 0.05, 0.07], [-0.8, 0.1, 0.06], [-0.86, 0.14, 0.06]], 0.0025, std({ color: 0x2a6fd0, roughness: 0.5 }), 16));
+  g.add(cil(0.014, 0.05, MAT.aluminio, 'y', [-0.72, 0.0, 0.078], 16)); g.add(tubo([[-0.735, 0.02, 0.078], [-0.76, 0.05, 0.07], [-0.8, 0.1, 0.062], [-0.83, 0.116, 0.062], [-0.845, 0.121, 0.062]], 0.0025, std({ color: 0x2a6fd0, roughness: 0.5 }), 16)); g.add(cil(0.005, 0.012, MAT.latao, 'y', [-0.848, 0.124, 0.062], 12));   // engate rápido na coluna
   // cabeçote: avança sobre a morsa durante o ciclo
   const f = grp(ctx, 'fuso');
   f.add(cx(0.11, 0.13, 0.15, cz, [-0.82, 0, 0.45], 0.012)); f.add(cx(0.112, 0.06, 0.02, az, [-0.82, 0, 0.5]));
@@ -305,7 +311,7 @@ function gabarito(o, ctx) {
   const g = new THREE.Group(), [x0] = o.c, mov = grp(ctx, o.g || 'gab');
   for (const s of [-1, 1]) { g.add(cx(0.74, 0.024, 0.006, MAT.aluminio, [-0.72, s * 0.085, 0.003])); g.add(cx(0.74, 0.012, 0.008, MAT.aco, [-0.72, s * 0.085, 0.01])); g.add(cx(0.016, 0.03, 0.02, MAT.borracha, [-1.085, s * 0.085, 0.016])); }
   g.add(cx(0.68, 0.036, 0.022, MAT.aluminio, [-0.72, 0, 0.011], 0.003)); g.add(cx(0.03, 0.044, 0.028, MAT.acoEscuro, [-1.07, 0, 0.014])); g.add(cx(0.03, 0.044, 0.028, MAT.acoEscuro, [-0.375, 0, 0.014]));
-  g.add(tubo([[-0.375, 0.03, 0.02], [-0.33, 0.07, 0.01], [-0.3, 0.14, 0.006], [-0.3, 0.2, 0.004]], 0.0025, std({ color: 0x2a6fd0, roughness: 0.5 }), 16));
+  g.add(caboMesa([[-0.375, 0.03, 0.02], [-0.36, 0.045, 0.006], [-0.335, 0.075, 0], [-0.31, 0.13, 0], [-0.3, 0.17, 0], [-0.3, 0.2, 0]], 0.0025, std({ color: 0x2a6fd0, roughness: 0.5 }), { abracadeiras: [3] }));
   for (const dx of [-0.085, 0.085]) for (const s of [-1, 1]) mov.add(cx(0.045, 0.032, 0.014, MAT.acoEscuro, [x0 + dx, s * 0.085, 0.019], 0.002));
   mov.add(cx(0.27, 0.215, 0.012, MAT.aluminio, [x0, 0, 0.032], 0.002));
   mov.add(cx(0.2, 0.14, 0.002, MAT.acoEscuro, [x0, 0, 0.039]));

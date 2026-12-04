@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.36.0
+- **Robô colaborativo UR5e (1.4.2.1)**: cabos e mangueiras da mesa com montagem realista. Ficam apoiados no tampo, presos com abraçadeiras e entram em passa-cabos, sem pontas soltas nem flutuando: sensores, motor das esteiras, câmera do Sistema de Visão, mangueiras da cola, do alimentador e da morsa, e cabo da torre luminosa. Prints do guia refeitos.
+
 ## 1.35.0
 - **Robô colaborativo UR5e (1.4.1.1)**: o centro de usinagem (processo 3) ficou mais alto, para o braço entrar pela porta sem atravessar a moldura. Agora o braço inteiro é conferido contra a moldura e o teto da máquina: entrar com o punho alto demais dá parada protetiva. Botão **🏷 Ocultar rótulos** (tecla R) na vista 3D, para esconder e mostrar os nomes dos pontos e dos equipamentos. Guia com três prints novos.
 

@@ -6,6 +6,7 @@
  *   'laboratorio'  laboratório de escola técnica (laboratorio.js)
  * É um robô colaborativo: a célula é aberta, sem gradil.
  */
+import { caboMesa } from './cabos.js';
 import { THREE, PI, cx, cil, esfera, tubo, parafuso, grupo, semAO, semSombra, tela, placa, fundir } from './base.js';
 import { MAT, T, rep, pintura, plastico, luminoso, RAL } from './materiais.js';
 import { sapata, placaX, placaFrente, etiqueta, TX_PERIGO, Z0 } from './equip.js';
@@ -50,7 +51,6 @@ function mesa(g) {
   // canaleta ranhurada atrás do quadro, com os cabos dos sensores
   const duto = std({ map: rep(T.ventilacao, 60, 1), roughness: 0.65, color: 0xc2c7cc });
   g.add(cx(1.3, 0.04, 0.06, duto, [-0.35, 0.6225, -0.052], 0.002)); g.add(cx(1.302, 0.042, 0.006, MAT.plasticoCinza, [-0.35, 0.6225, -0.02]));
-  for (const x of [-0.95, -0.55, -0.1]) g.add(tubo([[x, 0.6225, -0.021], [x + 0.01, 0.626, 0.0], [x + 0.03, 0.622, 0.004], [x + 0.06, 0.6, 0.004]], 0.0022, MAT.caboCinza, 12));
   g.add(tubo([[0.28, 0.6225, -0.08], [0.3, 0.6, -0.2], [0.24, 0.5, -0.5], [0.18, 0.42, -0.62]], 0.006, MAT.caboCinza, 24));
   // lateral direita: unidade de preparação de ar, ilha de válvulas e módulo de E/S remoto
   const xp = 0.3775, pl = xp + 0.004;
@@ -141,7 +141,7 @@ function torre(g) {
   const mats = ['#1fb84a', '#f2b705', '#e0332b'].map(c => luminoso(c));
   mats.forEach((m, i) => { const z = 0.38 + i * 0.056; g.add(semSombra(cil(0.027, 0.048, m, 'z', [p[0], p[1], z], 28))); g.add(cil(0.0285, 0.008, MAT.plasticoPreto, 'z', [p[0], p[1], z - 0.028], 28)); });
   g.add(cil(0.0285, 0.016, MAT.plasticoPreto, 'z', [p[0], p[1], 0.38 + 2 * 0.056 + 0.032], 28, 0.02));
-  g.add(tubo([[p[0], p[1] + 0.03, 0.006], [p[0] + 0.03, p[1] + 0.08, 0.004], [p[0] + 0.02, p[1] + 0.12, 0.004], [p[0], p[1] + 0.143, 0.004]], 0.003, MAT.caboCinza, 16));
+  g.add(caboMesa([[p[0], p[1] + 0.028, 0.006], [p[0] + 0.006, p[1] + 0.045, 0], [p[0] + 0.012, p[1] + 0.09, 0], [p[0] + 0.012, 0.612, 0], [p[0] + 0.012, 0.624, -0.002], [p[0] + 0.012, 0.6255, -0.012], [p[0] + 0.012, 0.6225, -0.03]], 0.003, MAT.caboCinza, { passa: false, abracadeiras: [2] }));
   return mats;
 }
 // Scanner de segurança a laser na frente da mesa (entrada de salvaguarda do robô). Sem postes nem
