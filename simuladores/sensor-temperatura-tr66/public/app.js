@@ -33,14 +33,18 @@ async function iniciar() {
   montarTabelas();
   ligarEventos();
   Hart.iniciar(cat);
+  Osc.iniciar();
+  iniciarPaineis();
   iniciar3d();
 
   const es = new EventSource('/api/eventos');
   es.onmessage = (m) => {
-    E = JSON.parse(m.data); E.sensorTipo = cat.sensores[E.cfg.sensor].tipo;
+    E = JSON.parse(m.data); E.sensorTipo = cat.sensores[E.cfg.sensor].tipo; E.sensorFios = cat.sensores[E.cfg.sensor].fios;
     desenhar();
     Hart.atualizar(E);
+    Osc.atualizar(E);
     if (cena3dOk) window.Cena3D.atualizar(E);
+    if (inst3dOk) window.Inst3D.atualizar(E);
   };
   es.onerror = () => { $('txtRede').textContent = 'servidor do simulador parado'; $('ledRede').className = 'led erro'; };
   window.addEventListener('resize', desenharGrafico);
@@ -74,6 +78,49 @@ function modoProcesso(modo) {
   $('cena3d').hidden = modo !== '3d'; $('bloco2d').hidden = modo !== '2d';
   for (const id of ['segVista', 'bTelaCheia']) $(id).style.display = modo === '3d' ? '' : 'none';
   $('chkCorte').parentElement.style.display = $('chkRotulos').parentElement.style.display = modo === '3d' ? '' : 'none';
+}
+
+// ---------------------------------------------------------------------------
+//  Instrumento em 3D (só é criado quando o usuário pede: poupa a placa de vídeo)
+// ---------------------------------------------------------------------------
+let inst3dOk = false;
+function modoInstrumento(modo) {
+  document.querySelectorAll('#segInst button').forEach((b) => b.classList.toggle('on', b.dataset.inst === modo));
+  const tres = modo === '3d';
+  $('folha').hidden = tres; $('inst3d').hidden = !tres;
+  $('optInst3d').hidden = !tres; $('optInst3d').style.display = tres ? 'inline-flex' : 'none';
+  $('notaInst').textContent = tres
+    ? 'Arraste para girar e role para aproximar. Corte mostra o furo, o inserto e o Pt100; Explodir separa tampa, transmissor, inserto, cabeçote, pescoço e poço.'
+    : 'Esquerda: vista externa. Direita: corte, com o inserto Ø 6 mm e o Pt100 na ponta.';
+  if (tres && !inst3dOk) {
+    try { window.Inst3D.iniciar($('inst3d')); inst3dOk = true; if (E) window.Inst3D.atualizar(E); }
+    catch (e) { $('inst3d').textContent = 'Este navegador não conseguiu abrir o 3D (WebGL).'; }
+  }
+  guardar('inst', modo);
+}
+
+// ---------------------------------------------------------------------------
+//  Painéis laterais: ocultar e mostrar (a escolha fica guardada no navegador)
+// ---------------------------------------------------------------------------
+function guardar(chave, valor) { try { localStorage.setItem('tr66.' + chave, valor); } catch (e) { /* navegação privada */ } }
+function lembrar(chave) { try { return localStorage.getItem('tr66.' + chave); } catch (e) { return null; } }
+function painel(lado, mostrar) {
+  document.querySelector('main').classList.toggle('sem-' + lado, !mostrar);
+  document.querySelector(`#segPaineis [data-painel="${lado}"]`).classList.toggle('on', mostrar);
+  guardar('painel.' + lado, mostrar ? '1' : '0');
+  // o gráfico e o osciloscópio são desenhados em canvas: precisam saber que a largura mudou
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+}
+function iniciarPaineis() {
+  $('segPaineis').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) painel(b.dataset.painel, !b.classList.contains('on')); });
+  document.querySelectorAll('[data-ocultar]').forEach((b) => { b.onclick = () => painel(b.dataset.ocultar, false); });
+  for (const lado of ['esq', 'dir']) if (lembrar('painel.' + lado) === '0') painel(lado, false);
+  $('segInst').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) modoInstrumento(b.dataset.inst); });
+  $('chkInstCorte').onchange = (ev) => inst3dOk && window.Inst3D.corte(ev.target.checked);
+  $('chkInstExpl').onchange = (ev) => inst3dOk && window.Inst3D.explodir(ev.target.checked);
+  $('chkInstNomes').onchange = (ev) => inst3dOk && window.Inst3D.nomes(ev.target.checked);
+  const abrir = () => { if (lembrar('inst') === '3d') modoInstrumento('3d'); };
+  if (window.Inst3D) abrir(); else window.addEventListener('inst3d-pronto', abrir, { once: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -349,14 +396,16 @@ function desenharModbus(e) {
   $('rotLeitura').textContent = `(lê · FC 0${m.fcLeitura})`;
 
   const vivo = r.conectado && e.fonte !== 'manual';
+  // endereço de protocolo (base 0) · número de catálogo · (contando a partir de 1)
+  const ender = (a, prefixo) => `${a}<small>${prefixo}${String(a + 1).padStart(4, '0')} (${a + 1})</small>`;
   cat.mapaEntradas.forEach((x) => {
-    $('Ee' + x.d).textContent = m.baseEscrita + x.d;
+    $('Ee' + x.d).innerHTML = ender(m.baseEscrita + x.d, '4');
     const v = r.regsEscritos[x.d];
     $('Ev' + x.d).textContent = vivo && v !== undefined ? (x.d === 1 && v > 32767 ? v - 65536 : v) : '—';
     if (x.bits) x.bits.forEach((b) => $('Eb' + b.b).classList.toggle('on', vivo && !!(v & (1 << b.b))));
   });
   cat.mapaSaidas.forEach((x) => {
-    $('Se' + x.d).textContent = m.baseLeitura + x.d;
+    $('Se' + x.d).innerHTML = ender(m.baseLeitura + x.d, m.fcLeitura === 3 ? '4' : '3');
     const v = r.regsLidos[x.d];
     $('Sv' + x.d).textContent = vivo && v !== undefined ? v : '—';
     if (x.bits) x.bits.forEach((b) => $('Sb' + b.b).classList.toggle('on', vivo && !!(v & (1 << b.b))));

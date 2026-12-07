@@ -206,7 +206,11 @@ const Hart = (() => {
 
   function iniciar(catalogo) {
     cat = catalogo;
-    document.getElementById('hLigar').onclick = () => { h.ligado = !h.ligado; h.pilha = ['raiz']; h.cursor = 0; h.modo = 'menu'; h.avisado = false; desenhar(); };
+    document.getElementById('hLigar').onclick = () => {
+      h.ligado = !h.ligado; h.pilha = ['raiz']; h.cursor = 0; h.modo = 'menu'; h.avisado = false; desenhar();
+      // avisa o servidor: ao ligar, o comunicador se identifica (comandos 0, 13 e 15) e passa a ler a PV todo segundo
+      fetch('/api/acao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'hart', op: 'ligar', on: h.ligado }) }).catch(() => {});
+    };
     document.getElementById('hTela').addEventListener('pointerdown', (ev) => {
       const l = ev.target.closest('.hlin'); if (!l) return;
       h.cursor = +l.dataset.i; entrar();
@@ -220,5 +224,10 @@ const Hart = (() => {
     });
   }
 
-  return { iniciar, atualizar: (e) => { E = e; desenhar(); }, estado: h };
+  let sincronizado = false;
+  return {
+    iniciar,
+    atualizar: (e) => { E = e; if (!sincronizado) { sincronizado = true; h.ligado = !!e.hart.ligado; } desenhar(); },   // página recarregada: segue o que o servidor diz
+    estado: h,
+  };
 })();

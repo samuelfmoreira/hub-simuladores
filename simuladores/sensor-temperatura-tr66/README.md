@@ -1,6 +1,6 @@
-# Sensor de temperatura Pt100 TR66 (Omnigrad S) + Forno de carga H-101
+# Sensor de temperatura PT100 TR66 (Omnigrad S) + Forno de carga H-101
 
-> **No HUB de Simuladores** este simulador aparece como **Sensor de temperatura Pt100 TR66** (versão 1.1.0.2 = a 1.1.0 com os ajustes do HUB),
+> **No HUB de Simuladores** este simulador aparece como **Sensor de temperatura PT100 TR66** (versão 1.3.0.1 = a 1.3.0 com os ajustes do HUB),
 > com a tela na porta **3410**. O guia de uso é o `GUIA.md` (botão *Guia* do cartão). Ajustes do HUB, marcados com `[HUB]` no código:
 > `server.js`: porta padrão 3410 (a 3070 já é de outro simulador), configuração do usuário em `data/config.json` (era `config.json`),
 > IP pré-definido do CLP 192.168.100.10 e CLP virtual do Ajuste rápido em 127.0.0.200, porta 502 (reserva: 127.0.0.1:5502);
@@ -15,6 +15,8 @@ Baseado no datasheet TI284T/02/en (TR66) e, para o transmissor de cabeçote, na 
 TI078R e nas Instruções Resumidas KA142R do iTEMP HART TMT182 (Endress+Hauser).
 
 Versão 1.1: processo em 3D e transmissor TMT182 com parâmetros configuráveis por comunicador HART.
+Versão 1.2: osciloscópio do laço com os quadros HART de cada comando.
+Versão 1.3: instrumento em 3D (corte e vista explodida) e painéis laterais que podem ser ocultados.
 
 ## Como rodar
 
@@ -74,6 +76,40 @@ A fonte e a carga do laço são ajustadas na aba **TR66**.
 O CLP virtual tem a sua própria escala da entrada analógica (aba Comando). Mudar a faixa no transmissor
 sem mudar no CLP faz o CLP ler errado, como na planta.
 
+## Instrumento em 3D e painéis laterais
+
+- No cartão do instrumento, **3D** troca o desenho por um modelo que gira. **Corte** remove a metade da frente e mostra
+  o furo do poço, o inserto e o Pt100 na ponta; **Explodir** separa tampa, transmissor, inserto, cabeçote, pescoço e poço.
+- Os botões **Instrumento** e **Painéis** do topo (ou **Ocultar** em cada painel) escondem as colunas laterais e o
+  processo ocupa a largura toda. A escolha fica guardada no navegador.
+- As formas internas do cabeçote, a placa do inserto e o transmissor seguem as cotas do datasheet (Ø 42, Ø 33, Ø 6);
+  o aspecto do transmissor é genérico.
+
+## Osciloscópio do laço (sinal HART)
+
+Com o comunicador ligado no laço, o cartão **Osciloscópio do laço** mostra cada transação:
+
+- em cima, a pergunta do comunicador, a pausa e a resposta do transmissor, somadas à corrente contínua (±0,5 mA);
+- os bytes do quadro coloridos por campo: preâmbulo, delimitador, endereço, comando, nº de bytes, status, dados e checksum;
+- embaixo, o byte escolhido ampliado bit a bit: 1 = 1200 Hz, 0 = 2200 Hz, início, 8 dados, paridade ímpar e fim;
+- a tradução dos dados (ponto flutuante, unidade, código de resposta, estado do dispositivo).
+
+Ao ligar, o comunicador envia os comandos 0, 13 e 15 e depois lê a corrente e a PV (comando 3) uma vez por segundo.
+Com menos de 250 Ω no laço a pergunta sai e não volta resposta.
+
+Os comandos 0, 3, 6, 13, 15, 18, 34, 35, 40 e 44 usam a numeração e o formato do padrão HART (revisão 5).
+Os comandos 130 a 138 (tipo de sensor, conexão, offset, modo de falha etc.) são específicos do fabricante:
+a numeração e o código do tipo de dispositivo são ilustrativos.
+
+## Roteiro sugerido para o aluno
+
+1. **Conhecer o instrumento.** Ler as cotas no desenho, trocar pescoço e imersão e ver o código de pedido, a regra `U > D/2 + h` e a temperatura do cabeçote.
+2. **Entender o processo no modo Manual.** Ligar bomba e queimador, abrir a válvula e observar no gráfico o atraso entre a temperatura real e a medida.
+3. **Integrar com o CLP (modo CLP real).** Configurar o CLP como servidor Modbus TCP, mapear os registradores, converter µA em °C, detectar falha do transmissor, fazer a sequência de partida e o PID.
+4. **Comissionar pelo HART.** Ligar o comunicador, conferir TAG e faixa, fazer o teste de malha em 4, 12 e 20 mA e comparar com o valor lido no CLP.
+5. **Diagnosticar falhas.** O instrutor liga uma falha na aba Falhas; o aluno descobre pela corrente, pelo status HART e pelo comportamento do processo.
+6. **Ver o protocolo.** Acompanhar no osciloscópio os bytes de cada comando e decodificar um valor em ponto flutuante.
+
 ## Modbus TCP
 
 O simulador é o **cliente** (mestre). O CLP é o **servidor** (escravo). Unit ID, porta e endereços-base são ajustados na aba *Modbus*.
@@ -104,9 +140,12 @@ O simulador é o **cliente** (mestre). O CLP é o **servidor** (escravo). Unit I
 | 2 | `TIC101_SP` | °C ×10 | setpoint, só para aparecer no gráfico |
 | 3 | reserva | — | |
 
-No CODESYS (*Modbus TCP Slave Device*), com as bases em 0: os holding registers aparecem em `%IW0…%IW9`
-e os input registers em `%QW0…%QW3`. Em CLPs com uma área só de registradores, use FC 03 e uma base de
-leitura diferente da de escrita (por exemplo 100).
+Os endereços da tela são de protocolo e começam em 0: o holding 0 é o 40001 dos catálogos e o input 0 é o
+30001. Em softwares que contam a partir de 1, some 1. A aba Modbus mostra as três notações lado a lado.
+
+No CODESYS (*Modbus TCP Slave Device*) os holding registers aparecem como entradas (`%IW`) e os input
+registers como saídas (`%QW`); o número exato é o da aba de mapeamento de E/S do dispositivo. Em CLPs com
+uma área só de registradores, use FC 03 e uma base de leitura diferente da de escrita (por exemplo 100).
 
 Sem comunicação por 3 ciclos, o simulador zera todos os comandos (falha segura).
 
@@ -150,6 +189,8 @@ src/clp-virtual.js     CLP de demonstração (escala, sequência, PI com rampa)
 public/                tela (desenho em escala, sinótico, tendência)
 public/processo3d.js   planta em 3D
 public/hart.js         comunicador HART
+public/osciloscopio.js sinal HART no laço, byte a byte
+src/hart-quadros.js    monta os quadros HART de cada comando
 public/vendor/         three.js (licença MIT)
 tools/teste.js         confere o modelo contra os números do datasheet
 ```

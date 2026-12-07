@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.38.0
+- **Sensor de temperatura PT100 TR66 (1.3.0.1)**: nome do cartão com "PT100" em maiúsculas. O instrumento ganhou um modelo em **3D** que gira, com **corte** (furo do poço, inserto e Pt100 na ponta) e **vista explodida**. Novo **osciloscópio do laço**: cada pergunta e resposta HART somadas ao 4–20 mA, byte a byte e bit a bit, com a tradução dos dados. Botões **Instrumento** e **Painéis** escondem as colunas laterais. A aba Modbus mostra os endereços em três notações (protocolo, 40001/30001 e CODESYS). Guia atualizado, com prints novos.
+
 ## 1.37.1
 - O cartão do sensor de temperatura passa a se chamar **Sensor de temperatura Pt100 TR66** (simulador 1.1.0.2), para o aluno achar pelo nome do elemento sensor.
 

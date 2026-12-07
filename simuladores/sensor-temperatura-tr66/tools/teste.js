@@ -110,5 +110,34 @@ console.log('\nTransmissor TMT182 (faixa 0…400 °C)');
   ok('código de pedido', tr.codigoPedido() === 'TR66-EBAEC6XCKHC0', tr.codigoPedido());
   ok('IL = U+T+N+41 = 449', tr.geometria().IL === 449);
 }
+console.log('\nQuadros HART');
+{
+  const { LinkHart } = require('../src/hart-quadros');
+  const amb = { tFluido: 200, vel: 1, tAmb: 25 };
+  const tr = new TR66({}, 200); tr.kClasse = 0; tr.tx.kExat = 0; tr.tx.kEnt = 0; tr.tx.kSai = 0;
+  for (let i = 0; i < 8000; i++) tr.passo(0.05, amb);
+  const L = new LinkHart(tr.tx), ult = () => L.log[L.log.length - 1];
+  const chk = (q) => { const pre = q.findIndex((b) => b !== 0xff); return q.slice(pre, -1).reduce((x, y) => x ^ y, 0) === q[q.length - 1]; };
+  L.executar({ tipo: 'cmd', cmd: 0 });
+  ok('comando 0: 20 preâmbulos, endereço curto, delimitador 02', ult().req.slice(0, 20).every((b) => b === 0xff) && ult().req[20] === 0x02 && ult().req.length === 25);
+  ok('comando 0: resposta traz fabricante 17 (0x11)', ult().resp[5] === 0x06 && ult().resp[12] === 0x11);
+  ok('1ª resposta avisa "partida a frio" (bit 0x20)', (ult().resp[10] & 0x20) !== 0);
+  L.executar({ tipo: 'cmd', cmd: 3 });
+  const r3 = ult().resp;
+  ok('comando 3: endereço longo, delimitadores 82 / 86', ult().req[5] === 0x82 && r3[5] === 0x86);
+  ok('comando 3: corrente em ponto flutuante confere', perto(Buffer.from(r3.slice(15, 19)).readFloatBE(), tr.s.mA, 0.001), Buffer.from(r3.slice(15, 19)).readFloatBE().toFixed(3));
+  ok('comando 3: unidade 32 (°C) e PV conferem', r3[19] === 32 && perto(Buffer.from(r3.slice(20, 24)).readFloatBE(), tr.s.pv, 0.01));
+  ok('checksum (XOR) da pergunta e da resposta', chk(ult().req) && chk(r3));
+  ok('faixa pequena demais -> código de resposta 14', L.executar({ tipo: 'escrever', param: 'fim', valor: 5 }).ok === false && ult().codigo === 14 && ult().resp[13] === 14);
+  ok('fim acima do limite do sensor -> código 11', L.executar({ tipo: 'escrever', param: 'fim', valor: 2000 }).ok === false && ult().codigo === 11);
+  L.executar({ tipo: 'comando', nome: 'codigo', arg: 100 });
+  ok('bloqueado -> código 7 (proteção contra escrita)', L.executar({ tipo: 'escrever', param: 'filtro', valor: 2 }).ok === false && ult().codigo === 7);
+  L.executar({ tipo: 'comando', nome: 'codigo', arg: 281 });
+  ok('escrita aceita liga o bit "configuração alterada" (0x40)', L.executar({ tipo: 'escrever', param: 'filtro', valor: 2 }).ok && (L.estadoDispositivo() & 0x40) !== 0);
+  L.executar({ tipo: 'comando', nome: 'simular', arg: 20 }); for (let i = 0; i < 20; i++) tr.passo(0.05, amb);
+  ok('corrente fixa liga o bit 0x08 do estado', (L.estadoDispositivo() & 0x08) !== 0);
+  tr.laco.r = 100; for (let i = 0; i < 20; i++) tr.passo(0.05, amb);
+  ok('laço com 100 Ω: a pergunta sai e não volta resposta', L.executar({ tipo: 'cmd', cmd: 3 }).ok === false && ult().resp === null && ult().req.length > 0);
+}
 console.log(falhas ? `\n${falhas} teste(s) falharam\n` : '\nTudo certo.\n');
 process.exit(falhas ? 1 : 0);

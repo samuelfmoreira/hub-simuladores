@@ -86,6 +86,8 @@ class TMT182 {
     this.p = { ...PEDIDO, ...salvo };
     this.bloqueado = false;            // proteção contra escrita (código 281 libera)
     this.sim = { ativa: false, mA: 12 };
+    this.cfgAlterada = false;          // bits do "estado do dispositivo" HART
+    this.partidaFria = true;
     // "Personalidade" deste exemplar: onde ele cai dentro das tolerâncias.
     this.kExat = Math.random() - 0.5;
     this.kEnt = Math.random() * 1.6 - 0.8;
@@ -95,7 +97,7 @@ class TMT182 {
     this.s = {};
   }
 
-  energizar() { this.tLigado = 0; this.pvFiltro = null; this.rMedFiltro = null; this.pvMin = null; this.pvMax = null; }
+  energizar() { this.partidaFria = true; this.tLigado = 0; this.pvFiltro = null; this.rMedFiltro = null; this.pvMin = null; this.pvMax = null; }
 
   ehTemperatura() { return TIPOS[this.p.tipo].curva !== 'ohm'; }
   unidadeTexto() { return this.ehTemperatura() ? (this.p.unidade === 'F' ? '°F' : '°C') : 'Ω'; }
@@ -113,8 +115,13 @@ class TMT182 {
   // --------------------------------------------------------------------------
   escrever(nome, valor) {
     const p = this.p;
-    if (this.bloqueado) return { ok: false, erro: 'Dispositivo protegido contra escrita. Informe o código de liberação.' };
-    const num = () => { const v = Number(String(valor).replace(',', '.')); if (!Number.isFinite(v)) throw new Error('Valor inválido'); return v; };
+    // Cada recusa leva o "código de resposta" HART que o transmissor devolveria:
+    //   2 seleção inválida · 3 valor muito grande · 4 valor muito pequeno · 7 protegido contra escrita
+    //   comando 35 (faixa): 9/10 início alto/baixo · 11/12 fim alto/baixo · 14 faixa muito pequena
+    const recusa = (msg, cod) => Object.assign(new Error(msg), { cod });
+    if (this.bloqueado) return { ok: false, cod: 7, erro: 'Dispositivo protegido contra escrita. Informe o código de liberação.' };
+    const num = () => { const v = Number(String(valor).replace(',', '.')); if (!Number.isFinite(v)) throw recusa('Valor inválido', 2); return v; };
+    const entre = (v, a, b, msg) => { if (v < a) throw recusa(msg, 4); if (v > b) throw recusa(msg, 3); return v; };
     try {
       switch (nome) {
         case 'tipo': {
@@ -143,29 +150,29 @@ class TMT182 {
         }
         case 'inicio': case 'fim': {
           const v = num(), L = this.limites();
-          if (v < L.min) throw new Error(`Valor muito baixo (mín. ${L.min})`);
-          if (v > L.max) throw new Error(`Valor muito alto (máx. ${L.max})`);
+          if (v < L.min) throw recusa(`Valor muito baixo (mín. ${L.min})`, nome === 'inicio' ? 10 : 12);
+          if (v > L.max) throw recusa(`Valor muito alto (máx. ${L.max})`, nome === 'inicio' ? 9 : 11);
           const ini = nome === 'inicio' ? v : p.inicio, fim = nome === 'fim' ? v : p.fim;
-          if (fim - ini < L.span) throw new Error(`Faixa muito pequena (mín. ${L.span} ${this.unidadeTexto()})`);
+          if (fim - ini < L.span) throw recusa(`Faixa muito pequena (mín. ${L.span} ${this.unidadeTexto()})`, 14);
           p[nome] = v;
           break;
         }
-        case 'comp2f': { const v = num(); if (v < 0 || v > 30) throw new Error('Permitido: 0 a 30 Ω'); p.comp2f = v; break; }
+        case 'comp2f': { p.comp2f = entre(num(), 0, 30, 'Permitido: 0 a 30 Ω'); break; }
         case 'falha': { if (!['alto', 'baixo'].includes(valor)) throw new Error('Opção inválida'); p.falha = valor; break; }
         case 'saida': { if (!['4-20', '20-4'].includes(valor)) throw new Error('Opção inválida'); p.saida = valor; break; }
-        case 'filtro': { const v = num(); if (v < 0 || v > 100) throw new Error('Permitido: 0 a 100 s'); p.filtro = v; break; }
+        case 'filtro': { p.filtro = entre(num(), 0, 100, 'Permitido: 0 a 100 s'); break; }
         case 'offset': {
           const v = num(), lim = p.unidade === 'F' && this.ehTemperatura() ? 18 : 9.9;
-          if (Math.abs(v) > lim) throw new Error(`Permitido: -${lim} a +${lim}`);
-          p.offset = v; break;
+          p.offset = entre(v, -lim, lim, `Permitido: -${lim} a +${lim}`); break;
         }
         case 'tag': p.tag = String(valor).toUpperCase().replace(/[^A-Z0-9 .\-_/]/g, '').slice(0, 8); break;
         case 'descritor': p.descritor = String(valor).toUpperCase().replace(/[^A-Z0-9 .\-_/]/g, '').slice(0, 16); break;
-        case 'endereco': { const v = num(); if (!Number.isInteger(v) || v < 0 || v > 15) throw new Error('Permitido: 0 a 15'); p.endereco = v; break; }
+        case 'endereco': { const v = num(); if (!Number.isInteger(v)) throw recusa('Permitido: 0 a 15', 2); p.endereco = entre(v, 0, 15, 'Permitido: 0 a 15'); break; }
         default: throw new Error('Parâmetro desconhecido');
       }
+      this.cfgAlterada = true;          // liga o bit "configuração alterada" do estado do dispositivo
       return { ok: true };
-    } catch (e) { return { ok: false, erro: e.message }; }
+    } catch (e) { return { ok: false, erro: e.message, cod: e.cod || 2 }; }
   }
 
   // --------------------------------------------------------------------------
@@ -178,16 +185,17 @@ class TMT182 {
         return { ok: true, msg: this.bloqueado ? 'Configuração BLOQUEADA' : 'Configuração liberada' };
       }
       case 'reset': {                  // retorno aos valores de fábrica: código 182
-        if (this.bloqueado) return { ok: false, erro: 'Dispositivo protegido contra escrita' };
-        if (Number(arg) !== 182) return { ok: false, erro: 'Código incorreto' };
+        if (this.bloqueado) return { ok: false, cod: 7, erro: 'Dispositivo protegido contra escrita' };
+        if (Number(arg) !== 182) return { ok: false, cod: 16, erro: 'Código incorreto' };
         this.p = { ...FABRICA }; this.sim.ativa = false; this.energizar();
         return { ok: true, msg: 'Valores de fábrica restaurados. Reiniciando…' };
       }
       case 'simular': {                // simulação da saída (teste de malha): 3,58...21,7 mA
-        if (this.bloqueado) return { ok: false, erro: 'Dispositivo protegido contra escrita' };
+        if (this.bloqueado) return { ok: false, cod: 7, erro: 'Dispositivo protegido contra escrita' };
         if (arg === null || arg === false || arg === 'fim') { this.sim.ativa = false; return { ok: true, msg: 'Simulação encerrada' }; }
+        if (this.p.endereco > 0) return { ok: false, cod: 11, erro: 'Em multidrop a corrente fica presa em 4 mA' };
         const v = Number(String(arg).replace(',', '.'));
-        if (!Number.isFinite(v) || v < 3.58 || v > 21.7) return { ok: false, erro: 'Permitido: 3,58 a 21,7 mA' };
+        if (!Number.isFinite(v) || v < 3.58 || v > 21.7) return { ok: false, cod: v > 21.7 ? 3 : 4, erro: 'Permitido: 3,58 a 21,7 mA' };
         this.sim = { ativa: true, mA: v };
         return { ok: true, msg: `Saída fixa em ${v.toFixed(2)} mA` };
       }
@@ -215,7 +223,7 @@ class TMT182 {
     const iMaxCarga = laco.r > 0 ? ((laco.ub - 11.5) / laco.r) * 1000 : 23;      // mA
     const ligado = !laco.aberto && laco.ub - 0.0035 * laco.r >= 11.5;             // consegue ao menos 3,5 mA?
     if (!ligado) {
-      this.tLigado = 0; this.pvFiltro = null;
+      this.tLigado = 0; this.pvFiltro = null; this.partidaFria = true;
       this.s = { ligado: false, partida: false, mA: 0, pv: null, pvC: null, pct: null, rMedida: null, falha: false, falhaSinal: true, hart: false, uBornes: laco.aberto ? 0 : laco.ub, iMax: Math.max(0, iMaxCarga), status: [laco.aberto ? 'Laço aberto: transmissor desligado' : 'Tensão insuficiente nos bornes (< 11,5 V)'], pvMin: this.pvMin, pvMax: this.pvMax, unidade: this.unidadeTexto() };
       return this.s;
     }
@@ -269,7 +277,7 @@ class TMT182 {
     } else this.pvFiltro = null;
 
     // ---- Saída de corrente --------------------------------------------------
-    let mA, pct = null;
+    let mA, pct = null, saturada = false;
     if (falha) {
       mA = p.falha === 'baixo' ? 3.6 : 21.6;         // >= 21,0 mA; o TI garante > 21,5 mA
     } else {
@@ -278,7 +286,7 @@ class TMT182 {
       mA = p.saida === '20-4' ? 20 - 16 * fr : 4 + 16 * fr;
       // derivas da saída: temperatura ambiente e tensão de alimentação
       mA += 16 * (this.kSai * 0.00005 * dTamb + 0.0001 * (laco.ub - 24) * this.kSai);
-      if (mA < 3.8 || mA > 20.5) st.push('Saída saturada: PV fora da faixa configurada');
+      if (mA < 3.8 || mA > 20.5) { saturada = true; st.push('Saída saturada: PV fora da faixa configurada'); }
       mA = clamp(mA, 3.8, 20.5);
     }
     let fixa = false;
@@ -292,7 +300,7 @@ class TMT182 {
 
     this.s = {
       ligado: true, partida, mA, pv, pvC, pct, rMedida: aberto ? null : r,
-      falha, ruptura, curto, foraSensor, fixa,
+      falha, ruptura, curto, foraSensor, fixa, saturada: saturada && !fixa,
       falhaSinal: mA < 3.8 || mA > 20.5,
       hart: !partida && laco.r >= 250,               // comunicação HART exige >= 250 Ω no laço
       uBornes: laco.ub - (mA / 1000) * laco.r, iMax,

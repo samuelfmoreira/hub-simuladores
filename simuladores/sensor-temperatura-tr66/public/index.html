@@ -5,7 +5,7 @@
 <script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
 try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sensor de temperatura Pt100 TR66 · Forno H-101</title>
+<title>Sensor de temperatura PT100 TR66 · Forno H-101</title>
 <link rel="icon" href="data:,">
 <style>
   :root {
@@ -89,6 +89,40 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   #hTeclas button:active { border-bottom-width: 1px; transform: translateY(2px); }
   #hTeclas button.nav { background: #46505a; } #hTeclas button.ok { background: #1f6b4a; } #hTeclas button.volta { background: #6b3a2a; }
 
+
+  /* ---------- osciloscópio HART ---------- */
+  #oscTela { width: 100%; height: 190px; display: block; border-radius: 6px; cursor: crosshair; }
+  #oscZoom { width: 100%; height: 170px; display: block; border-radius: 6px; margin-top: 8px; }
+  .qlin { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin: 6px 0; }
+  .qtit { width: 86px; color: var(--fraco); font-size: 12px; flex: none; }
+  .qvazio { color: var(--vermelho); font-size: 12.5px; }
+  .qb { font-family: var(--mono); font-size: 12px; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--texto); cursor: pointer; }
+  .qb.sel { background: var(--c); color: #0b1114; font-weight: 700; }
+  .oscleg { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 11.5px; color: var(--fraco); margin: 4px 0 8px; }
+  .oscleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  #oscDec { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 12.5px; margin-top: 8px; }
+  #oscDec ul { margin: 4px 0 0; padding-left: 16px; color: var(--fraco); } #oscDec li { margin-bottom: 2px; }
+  @media (max-width: 700px) { #oscDec { grid-template-columns: 1fr; } }
+
+
+  /* ---------- ocultar painéis laterais ---------- */
+  main.sem-esq #colEsq, main.sem-dir #lateral { display: none; }
+  main.sem-esq { grid-template-columns: minmax(0, 1fr) 370px; }
+  main.sem-dir { grid-template-columns: 350px minmax(0, 1fr); }
+  main.sem-esq.sem-dir { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 1280px) { main.sem-esq, main.sem-esq.sem-dir { grid-template-columns: minmax(0, 1fr); } main.sem-dir { grid-template-columns: 320px minmax(0, 1fr); } }
+  @media (max-width: 820px) { main.sem-esq, main.sem-dir, main.sem-esq.sem-dir { grid-template-columns: minmax(0, 1fr); } }
+  .cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .cab h2 { margin: 0; }
+  .mini { background: transparent; border: 1px solid var(--borda); border-radius: 6px; padding: 3px 8px; font-size: 12px; color: var(--fraco); cursor: pointer; white-space: nowrap; }
+  .mini:hover { color: var(--texto); border-color: var(--fraco); }
+  #lateral .cab { margin: -4px 0 6px; }
+  #lateral .abas { margin-top: 0; padding-top: 0; }
+
+  /* ---------- instrumento em 3D ---------- */
+  #inst3d { position: relative; height: clamp(400px, 64vh, 640px); border-radius: 6px; overflow: hidden; background: linear-gradient(#f7f5ef, #dcd8cc); touch-action: none; }
+  #inst3d canvas { display: block; }
+
   /* ---------- abas ---------- */
   .abas { display: flex; gap: 2px; border-bottom: 1px solid var(--borda); margin: -12px -12px 12px; padding: 6px 6px 0; overflow-x: auto; }
   .abas button { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 8px 4px; font-size: 13px; cursor: pointer; color: var(--fraco); white-space: nowrap; flex: 1; }
@@ -157,6 +191,10 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <div class="sub">Termorresistência Pt100 com poço de barra usinada · 4…20 mA · Modbus TCP</div>
   </div>
   <div class="espaco"></div>
+  <div class="seg" id="segPaineis" title="Mostrar ou ocultar os painéis laterais">
+    <button data-painel="esq" class="on">Instrumento</button>
+    <button data-painel="dir" class="on">Painéis</button>
+  </div>
   <div class="seg" id="segFonte" title="Quem comanda o processo">
     <button data-fonte="manual">Manual</button>
     <button data-fonte="clp">CLP real</button>
@@ -171,12 +209,21 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 
 <main>
   <!-- ================= COLUNA 1: o instrumento ================= -->
-  <section class="coluna">
+  <section class="coluna" id="colEsq">
     <div class="cartao">
-      <h2>TR66 — desenho em escala</h2>
+      <div class="cab"><h2>TR66 — instrumento em escala</h2><button class="mini" data-ocultar="esq" title="Ocultar este painel">‹ Ocultar</button></div>
+      <div class="barra3d">
+        <div class="seg" id="segInst"><button data-inst="2d" class="on">Desenho 2D</button><button data-inst="3d">3D</button></div>
+        <span id="optInst3d" hidden style="display:none;gap:10px;flex-wrap:wrap">
+          <label><input type="checkbox" id="chkInstCorte"> Corte</label>
+          <label><input type="checkbox" id="chkInstExpl"> Explodir</label>
+          <label><input type="checkbox" id="chkInstNomes" checked> Nomes</label>
+        </span>
+      </div>
       <div id="folha"></div>
+      <div id="inst3d" hidden></div>
       <div style="margin-top:8px" class="linha"><span>Código de pedido</span><span class="codigo" id="txtCodigo"></span></div>
-      <div class="nota">Esquerda: vista externa. Direita: corte, com o inserto Ø 6 mm e o Pt100 na ponta.</div>
+      <div class="nota" id="notaInst">Esquerda: vista externa. Direita: corte, com o inserto Ø 6 mm e o Pt100 na ponta.</div>
     </div>
   </section>
 
@@ -324,10 +371,32 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <span><i style="background:#4aa8ff"></i>válvula TV-101 (%)</span>
       </div>
     </div>
+
+    <div class="cartao">
+      <h2>Osciloscópio do laço — o HART somado ao 4…20 mA</h2>
+      <p class="nota" id="oscVazio">Nenhuma comunicação HART ainda. Abra a aba <b>HART</b> e clique em <b>Ligar no laço</b>: cada pergunta e cada resposta aparecem aqui, byte a byte.</p>
+      <div id="oscCorpo" hidden>
+        <div class="barra3d">
+          <div class="seg" id="oscLista"></div>
+          <label><input type="checkbox" id="oscSeguir" checked> Seguir ao vivo</label>
+        </div>
+        <div id="oscNome" style="margin-bottom:6px"></div>
+        <canvas id="oscTela"></canvas>
+        <div class="nota" id="oscInfo"></div>
+        <div id="oscQuadros"></div>
+        <div class="oscleg">
+          <span><i style="background:#7c8a95"></i>preâmbulo</span><span><i style="background:#b388ff"></i>delimitador</span><span><i style="background:#4aa8ff"></i>endereço</span><span><i style="background:#f2a93b"></i>comando</span><span><i style="background:#62c9bb"></i>nº de bytes</span><span><i style="background:#ff6b61"></i>status</span><span><i style="background:#3ecf8e"></i>dados</span><span><i style="background:#e3e8ec"></i>checksum</span>
+        </div>
+        <canvas id="oscZoom"></canvas>
+        <div id="oscDec"></div>
+        <p class="nota">Clique em um byte (ou na tela) para ampliá-lo. Comandos 0 a 44 seguem a numeração do padrão HART; os de 130 em diante são específicos do fabricante e têm numeração ilustrativa.</p>
+      </div>
+    </div>
   </section>
 
   <!-- ================= COLUNA 3: painéis ================= -->
   <section class="cartao" id="lateral">
+    <div class="cab"><h2>Painéis</h2><button class="mini" data-ocultar="dir" title="Ocultar este painel">Ocultar ›</button></div>
     <div class="abas" id="abas">
       <button data-aba="med" class="on">Medição</button>
       <button data-aba="cmd">Comando</button>
@@ -437,6 +506,10 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       <div class="linha"><span>Tempo do ciclo</span><span class="num" id="mbCiclo"></span></div>
       <div id="mbErro"></div>
 
+      <div class="bloco" style="margin-top:12px">
+        <h3>Como ler os endereços</h3>
+        <div class="nota" style="margin:0">Cada linha mostra o mesmo registrador de três jeitos: <b>endereço de protocolo</b> (começa em 0, é o que vai no quadro Modbus), <b>número de catálogo</b> (4xxxx para holding, 3xxxx para input) e, entre parênteses, o número em softwares que <b>contam a partir de 1</b>. No CODESYS, o que o simulador escreve aparece como entrada (%IW) e o que ele lê, como saída (%QW), na aba de mapeamento do dispositivo Modbus.</div>
+      </div>
       <h2 style="margin-top:14px">Simulador → CLP <span style="text-transform:none;letter-spacing:0">(escreve · FC 16)</span></h2>
       <table id="tabE"></table>
       <h2 style="margin-top:14px">CLP → simulador <span style="text-transform:none;letter-spacing:0" id="rotLeitura">(lê · FC 04)</span></h2>
@@ -500,7 +573,9 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script src="desenho-tr66.js"></script>
 <script src="hart.js"></script>
+<script src="osciloscopio.js"></script>
 <script src="app.js"></script>
 <script type="module" src="processo3d.js"></script>
+<script type="module" src="instrumento3d.js"></script>
 </body>
 </html>

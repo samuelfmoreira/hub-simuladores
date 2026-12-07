@@ -29,12 +29,13 @@ const path = require('path');
 const { TR66, PESCOCOS, POCOS, CONEXOES, MATERIAIS, CONFIG_PADRAO } = require('./src/tr66');
 const { SENSORES } = require('./src/pt100');
 const { TIPOS } = require('./src/tmt182');
+const { LinkHart } = require('./src/hart-quadros');
 const { Processo, PARAMS } = require('./src/processo');
 const { ClienteModbus } = require('./src/modbus');
 const { ClpVirtual } = require('./src/clp-virtual');
 const { MAPA_ENTRADAS_CLP, MAPA_SAIDAS_CLP, montarRegistros, lerComandos } = require('./src/mapa-modbus');
 
-const VERSAO = '1.1.0.2';   // [HUB] 1.1.0 + ajustes do HUB
+const VERSAO = '1.3.0.1';   // [HUB] 1.3.0 + ajustes do HUB
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- Argumentos de linha de comando ----------------------------------------
@@ -76,6 +77,8 @@ const salvarConfig = () => { try { if (typeof tx !== 'undefined') { config.trans
 const proc = new Processo();
 const tr66 = new TR66(config.instrumento, proc.campo.tAmb, config.transmissor, config.laco);
 const tx = tr66.tx;                    // transmissor de cabeçote TMT182
+const linkHart = new LinkHart(tx);     // registra os quadros HART de cada comando
+const comunicador = { ligado: false }; // o comunicador de mão está com as garras no laço?
 const clpVirtual = new ClpVirtual();
 const mb = new ClienteModbus();
 
@@ -288,9 +291,16 @@ async function executar(a) {
     }
     // ---- comunicador HART: fala com o transmissor TMT182 -------------------
     case 'hart': {
-      // Sem laço energizado ou sem os 250 Ω mínimos, o instrumento não responde.
-      if (!tx.s.hart) throw new Error(!tx.s.ligado ? 'Sem resposta: transmissor desligado' : tx.s.partida ? 'Sem resposta: transmissor inicializando' : 'Sem resposta: o laço precisa de pelo menos 250 Ω para a comunicação HART');
-      const r = a.op === 'escrever' ? tx.escrever(a.param, a.valor) : tx.comando(a.nome, a.arg);
+      // Ligar/desligar as garras do comunicador. Ao ligar ele se apresenta como um
+      // mestre de verdade: comando 0 (quem é você?), 13 (TAG) e 15 (faixa e saída).
+      if (a.op === 'ligar') {
+        comunicador.ligado = !!a.on; linkHart.desligar();
+        if (comunicador.ligado && linkHart.executar({ tipo: 'cmd', cmd: 0 }).ok !== false) { linkHart.executar({ tipo: 'cmd', cmd: 13 }); linkHart.executar({ tipo: 'cmd', cmd: 15 }); }
+        break;
+      }
+      // Sem laço energizado ou sem os 250 Ω mínimos o instrumento não responde:
+      // o quadro da pergunta sai, mas não volta nada (dá para ver no osciloscópio).
+      const r = linkHart.executar(a.op === 'escrever' ? { tipo: 'escrever', param: a.param, valor: a.valor } : { tipo: 'comando', nome: a.nome, arg: a.arg });
       if (!r.ok) throw new Error(r.erro);
       salvarConfig();
       return r;
@@ -332,6 +342,7 @@ function estado() {
     tr: tr66.s,
     cfg: tr66.cfg, geo: tr66.geometria(), codigo: tr66.codigoPedido(), falhas: tr66.falhas,
     tx: { p: tx.p, s: tx.s, ...tx.info() }, laco: tr66.laco,
+    hart: { ligado: comunicador.ligado, log: linkHart.log },
     rede: {
       conectado: mb.conectado, desejada: rede.desejada, alvo: rede.alvo,
       ok: rede.ok, erros: rede.erros, ultimoErro: rede.ultimoErro, cicloMs: rede.cicloMs,
@@ -408,9 +419,18 @@ setInterval(() => {
   for (const c of clientesSSE) c.write(msg);
 }, 200);
 
+// Comunicador ligado: como os de verdade, ele fica perguntando a corrente e a PV
+// (comando 3) uma vez por segundo para manter a tela atualizada.
+setInterval(() => {
+  if (!comunicador.ligado) return;
+  if (!clientesSSE.size) { comunicador.ligado = false; return; }     // ninguém com a tela aberta
+  if (!linkHart.identificado) { if (linkHart.executar({ tipo: 'cmd', cmd: 0 }).ok === false) return; }
+  linkHart.executar({ tipo: 'cmd', cmd: 3 });
+}, 1000);
+
 servidor.listen(PORTA_HTTP, () => {
   console.log('');
-  console.log(`  Sensor de temperatura Pt100 TR66 (Omnigrad S) + Forno H-101   v${VERSAO}${process.env.HUB === '1' ? '   (iniciado pelo HUB)' : ''}`);
+  console.log(`  Sensor de temperatura PT100 TR66 (Omnigrad S) + Forno H-101   v${VERSAO}${process.env.HUB === '1' ? '   (iniciado pelo HUB)' : ''}`);
   console.log(`  Tela:  http://localhost:${PORTA_HTTP}`);
   console.log(`  Papel: cliente Modbus TCP (conecta no CLP em ${config.modbus.host}:${config.modbus.porta})`);
   console.log('  Ctrl+C para encerrar.');

@@ -1,8 +1,12 @@
-# Sensor de temperatura Pt100 TR66: guia passo a passo
+# Sensor de temperatura PT100 TR66: guia passo a passo
 
 Um termômetro **Omnigrad S TR66** (Pt100 com poço de barra usinada, flangeado) mede a temperatura na saída de um forno de carga de petróleo. O transmissor do cabeçote entrega **4…20 mA**. No CLP você recebe a corrente, faz a escala, programa a partida do forno e controla a temperatura.
 
 ![Tela do simulador com o Ajuste rápido em regime: desenho do TR66, processo em 3D, tendência e a aba Medição](guia/tela-geral.png)
+
+A tela tem três colunas: o instrumento à esquerda, o processo no meio e os painéis à direita. Os botões **Instrumento** e **Painéis**, no topo (ou **Ocultar**, em cada coluna), escondem as laterais e deixam o processo na largura toda. O navegador lembra a escolha.
+
+![Painéis laterais ocultos: o processo 3D, a tendência e o osciloscópio ocupam a largura toda](guia/paineis-ocultos.png)
 
 ## Para quem é
 
@@ -59,6 +63,14 @@ O desenho da esquerda da tela é o TR66 **em escala**, montado no tubo: vista ex
 
 Embaixo do desenho aparece o **código de pedido** montado com as suas escolhas.
 
+O botão **3D**, acima do desenho, troca o desenho por um modelo que gira com o mouse:
+
+- **Corte** tira a metade da frente e mostra o furo do poço, o inserto e o Pt100 na ponta.
+- **Explodir** separa tampa, transmissor, inserto, cabeçote, pescoço e poço.
+- **Nomes** liga e desliga as etiquetas, que mostram os valores ao vivo (corrente do transmissor, temperatura do Pt100 e do cabeçote).
+
+![Instrumento em 3D: montado, em corte com o Pt100 na ponta do inserto, e explodido](guia/instrumento-3d.png)
+
 ![TR66 em 3D com o tubo em corte: o poço dentro do óleo](guia/processo-3d-tr66-corte.png)
 
 Regras de instalação que a tela confere e avisa:
@@ -110,7 +122,7 @@ Os botões **1× 2× 5× 10×**, no topo, aceleram o tempo do processo.
 
 ## Parte 1: ver funcionando (Ajuste rápido)
 
-1. No HUB: **Dispositivos** → **Sensor de temperatura Pt100 TR66** → **Iniciar**. Fora do HUB: clique duas vezes em `INICIAR_SIMULADOR.bat`.
+1. No HUB: **Dispositivos** → **Sensor de temperatura PT100 TR66** → **Iniciar**. Fora do HUB: clique duas vezes em `INICIAR_SIMULADOR.bat`.
 2. Clique em **Ajuste rápido**, no topo.
 3. Clique em **10×** para não esperar.
 
@@ -156,6 +168,8 @@ Causas de trip (`TRIP_CAUSA`):
 ## Mapa Modbus
 
 A aba **Modbus** mostra o mapa com os valores ao vivo. Os endereços são contados a partir das **bases** configuradas na mesma aba (padrão 0).
+
+Os endereços abaixo são **de protocolo** e começam em 0. Nos catálogos, o mesmo registrador aparece como **40001** (holding 0) ou **30001** (input 0). Em softwares que contam a partir de 1, some 1. A aba Modbus mostra as três notações lado a lado.
 
 ![Aba Modbus no modo CLP real: IP do CLP, porta, bases, função de leitura e as duas tabelas](guia/aba-modbus.png)
 
@@ -337,6 +351,19 @@ Exemplo: mudar o fim da faixa. **Config. dispositivo** → **Ajustes básicos** 
 
 O comunicador só responde com o laço energizado e com pelo menos **250 Ω** de carga.
 
+### O osciloscópio do laço
+
+Com o comunicador ligado, o cartão **Osciloscópio do laço**, embaixo da tendência, mostra cada conversa HART:
+
+- **Em cima:** a pergunta do comunicador, a pausa e a resposta do transmissor, somadas à corrente de 4…20 mA (±0,5 mA). A média continua igual, por isso o CLP não percebe o HART.
+- **No meio:** os bytes de cada quadro, coloridos por campo: preâmbulo, delimitador, endereço, comando, nº de bytes, status, dados e checksum. Clique em um byte para ampliá-lo.
+- **Embaixo:** o byte escolhido bit a bit: 1 = 1200 Hz, 0 = 2200 Hz, com início, 8 dados, paridade ímpar e fim.
+- **A tradução:** o que a pergunta pede e o que a resposta traz, inclusive o valor em ponto flutuante.
+
+![Osciloscópio do laço: comando 3 (ler corrente e PV), os bytes da pergunta e da resposta e o byte do comando ampliado](guia/osciloscopio-hart.png)
+
+Ao ligar, o comunicador envia os comandos 0, 13 e 15 e depois lê a corrente e a PV (comando 3) uma vez por segundo. Cada ajuste que você envia aparece como um comando novo.
+
 **Experiência boa:** use o **Teste de malha** para fixar 4, 12 e 20 mA e confira se o CLP mostra 0, 200 e 400 °C.
 
 ## Laço de corrente e ligação elétrica
@@ -380,6 +407,7 @@ Com **Ajuste rápido** ou **Manual**:
 4. **3 fios × 4 fios:** ligue a falha de resistência de contato e compare a leitura nas duas ligações.
 5. **Faixa errada:** mude o fim da faixa para 500 °C pelo HART, sem mudar a escala do CLP. O CLP passa a ler errado.
 6. **Carga do laço:** aumente a carga para 700 Ω e veja a corrente travar.
+7. **Ver o protocolo:** ligue o comunicador, escolha um comando no osciloscópio e decodifique um valor em ponto flutuante. Com menos de 250 Ω, a pergunta sai e a resposta não volta.
 
 ## Instalar fora do HUB
 
@@ -411,6 +439,8 @@ Não há dependências para baixar. Para conferir o modelo: `node tools/teste.js
 - As curvas de aquecimento do cabeçote e de velocidade máxima foram lidas dos gráficos: são valores aproximados.
 - O erro de condução pela haste, o efeito da velocidade na resposta e a resistência dos fios do inserto são modelos simplificados.
 - O comunicador HART é genérico: os parâmetros são os do TMT182, mas a árvore de menus não copia nenhum aparelho.
+- Os comandos HART 0, 3, 6, 13, 15, 18, 34, 35, 40 e 44 seguem a numeração e o formato do padrão HART (revisão 5). Os comandos 130 a 138 (tipo de sensor, conexão, offset, modo de falha etc.) são específicos do fabricante: a numeração e o código do tipo de dispositivo são ilustrativos.
+- No instrumento 3D, as formas internas do cabeçote e do inserto seguem as cotas do datasheet; o aspecto do transmissor é genérico.
 - Os valores do reset de fábrica (Pt100, 3 fios, 0…100 °C), o endereço HART e o aviso de malha em manual seguem a prática usual de HART; não constam nos documentos consultados.
 - Todo o forno H-101 (potência, inércia, tempos do intertravamento, ajustes de trip) e a planta 3D são um processo de exemplo.
 - O roteiro do CODESYS e os programas ST seguem a lógica do CLP virtual do simulador, que foi testada. **Não foram testados em um CODESYS real.** Os nomes dos campos são os do CODESYS V3.5 e podem variar com a versão.
