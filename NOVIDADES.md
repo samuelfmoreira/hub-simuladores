@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.37.1
+- O cartão do sensor de temperatura passa a se chamar **Sensor de temperatura Pt100 TR66** (simulador 1.1.0.2), para o aluno achar pelo nome do elemento sensor.
+
 ## 1.37.0
 - Simulador novo: **Sensor de temperatura TR66** (1.1.0.1). Termômetro Pt100 Omnigrad S TR66, com poço de barra usinada, na saída de um forno de carga de petróleo, em 3D e em desenho em escala. O transmissor do cabeçote entrega 4–20 mA e é configurado por um comunicador HART. O CLP (servidor Modbus TCP) faz a escala, trata a falha do transmissor, parte o forno com intertravamento e controla a temperatura. Três modos: Manual, CLP real e Ajuste rápido (CLP virtual). Falhas para diagnosticar: ruptura, curto, laço aberto, borne ruim, deriva e inserto mal encostado.
 - O cartão traz o guia com prints e três arquivos para o CODESYS: `GVL_TR66.st`, `PRG_Modbus_IO.st` e `PRG_Forno.st` (solução de referência).

@@ -34,7 +34,7 @@ const { ClienteModbus } = require('./src/modbus');
 const { ClpVirtual } = require('./src/clp-virtual');
 const { MAPA_ENTRADAS_CLP, MAPA_SAIDAS_CLP, montarRegistros, lerComandos } = require('./src/mapa-modbus');
 
-const VERSAO = '1.1.0.1';   // [HUB] 1.1.0 + ajustes do HUB
+const VERSAO = '1.1.0.2';   // [HUB] 1.1.0 + ajustes do HUB
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- Argumentos de linha de comando ----------------------------------------
@@ -410,7 +410,7 @@ setInterval(() => {
 
 servidor.listen(PORTA_HTTP, () => {
   console.log('');
-  console.log(`  Sensor de temperatura TR66 (Omnigrad S) + Forno H-101   v${VERSAO}${process.env.HUB === '1' ? '   (iniciado pelo HUB)' : ''}`);
+  console.log(`  Sensor de temperatura Pt100 TR66 (Omnigrad S) + Forno H-101   v${VERSAO}${process.env.HUB === '1' ? '   (iniciado pelo HUB)' : ''}`);
   console.log(`  Tela:  http://localhost:${PORTA_HTTP}`);
   console.log(`  Papel: cliente Modbus TCP (conecta no CLP em ${config.modbus.host}:${config.modbus.porta})`);
   console.log('  Ctrl+C para encerrar.');

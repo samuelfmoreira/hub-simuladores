@@ -1,5 +1,5 @@
 # Libera a porta 3410 (entrada TCP) no firewall do Windows. Pede permissao de administrador.
-$cmd = 'netsh advfirewall firewall delete rule name="Sensor de temperatura TR66 (porta 3410)" >nul 2>&1 & netsh advfirewall firewall add rule name="Sensor de temperatura TR66 (porta 3410)" dir=in action=allow protocol=TCP localport=3410'
+$cmd = 'netsh advfirewall firewall delete rule name="Sensor de temperatura Pt100 TR66 (porta 3410)" >nul 2>&1 & netsh advfirewall firewall add rule name="Sensor de temperatura Pt100 TR66 (porta 3410)" dir=in action=allow protocol=TCP localport=3410'
 try {
     $p = Start-Process -FilePath 'cmd.exe' -ArgumentList @('/c', $cmd) -Verb RunAs -Wait -PassThru -WindowStyle Hidden
     if ($p.ExitCode -eq 0) { Write-Host '       Porta 3410 liberada no firewall.' -ForegroundColor Green }

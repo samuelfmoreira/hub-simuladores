@@ -1,4 +1,4 @@
-# Sensor de temperatura TR66: guia passo a passo
+# Sensor de temperatura Pt100 TR66: guia passo a passo
 
 Um termômetro **Omnigrad S TR66** (Pt100 com poço de barra usinada, flangeado) mede a temperatura na saída de um forno de carga de petróleo. O transmissor do cabeçote entrega **4…20 mA**. No CLP você recebe a corrente, faz a escala, programa a partida do forno e controla a temperatura.
 
@@ -110,7 +110,7 @@ Os botões **1× 2× 5× 10×**, no topo, aceleram o tempo do processo.
 
 ## Parte 1: ver funcionando (Ajuste rápido)
 
-1. No HUB: **Dispositivos** → **Sensor de temperatura TR66** → **Iniciar**. Fora do HUB: clique duas vezes em `INICIAR_SIMULADOR.bat`.
+1. No HUB: **Dispositivos** → **Sensor de temperatura Pt100 TR66** → **Iniciar**. Fora do HUB: clique duas vezes em `INICIAR_SIMULADOR.bat`.
 2. Clique em **Ajuste rápido**, no topo.
 3. Clique em **10×** para não esperar.
 

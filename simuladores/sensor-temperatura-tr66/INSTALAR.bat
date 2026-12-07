@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title Instalador - Sensor de temperatura TR66 (Modbus TCP)
+title Instalador - Sensor de temperatura Pt100 TR66 (Modbus TCP)
 echo.
 echo  ==============================================================
-echo    Sensor de temperatura TR66 - Modbus TCP
+echo    Sensor de temperatura Pt100 TR66 - Modbus TCP
 echo    Instalacao do Node.js e configuracao
 echo  ==============================================================
 echo.
@@ -52,7 +52,7 @@ if errorlevel 1 goto npmfalhou
 :semdeps
 echo        Arquivos OK.
 
-echo  [3/4] Criando atalho "Sensor de temperatura TR66" na area de trabalho...
+echo  [3/4] Criando atalho "Sensor de temperatura Pt100 TR66" na area de trabalho...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\criar-atalho.ps1" -Pasta "%~dp0."
 
 echo  [4/4] Acesso por outros PCs da rede
@@ -66,7 +66,7 @@ echo.
 echo  ==============================================================
 echo    Instalacao concluida.
 echo    Para usar: clique duas vezes em INICIAR_SIMULADOR.bat
-echo    ou no atalho "Sensor de temperatura TR66" da area de trabalho.
+echo    ou no atalho "Sensor de temperatura Pt100 TR66" da area de trabalho.
 echo  ==============================================================
 echo.
 pause
