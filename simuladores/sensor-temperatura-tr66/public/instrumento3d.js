@@ -25,8 +25,9 @@ const V2 = (x, y) => new THREE.Vector2(x, y);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = (v, d = 0) => (v == null || !isFinite(v) ? '—' : v.toFixed(d).replace('.', ','));
 const PLANO = new THREE.Plane(V3(0, 0, -1), 0);          // mantém z <= 0
+const LARG_ROTULO = 160;                                 // largura (px) da faixa de cada nome na tela
 
-let renderer, cena, camera, controles, relogio, raiz, sombra;
+let renderer, cena, camera, controles, relogio, raiz, recipiente;
 let E = null, chave = '', pronto = false;
 let corte = false, explodir = false, nomes = true, kExp = 0;
 let partes = {}, rotulos = [], cortaveis = [], faces = [], elemento = null, alturaTotal = 0.5, animCam = null;
@@ -88,14 +89,15 @@ function rotulo(grupo, x, y, texto, soAberto = false) {
   s.center.set(0, 0.5); s.scale.set(0.12, 0.02, 1); s.position.set(x + 0.022, y, 0); s.renderOrder = 10;
   const linha = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(x, y, 0), V3(x + 0.02, y, 0)]), new THREE.LineBasicMaterial({ color: 0x20262b, depthTest: false }));
   linha.renderOrder = 9; grupo.add(s, linha);
-  rotulos.push({ s, linha, c, t, texto, ult: '', soAberto });
+  rotulos.push({ s, linha, c, t, texto, ult: '', soAberto, x, y, g: grupo, wpx: 150 });
 }
 function pintarRotulos() {
   for (const r of rotulos) {
-    const vis = nomes && (!r.soAberto || corte || kExp > 0.5); r.s.visible = r.linha.visible = vis; if (!vis) continue;
+    const vis = nomes && (!r.soAberto || corte || explodir); r.s.visible = r.linha.visible = vis; if (!vis) continue;
     const txt = r.texto(E); if (txt === r.ult) continue; r.ult = txt;
     const g = r.c.getContext('2d'); g.clearRect(0, 0, 384, 64); g.font = '600 30px system-ui, sans-serif';
     const w = Math.min(378, g.measureText(txt).width + 24);
+    r.wpx = (w / 384) * LARG_ROTULO;                 // largura real na tela, em pixels
     g.fillStyle = 'rgba(244,241,234,.94)'; g.strokeStyle = '#20262b'; g.lineWidth = 2; g.beginPath(); g.roundRect(2, 8, w, 48, 8); g.fill(); g.stroke();
     g.fillStyle = '#20262b'; g.fillText(txt, 13, 43, 354); r.t.needsUpdate = true;
   }
@@ -160,7 +162,16 @@ function construir(e) {
   ex(malha(new THREE.CylinderGeometry(0.013, 0.013, 0.014, 6), M.inox), -0.066);
   ex(malha(new THREE.CylinderGeometry(0.0105, 0.0105, 0.012, 20), M.inoxFosco), -0.079);
   ex(malha(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 20), M.borracha), -0.088);
-  gC.add(malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-0.09, yH + 0.0205, 0), V3(-0.13, yH + 0.018, 0), V3(-0.16, yH - 0.01, 0.005), V3(-0.175, yH - 0.06, 0.01)]), 32, 0.0045, 10), M.borracha));
+  // cabo do laço: sai do prensa-cabo, faz a curva e desce. Termina inteiro, com a capa
+  // decapada e os dois condutores (+ azul, − preto) com terminais tubulares.
+  const yC = yH + 0.0205, yPonta = yC - 0.2;
+  gC.add(malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-0.09, yC, 0), V3(-0.104, yC - 0.001, 0), V3(-0.116, yC - 0.012, 0), V3(-0.121, yC - 0.035, 0), V3(-0.121, yC - 0.1, 0.002), V3(-0.12, yPonta, 0.004)]), 48, 0.0045, 12), M.borracha));
+  const capa = cil(0.0052, 0.012, M.borracha, yPonta - 0.004, 14); capa.position.x = -0.12; capa.position.z = 0.004; gC.add(capa);      // termo-retrátil no fim da capa
+  for (const [dx, m] of [[-0.004, M.fioA], [0.004, M.fioP]]) {
+    fio(gC, [V3(-0.12 + dx * 0.4, yPonta - 0.002, 0.004), V3(-0.12 + dx, yPonta - 0.016, 0.004), V3(-0.12 + dx * 1.6, yPonta - 0.034, 0.004)], m, 0.0013);
+    const term = cil(0.0011, 0.008, M.parafuso, yPonta - 0.042, 8); term.position.x = -0.12 + dx * 1.6; term.position.z = 0.004; gC.add(term);
+    const luva = cil(0.0019, 0.004, m, yPonta - 0.036, 8); luva.position.x = -0.12 + dx * 1.6; luva.position.z = 0.004; gC.add(luva);
+  }
   // anel de vedação
   const pAnel = [[0.043, 0.046], [0.048, 0.046], [0.048, 0.051], [0.043, 0.051]].map((p) => [p[0], p[1] + yH]);
   gC.add(torno([...pAnel, pAnel[0]], M.borracha, 64)); faceCorte(gC, pAnel, M.fPreto);
@@ -233,26 +244,48 @@ function aplicar() {
 const DESLOC = { poco: 0, pescoco: 0.05, corpo: 0.11, inserto: 0.31, tampa: 0.42 };
 function posicionar() {
   for (const k in partes) partes[k].position.y = DESLOC[k] * kExp;
-  if (sombra && raiz) sombra.position.y = raiz.userData.yBase - 0.012;
 }
+// Enquadra o conjunto inteiro (cabo à esquerda, instrumento, nomes à direita) e o
+// deixa centralizado no quadro. Os nomes têm tamanho fixo em pixels; o instrumento
+// é que cresce ou encolhe para tudo caber.
 function enquadrar(suave = true) {
-  if (!raiz) return;
-  const y0 = raiz.userData.yBase, y1 = raiz.userData.yTopo + (explodir ? DESLOC.tampa : 0), h = y1 - y0, meio = (y0 + y1) / 2;
-  const tg = Math.tan((camera.fov * Math.PI) / 360);
-  // distância para caber na altura e, em cartão estreito, também na largura (instrumento + nomes)
-  const d = Math.max(((h / 2) / tg) * 1.28, 0.35 / (2 * tg * Math.max(0.2, camera.aspect)));
-  const ang = corte ? 0.12 : 0.6, a1 = V3(0, meio, 0);
-  const p1 = V3(Math.sin(ang) * d, meio + h * 0.1, Math.cos(ang) * d);
-  if (!suave) { camera.position.copy(p1); controles.target.copy(a1); return; }
+  if (!raiz || !recipiente) return;
+  const w = recipiente.clientWidth, h = recipiente.clientHeight; if (!w || !h) return;
+  const y0 = raiz.userData.yBase, y1 = raiz.userData.yTopo + (explodir ? DESLOC.tampa : 0), H = y1 - y0, meio = (y0 + y1) / 2;
+  const tg = Math.tan((camera.fov * Math.PI) / 360), ang = corte ? 0.12 : 0.6, c = Math.cos(ang);
+  // nomes com tamanho constante na tela
+  const sx = (LARG_ROTULO * 2 * tg) / h; rotulos.forEach((r) => r.s.scale.set(sx, sx / 6, 1));
+  pintarRotulos();
+  const vis = rotulos.filter((r) => r.s.visible);
+  const esq = 0.127 * c;                                        // até onde o cabo vai (m)
+  const direita = (s) => { let R = 0.082 * c * s; for (const r of vis) R = Math.max(R, (r.x + 0.022) * c * s + r.wpx + 8); return R; };
+  const largura = (s) => esq * s + direita(s);
+  let s = (h * 0.9) / H;                                        // escala (px por metro) que enche a altura
+  if (largura(s) > w - 14) { let a = 40, b = s; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (largura(m) > w - 14) b = m; else a = m; } s = a; }
+  const d = h / (2 * tg * s);
+  // nomes muito próximos (tampa, transmissor e cabeçote no corte) são afastados na vertical
+  const sep = 30 / s, nomeDe = (g) => Object.keys(partes).find((k) => partes[k] === g);
+  const ordem = vis.map((r) => ({ r, yw: r.y + (explodir ? DESLOC[nomeDe(r.g)] : 0) })).sort((a, b) => a.yw - b.yw);
+  let ant = -Infinity;
+  for (const o of ordem) {
+    const y = Math.max(o.yw, ant + sep); ant = y;
+    const yl = o.r.y + (y - o.yw);
+    o.r.s.position.y = yl; o.r.linha.geometry.setFromPoints([V3(o.r.x, o.r.y, 0), V3(o.r.x + 0.02, yl, 0)]);
+  }
+  // centraliza o conjunto sem tirar o eixo de giro de cima do instrumento
+  const eixoPx = (w - largura(s)) / 2 + esq * s;
+  camera.setViewOffset(w, h, w / 2 - eixoPx, 0, w, h); camera.updateProjectionMatrix();
+  const a1 = V3(0, meio, 0), p1 = V3(Math.sin(ang) * d, meio + H * 0.06, Math.cos(ang) * d);
+  if (!suave) { camera.position.copy(p1); controles.target.copy(a1); animCam = null; return; }
   animCam = { t: 0, p0: camera.position.clone(), p1, a0: controles.target.clone(), a1 };
 }
 
 function iniciar(container) {
+  recipiente = container;
   relogio = new THREE.Clock();
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.localClippingEnabled = true;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   container.appendChild(renderer.domElement);
   cena = new THREE.Scene();
@@ -260,19 +293,15 @@ function iniciar(container) {
   camera = new THREE.PerspectiveCamera(28, 1, 0.01, 20);
   controles = new OrbitControls(camera, renderer.domElement);
   controles.enableDamping = true; controles.dampingFactor = 0.08; controles.minDistance = 0.08; controles.maxDistance = 4;
-  controles.autoRotate = true; controles.autoRotateSpeed = 1.2;
-  controles.addEventListener('start', () => { controles.autoRotate = false; animCam = null; });
+  controles.addEventListener('start', () => { animCam = null; });
   const luz = new THREE.DirectionalLight(0xffffff, 2.2); luz.position.set(0.6, 1.4, 0.9); luz.castShadow = true;
   luz.shadow.mapSize.set(1024, 1024); Object.assign(luz.shadow.camera, { left: -0.5, right: 0.5, top: 1.2, bottom: -0.6, near: 0.1, far: 4 }); luz.shadow.bias = -0.0005;
   cena.add(luz, new THREE.HemisphereLight(0xffffff, 0xb9b3a4, 0.6));
-  sombra = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), new THREE.ShadowMaterial({ opacity: 0.18 })); sombra.rotation.x = -Math.PI / 2; sombra.receiveShadow = true; cena.add(sombra);
   criarMateriais();
   new ResizeObserver(() => {
     const w = container.clientWidth, h = container.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
-    camera.aspect = w / h;
-    camera.setViewOffset(w, h, Math.min(w * 0.24, 110), 0, w, h);
-    camera.updateProjectionMatrix(); enquadrar(false);
+    camera.aspect = w / h; camera.updateProjectionMatrix(); enquadrar(false);
   }).observe(container);
   renderer.setAnimationLoop(quadro);
   pronto = true;
@@ -309,9 +338,10 @@ function atualizar(e) {
 
 window.Inst3D = {
   iniciar, atualizar,
-  corte: (b) => { corte = b; aplicar(); if (b) controles.autoRotate = false; enquadrar(); },
+  corte: (b) => { corte = b; aplicar(); enquadrar(); },
   explodir: (b) => { explodir = b; enquadrar(); },
-  nomes: (b) => { nomes = b; tLento = 1; },
+  nomes: (b) => { nomes = b; enquadrar(); },
+  centralizar: () => enquadrar(),
   get pronto() { return pronto; },
 };
 window.dispatchEvent(new Event('inst3d-pronto'));

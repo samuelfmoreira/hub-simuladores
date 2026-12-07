@@ -120,7 +120,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   #lateral .abas { margin-top: 0; padding-top: 0; }
 
   /* ---------- instrumento em 3D ---------- */
-  #inst3d { position: relative; height: clamp(400px, 64vh, 640px); border-radius: 6px; overflow: hidden; background: linear-gradient(#f7f5ef, #dcd8cc); touch-action: none; }
+  #inst3d { position: relative; height: clamp(430px, 64vh, 640px); border-radius: 6px; overflow: hidden; background: linear-gradient(#f7f5ef, #dcd8cc); touch-action: none; }
   #inst3d canvas { display: block; }
 
   /* ---------- abas ---------- */
@@ -213,17 +213,18 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <div class="cartao">
       <div class="cab"><h2>TR66 — instrumento em escala</h2><button class="mini" data-ocultar="esq" title="Ocultar este painel">‹ Ocultar</button></div>
       <div class="barra3d">
-        <div class="seg" id="segInst"><button data-inst="2d" class="on">Desenho 2D</button><button data-inst="3d">3D</button></div>
-        <span id="optInst3d" hidden style="display:none;gap:10px;flex-wrap:wrap">
+        <div class="seg" id="segInst"><button data-inst="3d" class="on">3D</button><button data-inst="2d">Desenho 2D</button></div>
+        <span id="optInst3d" style="display:inline-flex;gap:10px;flex-wrap:wrap;align-items:center">
           <label><input type="checkbox" id="chkInstCorte"> Corte</label>
           <label><input type="checkbox" id="chkInstExpl"> Explodir</label>
           <label><input type="checkbox" id="chkInstNomes" checked> Nomes</label>
+          <button class="mini" id="bInstCentro" title="Voltar ao enquadramento inicial">Centralizar</button>
         </span>
       </div>
-      <div id="folha"></div>
-      <div id="inst3d" hidden></div>
+      <div id="inst3d"></div>
+      <div id="folha" hidden></div>
       <div style="margin-top:8px" class="linha"><span>Código de pedido</span><span class="codigo" id="txtCodigo"></span></div>
-      <div class="nota" id="notaInst">Esquerda: vista externa. Direita: corte, com o inserto Ø 6 mm e o Pt100 na ponta.</div>
+      <div class="nota" id="notaInst"></div>
     </div>
   </section>
 
@@ -446,6 +447,8 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
           <button class="botao" id="bReset">Reset do trip</button>
         </div>
         <label class="campo"><span>Válvula de gás TV-101</span><span class="num" id="vValvMan">0 %</span><input type="range" id="rValvMan" min="0" max="100" step="1" value="0"></label>
+        <div class="aviso info" id="manEstado"></div>
+        <p class="nota">Para acender: 1) ligue a bomba; 2) com vazão acima de 25 m³/h, peça o queimador (15 s de purga + 4 s de ignição); 3) abra a válvula de gás.</p>
       </div>
       <div id="cmdDemo" hidden>
         <h2>CLP virtual — IHM de demonstração</h2>

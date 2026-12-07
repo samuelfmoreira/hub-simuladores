@@ -152,14 +152,15 @@ class TR66 {
     this.reiniciar(tInicial);
   }
 
-  reiniciar(t) {
+  // t = temperatura do fluido no ponto de medição; tAmb = ambiente em volta do cabeçote
+  reiniciar(t, tAmb = t) {
     this.x1 = t;            // temperatura da parede do poço
     this.x2 = t;            // temperatura do elemento Pt100
     this.tCabecote = t;     // temperatura dentro do cabeçote
     this.ruido = 0;
     this.tx.energizar();
     this.s = {};
-    this.passo(0, { tFluido: t, vel: 0, tAmb: t });
+    this.passo(0, { tFluido: t, vel: 0, tAmb });
   }
 
   // Dimensões derivadas — as mesmas letras do desenho de dimensões (pág. 10)

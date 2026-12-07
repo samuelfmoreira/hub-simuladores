@@ -94,9 +94,9 @@ function modoInstrumento(modo) {
     : 'Esquerda: vista externa. Direita: corte, com o inserto Ø 6 mm e o Pt100 na ponta.';
   if (tres && !inst3dOk) {
     try { window.Inst3D.iniciar($('inst3d')); inst3dOk = true; if (E) window.Inst3D.atualizar(E); }
-    catch (e) { $('inst3d').textContent = 'Este navegador não conseguiu abrir o 3D (WebGL).'; }
+    catch (e) { modoInstrumento('2d'); return; }          // sem WebGL: fica no desenho 2D
   }
-  guardar('inst', modo);
+  if (!tres && E) desenharTR66($('folha'), E);            // o desenho só é refeito quando está à mostra
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +119,8 @@ function iniciarPaineis() {
   $('chkInstCorte').onchange = (ev) => inst3dOk && window.Inst3D.corte(ev.target.checked);
   $('chkInstExpl').onchange = (ev) => inst3dOk && window.Inst3D.explodir(ev.target.checked);
   $('chkInstNomes').onchange = (ev) => inst3dOk && window.Inst3D.nomes(ev.target.checked);
-  const abrir = () => { if (lembrar('inst') === '3d') modoInstrumento('3d'); };
+  $('bInstCentro').onclick = () => inst3dOk && window.Inst3D.centralizar();
+  const abrir = () => modoInstrumento('3d');              // o instrumento já abre em 3D
   if (window.Inst3D) abrir(); else window.addEventListener('inst3d-pronto', abrir, { once: true });
 }
 
@@ -133,7 +134,7 @@ function ligarEventos() {
   $('segFonte').addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.fonte === 'demo') { acao({ tipo: 'ajusteRapido' }); abrirAba('cmd'); }
-    else { acao({ tipo: 'fonte', valor: b.dataset.fonte }); abrirAba(b.dataset.fonte === 'clp' ? 'mb' : 'cmd'); }
+    else { acao({ tipo: 'fonte', valor: b.dataset.fonte }); abrirAba(b.dataset.fonte === 'clp' ? 'mb' : 'cmd'); painel('dir', true); }   // os comandos ficam no painel da direita
   });
   $('segAcel').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) acao({ tipo: 'acel', valor: +b.dataset.acel }); });
 
@@ -358,6 +359,18 @@ function desenharComando(e) {
   $('bBomba').classList.toggle('on', e.manual.bomba);
   $('bQueim').classList.toggle('on', e.manual.queimador);
   por('rValvMan', e.manual.valvula); $('vValvMan').textContent = n(e.manual.valvula, 0) + ' %';
+  // diz em que passo a partida está e, se travou, o que falta
+  const pm = p.permissivos, falta = [];
+  if (!pm.bomba) falta.push('ligar a bomba P-101'); else if (!pm.vazao) falta.push('a vazão passar de 25 m³/h');
+  if (!pm.gas) falta.push('pressão do gás acima de 0,5 bar'); if (!pm.temperatura) falta.push('o forno esfriar abaixo de 390 °C');
+  let msg, tipo = 'info';
+  if (p.bms === 4) { msg = `TRIP — ${p.tripNome}. Solte o botão Queimador e aperte Reset do trip.`; tipo = 'falha'; }
+  else if (p.bms === 1) msg = `Purga da câmara: faltam ${Math.max(0, Math.ceil(cat.processo.tPurga - p.bmsTempo))} s para a ignição.`;
+  else if (p.bms === 2) msg = 'Ignição: acendendo o piloto…';
+  else if (p.bms === 3) msg = p.valvPos < 1 && e.manual.valvula < 1 ? 'Chama acesa no fogo mínimo. Abra a válvula TV-101 para aquecer.' : `Chama acesa · ${n(p.potencia / 1000)} MW.`;
+  else if (e.manual.queimador && falta.length) { msg = 'Queimador pedido, mas ainda falta: ' + falta.join(' e ') + '.'; tipo = ''; }
+  else msg = e.manual.bomba ? 'Bomba ligada. Agora clique em Queimador.' : 'Forno parado. Comece ligando a bomba.';
+  $('manEstado').className = 'aviso ' + tipo; $('manEstado').textContent = msg;
 
   const c = e.clp;
   $('bDemoLiga').classList.toggle('on', c.ligar); $('bDemoLiga').textContent = c.ligar ? 'Forno ligado' : 'Ligar forno';

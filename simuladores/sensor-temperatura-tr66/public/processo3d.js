@@ -583,7 +583,7 @@ function iniciar(container) {
 
   // rótulos com valores vivos
   const A = '#f2a93b', Vd = '#3ecf8e', Vm = '#ff5a4f', Cz = '#dbe4ea';
-  criarRotulo(V(0, 9.3, 0), (e) => ['H-101 · ' + e.proc.bmsNome, n1(e.proc.potencia / 1000) + ' MW', e.proc.bms === 4 ? Vm : e.proc.chama ? A : Cz]);
+  criarRotulo(V(0, 9.3, 0), (e) => ['H-101 · ' + e.proc.bmsNome + (e.proc.bms === 1 ? ' ' + Math.max(0, Math.ceil(15 - e.proc.bmsTempo)) + ' s' : ''), e.proc.bms === 4 ? 'TRIP' : n1(e.proc.potencia / 1000) + ' MW', e.proc.bms === 4 ? Vm : e.proc.chama ? A : e.proc.bms ? '#4aa8ff' : Cz]);
   criarRotulo(V(6, 2.55, 0), (e) => ['TT-101 · TR66', e.tr.pv == null ? 'FALHA' : n1(e.tr.pv) + ' ' + e.tr.pvUnidade + '  ' + n1(e.tr.mA, 2) + ' mA', e.tr.falhaSinal ? Vm : A]);
   criarRotulo(V(-5, 3.3, 0), (e) => ['FT-101', n1(e.proc.vazao) + ' m³/h', e.proc.fsl && e.proc.bombaLigada ? Vm : Cz]);
   criarRotulo(V(-8, 2.75, 0.9), (e) => ['P-101', e.proc.bombaLigada ? 'LIGADA' : 'PARADA', e.proc.bombaLigada ? Vd : Cz]);

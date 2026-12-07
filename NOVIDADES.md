@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.38.1
+- **Sensor de temperatura PT100 TR66 (1.3.1.1)**: o instrumento já abre em 3D, com o cabo do laço inteiro e o botão **Centralizar**; os nomes ficam com tamanho fixo e não se encavalam. No modo **Manual**, um aviso diz em que passo a partida do forno está e o que falta. Ao escolher o modo, o painel da direita reaparece se estiver oculto. A temperatura do cabeçote parte da temperatura ambiente ao reiniciar. Guia com os prints refeitos.
+
 ## 1.38.0
 - **Sensor de temperatura PT100 TR66 (1.3.0.1)**: nome do cartão com "PT100" em maiúsculas. O instrumento ganhou um modelo em **3D** que gira, com **corte** (furo do poço, inserto e Pt100 na ponta) e **vista explodida**. Novo **osciloscópio do laço**: cada pergunta e resposta HART somadas ao 4–20 mA, byte a byte e bit a bit, com a tradução dos dados. Botões **Instrumento** e **Painéis** escondem as colunas laterais. A aba Modbus mostra os endereços em três notações (protocolo, 40001/30001 e CODESYS). Guia atualizado, com prints novos.
 

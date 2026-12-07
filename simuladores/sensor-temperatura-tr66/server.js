@@ -35,7 +35,7 @@ const { ClienteModbus } = require('./src/modbus');
 const { ClpVirtual } = require('./src/clp-virtual');
 const { MAPA_ENTRADAS_CLP, MAPA_SAIDAS_CLP, montarRegistros, lerComandos } = require('./src/mapa-modbus');
 
-const VERSAO = '1.3.0.1';   // [HUB] 1.3.0 + ajustes do HUB
+const VERSAO = '1.3.1.1';   // [HUB] 1.3.1 + ajustes do HUB
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- Argumentos de linha de comando ----------------------------------------
@@ -322,7 +322,7 @@ async function executar(a) {
     case 'reiniciar': {
       proc.campoNominal();
       proc.reiniciar();
-      tr66.reiniciar(proc.campo.tEntrada);
+      tr66.reiniciar(proc.campo.tEntrada, proc.campo.tAmb);
       for (const k of ['ruptura', 'curto', 'borne', 'deriva', 'inserto', 'loop']) tr66.falhas[k] = false;
       historico.length = 0; sim.tempo = 0; proxPonto = 0;
       break;

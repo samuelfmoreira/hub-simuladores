@@ -2,7 +2,7 @@
 
 Um termômetro **Omnigrad S TR66** (Pt100 com poço de barra usinada, flangeado) mede a temperatura na saída de um forno de carga de petróleo. O transmissor do cabeçote entrega **4…20 mA**. No CLP você recebe a corrente, faz a escala, programa a partida do forno e controla a temperatura.
 
-![Tela do simulador com o Ajuste rápido em regime: desenho do TR66, processo em 3D, tendência e a aba Medição](guia/tela-geral.png)
+![Tela do simulador com o Ajuste rápido em regime: o TR66 em 3D, o processo em 3D, a tendência e a aba Medição](guia/tela-geral.png)
 
 A tela tem três colunas: o instrumento à esquerda, o processo no meio e os painéis à direita. Os botões **Instrumento** e **Painéis**, no topo (ou **Ocultar**, em cada coluna), escondem as laterais e deixam o processo na largura toda. O navegador lembra a escolha.
 
@@ -49,7 +49,16 @@ Números que valem decorar:
 
 ## O instrumento
 
-O desenho da esquerda da tela é o TR66 **em escala**, montado no tubo: vista externa e corte. As cotas mudam quando você troca pescoço, poço, flange ou imersão na aba **TR66**. O modelo 3D usa as mesmas medidas.
+A coluna da esquerda mostra o TR66 **em escala**. Ela abre com o modelo em **3D**, que gira com o mouse:
+
+- **Corte** tira a metade da frente e mostra o furo do poço, o inserto e o Pt100 na ponta.
+- **Explodir** separa tampa, transmissor, inserto, cabeçote, pescoço e poço.
+- **Nomes** liga e desliga as etiquetas, que mostram os valores ao vivo (corrente do transmissor, temperatura do Pt100 e do cabeçote).
+- **Centralizar** volta ao enquadramento inicial.
+
+![Instrumento em 3D: montado, em corte com o Pt100 na ponta do inserto, e explodido](guia/instrumento-3d.png)
+
+O botão **Desenho 2D** troca o 3D pelo desenho técnico montado no tubo, com vista externa, corte e cotas. As cotas mudam quando você troca pescoço, poço, flange ou imersão na aba **TR66**; o 3D usa as mesmas medidas.
 
 ![Desenho em escala do TR66: cabeçote, pescoço, flange, poço e o detalhe da ponta com o Pt100](guia/desenho-tr66.png)
 
@@ -61,15 +70,7 @@ O desenho da esquerda da tela é o TR66 **em escala**, montado no tubo: vista ex
 | Poço termométrico | Barra usinada que fica dentro do fluido. Protege o sensor e permite trocar o inserto sem parar o processo |
 | Inserto | Haste de 6 mm com o elemento **Pt100** na ponta, apertada por mola contra o fundo do poço |
 
-Embaixo do desenho aparece o **código de pedido** montado com as suas escolhas.
-
-O botão **3D**, acima do desenho, troca o desenho por um modelo que gira com o mouse:
-
-- **Corte** tira a metade da frente e mostra o furo do poço, o inserto e o Pt100 na ponta.
-- **Explodir** separa tampa, transmissor, inserto, cabeçote, pescoço e poço.
-- **Nomes** liga e desliga as etiquetas, que mostram os valores ao vivo (corrente do transmissor, temperatura do Pt100 e do cabeçote).
-
-![Instrumento em 3D: montado, em corte com o Pt100 na ponta do inserto, e explodido](guia/instrumento-3d.png)
+Embaixo do instrumento aparece o **código de pedido** montado com as suas escolhas.
 
 ![TR66 em 3D com o tubo em corte: o poço dentro do óleo](guia/processo-3d-tr66-corte.png)
 
@@ -104,9 +105,13 @@ No topo da tela, escolha quem comanda o processo:
 
 A aba **Comando** muda conforme o modo.
 
-**Manual:** os botões da bomba, do queimador e do reset, e a abertura da válvula de gás.
+**Manual:** os botões da bomba, do queimador e do reset, e a abertura da válvula de gás. Um aviso azul diz em que passo a partida está e, se travou, o que falta.
 
-![Aba Comando no modo Manual](guia/aba-comando-manual.png)
+![Aba Comando no modo Manual, com o forno parado: "Comece ligando a bomba"](guia/aba-comando-manual.png)
+
+Para acender: ligue a bomba; com vazão acima de 25 m³/h, clique em **Queimador** (15 s de purga e 4 s de ignição); depois abra a válvula de gás.
+
+![Aba Comando no modo Manual com a chama acesa: "Abra a válvula TV-101 para aquecer"](guia/aba-comando-manual-chama.png)
 
 **Ajuste rápido:** a IHM do CLP virtual.
 
