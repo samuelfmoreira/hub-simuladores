@@ -2,6 +2,11 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.37.0
+- Simulador novo: **Sensor de temperatura TR66** (1.1.0.1). Termômetro Pt100 Omnigrad S TR66, com poço de barra usinada, na saída de um forno de carga de petróleo, em 3D e em desenho em escala. O transmissor do cabeçote entrega 4–20 mA e é configurado por um comunicador HART. O CLP (servidor Modbus TCP) faz a escala, trata a falha do transmissor, parte o forno com intertravamento e controla a temperatura. Três modos: Manual, CLP real e Ajuste rápido (CLP virtual). Falhas para diagnosticar: ruptura, curto, laço aberto, borne ruim, deriva e inserto mal encostado.
+- O cartão traz o guia com prints e três arquivos para o CODESYS: `GVL_TR66.st`, `PRG_Modbus_IO.st` e `PRG_Forno.st` (solução de referência).
+- Tela na porta 3410. O CLP virtual do Ajuste rápido fica em 127.0.0.200, porta 502, só neste PC.
+
 ## 1.36.0
 - **Robô colaborativo UR5e (1.4.2.1)**: cabos e mangueiras da mesa com montagem realista. Ficam apoiados no tampo, presos com abraçadeiras e entram em passa-cabos, sem pontas soltas nem flutuando: sensores, motor das esteiras, câmera do Sistema de Visão, mangueiras da cola, do alimentador e da morsa, e cabo da torre luminosa. Prints do guia refeitos.
 

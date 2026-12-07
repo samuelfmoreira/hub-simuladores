@@ -1,0 +1,46 @@
+{
+  "id": "sensor-temperatura-tr66",
+  "nome": "Sensor de temperatura TR66",
+  "fabricante": "Didático · Omnigrad S TR66 (Pt100)",
+  "tipo": "Termorresistência com transmissor 4–20 mA",
+  "versao": "1.1.0.1",
+  "descricao": "Termômetro Pt100 com poço de barra usinada na saída de um forno de carga de petróleo, em 3D e em desenho em escala. O transmissor do cabeçote (configurado por comunicador HART) entrega 4–20 mA; o CLP faz a escala, trata a falha do transmissor, parte o forno com intertravamento e controla a temperatura. Atraso do poço, ligação a 2, 3 e 4 fios, laço de corrente e falhas para diagnosticar. Com Ajuste rápido (CLP virtual) para demonstração.",
+  "protocolos": [
+    "Modbus TCP"
+  ],
+  "papel": "Cliente Modbus TCP (o CLP é o servidor)",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3410,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": false,
+    "portas": []
+  },
+  "variaveis": {},
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": [
+      "docs/GVL_TR66.st",
+      "docs/PRG_Modbus_IO.st",
+      "docs/PRG_Forno.st"
+    ]
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "modbus-tcp",
+    "diagnostico"
+  ],
+  "cor": "#2E7BB4",
+  "icone": "icone.svg",
+  "ordem": 791,
+  "pacote": "simulador-tr66"
+}

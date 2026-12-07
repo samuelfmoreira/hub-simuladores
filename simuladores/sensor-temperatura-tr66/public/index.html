@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor de temperatura TR66 · Forno H-101</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --fundo: #0d1317; --painel: #151d23; --painel2: #1b252d; --borda: #2a3741;
+    --texto: #dbe4ea; --fraco: #8a9aa6; --ambar: #f2a93b; --verde: #3ecf8e;
+    --vermelho: #ff5a4f; --azul: #4aa8ff; --papel: #f4f1ea; --tinta: #20262b;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 14px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  h2 { font-size: 11px; margin: 0 0 8px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--fraco); }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* ---------- barra superior ---------- */
+  header { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--borda); background: #10171c; position: sticky; top: 0; z-index: 5; }
+  header .sub { color: var(--fraco); font-size: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
+  .seg button { background: transparent; border: 0; padding: 7px 12px; cursor: pointer; color: var(--fraco); border-right: 1px solid var(--borda); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--ambar); color: #1a1205; font-weight: 650; }
+  .pilula { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--borda); font-size: 12px; }
+  .led { width: 9px; height: 9px; border-radius: 50%; background: #55626c; flex: none; }
+  .led.ok { background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+  .led.erro { background: var(--vermelho); box-shadow: 0 0 8px var(--vermelho); }
+  .led.aguarda { background: var(--ambar); animation: pisca 1s infinite; }
+  @keyframes pisca { 50% { opacity: .25; } }
+  .espaco { flex: 1; }
+
+  /* ---------- grade ---------- */
+  main { display: grid; grid-template-columns: 350px minmax(0, 1fr) 370px; gap: 12px; padding: 12px; align-items: start; }
+  @media (max-width: 1280px) { main { grid-template-columns: 320px minmax(0, 1fr); } #lateral { grid-column: 1 / -1; } }
+  @media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); } header { position: static; } }
+  .cartao { background: var(--painel); border: 1px solid var(--borda); border-radius: 10px; padding: 12px; min-width: 0; }
+  .coluna { display: grid; gap: 12px; min-width: 0; }
+
+  /* ---------- desenho do instrumento ---------- */
+  #folha { background: var(--papel); border-radius: 6px; padding: 6px; }
+  #folha svg { display: block; width: 100%; height: auto; font-family: system-ui, "Segoe UI", sans-serif; }
+  .codigo { font-family: var(--mono); font-size: 13px; color: var(--ambar); letter-spacing: .5px; }
+
+  /* ---------- sinótico ---------- */
+  #sinotico { width: 100%; height: auto; display: block; font-family: system-ui, "Segoe UI", sans-serif; }
+  .rolagem { overflow-x: auto; }
+  @media (max-width: 820px) { #sinotico { min-width: 760px; } }
+  .fluxo { stroke-dasharray: 6 18; animation: corre 1s linear infinite; }
+  @keyframes corre { to { stroke-dashoffset: -24; } }
+  .chama { transform-origin: 450px 432px; animation: tremula .28s ease-in-out infinite alternate; }
+  @keyframes tremula { from { transform: scale(1, 1) skewX(-2deg); } to { transform: scale(.94, 1.07) skewX(2deg); } }
+  .gira { transform-origin: 170px 320px; animation: giro 1s linear infinite; }
+  @keyframes giro { to { transform: rotate(360deg); } }
+  .sirene { animation: pisca .6s infinite; }
+  @media (prefers-reduced-motion: reduce) { .fluxo, .chama, .gira, .sirene, .led.aguarda { animation: none; } }
+
+
+  /* ---------- processo 3D ---------- */
+  .barra3d { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .barra3d .seg button { padding: 5px 10px; font-size: 13px; }
+  .barra3d label { display: inline-flex; gap: 5px; align-items: center; color: var(--fraco); font-size: 13px; cursor: pointer; }
+  .barra3d input { accent-color: var(--ambar); }
+  #cena3d { position: relative; height: clamp(340px, 58vh, 660px); border-radius: 8px; overflow: hidden; background: #a9c6e0; touch-action: none; }
+  #cena3d canvas { display: block; }
+  #cena3d:fullscreen { height: 100vh; border-radius: 0; }
+  #aviso3d { position: absolute; inset: 0; display: grid; place-items: center; color: #20262b; text-align: center; padding: 20px; }
+
+  /* ---------- comunicador HART ---------- */
+  .hart { background: linear-gradient(#3a4148, #2a3036); border: 1px solid #111; border-radius: 16px; padding: 12px; box-shadow: inset 0 1px 0 #59626a, 0 6px 18px #0008; max-width: 380px; margin: 0 auto; }
+  .hart-topo { display: flex; justify-content: space-between; align-items: center; color: #c9d1d7; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+  #hTela { background: #b9c7a6; color: #1a2118; border-radius: 6px; border: 3px solid #14181b; min-height: 252px; font-family: var(--mono); font-size: 13.5px; line-height: 1.35; box-shadow: inset 0 0 14px #0004; overflow: hidden; }
+  .hcab { display: flex; justify-content: space-between; background: #1a2118; color: #b9c7a6; padding: 3px 8px; font-weight: 700; }
+  .htit { padding: 4px 8px 2px; font-weight: 700; border-bottom: 1px solid #1a211855; }
+  .hlin { display: flex; justify-content: space-between; gap: 10px; padding: 3px 8px; cursor: pointer; }
+  .hlin span:last-child { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+  .hlin.sel { background: #1a2118; color: #b9c7a6; }
+  .hcorpo { padding: 8px; } .hcentro { padding: 60px 12px; text-align: center; }
+  .hdica { font-size: 11.5px; opacity: .8; }
+  #hEntrada { width: 100%; background: #dfe8cf; color: #1a2118; border: 2px solid #1a2118; border-radius: 3px; font-family: var(--mono); font-size: 17px; padding: 5px 7px; }
+  #hTeclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  #hTeclas button { background: #1b2025; color: #dbe4ea; border: 1px solid #0c0e10; border-bottom-width: 3px; border-radius: 7px; padding: 9px 0; cursor: pointer; font-weight: 650; }
+  #hTeclas button:active { border-bottom-width: 1px; transform: translateY(2px); }
+  #hTeclas button.nav { background: #46505a; } #hTeclas button.ok { background: #1f6b4a; } #hTeclas button.volta { background: #6b3a2a; }
+
+  /* ---------- abas ---------- */
+  .abas { display: flex; gap: 2px; border-bottom: 1px solid var(--borda); margin: -12px -12px 12px; padding: 6px 6px 0; overflow-x: auto; }
+  .abas button { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 8px 4px; font-size: 13px; cursor: pointer; color: var(--fraco); white-space: nowrap; flex: 1; }
+  .abas button.on { color: var(--texto); border-bottom-color: var(--ambar); font-weight: 650; }
+  .aba { display: none; } .aba.on { display: block; }
+
+  .linha { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #233039; align-items: baseline; }
+  .linha:last-child { border-bottom: 0; }
+  .linha span:first-child { color: var(--fraco); }
+  .bloco { background: var(--painel2); border: 1px solid var(--borda); border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; }
+  .bloco h3 { margin: 0 0 4px; font-size: 12.5px; font-weight: 650; display: flex; justify-content: space-between; gap: 8px; }
+  .bloco h3 small { color: var(--fraco); font-weight: 400; }
+  .grande { font-family: var(--mono); font-size: 26px; font-weight: 650; }
+  .seta { text-align: center; color: var(--fraco); font-size: 11px; margin: -4px 0 4px; }
+
+  /* barra 4-20 mA com as zonas NAMUR */
+  .namur { position: relative; height: 16px; border-radius: 4px; overflow: hidden; background: linear-gradient(90deg, #7a2a26 0 4.4%, #6b5a22 4.4% 6.7%, #1f4a39 6.7% 93.3%, #6b5a22 93.3% 95.6%, #7a2a26 95.6%); margin: 6px 0 2px; }
+  .namur i { position: absolute; top: -2px; bottom: -2px; width: 3px; background: #fff; box-shadow: 0 0 4px #000; transform: translateX(-1px); }
+  .escala { display: flex; justify-content: space-between; font-size: 10px; color: var(--fraco); font-family: var(--mono); }
+
+  .aviso { border-left: 3px solid var(--ambar); background: #2a2413; padding: 6px 8px; border-radius: 4px; margin-bottom: 6px; font-size: 12.5px; }
+  .aviso.falha { border-color: var(--vermelho); background: #2d1715; }
+  .aviso.info { border-color: var(--azul); background: #13222e; }
+
+  /* controles */
+  label.campo { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; margin-bottom: 8px; }
+  label.campo > span { color: var(--fraco); font-size: 12.5px; }
+  label.campo input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--ambar); }
+  input[type=number], input[type=text], select { background: #0f161b; border: 1px solid var(--borda); border-radius: 6px; padding: 6px 8px; min-width: 0; }
+  input[type=number] { width: 92px; font-family: var(--mono); }
+  select { width: 100%; }
+  .form2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form2 label { display: grid; gap: 3px; font-size: 12px; color: var(--fraco); }
+  .form2 label input, .form2 label select { width: 100%; color: var(--texto); font-size: 14px; }
+  .form2 .largo { grid-column: 1 / -1; }
+  .botao { background: var(--painel2); border: 1px solid var(--borda); border-radius: 7px; padding: 8px 12px; cursor: pointer; }
+  .botao:hover { border-color: var(--fraco); }
+  .botao.pri { background: var(--ambar); border-color: var(--ambar); color: #1a1205; font-weight: 650; }
+  .botao.on { background: #1f4a39; border-color: var(--verde); color: #d5f7e6; }
+  .botao.perigo { border-color: #7a2a26; color: #ffb0a9; }
+  .botao:disabled { opacity: .45; cursor: not-allowed; }
+  .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .chave { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px dashed #233039; cursor: pointer; }
+  .chave input { margin-top: 3px; accent-color: var(--vermelho); width: 16px; height: 16px; flex: none; }
+  .chave b { display: block; font-weight: 650; } .chave small { color: var(--fraco); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 4px 5px; border-bottom: 1px solid #233039; vertical-align: top; }
+  th { color: var(--fraco); font-weight: 600; font-size: 11px; }
+  td.v { font-family: var(--mono); text-align: right; color: var(--ambar); white-space: nowrap; }
+  td small { color: var(--fraco); display: block; }
+  .bits { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+  .bit { font-family: var(--mono); font-size: 10.5px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--borda); color: var(--fraco); }
+  .bit.on { background: #1f4a39; border-color: var(--verde); color: #d5f7e6; }
+  .nota { color: var(--fraco); font-size: 12px; margin: 6px 0; }
+  #grafico { width: 100%; height: 230px; display: block; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--fraco); margin-top: 6px; }
+  .legenda i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+  #ligacao svg { width: 100%; height: auto; display: block; background: var(--papel); border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Omnigrad S TR66 · Forno de carga H-101</h1>
+    <div class="sub">Termorresistência Pt100 com poço de barra usinada · 4…20 mA · Modbus TCP</div>
+  </div>
+  <div class="espaco"></div>
+  <div class="seg" id="segFonte" title="Quem comanda o processo">
+    <button data-fonte="manual">Manual</button>
+    <button data-fonte="clp">CLP real</button>
+    <button data-fonte="demo">Ajuste rápido</button>
+  </div>
+  <span class="pilula"><i class="led" id="ledRede"></i><span id="txtRede">sem CLP</span></span>
+  <span class="pilula num" title="Tempo de processo"><span id="txtTempo">00:00</span></span>
+  <div class="seg" id="segAcel" title="Aceleração do tempo">
+    <button data-acel="1">1×</button><button data-acel="2">2×</button><button data-acel="5">5×</button><button data-acel="10">10×</button>
+  </div>
+</header>
+
+<main>
+  <!-- ================= COLUNA 1: o instrumento ================= -->
+  <section class="coluna">
+    <div class="cartao">
+      <h2>TR66 — desenho em escala</h2>
+      <div id="folha"></div>
+      <div style="margin-top:8px" class="linha"><span>Código de pedido</span><span class="codigo" id="txtCodigo"></span></div>
+      <div class="nota">Esquerda: vista externa. Direita: corte, com o inserto Ø 6 mm e o Pt100 na ponta.</div>
+    </div>
+  </section>
+
+  <!-- ================= COLUNA 2: o processo ================= -->
+  <section class="coluna">
+    <div class="cartao">
+      <h2>Processo — forno de pré-aquecimento de carga H-101</h2>
+      <div class="barra3d">
+        <div class="seg" id="segModo"><button data-modo="3d" class="on">3D</button><button data-modo="2d">Sinótico 2D</button></div>
+        <div class="seg" id="segVista"><button data-vista="geral">Geral</button><button data-vista="forno">Forno</button><button data-vista="tr66">TR66</button><button data-vista="bomba">Bomba</button><button data-vista="valvulas">Válvulas</button></div>
+        <label><input type="checkbox" id="chkCorte"> Corte</label>
+        <label><input type="checkbox" id="chkRotulos" checked> Rótulos</label>
+        <button class="botao" id="bTelaCheia" style="padding:5px 10px;font-size:13px">Tela cheia</button>
+      </div>
+      <div id="cena3d"><div id="aviso3d">Carregando o processo em 3D…</div></div>
+      <div class="rolagem" id="bloco2d" hidden>
+      <svg id="sinotico" viewBox="0 0 1000 545" role="img" aria-label="Sinótico do forno H-101">
+        <defs>
+          <radialGradient id="brilho" cx="50%" cy="85%" r="75%"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"/><stop offset=".5" stop-color="#e2562a" stop-opacity=".45"/><stop offset="1" stop-color="#e2562a" stop-opacity="0"/></radialGradient>
+          <linearGradient id="sAco" x1="0" x2="1"><stop offset="0" stop-color="#77828a"/><stop offset=".45" stop-color="#eef1f3"/><stop offset="1" stop-color="#6c777e"/></linearGradient>
+          <marker id="pta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#8a9aa6"/></marker>
+        </defs>
+
+        <!-- ===== forno ===== -->
+        <rect x="425" y="40" width="50" height="104" fill="#27323a" stroke="#3a4954" stroke-width="2"/>
+        <path id="fumaca" d="M436 38 q-8 -12 2 -20 q10 -8 2 -18 M462 38 q-8 -12 2 -20" fill="none" stroke="#6b7780" stroke-width="3" stroke-linecap="round" opacity="0"/>
+        <polygon points="330,200 570,200 490,140 410,140" fill="#27323a" stroke="#3a4954" stroke-width="2"/>
+        <rect x="330" y="200" width="240" height="232" fill="#1b2227" stroke="#3a4954" stroke-width="2"/>
+        <rect id="fornoBrilho" x="332" y="202" width="236" height="228" fill="url(#brilho)" opacity="0"/>
+        <text x="342" y="218" fill="#8a9aa6" font-size="13" font-weight="700">H-101</text>
+        <text id="tPot" x="558" y="218" fill="#f2a93b" font-size="13" text-anchor="end" class="num">0,0 MW</text>
+        <!-- queimador -->
+        <polygon points="428,432 472,432 464,452 436,452" fill="#3a4954" stroke="#55626c"/>
+        <g id="gChama" opacity="0"><g class="chama">
+          <path d="M450 432 C418 408 432 372 446 352 C448 372 462 372 458 344 C482 372 486 408 450 432 Z" fill="#ff8a2b"/>
+          <path d="M450 432 C434 416 440 394 449 380 C452 394 462 398 458 380 C470 398 470 418 450 432 Z" fill="#ffe08a"/>
+        </g></g>
+        <g id="gPiloto" opacity="0"><path d="M450 432 C444 424 447 416 450 410 C453 416 456 424 450 432 Z" fill="#7fc4ff"/></g>
+
+        <!-- ===== linha de carga (entrada) ===== -->
+        <text x="24" y="296" fill="#8a9aa6" font-size="12">CARGA · óleo cru</text>
+        <path id="pEnt" d="M24 320 H332" fill="none" stroke="#3b82c4" stroke-width="11" stroke-linecap="round"/>
+        <path class="fluxo fx" d="M24 320 H332" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
+        <text x="24" y="345" fill="#dbe4ea" font-size="12"><tspan fill="#8a9aa6">TT-100</tspan> <tspan id="tEnt" class="num">120,0 °C</tspan></text>
+        <!-- bomba P-101 -->
+        <circle cx="170" cy="320" r="24" fill="#151d23" stroke="#8a9aa6" stroke-width="2.5"/>
+        <g id="gRotor"><path d="M170 302 L186 329 L154 329 Z" id="rotor" fill="#55626c"/></g>
+        <text x="170" y="364" fill="#8a9aa6" font-size="12" text-anchor="middle">P-101</text>
+        <!-- FT-101 -->
+        <path d="M248 306 V334 M256 306 V334" stroke="#dbe4ea" stroke-width="2.5"/>
+        <line x1="252" y1="306" x2="252" y2="272" stroke="#8a9aa6" stroke-width="1.2"/>
+        <circle cx="252" cy="252" r="20" fill="#151d23" stroke="#dbe4ea" stroke-width="1.6"/>
+        <text x="252" y="249" fill="#dbe4ea" font-size="11" text-anchor="middle" font-weight="700">FT</text><text x="252" y="262" fill="#dbe4ea" font-size="10" text-anchor="middle">101</text>
+        <text id="tVazao" x="252" y="222" fill="#dbe4ea" font-size="14" text-anchor="middle" class="num">0,0 m³/h</text>
+        <text id="tFsl" x="252" y="206" fill="#ff5a4f" font-size="11" text-anchor="middle" font-weight="700"></text>
+
+        <!-- ===== serpentina ===== -->
+        <path id="pSerp" d="M332 320 H540 V285 H360 V250 H570" fill="none" stroke="#e8be50" stroke-width="9" stroke-linejoin="round"/>
+        <path class="fluxo fx" d="M332 320 H540 V285 H360 V250 H570" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.5"/>
+
+        <!-- ===== linha de saída ===== -->
+        <path id="pSai" d="M570 250 H964" fill="none" stroke="#f0803c" stroke-width="11" stroke-linecap="round"/>
+        <path class="fluxo fx" d="M570 250 H964" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
+        <path d="M958 238 L980 250 L958 262 Z" fill="#8a9aa6"/>
+        <text x="976" y="284" fill="#8a9aa6" font-size="12" text-anchor="end">PARA A TORRE T-101</text>
+        <text x="596" y="284" fill="#dbe4ea" font-size="12"><tspan fill="#8a9aa6">saída do forno</tspan> <tspan id="tForno" class="num">120,0 °C</tspan></text>
+        <!-- TSHH-101 -->
+        <line x1="612" y1="244" x2="612" y2="206" stroke="#8a9aa6" stroke-width="1.2"/>
+        <circle id="cTshh" cx="612" cy="186" r="20" fill="#151d23" stroke="#dbe4ea" stroke-width="1.6"/>
+        <text x="612" y="183" fill="#dbe4ea" font-size="10" text-anchor="middle" font-weight="700">TSHH</text><text x="612" y="196" fill="#dbe4ea" font-size="10" text-anchor="middle">101</text>
+        <text x="612" y="158" fill="#8a9aa6" font-size="11" text-anchor="middle">390 °C</text>
+
+        <!-- ===== TR66 montado na linha (TT-101) ===== -->
+        <g id="gTR66">
+          <rect x="756" y="236" width="8" height="24" fill="url(#sAco)" stroke="#0d1317" stroke-width=".6"/>   <!-- poço dentro do tubo -->
+          <rect x="738" y="226" width="44" height="6" fill="url(#sAco)" stroke="#0d1317" stroke-width=".6"/>   <!-- flanges -->
+          <rect x="738" y="233" width="44" height="6" fill="#8a949b" stroke="#0d1317" stroke-width=".6"/>
+          <rect x="754" y="204" width="12" height="22" fill="url(#sAco)" stroke="#0d1317" stroke-width=".6"/>  <!-- lag -->
+          <rect x="756" y="176" width="8" height="28" fill="url(#sAco)" stroke="#0d1317" stroke-width=".6"/>   <!-- pescoço -->
+          <rect x="751" y="186" width="18" height="9" rx="1" fill="url(#sAco)" stroke="#0d1317" stroke-width=".6"/> <!-- união -->
+          <path d="M740 158 H782 V163 C781 170 772 176 766 176 H740 Z" fill="#3f86bd" stroke="#0d1317" stroke-width=".7"/> <!-- corpo azul -->
+          <rect x="730" y="162" width="10" height="9" fill="url(#sAco)" stroke="#0d1317" stroke-width=".5"/>   <!-- prensa-cabo -->
+          <rect x="740" y="154" width="42" height="4" fill="#23272a"/>
+          <rect x="743" y="134" width="36" height="20" rx="2" fill="#cfd3cf" stroke="#0d1317" stroke-width=".7"/> <!-- tampa -->
+          <path d="M748 136 V152 M753 136 V152 M758 136 V152 M763 136 V152 M768 136 V152 M773 136 V152" stroke="#8d938f" stroke-width="1"/>
+        </g>
+        <line x1="782" y1="150" x2="812" y2="150" stroke="#8a9aa6" stroke-width="1.2"/>
+        <circle id="cTT" cx="832" cy="150" r="20" fill="#151d23" stroke="#f2a93b" stroke-width="2"/>
+        <text x="832" y="147" fill="#dbe4ea" font-size="11" text-anchor="middle" font-weight="700">TT</text><text x="832" y="160" fill="#dbe4ea" font-size="10" text-anchor="middle">101</text>
+        <rect x="860" y="128" width="116" height="48" rx="5" fill="#0f161b" stroke="#2a3741"/>
+        <text id="tMed" x="968" y="150" fill="#f2a93b" font-size="19" text-anchor="end" font-weight="700" class="num">—</text>
+        <text id="tReal" x="968" y="168" fill="#8a9aa6" font-size="11" text-anchor="end" class="num">real —</text>
+        <!-- laço 4-20 mA: cabeçote -> barreira RN221N -> cartão analógico do CLP -->
+        <path d="M730 166 H700 V100" fill="none" stroke="#8a9aa6" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#pta)"/>
+        <rect x="640" y="14" width="336" height="84" rx="7" fill="#0f161b" stroke="#2a3741"/>
+        <text x="652" y="34" fill="#8a9aa6" font-size="11">LAÇO 4…20 mA → barreira RN221N → cartão AI do CLP</text>
+        <text id="tmA" x="652" y="62" fill="#dbe4ea" font-size="21" font-weight="700" class="num">4,000 mA</text>
+        <text id="tPct" x="966" y="61" fill="#8a9aa6" font-size="13" text-anchor="end" class="num">0,0 %</text>
+        <text id="tSP" x="652" y="86" fill="#3ecf8e" font-size="13" class="num"></text>
+
+        <!-- ===== gás combustível ===== -->
+        <text x="24" y="470" fill="#8a9aa6" font-size="12">GÁS COMBUSTÍVEL</text>
+        <path id="pGas" d="M24 492 H450 V452" fill="none" stroke="#c9b24a" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+        <path id="fxGas" class="fluxo" d="M24 492 H450 V452" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+        <text x="24" y="518" fill="#dbe4ea" font-size="12"><tspan fill="#8a9aa6">PI-102</tspan> <tspan id="tGas" class="num">2,5 bar</tspan></text>
+        <!-- XV-101 bloqueio -->
+        <path id="vXV" d="M176 478 L204 506 V478 L176 506 Z" fill="#55626c" stroke="#dbe4ea" stroke-width="1.5"/>
+        <line x1="190" y1="492" x2="190" y2="466" stroke="#dbe4ea" stroke-width="1.5"/><rect x="180" y="450" width="20" height="16" fill="#151d23" stroke="#dbe4ea" stroke-width="1.5"/><text x="190" y="462" fill="#dbe4ea" font-size="10" text-anchor="middle">S</text>
+        <text x="190" y="528" fill="#8a9aa6" font-size="12" text-anchor="middle">XV-101</text>
+        <!-- TV-101 controle -->
+        <path id="vTV" d="M296 478 L324 506 V478 L296 506 Z" fill="#55626c" stroke="#dbe4ea" stroke-width="1.5"/>
+        <line x1="310" y1="492" x2="310" y2="468" stroke="#dbe4ea" stroke-width="1.5"/><path d="M294 468 A16 14 0 0 1 326 468 Z" fill="#151d23" stroke="#dbe4ea" stroke-width="1.5"/>
+        <text x="310" y="528" fill="#8a9aa6" font-size="12" text-anchor="middle">TV-101</text>
+        <text id="tValv" x="344" y="476" fill="#dbe4ea" font-size="14" class="num">0,0 %</text>
+        <text id="tValvCmd" x="344" y="462" fill="#8a9aa6" font-size="11" class="num">pedido 0,0 %</text>
+
+        <!-- ===== BE-101 detector de chama ===== -->
+        <line x1="570" y1="404" x2="596" y2="404" stroke="#8a9aa6" stroke-width="1.2"/>
+        <circle id="cBE" cx="616" cy="404" r="20" fill="#151d23" stroke="#dbe4ea" stroke-width="1.6"/>
+        <text x="616" y="401" fill="#dbe4ea" font-size="11" text-anchor="middle" font-weight="700">BE</text><text x="616" y="414" fill="#dbe4ea" font-size="10" text-anchor="middle">101</text>
+
+        <!-- ===== BMS ===== -->
+        <rect x="660" y="330" width="316" height="130" rx="8" fill="#0f161b" stroke="#2a3741"/>
+        <text x="674" y="352" fill="#8a9aa6" font-size="11" font-weight="700">BMS-101 · INTERTRAVAMENTO DO QUEIMADOR</text>
+        <text id="tBms" x="674" y="384" fill="#dbe4ea" font-size="22" font-weight="700">Parado</text>
+        <text id="tTrip" x="674" y="406" fill="#ff5a4f" font-size="12.5"></text>
+        <g font-size="11.5" id="gPerm">
+          <text x="674" y="444" id="pmBomba">● bomba</text><text x="744" y="444" id="pmVazao">● vazão</text><text x="812" y="444" id="pmGas">● gás</text><text x="864" y="444" id="pmTemp">● temp.</text>
+        </g>
+        <text x="674" y="426" fill="#8a9aa6" font-size="10.5">permissivos de partida</text>
+        <!-- sirene comandada pelo CLP -->
+        <g id="gSirene" opacity=".25"><path d="M936 492 a14 14 0 0 1 28 0 v10 h-28 Z" fill="#ff5a4f"/><rect x="930" y="502" width="40" height="7" rx="2" fill="#8a9aa6"/></g>
+        <text x="924" y="506" fill="#8a9aa6" font-size="11" text-anchor="end">alarme do CLP</text>
+      </svg>
+      </div>
+    </div>
+
+    <div class="cartao">
+      <h2>Tendência — o atraso do poço termométrico aparece aqui</h2>
+      <canvas id="grafico"></canvas>
+      <div class="legenda">
+        <span><i style="background:#ff7a59"></i>temperatura real do fluido</span>
+        <span><i style="background:#f2a93b"></i>medida pelo TR66</span>
+        <span><i style="background:#3ecf8e"></i>setpoint do CLP</span>
+        <span><i style="background:#4aa8ff"></i>válvula TV-101 (%)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= COLUNA 3: painéis ================= -->
+  <section class="cartao" id="lateral">
+    <div class="abas" id="abas">
+      <button data-aba="med" class="on">Medição</button>
+      <button data-aba="cmd">Comando</button>
+      <button data-aba="mb">Modbus</button>
+      <button data-aba="cfg">TR66</button>
+      <button data-aba="hart">HART</button>
+      <button data-aba="fal">Falhas</button>
+    </div>
+
+    <!-- ---------- Medição ---------- -->
+    <div class="aba on" id="aba-med">
+      <div id="avisos"></div>
+      <div class="bloco"><h3>1 · Fluido no ponto de medição <small>real</small></h3>
+        <div class="linha"><span>Temperatura</span><span class="num" id="mFluido"></span></div>
+        <div class="linha"><span>Velocidade (máx. permitida)</span><span class="num" id="mVel"></span></div>
+        <div class="linha"><span>Tempo morto forno → sensor</span><span class="num" id="mMorto"></span></div>
+      </div>
+      <div class="seta">▼ troca de calor com o poço</div>
+      <div class="bloco"><h3>2 · Poço termométrico + inserto</h3>
+        <div class="linha"><span>Parede do poço</span><span class="num" id="mPoco"></span></div>
+        <div class="linha"><span>Elemento Pt100</span><span class="num" id="mElem"></span></div>
+        <div class="linha"><span>Resposta t50 / t90 (datasheet)</span><span class="num" id="mT5090"></span></div>
+        <div class="linha"><span>Erro de condução pela haste</span><span class="num" id="mCond"></span></div>
+      </div>
+      <div class="seta">▼ IEC 60751</div>
+      <div class="bloco"><h3>3 · Pt100 <small id="mSensor"></small></h3>
+        <div class="linha"><span>Resistência</span><span class="num" id="mR"></span></div>
+        <div class="linha"><span>Tolerância da classe</span><span class="num" id="mTol"></span></div>
+      </div>
+      <div class="seta">▼ transmissor de cabeçote TMT182</div>
+      <div class="bloco"><h3>4 · Saída 4…20 mA <small id="mFaixa"></small></h3>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="grande" id="mmA"></span><span class="num" id="mTmed" style="font-size:16px"></span></div>
+        <div class="namur"><i id="mCursor"></i></div>
+        <div class="escala"><span>3,6</span><span>4</span><span>12</span><span>20</span><span>21</span></div>
+        <div class="linha" style="margin-top:6px"><span>Erro total (medida − real)</span><span class="num" id="mErro"></span></div>
+        <div class="linha"><span>Temperatura no cabeçote</span><span class="num" id="mCab"></span></div>
+      </div>
+    </div>
+
+    <!-- ---------- Comando ---------- -->
+    <div class="aba" id="aba-cmd">
+      <div id="cmdManual">
+        <h2>Comando manual (sem CLP)</h2>
+        <div class="botoes">
+          <button class="botao" id="bBomba">Bomba P-101</button>
+          <button class="botao" id="bQueim">Queimador</button>
+          <button class="botao" id="bReset">Reset do trip</button>
+        </div>
+        <label class="campo"><span>Válvula de gás TV-101</span><span class="num" id="vValvMan">0 %</span><input type="range" id="rValvMan" min="0" max="100" step="1" value="0"></label>
+      </div>
+      <div id="cmdDemo" hidden>
+        <h2>CLP virtual — IHM de demonstração</h2>
+        <div class="botoes">
+          <button class="botao" id="bDemoLiga">Ligar forno</button>
+          <button class="botao" id="bDemoAuto">Automático</button>
+          <button class="botao" id="bDemoReset">Reset do trip</button>
+        </div>
+        <div class="form2">
+          <label>Setpoint (°C)<input type="number" id="iSP" min="100" max="380" step="5"></label>
+          <label>Saída manual (%)<input type="number" id="iManual" min="0" max="100" step="1"></label>
+          <label>Ganho Kc (%/°C)<input type="number" id="iKc" min="0" max="5" step="0.05"></label>
+          <label>Integral Ti (s)<input type="number" id="iTi" min="5" max="600" step="5"></label>
+          <label>Escala da AI · 4 mA (°C)<input type="number" id="iClpLrv" step="10"></label>
+          <label>Escala da AI · 20 mA (°C)<input type="number" id="iClpUrv" step="10"></label>
+        </div>
+        <p class="nota">A escala fica no programa do CLP. Se você mudar a faixa do transmissor pelo HART e não mudar aqui, o CLP passa a ler errado — como na planta.</p>
+        <div class="linha" style="margin-top:8px"><span>PV que o CLP calcula da corrente</span><span class="num" id="dPV"></span></div>
+        <div class="linha"><span>Saída do PI</span><span class="num" id="dOut"></span></div>
+        <div id="dAlarme"></div>
+      </div>
+      <div id="cmdClp" hidden>
+        <h2>Comandos recebidos do CLP</h2>
+        <div class="bits" id="bitsCmd"></div>
+        <div class="linha" style="margin-top:8px"><span>Abertura pedida TV-101</span><span class="num" id="cValv"></span></div>
+        <div class="linha"><span>Setpoint informado</span><span class="num" id="cSP"></span></div>
+        <p class="nota">Sem comunicação por 3 ciclos seguidos, todos os comandos vão a zero (falha segura).</p>
+      </div>
+
+      <h2 style="margin-top:16px">Painel de campo — distúrbios</h2>
+      <label class="campo"><span>Vazão de carga (FCV manual)</span><span class="num" id="vVazao"></span><input type="range" id="rVazao" min="0" max="120" step="1"></label>
+      <label class="campo"><span>Temperatura de entrada</span><span class="num" id="vTent"></span><input type="range" id="rTent" min="60" max="200" step="1"></label>
+      <label class="campo"><span>Pressão do gás combustível</span><span class="num" id="vGas"></span><input type="range" id="rGas" min="0" max="4" step="0.1"></label>
+      <label class="campo"><span>Temperatura ambiente</span><span class="num" id="vAmb"></span><input type="range" id="rAmb" min="-10" max="45" step="1"></label>
+      <div class="botoes">
+        <button class="botao perigo" id="bApagar">Apagar a chama</button>
+        <button class="botao" id="bReiniciar">Reiniciar simulação</button>
+      </div>
+    </div>
+
+    <!-- ---------- Modbus ---------- -->
+    <div class="aba" id="aba-mb">
+      <p class="nota" id="mbResumo"></p>
+      <div class="form2" id="mbForm">
+        <label class="largo">IP do CLP (servidor Modbus TCP)<input type="text" id="iHost" inputmode="decimal"></label>
+        <label>Porta<input type="number" id="iPorta" min="1" max="65535"></label>
+        <label>Unit ID<input type="number" id="iUnidade" min="0" max="255"></label>
+        <label>Base de escrita (FC 16)<input type="number" id="iBaseE" min="0" max="65000"></label>
+        <label>Base de leitura<input type="number" id="iBaseL" min="0" max="65000"></label>
+        <label>Função de leitura<select id="iFc"><option value="4">FC 04 · input registers</option><option value="3">FC 03 · holding registers</option></select></label>
+        <label>Ciclo (ms)<input type="number" id="iPeriodo" min="50" max="2000" step="50"></label>
+      </div>
+      <div class="botoes" style="margin-top:10px">
+        <button class="botao pri" id="bConectar">Conectar</button>
+        <button class="botao" id="bDesconectar">Desconectar</button>
+      </div>
+      <div class="linha"><span>Ciclos ok / erros</span><span class="num" id="mbCont"></span></div>
+      <div class="linha"><span>Tempo do ciclo</span><span class="num" id="mbCiclo"></span></div>
+      <div id="mbErro"></div>
+
+      <h2 style="margin-top:14px">Simulador → CLP <span style="text-transform:none;letter-spacing:0">(escreve · FC 16)</span></h2>
+      <table id="tabE"></table>
+      <h2 style="margin-top:14px">CLP → simulador <span style="text-transform:none;letter-spacing:0" id="rotLeitura">(lê · FC 04)</span></h2>
+      <table id="tabS"></table>
+    </div>
+
+    <!-- ---------- Configuração do TR66 ---------- -->
+    <div class="aba" id="aba-cfg">
+      <div class="form2">
+        <label class="largo">Pescoço — N; material; tipo<select id="sPesc"></select></label>
+        <label class="largo">Poço — T; D1; Df; Q1; Q2 (mm)<select id="sPoco"></select></label>
+        <label>Material do poço<select id="sMat"></select></label>
+        <label>Imersão U (mm)<input type="number" id="iU" min="50" max="500" step="5"></label>
+        <label class="largo">Conexão ao processo<select id="sCon"></select></label>
+        <label class="largo">Sensor — RTD; fios; faixa; classe<select id="sSen"></select></label>
+        <label>Ø interno do tubo D (mm)<input type="number" id="iD" min="80" max="300" step="10"></label>
+        <label>Altura do bocal h (mm)<input type="number" id="iH" min="20" max="200" step="5"></label>
+      </div>
+      <p class="nota">Faixa, unidade, filtro e modo de falha são parâmetros do transmissor: ajuste pela aba <b>HART</b>.</p>
+      <h2 style="margin-top:14px">Laço de corrente</h2>
+      <div class="form2">
+        <label>Tensão da fonte (V)<input type="number" id="iUb" min="0" max="35" step="0.5"></label>
+        <label>Carga total do laço (Ω)<input type="number" id="iRl" min="0" max="2000" step="10"></label>
+      </div>
+      <div class="linha" style="margin-top:6px"><span>Tensão nos bornes do transmissor</span><span class="num" id="lUb"></span></div>
+      <div class="linha"><span>Corrente máxima que a fonte sustenta</span><span class="num" id="lImax"></span></div>
+      <p class="nota">O TMT182 precisa de 11,5 a 35 V nos bornes. Carga máxima = (fonte − 11,5 V) / 0,022 A. A comunicação HART exige pelo menos 250 Ω (a barreira RN221N já tem).</p>
+      <h2 style="margin-top:14px">Ligação elétrica — transmissor de cabeçote TMT18x</h2>
+      <div id="ligacao"></div>
+    </div>
+
+    <!-- ---------- Comunicador HART ---------- -->
+    <div class="aba" id="aba-hart">
+      <div class="hart">
+        <div class="hart-topo"><span>Comunicador HART</span><span style="display:flex;gap:8px;align-items:center"><i class="led" id="hLed"></i><button class="botao" id="hLigar" style="padding:4px 9px;font-size:12px;text-transform:none;letter-spacing:0">Ligar no laço</button></span></div>
+        <div id="hTela"></div>
+        <div id="hTeclas">
+          <button class="volta" data-k="volta">◀ Voltar</button><button class="nav" data-k="cima">▲</button><button class="nav" data-k="baixo">▼</button><button class="ok" data-k="ok">ENTER</button>
+          <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="nav" data-k="inicio">Início</button>
+          <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="del">⌫</button>
+          <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="-">+/−</button>
+          <button data-k="0" style="grid-column: span 2">0</button><button data-k=",">,</button><button class="ok" data-k="ok">ENTER</button>
+        </div>
+      </div>
+      <p class="nota" style="margin-top:10px">O TR66 não tem teclas: o transmissor do cabeçote (iTEMP TMT182) é configurado pelo próprio laço 4…20 mA. Código de liberação: <b>281</b>. Reset de fábrica: <b>182</b>.</p>
+    </div>
+
+    <!-- ---------- Falhas ---------- -->
+    <div class="aba" id="aba-fal">
+      <p class="nota">Ligue uma falha e veja o que chega ao CLP. O programa do aluno deve reconhecer cada uma.</p>
+      <label class="chave"><input type="checkbox" data-falha="ruptura"><span><b>Ruptura do Pt100</b><small>Elemento aberto. A saída vai para o sinal de falha (21,5 ou 3,6 mA).</small></span></label>
+      <label class="chave"><input type="checkbox" data-falha="curto"><span><b>Curto-circuito no sensor</b><small>Resistência perto de zero. Também gera sinal de falha.</small></span></label>
+      <label class="chave"><input type="checkbox" data-falha="loop"><span><b>Laço 4…20 mA aberto</b><small>Fio solto ou barreira sem 24 V. O cartão do CLP lê 0 mA.</small></span></label>
+      <label class="chave"><input type="checkbox" data-falha="borne"><span><b>Resistência de contato em um borne</b><small>Soma <input type="number" id="iOhm" min="0" max="20" step="0.5" style="width:64px;padding:2px 6px"> Ω em um fio. A 3 fios vira erro de leitura; a 4 fios não.</small></span></label>
+      <label class="chave"><input type="checkbox" data-falha="deriva"><span><b>Deriva do sensor</b><small>Desvio de <input type="number" id="iDeriva" min="-20" max="20" step="0.5" style="width:64px;padding:2px 6px"> °C por envelhecimento. Nenhum alarme: só calibração descobre.</small></span></label>
+      <label class="chave"><input type="checkbox" data-falha="inserto"><span><b>Inserto sem encostar no fundo do poço</b><small>Mola frouxa após troca do inserto. Resposta mais lenta e leitura um pouco baixa.</small></span></label>
+    </div>
+  </section>
+</main>
+
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<script src="desenho-tr66.js"></script>
+<script src="hart.js"></script>
+<script src="app.js"></script>
+<script type="module" src="processo3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "simulador-tr66",
+  "version": "1.1.0.1",
+  "description": "Simulador do termômetro Omnigrad S TR66 (Pt100 + poço de barra usinada) com forno de carga H-101 e Modbus TCP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tools/teste.js"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
