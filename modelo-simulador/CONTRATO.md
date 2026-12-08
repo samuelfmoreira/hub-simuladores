@@ -153,6 +153,7 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Sensor ultrassônico VEGA | 3320 | 127.0.0.150 a .199 (um por sessão) |
 | Bancada didática WEG CFW500 | 3053 | — |
 | Bancada didática Soft-Starter SSW05 | 3400 | — |
+| Bancada de sensores industriais | 3360 | — |
 | Sensor de temperatura PT100 TR66 | 3410 | 127.0.0.200 (CLP virtual do Ajuste rápido; reserva: 127.0.0.1:5502) |
 | Inversor CFW500 | 8080 | — |
 | Remoto TBEN-L | 8081 | — |

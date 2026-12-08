@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 190" font-family="Arial, Helvetica, sans-serif" font-size="12">
+<rect width="640" height="190" fill="#f6f7f4"/>
+<line x1="30" y1="40" x2="610" y2="40" stroke="#c62828" stroke-width="3"/><text x="34" y="32" fill="#c62828" font-weight="700">+24 V</text>
+<line x1="30" y1="150" x2="610" y2="150" stroke="#1f5fb4" stroke-width="3"/><text x="34" y="168" fill="#1f5fb4" font-weight="700">0 V</text>
+<rect x="120" y="62" width="150" height="66" rx="6" fill="#2a2d31"/><text x="195" y="84" fill="#fff" text-anchor="middle" font-weight="700">Sensor NPN</text>
+<text x="195" y="102" fill="#cfd6d2" text-anchor="middle" font-size="10.5">ligado: fecha para o 0 V</text><text x="195" y="117" fill="#cfd6d2" text-anchor="middle" font-size="10.5">no fio preto</text>
+<line x1="150" y1="62" x2="150" y2="40" stroke="#7a4a21" stroke-width="4"/><text x="156" y="55" font-size="10.5">marrom</text>
+<line x1="150" y1="128" x2="150" y2="150" stroke="#1f5fb4" stroke-width="4"/><text x="156" y="144" font-size="10.5">azul</text>
+<line x1="270" y1="95" x2="420" y2="95" stroke="#17181a" stroke-width="4"/><text x="345" y="88" text-anchor="middle" font-size="10.5">preto (saída)</text>
+<rect x="420" y="62" width="150" height="66" rx="6" fill="#3b4147"/><text x="495" y="84" fill="#fff" text-anchor="middle" font-weight="700">Entrada do S7-1200</text>
+<text x="495" y="102" fill="#cfd6d2" text-anchor="middle" font-size="10.5">SM 1221: %I8.x</text><text x="495" y="117" fill="#cfd6d2" text-anchor="middle" font-size="10.5">liga com 24 V entre os dois</text>
+<line x1="540" y1="62" x2="540" y2="40" stroke="#c62828" stroke-width="4"/><text x="548" y="55" font-size="10.5">comum no +24 V</text>
+<path d="M404 104 L286 104" stroke="#e8a200" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<defs><marker id="s" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#e8a200"/></marker></defs>
+<text x="345" y="120" text-anchor="middle" font-size="10.5" fill="#8a6100">sentido da corrente</text>
+</svg>

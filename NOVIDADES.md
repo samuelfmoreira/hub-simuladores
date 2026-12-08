@@ -2,6 +2,10 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.39.0
+- Simulador novo: **Bancada de sensores industriais** (1.7.0.1). Uma linha com esteira e quatro estações (chegada, contagem, produto transparente e seleção) para trabalhar com sensores **fotoelétricos** (barreira, retrorreflexivo, difuso e com supressão de fundo), de **fibra óptica**, **indutivos** e **capacitivos**, em PNP e NPN. O aluno liga os fios com ajuda passo a passo, mede com o multímetro, ajusta cada sensor, vê o princípio de funcionamento em 3D e programa um CLP virtual num editor Ladder, com missões para cumprir. Não usa rede: tudo acontece na tela.
+- Ícone novo no cartão, com os quatro tipos de sensor em ação. Tela na porta 3360.
+
 ## 1.38.2
 - **Bancada didática Soft-Starter SSW05 (3.3.1.1)**: o motor da bancada agora é o modelo 3D do motor de indução do kit, com carcaça aletada, caixa de ligação e ventilador. Ele gira na velocidade real, com rastro de movimento (dá para acompanhar a rampa da soft-starter). Botão novo **Motor por dentro**: carcaça transparente e estator em corte, com o rotor de gaiola girando. No painel 2D, o motor visto de frente com a placa de identificação. Os exercícios e os dados elétricos não mudaram. Guia com prints novos.
 

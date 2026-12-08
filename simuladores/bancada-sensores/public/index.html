@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bancada de sensores industriais</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+  <header class="topo">
+    <div class="marca"><b>Bancada de sensores industriais</b><span>Fotoelétricos · fibra óptica · indutivos · capacitivos · S7-1200 virtual com Ladder</span></div>
+    <div class="chip" id="chipFonte">Fonte</div>
+    <div class="chip" id="chipClp">CLP</div>
+    <div class="chip bits" id="chipI" title="Entradas da CPU (%I0.0 a %I0.7) e do SM 1221 (%I8.0 a %I8.7)"></div>
+    <div class="chip bits" id="chipQ" title="Saídas %Q0.0 a %Q0.5"></div>
+    <div class="chip" id="chipEsteira">Esteira</div>
+    <button class="botao" id="btnEstudio" title="Ver o sensor sozinho, em 3D, com as partes, as medidas e os fios">Estúdio do sensor</button>
+    <button class="botao destaque" id="btnAjuda">Primeiros passos</button>
+  </header>
+  <main class="corpo">
+    <section class="lado">
+      <nav class="abas" id="abasLado">
+        <button data-aba="sensores" class="ativa">Sensores</button>
+        <button data-aba="ajuste">Ajuste</button>
+        <button data-aba="pecas">Esteira</button>
+        <button data-aba="missoes">Missões</button>
+      </nav>
+      <div class="painel" id="aba-sensores"></div>
+      <div class="painel" id="aba-ajuste" hidden></div>
+      <div class="painel" id="aba-pecas" hidden></div>
+      <div class="painel" id="aba-missoes" hidden></div>
+    </section>
+    <section class="palco" id="palco">
+      <div class="cena">
+        <div id="cena3d"></div>
+        <button class="orelha esq" id="orelhaLado" title="Ocultar ou mostrar o painel da esquerda">◀<span>Painel</span></button>
+        <div class="vistas" id="vistas">
+          <button id="btnLado" title="Ocultar ou mostrar o painel da esquerda">◀ Painel</button><button data-vista="geral">Visão geral</button><button data-vista="sensores">Sensores</button>
+          <button data-vista="e1">E1</button><button data-vista="e2">E2</button><button data-vista="e3">E3</button><button data-vista="e4">E4</button>
+          <button data-vista="expulsor">Expulsor</button><button data-vista="painel">Painel</button><label class="chave clara" id="lbCanaleta" hidden title="Marcado: o fio corre por dentro da canaleta e aparece só na chegada ao borne, com anilha. Desmarcado: o fio vai solto pela frente, de ponta a ponta, para dar para seguir com o olho."><input type="checkbox" id="chkCanaleta" checked> Fios pela canaleta</label><button id="btnMedir3d" title="Medir tensão no painel: encoste a ponta vermelha e a ponta preta nos bornes">Multímetro 3D</button><button id="btnLigar3d" title="Fazer a ligação no próprio painel: clique na ponta do fio do sensor e depois no borne">Ligar no 3D</button><button data-vista="clp">S7-1200</button>
+          <label class="chave clara"><input type="checkbox" id="chkFeixes" checked> Mostrar feixes</label>
+          <label class="chave clara" title="Mostrar ou ocultar os nomes em cima da cena (E1, M1, Y1, contagens)"><input type="checkbox" id="chkRotulos" checked> Rótulos</label>
+          <label class="chave clara" title="Automática: começa em alta e, se o computador ficar lento, diminui sozinha a resolução do 3D e depois desliga as sombras de contato. Alta: fixa a qualidade máxima. Leve: para computador com vídeo fraco.">Imagem <select id="selImagem"><option value="auto">automática</option><option value="alta">alta</option><option value="leve">leve</option></select></label>
+        </div>
+        <div class="dica-ligar" id="dica-ligar" hidden><b>Ligação no 3D.</b> Clique numa ponta de fio do sensor (embaixo, à direita) e depois no borne de destino. Os pontos azuis são os lugares onde dá para ligar. Clique num fio para tirar. O comum (1M, 2M) também se liga assim, até o +24 V ou o 0 V da fonte. Com <b>Fios pela canaleta</b> marcado, o fio ligado some da ponta e aparece roteado na chegada ao borne.</div>
+        <div class="operar" id="operar">
+          <button class="pb verde" data-botao="b1">B1 LIGA</button><button class="pb vermelho" data-botao="b2">B2 DESLIGA</button>
+        </div>
+      </div>
+      <div class="doca" id="doca">
+        <nav class="abas doca-abas" id="abasDoca">
+          <button data-doca="ligacao" class="ativa">Ligação elétrica</button>
+          <button data-doca="ladder">Programa Ladder</button>
+          <span class="esp"></span>
+          <button data-tam="min" title="Só o 3D">▁</button><button data-tam="meio" title="Dividir a tela" class="ativa">▄</button><button data-tam="max" title="Só o painel de baixo">█</button>
+        </nav>
+        <div class="doca-corpo" id="doca-ligacao"></div>
+        <div class="doca-corpo" id="doca-ladder" hidden></div>
+      </div>
+    </section>
+  </main>
+  <div class="estudio" id="winSensor" hidden>
+    <div class="es-barra"><b>Estúdio do sensor</b><span id="wsTitulo"></span><span class="esp"></span>
+      <label class="chave"><input type="checkbox" id="wsLista" checked> Lista de modelos</label><label class="chave"><input type="checkbox" id="wsExplica" checked> Explicação</label><label class="chave"><input type="checkbox" id="wsNomes" checked> Nomes das partes</label><label class="chave"><input type="checkbox" id="wsMedidas" checked> Medidas e régua</label><label class="chave"><input type="checkbox" id="wsGira" checked> Girar</label>
+      <button class="botao destaque" id="wsFechar">Voltar à bancada</button></div>
+    <div class="es-corpo">
+      <aside class="es-lista" id="wsListaModelos"></aside>
+      <div class="ws-3d"><div id="ws3d"></div><button class="orelha esq" id="wsOcLista" title="Ocultar ou mostrar a lista de modelos">◀<span>Modelos</span></button><button class="orelha dir" id="wsOcExplica" title="Ocultar ou mostrar a janela de teste e explicação">▶<span>Teste</span></button><div class="vistas" id="wsVistas"><button data-q="teste">Teste</button><button data-q="sensor">Sensor</button><button data-q="frente">Frente</button><button data-q="ajuste">Ajustes e LEDs</button><button data-q="fios">Fios do cabo</button><button data-q="conjunto">Conjunto</button><button data-q="bancada">Bancada</button><button id="wsAltNomes" title="Mostrar ou ocultar os nomes das partes e dos fios">Ocultar nomes</button><button id="wsAltMedidas" title="Mostrar ou ocultar as medidas e a régua">Ocultar medidas</button></div><span class="ws-dica">Arraste para girar · role para aproximar · tamanho real (a régua de aço tem 150 mm)</span></div>
+      <div class="ws-lado">
+        <nav class="ws-abas" id="wsAbas"><button data-ws="teste" class="ativa">Testar</button><button data-ws="func">Como funciona</button><button data-ws="saida">Saída elétrica</button><button data-ws="ficha">Ficha técnica</button></nav>
+        <canvas id="wsCanvas" class="explica"></canvas>
+        <div id="wsTexto"></div>
+      </div>
+    </div>
+  </div>
+  <div class="toasts" id="toasts"></div>
+  <div class="modal" id="ajuda" hidden>
+    <div class="folha">
+      <h2>Primeiros passos</h2>
+      <ol>
+        <li><b>Escolha um sensor</b> na aba <i>Sensores</i> e instale numa das quatro estações da esteira (E1 a E4). São modelos reais da SICK, Omron e Keyence.</li>
+        <li><b>Ligue os fios</b> em <i>Ligação elétrica</i>: marrom no +24 V, azul no 0 V e o preto numa entrada do S7-1200. Sensor PNP vai nas entradas da CPU (comum 1M no 0 V). Sensor NPN vai no módulo SM 1221, com o comum do grupo no +24 V.</li>
+        <li><b>Ligue a fonte</b> (clique na chave da fonte) e confira o diagnóstico de cada estação embaixo da bancada de ligação.</li>
+        <li><b>Ajuste o sensor</b> na aba <i>Ajuste</i>: trimpot, chave L·ON/D·ON, Teach ou TUNE, conforme o modelo. Coloque uma peça de teste na frente e veja o sinal.</li>
+        <li><b>Programe a CPU</b> em <i>Programa Ladder</i>: arraste os favoritos para os networks, como no TIA Portal. O que conduz fica verde.</li>
+        <li><b>Rode a esteira</b> com B1 e solte peças na aba <i>Esteira</i>. As <i>Missões</i> dão uma sequência de exercícios.</li>
+      </ol>
+      <button class="botao destaque" id="fechaAjuda">Começar</button>
+    </div>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
