@@ -805,6 +805,21 @@
     if (location.hash !== h) { history.replaceState(null, '', h); window.dispatchEvent(new HashChangeEvent('hashchange')); }
   });
 
+  // ponte para o assistente (js/assistente.js): o que ele precisa saber e fazer na tela do HUB
+  window.HUB = {
+    selecionado: () => (location.hash.startsWith('#/bancada') || !location.hash ? E.sel : null),
+    sim: (id) => sim(id),
+    abrirGuia: (id) => { const s = sim(id); if (s) abrirGuia(s); },
+    selecionar: (id) => {
+      if (!sim(id)) return;
+      E.sel = id;
+      if (!location.hash.startsWith('#/bancada')) { history.replaceState(null, '', '#/bancada'); window.dispatchEvent(new HashChangeEvent('hashchange')); } else renderBancada();
+      const d = $('#detalhe'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+    recarregar: () => carregar(),
+    toast: (t) => toast(t),
+  };
+
   (async function iniciar() {
     try {
       await carregarAulas();

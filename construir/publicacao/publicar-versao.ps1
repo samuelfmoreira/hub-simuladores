@@ -27,7 +27,7 @@ function Versao($pasta) { (Get-Content (Join-Path $pasta 'hub/package.json') -Ra
 
 # O que nunca é apagado nem substituído pelo zip
 $PastasProtegidas = @('.git', 'node_modules', 'backups')
-$CaminhosProtegidos = @('construir/chave-privada.pem', 'hub/chave-publica.pem', 'hub-config.json', 'canal.json', 'canal.local.json', 'construir/.cache', 'construir/dist')
+$CaminhosProtegidos = @('construir/chave-privada.pem', 'hub/chave-publica.pem', 'hub-config.json', 'hub-assistente.json', 'canal.json', 'canal.local.json', 'construir/.cache', 'construir/dist')
 function Protegido([string]$rel) {
   $r = $rel -replace '\\', '/'
   $partes = $r.Split('/')

@@ -106,6 +106,23 @@ Todas marcadas com `[HUB]` no código. Mantenha nas suas cópias principais:
 | Bancada de sensores industriais 1.7.0.1 | chegou pronta para o HUB (ficha, guia, .bat, porta 3360, Restaurar original); ajustes: retirado o gancho de teste `window.__bancada` do `public/js/app.js` e do `bancada-sensores.html` (ganchos de teste não vão no pacote); `icone.svg` novo, com os quatro tipos de sensor; imagens de `guia/` compactadas (de 21 MB para 4,7 MB); versão com o quarto número em `package.json`, `simulador.json` e na página |
 | Sensor ultrassônico VEGA 1.3.0.3 | `public/js/app.js`: o IP, a porta e o Unit ID digitados na aba CLP só são substituídos pelos do servidor depois do Conectar (antes voltavam para o IP gravado menos de 1 s depois de sair do campo); Enter no campo conecta; a tarja mostra quando o pedido é recusado; `VERSAO_TELA`, `package.json` e `simulador.json` em 1.3.0.3 |
 
+## Assistente do HUB
+
+Botão **Assistente** no canto da tela. Responde pela base de conhecimento e inicia, para e abre os simuladores.
+
+| Peça | Onde fica |
+|---|---|
+| Base: o que já é texto (GUIA.md, README, LEIA-ME, `docs/*.md`, páginas `.html` de ajuda, programas `.st`, `.csv`, `.txt`, EDS e a ficha) | lido na hora, direto da pasta de cada simulador; o índice se refaz sozinho quando um simulador muda de versão |
+| Base: o que estava dentro do código ou em PDF (parâmetros, falhas, exercícios, mapas de E/S, manual da SSW-05, pressostato) | `hub/conhecimento/gerado/`, gerado por `node hub/tools/gerar-conhecimento.js` (precisa do `pdftotext`). **Rode de novo quando chegar versão nova de um simulador** |
+| Manual de uso do HUB | `hub/conhecimento/hub/uso-do-hub.md` (escrito à mão) |
+| Para que serve cada parâmetro | `hub/conhecimento/curado/cfw500-para-que-serve.md` e `sca06-para-que-serve.md` (escritos à mão, um `## P0xxx – Nome` por parâmetro) |
+| Ficha do parâmetro (para que serve, valores, HMI, onde aparece) e menus do VEGA | `hub/lib/parametros.js` (`FAMILIAS` diz quais simuladores têm parâmetros numerados e qual HMI cada um usa) |
+| Busca | `hub/lib/conhecimento.js` (BM25 com radicais em português, sem internet) |
+| Pedidos, ações e IA opcional | `hub/lib/assistente.js`; tela em `hub/public/js/assistente.js` e `css/assistente.css` |
+| Chave da IA | `hub-assistente.json` na raiz, uma chave por provedor; protegido no Git, na publicação e nas atualizações |
+
+Para um simulador novo aparecer bem no assistente, basta ele ter um bom `GUIA.md`. Apelidos de busca ("inversor", "servo", "pt100") ficam em `APELIDOS`, no `hub/lib/conhecimento.js`.
+
 ## Pontos de atenção
 
 - **CODESYS:** desmarque *Ajustar configurações do sistema operacional* no dispositivo Ethernet, senão ele apaga os IPs dos simuladores. Use T→O ponto a ponto (multicast não circula na placa virtual).

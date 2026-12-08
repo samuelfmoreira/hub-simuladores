@@ -7,6 +7,7 @@ construir/dist/
 canal.json
 # dados de uso de quem roda o HUB a partir do código
 hub-config.json
+hub-assistente.json
 canal.local.json
 backups/
 _atualizando-*/

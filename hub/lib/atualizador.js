@@ -23,7 +23,7 @@ const { RAIZ } = require('./config');
 
 const CANAL = path.join(RAIZ, 'canal.json');
 const CHAVE = path.join(RAIZ, 'hub', 'chave-publica.pem');
-const NUNCA_TROCAR = new Set(['simuladores', 'hub-config.json', 'backups', 'runtime', 'canal.local.json']);
+const NUNCA_TROCAR = new Set(['simuladores', 'hub-config.json', 'hub-assistente.json', 'backups', 'runtime', 'canal.local.json']);
 
 const lerJson = (arq) => JSON.parse(fs.readFileSync(arq, 'utf8').replace(/^\uFEFF/, ''));
 const versaoAtual = () => lerJson(path.join(RAIZ, 'hub', 'package.json')).version;

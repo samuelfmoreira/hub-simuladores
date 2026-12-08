@@ -29,6 +29,8 @@ const MODO = dev.ATIVO ? 'desenvolvedor' : 'usuario';   // pasta do projeto = de
 const runtime = require('./lib/runtime');
 const { spawn } = require('child_process');
 const { Gerenciador } = require('./lib/processos');
+const conhecimento = require('./lib/conhecimento');
+const assistenteIA = require('./lib/assistente');
 
 const VERSAO = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
 const PUBLICO = path.join(__dirname, 'public');
@@ -58,6 +60,15 @@ else if (MODO === 'desenvolvedor' && cfg.hubPorta === 4000) cfg.hubPorta = 4010;
 const PRIMEIRA_INSTALACAO = process.argv.includes('--primeira-instalacao');
 if (PRIMEIRA_INSTALACAO) config.alterar((c) => { c.primeiraConfigFeita = true; });
 const ger = new Gerenciador();
+// assistente do HUB: responde pela base de conhecimento e mexe nos simuladores
+const assistente = assistenteIA.criar({
+  catalogo, ger,
+  estadoSimuladores: () => estadoSimuladores(),
+  iniciar: async (f) => { const r = await ger.iniciar(f, cfg, cfg.modos[f.id]); if (r.estado === 'rodando' && cfg.abrirTelaAoIniciar) abrirTelaSimulador(f); return r; },
+  abrirTela: (f) => abrirTelaSimulador(f),
+  abreAoIniciar: () => cfg.abrirTelaAoIniciar !== false,
+  instalar: (f) => { ger.instalar(f).catch(() => { /* resultado vai pelo log */ }); },
+});
 
 // ------------------------------------------------------------------ eventos ao vivo (SSE)
 const clientes = new Set();
@@ -349,6 +360,26 @@ async function rotear(req, res) {
     return json(res, 200, { texto: fs.readFileSync(arq, 'utf8') });
   }
 
+  // ---------- assistente ----------
+  if (p === '/api/assistente/perguntar' && m === 'POST') {
+    try { return json(res, 200, await assistente.perguntar(await corpoJson(req))); } catch (e) { return json(res, 500, { erro: e.message }); }
+  }
+  if ((r = p.match(/^\/api\/assistente\/trecho\/(\d+)$/)) && m === 'GET') {
+    const t = conhecimento.trecho(r[1]);
+    return t ? json(res, 200, t) : json(res, 404, { erro: 'Trecho não encontrado.' });
+  }
+  if (p === '/api/assistente/base' && m === 'GET') return json(res, 200, conhecimento.resumo());
+  if (p === '/api/assistente/acao' && m === 'POST') {
+    const b = await corpoJson(req).catch(() => ({}));
+    if (!['iniciar', 'parar', 'abrir_tela', 'reiniciar', 'parar_todos', 'instalar'].includes(b.tipo)) return json(res, 400, { erro: 'Ação não permitida.' });
+    return json(res, 200, await assistente.executar(b.tipo, b.sim));
+  }
+  if (p === '/api/assistente/config' && m === 'GET') return json(res, 200, assistenteIA.cfgPublica());
+  if (p === '/api/assistente/config' && m === 'PUT') {
+    try { return json(res, 200, assistenteIA.salvarCfg(await corpoJson(req))); } catch (e) { return json(res, 400, { erro: e.message }); }
+  }
+  if (p === '/api/assistente/testar' && m === 'POST') return json(res, 200, await assistente.testar());
+
   // ---------- aulas ----------
   if (p === '/api/aprender' && m === 'GET') return json(res, 200, listarAulas());
   if ((r = p.match(/^\/api\/aprender\/([\w-]+)$/)) && m === 'GET') {
@@ -405,6 +436,8 @@ servidor.on('error', (e) => {
 });
 
 servidor.listen(cfg.hubPorta, () => {
+  // a base do assistente é montada logo depois de abrir, para a primeira pergunta já sair rápida
+  setTimeout(() => { try { conhecimento.montar(); } catch (e) { console.error(`  [!] Base do assistente: ${e.message}`); } }, 1500);
   const url = `http://localhost:${cfg.hubPorta}`;
   const sims = catalogo.listar();
   console.log('');

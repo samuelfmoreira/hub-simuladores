@@ -2,6 +2,24 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.41.0
+- **Assistente: ficha completa de cada parâmetro.** Pergunte "para que serve o P100 do CFW500?" (ou do SCA06, ou "menu 1.5 do VEGA") e a resposta traz: **para que serve**, com exemplo e dica de ajuste; **faixa, padrão e todas as opções**; **o passo a passo para alterar na HMI** daquele equipamento (CFW500, SCA06 ou o módulo do VEGA), também pela aba Parâmetros; e **onde o parâmetro aparece nos guias, missões e exercícios do HUB**, com o valor usado em cada um.
+- Explicações novas, escritas para o assistente: mais de 100 parâmetros do CFW500 (rampas, multispeed com a tabela das combinações, LOC/REM, referências, entradas e saídas digitais e analógicas, proteções, PID, rede e IP) e mais de 50 do servo SCA06 (modos de operação, ganhos, rede, Função Posicionador, movimentos e ciclos).
+- **Respostas de "como faço"** (multispeed, partida a 3 fios, calibração do VEGA, conectar o CODESYS...) mostram o exercício do guia com a ligação e a tabela de parâmetros e, no fim, **uma linha explicando cada parâmetro citado**.
+- Busca melhor para perguntas de procedimento: passo a passo numerado vale mais que a capa do guia; "multi-speed", "conexão/conecto", "ligação/ligo" e "IHM/HMI" são entendidos como a mesma coisa; palavra da pergunta no título da seção pesa mais. "Porta IO-Link" não é mais confundida com a porta de rede do simulador.
+
+## 1.40.2
+- **Assistente**: entende melhor perguntas longas, do jeito que a gente fala ("estou com dúvida, como é que faço a calibração mínima e máxima do sensor ultrassônico da VEGA?"). O nome do equipamento só escolhe o simulador e não puxa mais a capa do guia no lugar do passo a passo. Verbos no meio de uma dúvida não disparam mais ações: "configurar o PT100 **para** a faixa de 0 a 400 °C" não é mais entendido como "parar". Pedidos diretos continuam funcionando ("inicie o CFW500", "por favor, pode ligar o servo", "pare todos").
+
+## 1.40.1
+- **Assistente**: respostas melhores para "o que significa o parâmetro X do equipamento Y". Menus com ponto (ex.: **1.5** do sensor VEGA) agora são achados pelo número. Quando a resposta está numa tabela grande (plano de menus, parâmetros do transmissor HART, catálogo de sensores), o assistente mostra só a linha que interessa, com o cabeçalho; a tabela inteira continua a um clique, na fonte. Palavras juntas como na pergunta ("unit id", "tempo de aceleração") passam a pesar mais na busca.
+
+## 1.40.0
+- **Assistente do HUB**: botão **Assistente** no canto da tela. Pergunte qualquer coisa sobre o HUB e os simuladores, por escrito ou **falando** (microfone), e ouça a resposta em voz alta, se quiser. Ele responde a partir de uma base de conhecimento com mais de 1.700 trechos: os guias de todos os simuladores, README e leia-me, páginas de ajuda, programas de exemplo para o CLP, tabelas de E/S, arquivos EDS, as aulas da aba Aprender e o manual de uso do HUB. Também entram dados que estavam escondidos dentro dos simuladores: a lista completa de parâmetros do CFW500 (bancada e rede) e do servo SCA06, as falhas e alarmes, o menu do sensor VEGA, o transmissor do PT100, os dispositivos e eventos IO-Link do TBEN-L, as missões da bancada CFW500, os exercícios da SSW-05 com respostas, o manual da SSW-05 Plus e a ficha do pressostato.
+- O assistente também **mexe nos simuladores**: "inicie o CFW500", "abra a tela do servo", "pare todos", "qual o IP de cada simulador?", "o que está rodando?". **Restaurar original** só acontece depois que o aluno confirma. Se faltar instalar dependências, ele oferece o botão.
+- Respostas com passo a passo viram uma lista para ir marcando. As imagens dos guias aparecem na conversa e ampliam com um clique. Cada resposta mostra de onde veio, e um clique na fonte abre o trecho completo. Com um simulador selecionado em Dispositivos, as sugestões e as perguntas como "como conecto este simulador no CODESYS?" já se referem a ele.
+- Funciona **sem internet e sem chave**: entende os pedidos diretos e mostra o trecho certo da base. Se quiser respostas escritas com as palavras dele, ligue uma IA na engrenagem do painel: Claude, Gemini, ChatGPT ou Ollama no próprio PC. A IA consulta a mesma base, e a chave fica só neste PC (`hub-assistente.json`, que nunca vai no pacote nem nas atualizações). Sem internet, ele volta sozinho para a base local.
+
 ## 1.39.1
 - **Sensor ultrassônico VEGA (1.3.0.3)**: correção na aba CLP. O IP digitado voltava sozinho para 192.168.100.10 menos de 1 segundo depois de sair do campo, e o Conectar acabava enviando o IP antigo. Agora o que o aluno digita fica até ele clicar em Conectar. **Enter** no campo também conecta. Quando o simulador recusa o pedido (IP inválido ou já usado por outra sessão), a tarja mostra o motivo, em vez do estado da conexão anterior.
 
