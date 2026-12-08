@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.39.1
+- **Sensor ultrassônico VEGA (1.3.0.3)**: correção na aba CLP. O IP digitado voltava sozinho para 192.168.100.10 menos de 1 segundo depois de sair do campo, e o Conectar acabava enviando o IP antigo. Agora o que o aluno digita fica até ele clicar em Conectar. **Enter** no campo também conecta. Quando o simulador recusa o pedido (IP inválido ou já usado por outra sessão), a tarja mostra o motivo, em vez do estado da conexão anterior.
+
 ## 1.39.0
 - Simulador novo: **Bancada de sensores industriais** (1.7.0.1). Uma linha com esteira e quatro estações (chegada, contagem, produto transparente e seleção) para trabalhar com sensores **fotoelétricos** (barreira, retrorreflexivo, difuso e com supressão de fundo), de **fibra óptica**, **indutivos** e **capacitivos**, em PNP e NPN. O aluno liga os fios com ajuda passo a passo, mede com o multímetro, ajusta cada sensor, vê o princípio de funcionamento em 3D e programa um CLP virtual num editor Ladder, com missões para cumprir. Não usa rede: tudo acontece na tela.
 - Ícone novo no cartão, com os quatro tipos de sensor em ação. Tela na porta 3360.

@@ -10,7 +10,7 @@ const fmt = (v, n = 2) => Number(v).toFixed(n).replace('.', ',').replace('-', '�
 const REDUZIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const VERSAO_TELA = '1.3.0.2';   // tem de ser igual à versão do package.json (os testes conferem)
+const VERSAO_TELA = '1.3.0.3';   // tem de ser igual à versão do package.json (os testes conferem)
 let INFO = null;      // dados fixos do servidor (tabela de variáveis, parâmetros, programas ST)
 let E = null;         // último estado da sessão
 let sid = null, es = null, cena = null, ok3d = false;
@@ -34,6 +34,9 @@ function cmdSuave(chave, c) {
 const mexido = {};                             // controle que o usuário acabou de mexer não é sobrescrito pelo estado
 const mexeu = (id) => { mexido[id] = performance.now(); };
 const livre = (id) => performance.now() - (mexido[id] || 0) > 900 && document.activeElement !== $(id);
+// [HUB] IP, porta e Unit ID digitados ficam como o aluno deixou até ele clicar em Conectar (ou trocar de sessão).
+// Antes, menos de 1 s depois de sair do campo o estado do servidor recolocava o IP gravado e o Conectar enviava o IP antigo.
+let alvoEditado = false;
 
 // ------------------------------------------------------------------ sessão
 const CHAVE = 'lt01.sessao';
@@ -301,7 +304,10 @@ function sincronizar(forcar) {
   $('btnFill').setAttribute('aria-pressed', String(pr.vazao > 0));
   // conexão
   const r = E.rede;
-  if (forcar || (livre('inHost') && livre('inPort') && livre('inUnit'))) { $('inHost').value = r.alvo.host; $('inPort').value = r.alvo.port; $('inUnit').value = r.alvo.unitId; }
+  if (forcar) alvoEditado = false;
+  // o servidor já tem o que está nos campos (o Conectar gravou, mesmo se o CLP não respondeu): os campos voltam a acompanhar o servidor
+  if (alvoEditado && livre('inHost') && livre('inPort') && livre('inUnit') && $('inHost').value.trim() === r.alvo.host && +$('inPort').value === r.alvo.port && +$('inUnit').value === r.alvo.unitId) alvoEditado = false;
+  if (forcar || (!alvoEditado && livre('inHost') && livre('inPort') && livre('inUnit'))) { $('inHost').value = r.alvo.host; $('inPort').value = r.alvo.port; $('inUnit').value = r.alvo.unitId; }
 }
 function ligarBancada() {
   const faixa = (id, campo, chave, tipo = 'proc') => $(id).addEventListener('input', (e) => { mexeu(id); cmdSuave(chave, tipo === 'proc' ? { tipo, campo, v: +e.target.value } : { tipo: 'param', id: campo, v: +e.target.value }); sincronizar(); });
@@ -457,7 +463,11 @@ let acaoRede = null, erroLocal = '', horaConexao = '', tarjaAnt = '';
 function desenharTarja() {
   const r = E.rede, alvo = `${$('inHost').value.trim()}:${$('inPort').value}`;
   let cor, t, d;
+  // [HUB] pedido recusado antes de trocar de CLP (IP inválido, IP já usado por outra sessão): o servidor continua com o alvo antigo,
+  // então a tarja mostra a recusa, e não o estado da conexão antiga
+  const recusado = erroLocal && r.alvo && (r.alvo.host !== $('inHost').value.trim() || r.alvo.port !== +$('inPort').value);
   if (acaoRede) { cor = 'amarela'; t = acaoRede.t; d = acaoRede.d; }
+  else if (recusado) { cor = 'vermelha'; t = 'Não conectou'; d = erroLocal.charAt(0).toUpperCase() + erroLocal.slice(1) + (r.conectado ? ` A conexão com ${r.alvo.host}:${r.alvo.port} continua.` : ''); }
   else if (r.conectado) {
     if (!horaConexao) horaConexao = new Date().toLocaleTimeString('pt-BR');
     cor = 'verde'; t = r.demo ? 'Conectado ao CLP de demonstração' : 'Conectado ao CLP';
@@ -476,7 +486,9 @@ function desenharTarja() {
 }
 
 function ligarClp() {
-  for (const id of ['inHost', 'inPort', 'inUnit']) $(id).addEventListener('input', () => mexeu(id));
+  for (const id of ['inHost', 'inPort', 'inUnit']) $(id).addEventListener('input', () => { mexeu(id); alvoEditado = true; });
+  // [HUB] Enter no campo do IP, da porta ou do Unit ID também conecta
+  for (const id of ['inHost', 'inPort', 'inUnit']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('btnConectar').disabled) $('btnConectar').click(); });
   // o botão é guardado numa variável: depois de um await, e.currentTarget já é nulo (era isso que travava o Conectar)
   const comBotao = (id, emCurso, tarja, acao) => $(id).addEventListener('click', async () => {
     const b = $(id), rotulo = b.textContent;
@@ -487,7 +499,13 @@ function ligarClp() {
     desenharClp();
   });
   comBotao('btnConectar', 'Conectando…', () => ({ t: 'Conectando…', d: `Abrindo a conexão com ${$('inHost').value.trim()}:${$('inPort').value}. Pode levar até 3 segundos.` }),
-    () => { for (const k of ['inHost', 'inPort', 'inUnit']) mexido[k] = 0; return cmd({ tipo: 'conectar', host: $('inHost').value.trim(), port: +$('inPort').value, unitId: +$('inUnit').value }); });
+    async () => {
+      const pedido = { tipo: 'conectar', host: $('inHost').value.trim(), port: +$('inPort').value, unitId: +$('inUnit').value };
+      const r = await cmd(pedido);
+      // [HUB] o servidor grava o IP pedido (mesmo se o CLP não responder); só um pedido recusado (IP inválido, IP de outra sessão) mantém o campo como o aluno digitou
+      if (r && r.ok !== false) { alvoEditado = false; for (const k of ['inHost', 'inPort', 'inUnit']) mexido[k] = 0; }
+      return r;
+    });
   $('btnDesconectar').addEventListener('click', async () => { erroLocal = ''; await cmd({ tipo: 'desconectar' }); });
   comBotao('btnDemo', 'Aguarde…', () => ({ t: E.rede.demo ? 'Desligando o CLP de demonstração…' : 'Ligando o CLP de demonstração…', d: 'Um CLP interno, só da sua sessão.' }), () => cmd({ tipo: 'demo', ligado: !E.rede.demo }));
   $('inRetorno').addEventListener('change', (e) => { mexeu('inRetorno'); cmd({ tipo: 'retorno', ligado: e.target.checked }); });
