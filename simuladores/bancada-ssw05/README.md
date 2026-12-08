@@ -4,7 +4,7 @@
 > O guia de uso está em `GUIA.md` (botão *Guia* do cartão). Os ajustes feitos para o HUB estão marcados com `[HUB]` no código:
 > porta da tela vinda de `SIM_HTTP_PORT`, o HUB abre a tela (`HUB=1`), trecho do "Restaurar original" no `index.html`,
 > nome no topo e na aba do navegador, porta padrão 3400 (a 3001 é da Keyence CV-X400) e os arquivos `INICIAR_SIMULADOR.bat`, `INSTALAR.bat` e `TESTAR.bat`.
-> Versão no HUB: 3.2.0.1 (a 3.2.0 original com esses ajustes).
+> Versão no HUB: 3.3.1.1 (a 3.3.1 original com esses ajustes).
 
 Simulador web (Node.js) do kit didático Labtronix/Auttom com a soft-starter **WEG SSW-05 Plus (3 A)**,
 motor Eberle 3/4 cv, relés auxiliares KA1–KA6, botoeiras, seletoras, lâmpadas 24 Vcc, emergência e fonte.
@@ -95,6 +95,17 @@ Depois de alterar, reinicie o servidor.
 | Trimpots | A marca preta triangular indica o valor (a cruz cinza é a fenda). Valor exato no painel SSW-05 (linha "Ajustes") e na barra de dicas ao passar o mouse. |
 
 > Para quem vai continuar o desenvolvimento (inclusive outro Claude): leia o **CLAUDE.md** na raiz do projeto.
+
+### Versão 3.3.1 — motor girando de forma realista
+- O motor agora gira na **velocidade real** (1800 rpm = 30 voltas por segundo), no 2D e no 3D. Antes a rotação era mostrada 4 vezes mais lenta e, em regime, o disco parecia parado ou "pulando".
+- **Rastro de movimento:** devagar (início da rampa da soft-starter) dá para acompanhar a marca vermelha, a chaveta e as pás; acelerando, elas esticam num arco borrado e, acima de ~720 rpm, fecham um anel — é o que o olho vê num motor de verdade. Na desaceleração acontece o inverso. O sentido de giro continua visível pelo arco.
+- **"Motor por dentro"** agora também **corta o estator** (núcleo e enrolamento) na frente-direita, deixando o **rotor de gaiola** à vista girando.
+
+### Versão 3.3 — motor 3D real
+- O motor da bancada agora é o **modelo 3D do motor de indução com rotor de gaiola** (convertido do arquivo STEP): carcaça aletada, tampas, caixa de ligação, prensa-cabo, olhal, tampa defletora e ventilador. Eixo, chaveta, rotor e ventilador **giram** com a rotação e o sentido calculados pelo simulador.
+- Novo botão **"Motor por dentro"** (aparece na vista 3D): deixa a carcaça transparente para mostrar rotor de gaiola, núcleo e enrolamento do estator, rolamentos e a placa de bornes com as pontes. Clique de novo para fechar.
+- O **painel 2D** mostra o mesmo motor (imagem do modelo visto de frente), na mesma posição do 3D. A placa de identificação com os dados do motor do kit (Eberle URL71B4, 3/4 cv) fica logo abaixo dele.
+- Os dados elétricos e os exercícios **não mudaram**: continua sendo o motor do kit (3/4 cv, 220 Δ / 380 Y).
 
 ### Versão 3.2
 - O simulador **não pede mais o nome ao abrir**: entra direto na bancada (aparece "Bancada" no canto superior direito).

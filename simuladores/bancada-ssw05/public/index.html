@@ -47,6 +47,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <button class="btn btn-sm only2d" id="btn-zoom-in" title="Aproximar">+</button>
         <button class="btn btn-sm only2d" id="btn-zoom-out" title="Afastar">−</button>
         <button class="btn btn-sm only2d" id="btn-fit" title="Ajustar à tela">⤢</button>
+        <button class="btn btn-sm only3d tool-toggle" id="btn-3d-xray" title="Carcaça transparente e estator em corte: mostra o rotor de gaiola girando, o enrolamento, os rolamentos e a placa de bornes">Motor por dentro</button>
         <button class="btn btn-sm only3d" id="btn-3d-reset" title="Vista frontal (3D)">Frontal</button>
       </div>
     </div>
@@ -267,6 +268,8 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <script src="/js/meter.js"></script>
 <script src="/js/livechart.js"></script>
 <script src="/js/guide.js"></script>
+<script src="/js/motor3d-data.js"></script>
+<script src="/js/motor2d-data.js"></script>
 <script src="/js/app.js"></script>
 <script type="module" src="/js/view3d.js"></script>
 </body>

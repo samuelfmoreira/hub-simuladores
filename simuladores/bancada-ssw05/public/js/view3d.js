@@ -233,28 +233,212 @@ function addKA(block, m) {
   V.meshes['ka:' + block.id] = { indMat: tabMat, tab, y0: tab.position.y }; V.parent.add(g);
 }
 
+/* ---------- Motor: modelo 3D real (convertido do STEP por tools/build-motor3d.js) ----------
+   A malha vem em window.SSW_MOTOR3D (public/js/motor3d-data.js): milímetros, eixo ao longo de X,
+   caixa de ligação em +Z. Aqui o motor fica "em pé" na placa: ponta de eixo para cima (disco na
+   caixa de acrílico) e caixa de ligação virada para quem olha. Rotor, eixo e ventilador giram. */
+const MOTOR_MAT = {
+  blueShell: new THREE.MeshStandardMaterial({ color: 0x0a5aa0, roughness: 0.5, metalness: 0.15 }),
+  blackShell: new THREE.MeshStandardMaterial({ color: 0x232527, roughness: 0.6, metalness: 0.1 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.7 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xb4b8be, metalness: 0.8, roughness: 0.3 }),
+  dsteel: new THREE.MeshStandardMaterial({ color: 0x8f9499, metalness: 0.7, roughness: 0.4 }),
+  core: new THREE.MeshStandardMaterial({ color: 0x5d6166, metalness: 0.5, roughness: 0.6 }),
+  statorCore: new THREE.MeshStandardMaterial({ color: 0x5d6166, metalness: 0.5, roughness: 0.6, side: THREE.DoubleSide }),
+  copper: new THREE.MeshStandardMaterial({ color: 0xc8742f, metalness: 0.6, roughness: 0.45, side: THREE.DoubleSide }),
+  cage: new THREE.MeshStandardMaterial({ color: 0xd6d8dc, metalness: 0.7, roughness: 0.35 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xcdaa50, metalness: 0.8, roughness: 0.35 }),
+  board: new THREE.MeshStandardMaterial({ color: 0x5a301a, roughness: 0.8 }),
+  gland: new THREE.MeshStandardMaterial({ color: 0x77787a, roughness: 0.6 }),
+  plate: new THREE.MeshStandardMaterial({ color: 0xd6d8dc, metalness: 0.6, roughness: 0.4 })
+};
+const MOTOR_SCALE = 0.065;   // unidades 3D por milímetro do modelo
+let MOTOR_GEO = null, motorXray = false;
+
+function b64Array(str, Type) {
+  const bin = atob(str), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Type(u8.buffer);
+}
+/* Normais com quinas vivas: suaviza só entre faces com ângulo menor que ~35° */
+function creasedGeometry(pos, idx, cosA) {
+  const nT = idx.length / 3, fn = new Float32Array(nT * 3), fu = new Float32Array(nT * 3);
+  const cnt = new Uint32Array(pos.length / 3 + 1);
+  for (let t = 0; t < nT; t++) {
+    const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+    fn[t * 3] = nx; fn[t * 3 + 1] = ny; fn[t * 3 + 2] = nz;           // ponderada pela área
+    fu[t * 3] = nx / l; fu[t * 3 + 1] = ny / l; fu[t * 3 + 2] = nz / l; // unitária
+    cnt[idx[t * 3] + 1]++; cnt[idx[t * 3 + 1] + 1]++; cnt[idx[t * 3 + 2] + 1]++;
+  }
+  for (let i = 1; i < cnt.length; i++) cnt[i] += cnt[i - 1];
+  const fill = cnt.slice(0, -1), adj = new Uint32Array(idx.length);
+  for (let t = 0; t < nT; t++) for (let k = 0; k < 3; k++) adj[fill[idx[t * 3 + k]]++] = t;
+  const P3 = new Float32Array(nT * 9), N3 = new Float32Array(nT * 9);
+  for (let t = 0; t < nT; t++) for (let k = 0; k < 3; k++) {
+    const v = idx[t * 3 + k], o = t * 9 + k * 3;
+    P3[o] = pos[v * 3]; P3[o + 1] = pos[v * 3 + 1]; P3[o + 2] = pos[v * 3 + 2];
+    let nx = 0, ny = 0, nz = 0;
+    for (let j = cnt[v]; j < cnt[v + 1]; j++) {
+      const g = adj[j];
+      if (g === t || fu[g * 3] * fu[t * 3] + fu[g * 3 + 1] * fu[t * 3 + 1] + fu[g * 3 + 2] * fu[t * 3 + 2] > cosA) { nx += fn[g * 3]; ny += fn[g * 3 + 1]; nz += fn[g * 3 + 2]; }
+    }
+    const l = Math.hypot(nx, ny, nz) || 1; N3[o] = nx / l; N3[o + 1] = ny / l; N3[o + 2] = nz / l;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(P3, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
+  return geo;
+}
+function motorGeometries() {
+  if (MOTOR_GEO) return MOTOR_GEO;
+  const D = window.SSW_MOTOR3D; if (!D) return null;
+  MOTOR_GEO = D.g.map(g => {
+    const q = b64Array(g.p, Uint16Array), pos = new Float32Array(q.length);
+    for (let i = 0; i < q.length; i++) { const a = i % 3; pos[i] = D.min[a] + q[i] / 65535 * (D.max[a] - D.min[a]); }
+    return { m: g.m, r: g.r, geo: creasedGeometry(pos, b64Array(g.i, g.w === 4 ? Uint32Array : Uint16Array), Math.cos(35 * Math.PI / 180)) };
+  });
+  return MOTOR_GEO;
+}
+function applyMotorXray() {
+  [MOTOR_MAT.blueShell, MOTOR_MAT.blackShell].forEach(mt => { mt.transparent = motorXray; mt.opacity = motorXray ? 0.16 : 1; mt.depthWrite = !motorXray; mt.needsUpdate = true; });
+  const M = V.meshes.motor; if (M && M.tag) M.tag.visible = !motorXray;
+  // "por dentro": além da carcaça transparente, o estator (núcleo + enrolamento) é cortado para deixar o rotor de gaiola à vista
+  [MOTOR_MAT.statorCore, MOTOR_MAT.copper].forEach(mt => { mt.clippingPlanes = motorXray && M && M.cut ? [M.cut] : null; mt.needsUpdate = true; });
+}
+function setMotorXray(on) { motorXray = !!on; applyMotorXray(); }
+
+/* Monta o modelo (em mm, na orientação do STEP). Devolve o grupo e a parte que gira. */
+function buildMotorModel() {
+  const geos = motorGeometries(); if (!geos) return null;
+  const mg = new THREE.Group(), rotG = new THREE.Group();
+  const rot = [];
+  geos.forEach(p => { const mesh = new THREE.Mesh(p.geo, (p.m === 'core' && !p.r ? MOTOR_MAT.statorCore : MOTOR_MAT[p.m]) || MAT.metal); if (/Shell$/.test(p.m)) mesh.renderOrder = 2; (p.r ? rotG : mg).add(mesh); if (p.r) rot.push({ m: p.m, mesh }); });
+  mg.add(rotG);
+  return { mg, rotG, rot };
+}
+
+/* ---------- Rotação realista: velocidade real + rastro de movimento ----------
+   O ângulo avança na rotação verdadeira (1800 rpm = 30 voltas por segundo). Nessa velocidade a tela
+   (60 quadros/s) mostraria as peças "paradas" ou pulando; por isso as peças que não são redondas
+   (chaveta, pás do ventilador, barras da gaiola, raios e marca do disco) são desenhadas GHOSTS vezes,
+   espalhadas pelo ângulo percorrido em 1/12 s (persistência da visão): devagar parecem sólidas,
+   acelerando viram um arco borrado e, acima de ~720 rpm, um anel contínuo — como num motor de verdade.
+   O que é redondo (eixo, cubo, anéis) continua sólido porque as cópias caem umas sobre as outras.
+   As quantidades de cópias são números PRIMOS de propósito: com 8 raios ou N pás iguais, um número
+   "redondo" de cópias cairia sempre nos mesmos ângulos e desenharia riscos em vez de um borrão liso. */
+const GHOSTS = 17, GHOSTS_KEY = 41, GHOSTS_DOT = 47, BLUR_TIME = 1 / 12;
+const GHOST_MAT = {};
+function ghostMaterial(key, base, count) {
+  // opacidade tal que todas as cópias sobrepostas (motor devagar) dão 99 % — a peça parece sólida
+  if (!GHOST_MAT[key]) { const g = base.clone(); g.transparent = true; g.opacity = 1 - Math.pow(0.01, 1 / count); g.depthWrite = false; GHOST_MAT[key] = g; }
+  return GHOST_MAT[key];
+}
+const _gm = new THREE.Matrix4(), _gt = new THREE.Matrix4();
+function setMotorBlur(M, rpm, dir) {
+  const moving = rpm >= 1;
+  let sweep = Math.min(Math.PI * 2, rpm * Math.PI / 30 * BLUR_TIME);
+  const full = sweep >= Math.PI * 2 - 1e-3;
+  const sig = (moving ? Math.round(sweep * 400) * (dir < 0 ? -1 : 1) : 0) + (motorXray ? 0.5 : 0);
+  if (M.blurSig === sig) return;
+  M.blurSig = sig;
+  const ang = (k, K) => (dir < 0 ? -1 : 1) * (full ? Math.PI * 2 : sweep) * k / K;   // cópia k de K fica "para trás" no giro
+  // peças do modelo (giram em torno do X)
+  M.ghosts.forEach(g => {
+    const on = moving && (motorXray || !g.inner);       // rotor só aparece com a carcaça transparente
+    g.mesh.visible = !on; g.im.visible = on;
+    if (!on) return;
+    for (let k = 0; k < g.im.count; k++) g.im.setMatrixAt(k, _gm.makeRotationX(ang(k, g.im.count)));
+    g.im.instanceMatrix.needsUpdate = true;
+  });
+  if (M.rotorMask) M.rotorMask.visible = moving && motorXray;
+  if (M.sleeve) { const f = Math.min(1, Math.max(0, (rpm - 60) / 240)); M.sleeve.visible = f > 0; M.sleeve.material.opacity = f; }
+  // disco: raios e marca vermelha (giram em torno do Y do disco)
+  if (M.spokes) {
+    for (let k = 0; k < GHOSTS; k++) for (let i = 0; i < 4; i++) M.spokes.setMatrixAt(k * 4 + i, _gm.makeRotationY(i * Math.PI / 4 + ang(k, GHOSTS)).multiply(_gt.makeTranslation(0, 0.45, 0)));
+    for (let k = 0; k < GHOSTS_DOT; k++) M.dot.setMatrixAt(k, _gm.makeRotationY(ang(k, GHOSTS_DOT)).multiply(_gt.makeTranslation(2.2, 0.5, 0)));
+    M.spokes.instanceMatrix.needsUpdate = true; M.dot.instanceMatrix.needsUpdate = true;
+  }
+}
+
 function addMotor(m) {
   const g = new THREE.Group();
   const cx = 535, cy = 465;
   g.position.copy(P(cx, cy, 1.2));
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.2, 30, 32), MAT.blue); body.position.z = 7; body.rotation.z = 0; g.add(body);
-  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const fin = box(0.6, 20, 1.6, MAT.blueDark, Math.cos(a) * 6.6, 0, 7 + Math.sin(a) * 6.6); fin.rotation.y = -a; g.add(fin); }
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 6.8, 2, 32), MAT.blueDark); cap.position.set(0, -16, 7); g.add(cap);
-  const cap2 = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 6.8, 2, 32), MAT.blueDark); cap2.position.set(0, 16, 7); g.add(cap2);
-  const tbox = box(4, 7, 6, MAT.blue, 8, 2, 6); g.add(tbox);
-  const feet = box(14, 2, 10, MAT.frame, 0, -17, 5); g.add(feet);
-  const plate = box(7, 4.6, 0.2, MAT.white, 0, 1, 13.4); g.add(plate);
-  const nameplate = label('EBERLE 3/4cv', 6.5, 30, '#222'); nameplate.position.set(0, 1.4, 13.52); g.add(nameplate);
-  // eixo + disco na caixa de acrílico
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 8, 16), MAT.metal); shaft.position.set(0, 21, 7); g.add(shaft);
-  const discG = new THREE.Group(); discG.position.set(0, 23, 7);
+  const S = MOTOR_SCALE, DISC_Y = 22.1;          // disco no mesmo ponto do desenho 2D (y = 244)
+  const AZ = 100 * S + 0.5;                      // altura do eixo: pés a 100 mm do eixo + base de 0,5
+  const model = buildMotorModel();
+  let rotG = new THREE.Group(), tag = null, rotorMask = null, sleeve = null, cut = null;
+  const ghosts = [];
+  if (model) {
+    const D = window.SSW_MOTOR3D, mg = model.mg; rotG = model.rotG;
+    // em pé: eixo (X do modelo) para cima, caixa de ligação (Z) para a frente; a ponta do eixo passa 0,6 do disco
+    mg.position.set(0, DISC_Y + 0.6 - D.max[0] * S, AZ); mg.rotation.z = Math.PI / 2; mg.scale.setScalar(S);
+    g.add(mg);
+    // rastro de movimento das peças que não são redondas (o eixo, material "steel", fica sólido)
+    model.rot.filter(r => r.m !== 'steel').forEach(r => {
+      const cnt = r.m === 'dsteel' ? GHOSTS_KEY : GHOSTS;   // chaveta: peça única na volta, precisa de mais cópias para fechar o anel
+      const im = new THREE.InstancedMesh(r.mesh.geometry, ghostMaterial(r.m, MOTOR_MAT[r.m], cnt), cnt);
+      // ordem fixa de desenho: gaiola primeiro e núcleo do rotor por cima (as barras ficam dentro das ranhuras, como no motor parado)
+      im.frustumCulled = false; im.renderOrder = r.m === 'cage' ? 1 : r.m === 'core' ? 1.2 : 1.4; im.visible = false; rotG.add(im);
+      ghosts.push({ mesh: r.mesh, im, inner: r.m === 'cage' || r.m === 'core' });
+    });
+    // luva lisa sobre o rasgo da chaveta: em alta rotação o rasgo "some" no borrão do eixo
+    sleeve = new THREE.Mesh(new THREE.CylinderGeometry(14.15, 14.15, 55, 28).rotateZ(Math.PI / 2), ghostMaterial('sleeve', MOTOR_MAT.steel, 1).clone());
+    sleeve.material.opacity = 0; sleeve.position.x = 172.5; sleeve.visible = false; sleeve.renderOrder = 0.9; rotG.add(sleeve);
+    // volume invisível do rotor: só grava profundidade, para as barras de trás não aparecerem através do núcleo
+    rotorMask = new THREE.Mesh(new THREE.CylinderGeometry(42.5, 42.5, 118, 32).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ colorWrite: false }));
+    rotorMask.visible = false; mg.add(rotorMask);
+    // plano de corte do estator (em coordenadas do mundo): tira a fatia da frente-direita, a 45°
+    V.parent.add(g); g.updateWorldMatrix(true, true);
+    cut = new THREE.Plane(new THREE.Vector3(0, Math.SQRT1_2, -Math.SQRT1_2), 0).applyMatrix4(mg.matrixWorld);
+    const y0 = mg.position.y, yTail = y0 + D.min[0] * S, yFront = y0 + 134 * S;
+    // base onde os pés do motor (cantos da carcaça) ficam apoiados
+    g.add(box(200 * S, 160 * S + 1.6, 0.5, MAT.frame, 0, y0, 0.25));
+    // identificação na tampa da caixa de ligação
+    tag = label('EBERLE 3/4cv', 5.4, 30, '#ffffff'); tag.position.set(0, y0, AZ + 150 * S); g.add(tag);
+    // volumes invisíveis só para o clique/toque (mais leve que testar a malha inteira)
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    const h1 = new THREE.Mesh(new THREE.CylinderGeometry(100 * S, 100 * S, yFront - yTail, 16), hitMat); h1.position.set(0, (yFront + yTail) / 2, AZ);
+    const h2 = box(96 * S, 96 * S, 56 * S, hitMat, 0, y0, AZ + 124 * S);
+    [h1, h2].forEach(o => { o.userData = { kind: 'info', comp: 'MOTOR' }; V.pick.push(o); g.add(o); });
+  } else {
+    // sem o arquivo da malha: motor simplificado
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.2, 22, 32), MAT.blue); body.position.set(0, 7, AZ); g.add(body);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 5, 16), MAT.metal); shaft.position.set(0, 20.2, AZ); g.add(shaft);
+    body.userData = { kind: 'info', comp: 'MOTOR' }; V.pick.push(body);
+  }
+  // disco na caixa de acrílico (mesma posição do retângulo do desenho 2D: y 196..276)
+  const discG = new THREE.Group(); discG.position.set(0, DISC_Y, AZ);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.6, 40), MAT.disc); discG.add(disc);
-  const dot = box(0.8, 0.8, 0.8, MAT.red, 2.2, 0.5, 0); discG.add(dot);
-  for (let i = 0; i < 4; i++) { const sp = box(0.5, 0.4, 5.6, MAT.frame, 0, 0.45, 0); sp.rotation.y = i * Math.PI / 4; discG.add(sp); }
+  const dot = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), ghostMaterial('discDot', MAT.red, GHOSTS_DOT), GHOSTS_DOT);
+  const spokes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.4, 5.6), ghostMaterial('discSpoke', MAT.frame, GHOSTS), GHOSTS * 4);
+  [dot, spokes].forEach(o => { o.frustumCulled = false; o.renderOrder = 1; discG.add(o); });
   g.add(discG);
-  const acr = box(11, 10, 11, MAT.acrylic, 0, 24, 7); g.add(acr);
-  [body, cap, cap2, tbox, acr].forEach(o => { o.userData = { kind: 'info', comp: 'MOTOR' }; V.pick.push(o); });
-  V.meshes.motor = { discG }; V.parent.add(g);
+  const acr = box(11, 8, 11, MAT.acrylic, 0, 22.9, AZ); acr.renderOrder = 3; g.add(acr);
+  acr.userData = { kind: 'info', comp: 'MOTOR' }; V.pick.push(acr);
+  V.meshes.motor = { discG, rotG, tag, ghosts, rotorMask, sleeve, spokes, dot, cut, blurSig: null }; V.parent.add(g);
+  applyMotorXray(); setMotorBlur(V.meshes.motor, 0, 1);
+}
+
+/* Foto do motor visto de frente (fundo transparente), usada para gerar o desenho do painel 2D.
+   Só é chamada pela ferramenta tools/build-motor2d.py. mmBox = [xMin, xMax, yMin, yMax] do modelo. */
+function motorPicture(mmBox, pxPerMm) {
+  const model = buildMotorModel(); if (!model) return null;
+  const [x0, x1, y0, y1] = mmBox, w = Math.round((y1 - y0) * pxPerMm), h = Math.round((x1 - x0) * pxPerMm);
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.setSize(w, h); r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0x000000, 0);
+  const sc = new THREE.Scene();
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.1));
+  const d1 = new THREE.DirectionalLight(0xffffff, 1.4); d1.position.set(60, 80, 120); sc.add(d1);
+  const d2 = new THREE.DirectionalLight(0xffffff, 0.5); d2.position.set(-80, -20, 100); sc.add(d2);
+  model.mg.rotation.z = Math.PI / 2; sc.add(model.mg);     // X do modelo → cima; Y do modelo → esquerda
+  const cam = new THREE.OrthographicCamera(-y1, -y0, x1, x0, 1, 2000); cam.position.set(0, 0, 1000); cam.lookAt(0, 0, 0);
+  r.render(sc, cam);
+  const url = r.domElement.toDataURL('image/webp', 0.92);
+  r.dispose();
+  return url;
 }
 
 function addBancada() {
@@ -301,7 +485,7 @@ async function init(container, kit, cb) {
   V.W = kit.scene.w / SC; V.H = kit.scene.h / SC;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio)); renderer.setSize(container.clientWidth, container.clientHeight);
-  renderer.outputColorSpace = THREE.SRGBColorSpace; container.appendChild(renderer.domElement);
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.localClippingEnabled = true; container.appendChild(renderer.domElement);
   V.renderer = renderer;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x30363c); V.scene = scene;
   const cam = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 1, 1000); cam.position.set(0, -6, 212); V.camera = cam;
@@ -474,8 +658,12 @@ function update(snap, engine, dtReal) {
   B.knob.rotation.z = engine.bench.chaveGeral ? -Math.PI / 2 : 0;
   B.lever.position.y = engine.bench.disjuntor ? 0.8 : -1.2; B.lever2.position.y = engine.bench.dr ? 0.8 : -1.2;
   V.meshes['estop:BENCH'].cap.position.z = engine.bench.emergencia ? 2.6 : 3.4;
-  V.discAngle += snap.motor.n * 6 * dtReal * (snap.motor.dir || 1) * 0.25 * Math.PI / 180;
+  // motor: rotação na velocidade real (n em rpm → 6·n graus por segundo) + rastro de movimento
+  const rpm = Math.abs(snap.motor.n || 0), mdir = snap.motor.dir || 1;
+  V.discAngle = (V.discAngle + rpm * 6 * Math.min(dtReal, 0.1) * mdir * Math.PI / 180) % (Math.PI * 2);
   V.meshes.motor.discG.rotation.y = -V.discAngle;
+  V.meshes.motor.rotG.rotation.x = -V.discAngle;   // rotor, eixo e ventilador do modelo (eixo X do STEP)
+  setMotorBlur(V.meshes.motor, rpm, mdir);
 }
 
 function highlight(ids) {
@@ -524,5 +712,5 @@ async function rebuild() {
   V.visible = true;
 }
 
-window.View3D = { init, update, resize, setVisible, highlight, resetCamera, zoomTo, clearRubber, setProbes, rebuild, isReady: () => V.ready };
+window.View3D = { init, update, resize, setVisible, highlight, resetCamera, zoomTo, clearRubber, setProbes, rebuild, setMotorXray, motorXray: () => motorXray, motorPicture, isReady: () => V.ready, _debug: () => V };
 window.dispatchEvent(new Event('view3d-ready'));

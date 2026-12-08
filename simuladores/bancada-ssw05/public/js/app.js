@@ -250,18 +250,19 @@
   function drawMotor(m) {
     const { x, y } = m;
     let s = plate(m);
-    // caixa de acrílico com disco
-    s += `<rect x="478" y="196" width="112" height="96" rx="3" fill="rgba(200,220,235,.35)" stroke="#9fb3c4"/>
-      <g id="motor-disc" transform="translate(534,244)"><circle r="30" fill="#cfd4d9" stroke="#7d8790" stroke-width="2"/><circle r="6" fill="#6b7580"/>
-        ${[0, 90, 180, 270].map(a => `<line x1="0" y1="0" x2="${Math.cos(a * Math.PI / 180) * 28}" y2="${Math.sin(a * Math.PI / 180) * 28}" stroke="#7d8790" stroke-width="2.5"/>`).join('')}<circle cx="22" cy="0" r="4" fill="#d8392b"/></g>`;
-    // motor azul
-    s += `<g id="motor-body"><rect x="488" y="292" width="92" height="20" fill="#2d5f99" stroke="#1d4470"/>
-      <rect x="470" y="312" width="130" height="310" rx="18" fill="#2f6fb0" stroke="#1d4470" stroke-width="2"/>
-      ${Array.from({ length: 9 }, (_, i) => `<line x1="${482 + i * 13}" y1="330" x2="${482 + i * 13}" y2="520" stroke="#255a90" stroke-width="5"/>`).join('')}
-      <rect x="488" y="398" width="94" height="50" rx="2" fill="#e9eaea" stroke="#777"/>${T(535, 412, 'EBERLE', 'tiny', { 'text-anchor': 'middle', 'font-weight': '700' })}${T(535, 423, 'URL71B4 · 3/4cv', 'tiny', { 'text-anchor': 'middle' })}${T(535, 433, '220Δ/380Y V', 'tiny', { 'text-anchor': 'middle' })}${T(535, 443, '2,70/1,55 A · 1675 rpm', 'tiny', { 'text-anchor': 'middle' })}
-      <rect x="470" y="530" width="130" height="92" rx="14" fill="#2b66a3" stroke="#1d4470"/>
-      <rect x="592" y="450" width="44" height="70" rx="6" fill="#2f6fb0" stroke="#1d4470"/><rect x="598" y="458" width="32" height="54" rx="4" fill="#3a7bbd"/>
-      <rect x="465" y="622" width="140" height="22" rx="3" fill="#8a949c"/></g>`;
+    // motor: imagem do próprio modelo 3D visto de frente (motor2d-data.js). 0,65 unidade por mm; origem do modelo em (535; 369,3)
+    const M2 = window.SSW_MOTOR2D, K2 = 0.65, MX = 535, MY = 369.3;
+    s += `<g id="motor-body">${M2
+      ? `<image href="${M2.url}" x="${(MX - M2.box[3] * K2).toFixed(1)}" y="${(MY - M2.box[1] * K2).toFixed(1)}" width="${((M2.box[3] - M2.box[2]) * K2).toFixed(1)}" height="${((M2.box[1] - M2.box[0]) * K2).toFixed(1)}" preserveAspectRatio="none"/>`
+      : `<rect x="524" y="238" width="22" height="46" fill="#9aa0a6"/><rect x="470" y="282" width="130" height="216" rx="12" fill="#0a5aa0" stroke="#083f70" stroke-width="2"/>`}</g>`;
+    // caixa de acrílico com disco (na ponta do eixo)
+    s += `<rect x="478" y="196" width="112" height="80" rx="3" fill="rgba(200,220,235,.35)" stroke="#9fb3c4"/>
+      <g id="motor-disc" transform="translate(535,244)"><circle r="30" fill="#cfd4d9" stroke="#7d8790" stroke-width="2"/><circle r="6" fill="#6b7580"/>
+        <circle id="motor-disc-haze" r="17" fill="none" stroke="#7d8790" stroke-width="22" opacity="0"/>
+        <g id="motor-disc-spokes">${[0, 90, 180, 270].map(a => `<line x1="0" y1="0" x2="${Math.cos(a * Math.PI / 180) * 28}" y2="${Math.sin(a * Math.PI / 180) * 28}" stroke="#7d8790" stroke-width="2.5"/>`).join('')}</g>
+        <circle id="motor-disc-dot" r="22" fill="none" stroke="#d8392b" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.01 139"/><circle r="6" fill="#6b7580"/></g>`;
+    // placa de identificação (dados do motor do kit), fixada na placa abaixo do motor
+    s += `<rect x="488" y="530" width="94" height="50" rx="2" fill="#e9eaea" stroke="#777"/>${T(535, 544, 'EBERLE', 'tiny', { 'text-anchor': 'middle', 'font-weight': '700' })}${T(535, 555, 'URL71B4 · 3/4cv', 'tiny', { 'text-anchor': 'middle' })}${T(535, 565, '220Δ/380Y V', 'tiny', { 'text-anchor': 'middle' })}${T(535, 575, '2,70/1,55 A · 1675 rpm', 'tiny', { 'text-anchor': 'middle' })}`;
     // placa de bornes
     s += `<rect x="604" y="190" width="124" height="226" rx="3" fill="#e4e6e8" stroke="#8a8e92"/>${T(666, 403, 'MOTOR DE INDUÇÃO TRIFÁSICO', 'tiny', { 'text-anchor': 'middle', 'font-size': '5.8' })}${T(666, 411, '4 PÓLOS · 220/380 V · 60 Hz', 'tiny', { 'text-anchor': 'middle', 'font-size': '5.8' })}`;
     [262, 322, 382].forEach(yy => { s += `<path d="M641,${yy} q6,-8 12,0 q6,8 12,0 q6,-8 12,0" fill="none" stroke="#333" stroke-width="1.2"/>`; });
@@ -270,7 +271,7 @@
       ${T(8, 14, 'TACÔMETRO · AMPERÍMETRO', 'inst-lbl')}<text id="inst-n" x="8" y="40" class="inst-val">0 rpm</text><text id="inst-i" x="8" y="64" class="inst-val">0,00 A</text>
       <text id="inst-dir" x="116" y="40" class="inst-val" text-anchor="end">●</text><text id="inst-conn" x="116" y="64" class="inst-val" text-anchor="end">–</text></g>`;
     s += `<g transform="translate(604,528)"><rect width="124" height="14" rx="3" fill="#2a2f34"/><rect id="motor-temp" x="2" y="2" width="0" height="10" rx="2" fill="#37b26c"/>${T(62, 24, 'temperatura (imagem térmica)', 'tiny', { 'text-anchor': 'middle' })}</g>`;
-    s += `<rect id="motor-dmg" x="470" y="312" width="130" height="310" rx="18" fill="#000" opacity="0" pointer-events="none"/>`;
+    s += `<rect id="motor-dmg" x="470" y="282" width="130" height="216" rx="12" fill="#000" opacity="0" pointer-events="none"/>`;
     return s;
   }
 
@@ -973,8 +974,18 @@
     }));
     // motor
     const n = snap.motor.n;
-    S.discAngle = (S.discAngle + n * 6 * dtReal * (snap.motor.dir || 1) * 0.25) % 360; // rotação visual reduzida (estroboscópica)
-    $('#motor-disc').setAttribute('transform', `translate(534,244) rotate(${S.discAngle.toFixed(1)})`);
+    // disco na velocidade real (6·n graus por segundo). Acelerando, a marca vermelha estica num arco (o que o olho vê em 1/12 s)
+    // até fechar um anel (~720 rpm) e os raios viram uma névoa — igual ao rastro de movimento da vista 3D.
+    const mdir = snap.motor.dir || 1;
+    S.discAngle = (S.discAngle + n * 6 * Math.min(dtReal, 0.1) * mdir) % 360;
+    const sweep = Math.min(360, n * 6 / 12), C = 2 * Math.PI * 22, arc = Math.max(0.01, C * sweep / 360);
+    $('#motor-disc').setAttribute('transform', `translate(535,244) rotate(${S.discAngle.toFixed(1)})`);
+    setAttrCached('mdDash', $('#motor-disc-dot'), 'stroke-dasharray', sweep >= 360 ? 'none' : `${arc.toFixed(1)} ${(C + 10).toFixed(1)}`);
+    setAttrCached('mdRot', $('#motor-disc-dot'), 'transform', mdir > 0 ? `rotate(${(-sweep).toFixed(1)})` : '');
+    setAttrCached('mdOp', $('#motor-disc-dot'), 'opacity', Math.max(0.28, 8 / (8 + arc)).toFixed(2));
+    const hz = Math.min(1, n / 90);                      // raios: somem quando varrem os 45° entre um e outro
+    setAttrCached('mdSp', $('#motor-disc-spokes'), 'opacity', (1 - hz).toFixed(2));
+    setAttrCached('mdHz', $('#motor-disc-haze'), 'opacity', (0.3 * hz).toFixed(2));
     const txtN = `${n.toFixed(0)} rpm`, txtI = `${snap.motor.Iline.toFixed(2).replace('.', ',')} A`;
     if (S.cache.txtN !== txtN) { S.cache.txtN = txtN; $('#inst-n').textContent = txtN; }
     if (S.cache.txtI !== txtI) { S.cache.txtI = txtI; $('#inst-i').textContent = txtI; }
@@ -1490,6 +1501,7 @@
     $('#sidebar-toggle').addEventListener('click', () => { document.body.classList.toggle('sidebar-collapsed'); setTimeout(() => { fitView(); window.View3D && window.View3D.resize(); }, 250); });
     $$('.vbtn').forEach(b => b.addEventListener('click', () => setView3D(b.dataset.view === '3d')));
     $('#btn-3d-reset').addEventListener('click', () => window.View3D && window.View3D.resetCamera());
+    $('#btn-3d-xray').addEventListener('click', ev => { if (!window.View3D) return; const on = !window.View3D.motorXray(); window.View3D.setMotorXray(on); ev.currentTarget.classList.toggle('active', on); if (on) window.View3D.zoomTo('MOTOR'); });
     $('#modal-info-close').addEventListener('click', () => $('#modal-info').classList.add('hidden'));
     $('#btn-gabaritos').addEventListener('click', () => openGabarito(S.ex ? S.ex.id : 'ex01'));
     $('#modal-gabarito-close').addEventListener('click', () => $('#modal-gabarito').classList.add('hidden'));
@@ -1500,7 +1512,7 @@
   /* ================================================================
      Boot
      ================================================================ */
-  const APP_VERSION = '3.2.0.1';
+  const APP_VERSION = '3.3.1.1';
   async function checkVersion() {
     $('#app-ver').textContent = 'v' + APP_VERSION + (OFFLINE ? ' · offline' : '');
     if (OFFLINE) {

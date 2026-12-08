@@ -242,7 +242,18 @@ Ligações erradas também causam dano, como na bancada real: sinaleiro ou bobin
 
 O botão **3D**, no topo do painel, mostra a mesma bancada em três dimensões: arraste para girar, botão direito para mover, roda para zoom, roda sobre um trimpot para ajustar. Cabos, multímetro e fichas funcionam igual. "Frontal" volta à vista de frente.
 
-![A bancada em 3D com o exercício 2 montado](guia/vista-3d.png)
+![A bancada em 3D com o exercício 2 montado e o motor girando](guia/vista-3d.png)
+
+O motor da bancada é o modelo 3D do motor de indução do kit (Eberle URL71B4, 3/4 cv), com carcaça aletada, caixa de ligação, tampa defletora e ventilador. Eixo, chaveta, rotor e ventilador giram na **rotação e no sentido calculados pelo simulador**, na velocidade real (1800 rpm = 30 voltas por segundo):
+
+- **Devagar**, no começo da rampa da soft-starter, dá para acompanhar a marca vermelha, a chaveta e as pás.
+- **Acelerando**, elas viram um arco borrado e, acima de uns 720 rpm, fecham um anel, como o olho vê num motor de verdade. O arco continua mostrando o sentido de giro.
+
+O botão **Motor por dentro** (só na vista 3D) deixa a carcaça transparente e corta o estator na frente: aparecem o rotor de gaiola girando, o núcleo e o enrolamento do estator, os rolamentos e a placa de bornes com as pontes. Clique de novo para fechar.
+
+![Motor por dentro: carcaça transparente, placa de bornes e o rotor girando](guia/motor-por-dentro.png)
+
+No painel 2D o motor aparece na mesma posição, visto de frente, com a placa de identificação logo abaixo.
 
 ## 12. Painel do instrutor
 

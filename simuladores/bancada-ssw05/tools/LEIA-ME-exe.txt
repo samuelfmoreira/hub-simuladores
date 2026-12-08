@@ -1,4 +1,4 @@
-SIMULADOR SSW-05 (kit didatico) - versao 3.2 - porta 3400
+SIMULADOR SSW-05 (kit didatico) - versao 3.3.1 - porta 3400
 ==========================================================
 
 COMO USAR

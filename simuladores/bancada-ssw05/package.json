@@ -1,6 +1,6 @@
 {
   "name": "ssw05-simulador",
-  "version": "3.2.0.1",
+  "version": "3.3.1.1",
   "description": "Bancada didática Soft-Starter SSW05: kit didático com a soft-starter WEG SSW-05 Plus (painel 2D/3D, diagrama interativo, exercícios com verificação automática)",
   "main": "server.js",
   "scripts": {
@@ -21,7 +21,8 @@
   },
   "devDependencies": {
     "@yao-pkg/pkg": "^5.11.5",
-    "esbuild": "^0.20.2"
+    "esbuild": "^0.20.2",
+    "occt-import-js": "^0.0.23"
   },
   "bin": "server.js",
   "pkg": {

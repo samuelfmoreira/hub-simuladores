@@ -29,6 +29,25 @@ async def montar(pg, ex, tap=False):
     await click(f'li[data-id="{ex}"]'); await click('#btn-ver-gab'); await pg.wait_for_timeout(300)
     await click(f'.gab-montar[data-ex="{ex}"]'); await pg.wait_for_timeout(400)
 
+async def motor3d(pg):
+    """Motor novo (modelo STEP): presente no 2D, no 3D e com o modo "Motor por dentro"."""
+    check(await pg.evaluate("!!document.querySelector('#motor-body image')"), 'motor novo aparece no painel 2D')
+    await pg.click('.vbtn[data-view="3d"]')
+    try: await pg.wait_for_function('window.View3D && View3D.isReady()', timeout=60000)
+    except Exception: pass
+    check(await pg.evaluate("!!(window.View3D && View3D.isReady() && window.SSW_MOTOR3D && SSW_MOTOR3D.g.length > 10)"), 'vista 3D pronta com a malha do motor')
+    await pg.click('#btn-3d-xray'); await pg.wait_for_timeout(600)
+    check(await pg.evaluate("View3D.motorXray()"), '"Motor por dentro" liga')
+    await pg.click('#btn-3d-xray'); await pg.wait_for_timeout(300)
+    check(not await pg.evaluate("View3D.motorXray()"), '"Motor por dentro" desliga')
+    if await pg.evaluate("APP_API.engine().motor.n > 1000"):   # motor em regime: rastro de movimento ligado
+        check(await pg.evaluate("View3D._debug().meshes.motor.ghosts.some(g => g.im.visible)"), '3D: rastro de movimento com o motor em regime')
+        await pg.click('.vbtn[data-view="2d"]'); await pg.wait_for_timeout(400)
+        check(await pg.evaluate("document.querySelector('#motor-disc-dot').getAttribute('stroke-dasharray') === 'none' && +document.querySelector('#motor-disc-spokes').getAttribute('opacity') === 0"), '2D: marca do disco vira anel em regime')
+    else:
+        check(not await pg.evaluate("View3D._debug().meshes.motor.ghosts.some(g => g.im.visible)"), '3D: motor parado é desenhado sólido')
+    await pg.click('.vbtn[data-view="2d"]'); await pg.wait_for_timeout(300)
+
 async def servidor(b):
     print('\n== Servidor ==')
     ctx, pg, erros = await abrir(b, BASE)
@@ -46,6 +65,7 @@ async def servidor(b):
     check((await pg.inner_text('#mm-lcd-val')).startswith('0.12'), 'alicate na bobina do KM1 ≈ 0,125 A⎓')
     async with pg.expect_download() as dl: await pg.click('#lc-png')
     check((await dl.value).suggested_filename.endswith('.png'), 'foto do gráfico (PNG)')
+    await motor3d(pg)
     check(not erros, 'sem erros de JavaScript: ' + '; '.join(erros[:2]))
     await ctx.close()
 
@@ -100,13 +120,14 @@ async def offline(b):
     check(await pg.evaluate("APP_API.engine().wires.length") == 0, 'aluno novo começa com bancada vazia')
     await pg.click('#aluno'); await pg.fill('#inp-nome', 'Bancada'); await pg.click('#btn-nome'); await pg.wait_for_timeout(1500)
     check(await pg.evaluate("APP_API.engine().wires.length") > 0, 'voltar para "Bancada" restaura a montagem')
+    await motor3d(pg)
     check(not rede, 'nenhuma requisição de rede')
     check(not erros, 'sem erros de JavaScript (offline)')
     await ctx.close()
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--allow-file-access-from-files'])
+        b = await p.chromium.launch(args=['--allow-file-access-from-files', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         await servidor(b); await offline(b)
         await b.close()
     print('\n' + (f'{len(falhas)} FALHA(S)' if falhas else 'Tudo OK'))

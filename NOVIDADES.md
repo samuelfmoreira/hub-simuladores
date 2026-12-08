@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.38.2
+- **Bancada didática Soft-Starter SSW05 (3.3.1.1)**: o motor da bancada agora é o modelo 3D do motor de indução do kit, com carcaça aletada, caixa de ligação e ventilador. Ele gira na velocidade real, com rastro de movimento (dá para acompanhar a rampa da soft-starter). Botão novo **Motor por dentro**: carcaça transparente e estator em corte, com o rotor de gaiola girando. No painel 2D, o motor visto de frente com a placa de identificação. Os exercícios e os dados elétricos não mudaram. Guia com prints novos.
+
 ## 1.38.1
 - **Sensor de temperatura PT100 TR66 (1.3.1.1)**: o instrumento já abre em 3D, com o cabo do laço inteiro e o botão **Centralizar**; os nomes ficam com tamanho fixo e não se encavalam. No modo **Manual**, um aviso diz em que passo a partida do forno está e o que falta. Ao escolher o modo, o painel da direita reaparece se estiver oculto. A temperatura do cabeçote parte da temperatura ambiente ao reiniciar. Guia com os prints refeitos.
 
