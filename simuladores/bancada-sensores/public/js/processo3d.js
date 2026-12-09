@@ -217,7 +217,6 @@ export function criarProcesso3D(host, F, api) {
 
   // ---------------------------------------------------------------- peças
   const pecas = new Map(), fila3d = [];
-  const perfilGarrafa = [[0.0001, 0], [0.027, 0.0], [0.031, 0.004], [0.0325, 0.012], [0.0325, 0.05], [0.0305, 0.058], [0.0325, 0.066], [0.0325, 0.105], [0.028, 0.125], [0.018, 0.142], [0.0128, 0.15], [0.0128, 0.163]];
   function criarPeca(matId) {
     const p = F.pecas.find((q) => q.id === matId), [c, h, d] = DIM[p.forma], g = new THREE.Group();
     if (p.forma === 'caixa') { caixa(c, h, d, M(0xffffff, { map: tex.papelao, roughness: 0.92 }), 0, 0, 0, g); caixa(c + 0.0006, 0.0006, 0.012, M(0xe0cfa5, { roughness: 0.5 }), 0, h / 2, 0, g); plaqueta(tex.etiquetaCaixa, 0.04, 0.026, -0.018, h / 2 + 0.0008, 0.02, g, 0, -Math.PI / 2); }
@@ -231,12 +230,7 @@ export function criarProcesso3D(host, F, api) {
       torno([[0.007, -h / 2], [r - 0.002, -h / 2], [r, -h / 2 + 0.002], [r, h / 2 - 0.002], [r - 0.002, h / 2], [0.007, h / 2], [0.007, h / 2 - 0.006]], m, 0, 0, 0, g, 48);
       if (p.id !== 'inox') for (let i = 1; i <= 3; i++) cil(r + 0.0002, 0.0008, M(0x6d747a, { metalness: 1, roughness: 0.5 }), 0, -h / 2 + i * h / 4, 0, 'y', g, 48);
     } else {
-      const pet = new THREE.MeshPhysicalMaterial({ color: 0xcfe9f4, roughness: 0.06, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.6 });
-      torno(perfilGarrafa, pet, 0, -h / 2, 0, g, 40); for (const yy of [0.012, 0.05, 0.066, 0.105]) cil(0.0328, 0.0012, M(0xbfe3f0, { transparent: true, opacity: 0.5, roughness: 0.1 }), 0, -h / 2 + yy, 0, 'y', g, 40);
-      cil(0.0145, 0.014, M(0x1565ad, { roughness: 0.4 }), 0, -h / 2 + 0.166, 0, 'y', g, 28); for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; caixa(0.0012, 0.012, 0.0012, M(0x124f88), Math.cos(a) * 0.0147, -h / 2 + 0.166, Math.sin(a) * 0.0147, g); } cil(0.0155, 0.003, M(0x1565ad, { roughness: 0.4 }), 0, -h / 2 + 0.1565, 0, 'y', g, 28);
-      cil(0.0329, 0.032, M(0xffffff, { map: tex.rotuloGarrafa, roughness: 0.5, transparent: true, opacity: 0.93 }), 0, -h / 2 + 0.0855, 0, 'y', g, 40).castShadow = true;
-      if (p.id === 'pet-cheio') torno(perfilGarrafa.slice(0, 9).map(([r, y]) => [Math.max(0.0001, r - 0.0012), y + 0.001]).concat([[0.0001, 0.126]]), new THREE.MeshPhysicalMaterial({ color: 0x4f9ddc, roughness: 0.05, transparent: true, opacity: 0.62, depthWrite: false, clearcoat: 1 }), 0, -h / 2, 0, g, 40);
-      g.traverse((o) => { if (o.isMesh && o.material.transparent) o.castShadow = false; });
+      K.garrafa(g, h, p.id === 'pet-cheio');
     }
     g.userData = { h, d, c, mat: matId }; cena.add(g); return g;
   }

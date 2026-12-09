@@ -2,6 +2,9 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.44.2
+- **Bancada de sensores industriais 1.7.1.1** (original 1.7.1): a garrafa PET de 500 ml ganhou um modelo 3D único, usado igual na esteira e no estúdio do sensor, com o rótulo por fora da garrafa (antes o desenho do rótulo aparecia como um disco dentro dela) e os frisos certos. Ajustes do HUB reaplicados: sem o gancho de teste, guia com imagens otimizadas e ícone do HUB.
+
 ## 1.44.1
 - **IA local: respostas só em português.** A regra do idioma agora vai no começo e também no fim do pedido (modelo pequeno obedece mais ao que leu por último), e o raciocínio interno do Qwen3, que sai em inglês, fica desligado. Se mesmo assim a resposta sair misturada com inglês, o HUB percebe e pede ao próprio modelo para reescrever tudo em português, mantendo números, parâmetros, teclas e nomes de software ("Ajustando a resposta para português..."). Nomes de menu do aparelho e de software em inglês continuam como estão.
 - Novo modelo na lista da engrenagem: **Gemma 3 4B** (3,3 GB), alternativa se o Qwen3 continuar misturando.

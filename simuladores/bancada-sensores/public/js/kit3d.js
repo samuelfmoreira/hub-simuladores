@@ -85,6 +85,21 @@ export function criarKit(raiz) {
     b(12, 7, 12, 0xa9aeaa, 0, 2, 0, THREE.BackSide); b(7, 0.1, 2.2, 0xffffff, 0, 5.2, 1.5); b(7, 0.1, 2.2, 0xffffff, 0, 5.2, -1.8); b(0.1, 3, 6, 0xf4f6f2, -5.6, 2.5, 0); b(0.1, 2.5, 5, 0xdfe8f2, 5.6, 2.8, 0); b(8, 3, 0.1, 0xecede8, 0, 2.6, 5.6); b(12, 0.1, 12, 0x6f746e, 0, -1.3, 0);
     const pm = new THREE.PMREMGenerator(renderer); cena.environment = pm.fromScene(sala, 0.035).texture; pm.dispose();
   }
-  const kit = { THREE, textura, escovado, tex, rotuloTex, M, mat, malha, caixa, cil, geoR, caixaR, tubo, torno, plaqueta, led, acende, perfil, parafuso, ambiente };
+  /** Garrafa PET de 500 ml (65 x 173 mm), montada no grupo g com o fundo em y = -h/2. O rótulo é uma luva ABERTA por fora da garrafa:
+   *  sem tampas, senão o desenho do rótulo aparece como um disco dentro dela. Usada na esteira e no estúdio. */
+  const perfilGarrafa = [[0.0001, 0], [0.027, 0.0], [0.031, 0.004], [0.0325, 0.012], [0.0325, 0.05], [0.0305, 0.058], [0.0325, 0.066], [0.0325, 0.105], [0.028, 0.125], [0.018, 0.142], [0.0128, 0.15], [0.0128, 0.163]];
+  function garrafa(g, h, cheia) {
+    const y0 = -h / 2, pet = new THREE.MeshPhysicalMaterial({ color: 0xcfe9f4, roughness: 0.06, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.6 });
+    torno(perfilGarrafa, pet, 0, y0, 0, g, 48);
+    for (const yy of [0.012, 0.105]) { const a = new THREE.Mesh(new THREE.TorusGeometry(0.0325, 0.0005, 6, 48), pet); a.rotation.x = Math.PI / 2; a.position.y = y0 + yy; g.add(a); }      // frisos da garrafa: anéis, não discos
+    const luva = (r, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.032, 48, 1, true), m); o.position.y = y0 + 0.0855; g.add(o); return o; };
+    luva(0.0329, M(0xffffff, { map: tex.rotuloGarrafa, roughness: 0.5 })).castShadow = true;                                                    // frente do rótulo, impressa
+    luva(0.03285, new THREE.MeshStandardMaterial({ color: 0xdfe6ea, roughness: 0.7, side: THREE.BackSide }));                                     // verso do rótulo, branco, visto através da garrafa
+    const azul = M(0x1565ad, { roughness: 0.4 }); cil(0.0145, 0.014, azul, 0, y0 + 0.166, 0, 'y', g, 28); cil(0.0155, 0.003, azul, 0, y0 + 0.1565, 0, 'y', g, 28);
+    { const est = M(0x124f88); for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; caixa(0.0012, 0.012, 0.0012, est, Math.cos(a) * 0.0147, y0 + 0.166, Math.sin(a) * 0.0147, g); } }
+    if (cheia) torno(perfilGarrafa.slice(0, 9).map(([r, y]) => [Math.max(0.0001, r - 0.0012), y + 0.001]).concat([[0.0001, 0.126]]), new THREE.MeshPhysicalMaterial({ color: 0x4f9ddc, roughness: 0.05, transparent: true, opacity: 0.62, depthWrite: false, clearcoat: 1 }), 0, y0, 0, g, 48);
+    g.traverse((o) => { if (o.isMesh && o.material.transparent) o.castShadow = false; });
+  }
+  const kit = { THREE, textura, escovado, tex, rotuloTex, M, mat, malha, caixa, cil, geoR, caixaR, tubo, torno, plaqueta, led, acende, perfil, parafuso, ambiente, garrafa };
   return Object.assign(kit, criarSensores(kit, CORES_LED));        // corpoSensor, amplificador, refletor, emissor
 }

@@ -3,7 +3,7 @@
   "nome": "Bancada de sensores industriais",
   "fabricante": "SICK · Omron · Keyence",
   "tipo": "Sensores e S7-1200 com Ladder",
-  "versao": "1.7.0.1",
+  "versao": "1.7.1.1",
   "descricao": "Linha com esteira e quatro estações (chegada, contagem, produto transparente e seleção) para sensores reais PNP e NPN: fotoelétricos, fibra óptica, indutivos e capacitivos. O aluno liga os fios com ajuda passo a passo, ajusta o sensor, vê cada um em 3D no estúdio e programa um S7-1200 virtual num editor Ladder parecido com o TIA Portal.",
   "protocolos": [],
   "papel": "Sem rede: o S7-1200 é virtual e o Ladder é feito na tela",

@@ -268,8 +268,7 @@ export function criarVisorSensor(host, F) {
     if (p.forma === 'caixa') caixa(c, h, d, M(0xffffff, { map: K.tex.papelao, roughness: 0.92 }), 0, 0, 0, g);
     else if (p.forma === 'bloco') K.malha(K.geoR(c, h, d, p.id === 'aluminio' ? 0.0015 : 0.005), p.id === 'aluminio' ? M(0xd0d4d6, { metalness: 0.95, roughness: 0.3 }) : p.id === 'preto' ? M(0x161718, { roughness: 0.95 }) : M(0xf3f3ef, { roughness: 0.28 }), 0, 0, 0, g);
     else if (p.forma === 'cilindro') cil(c / 2, h, M(p.id === 'inox' ? 0xe4e7ea : 0xa9b0b6, { metalness: 1, roughness: p.id === 'inox' ? 0.08 : 0.4 }), 0, 0, 0, 'y', g, 48);
-    else { cil(0.0325, 0.14, new THREE.MeshPhysicalMaterial({ color: 0xcfe9f4, roughness: 0.06, transparent: true, opacity: 0.32, depthWrite: false, clearcoat: 1 }), 0, -h / 2 + 0.07, 0, 'y', g, 40).castShadow = false; cil(0.0145, 0.02, M(0x1565ad, { roughness: 0.4 }), 0, h / 2 - 0.01, 0, 'y', g, 28); cil(0.022, 0.016, new THREE.MeshPhysicalMaterial({ color: 0xcfe9f4, roughness: 0.06, transparent: true, opacity: 0.32, depthWrite: false }), 0, h / 2 - 0.027, 0, 'y', g, 28).castShadow = false;
-      if (p.id === 'pet-cheio') cil(0.031, 0.12, new THREE.MeshPhysicalMaterial({ color: 0x4f9ddc, roughness: 0.05, transparent: true, opacity: 0.6, depthWrite: false }), 0, -h / 2 + 0.062, 0, 'y', g, 40).castShadow = false; }
+    else K.garrafa(g, h, p.id === 'pet-cheio');
     g.userData = { c, h, d }; return g;
   }
   /** Mostra o estado da bancada de teste: e = a estação 1 do núcleo de teste. */

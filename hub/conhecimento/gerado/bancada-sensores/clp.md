@@ -1,5 +1,5 @@
 <!-- simuladores: bancada-sensores -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-sensores 1.7.0.1 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-sensores 1.7.1.1 -->
 # CLP e saídas da bancada de sensores
 
 Hardware da bancada de sensores: CLP .
