@@ -28,6 +28,7 @@ const WIN = process.platform === 'win32';
 const URL_INSTALADOR = 'https://ollama.com/download/OllamaSetup.exe';
 const MODELOS = [
   { id: 'qwen3:4b', nome: 'Qwen3 4B · melhor português (recomendado)', tamanho: '2,5 GB' },
+  { id: 'gemma3:4b', nome: 'Gemma 3 4B · se o Qwen3 misturar inglês, troque por este', tamanho: '3,3 GB' },
   { id: 'llama3.2:3b', nome: 'Llama 3.2 3B · equilibrado', tamanho: '2,0 GB' },
   { id: 'gemma3:1b', nome: 'Gemma 3 1B · o mais leve, para PC fraco', tamanho: '0,8 GB' },
 ];
@@ -37,7 +38,7 @@ const MODELO_PADRAO = MODELOS[0].id;
 // Aparece também na lista de modelos do aplicativo do Ollama: quem conversar por lá recebe respostas em português.
 const MODELO_HUB = 'hub-assistente';
 const SISTEMA_PT = `Você é o Assistente do HUB de Simuladores, usado por alunos e instrutores de automação industrial do SENAI.
-Responda SEMPRE em português do Brasil, mesmo que a pergunta venha em outra língua.
+Responda SEMPRE e SOMENTE em português do Brasil, mesmo que a pergunta ou o material venham em outra língua. Nunca escreva frases em inglês.
 Seja claro e direto, como um instrutor: explique para que serve, dê o passo a passo numerado e termine com um cuidado ou dica.
 Não invente números de parâmetro, valores, bornes, endereços IP ou portas: se não souber, diga que não encontrou e indique o guia do simulador ou o manual do fabricante.
 Use as unidades e os termos técnicos usados no Brasil (inversor de frequência, CLP, borne, rampa de aceleração). Ao falar das câmeras Keyence, escreva sempre "Sistema de Visão".`;

@@ -2,6 +2,10 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.44.1
+- **IA local: respostas só em português.** A regra do idioma agora vai no começo e também no fim do pedido (modelo pequeno obedece mais ao que leu por último), e o raciocínio interno do Qwen3, que sai em inglês, fica desligado. Se mesmo assim a resposta sair misturada com inglês, o HUB percebe e pede ao próprio modelo para reescrever tudo em português, mantendo números, parâmetros, teclas e nomes de software ("Ajustando a resposta para português..."). Nomes de menu do aparelho e de software em inglês continuam como estão.
+- Novo modelo na lista da engrenagem: **Gemma 3 4B** (3,3 GB), alternativa se o Qwen3 continuar misturando.
+
 ## 1.44.0
 - **IA local configurada em português.** Depois de baixar o modelo, o HUB cria no Ollama o modelo **hub-assistente**, já configurado: responde sempre em português do Brasil, como instrutor (para que serve, passo a passo, cuidado), com os termos usados no Brasil, sem inventar parâmetros, valores ou endereços, e com "Sistema de Visão". Temperatura baixa (respostas firmes) e memória de conversa maior. Não baixa nada a mais: é feito a partir do modelo que já está no PC.
 - O assistente passa a conversar com o hub-assistente. Ele também aparece na lista de modelos do aplicativo do Ollama: quem conversar por lá recebe as respostas em português.

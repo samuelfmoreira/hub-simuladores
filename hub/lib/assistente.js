@@ -118,6 +118,19 @@ function focarTabela(texto, pergunta) {
   return `${antes ? `${antes.split('\n\n')[0]}\n\n` : ''}${cab}\n${sep}\n${escolhidas.join('\n')}`;
 }
 
+/**
+ * Resposta misturada com inglês? Conta palavras-função das duas línguas, fora de código, tabelas e imagens
+ * (nomes de menu e de software em inglês são normais e não contam).
+ */
+const EN = new Set('the and of to is are in for with this that you your can will should be on from it its as at by an if or not then when which what how into each must use using set press'.split(' '));
+const PT = new Set('de o a que e do da em para com não um uma os as no na se por é são dos das ao pelo pela mais como quando você seu sua deve use isso esse este'.split(' '));
+function temIngles(texto) {
+  const limpo = String(texto).replace(/```[\s\S]*?```/g, ' ').replace(/^\s*\|.*$/gm, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/`[^`]*`/g, ' ').toLowerCase();
+  let en = 0, pt = 0;
+  for (const w of limpo.split(/[^a-zà-ú]+/)) { if (EN.has(w)) en++; else if (PT.has(w)) pt++; }
+  return en >= 6 && en / (en + pt + 1) > 0.15;
+}
+
 function criar(dep) {
   const { catalogo, ger } = dep;
   const nomeDe = (id) => (catalogo.obter(id) || {}).nome || id;
@@ -443,16 +456,30 @@ ${ctx.contexto ? `\nO usuário está com o simulador "${nomeDe(ctx.contexto)}" (
       if (t && !material.includes(t.texto.slice(0, 80))) material += `\n\n---\n**${t.titulo}** (${t.fonte})\n${cortar(t.texto, 1500)}`;
     }
     material = material.slice(0, 6500);
-    const sistemaLocal = `Você é o Assistente do HUB de Simuladores (automação industrial, SENAI). Responda em português do Brasil, claro e direto, como um instrutor.
+    const sistemaLocal = `Responda SOMENTE em português do Brasil. Nunca escreva frases em inglês (nomes de software, de menus do aparelho e de parâmetros podem ficar como estão).
+Você é o Assistente do HUB de Simuladores (automação industrial, SENAI). Seja claro e direto, como um instrutor.
 Use SOMENTE o material do HUB que vem junto com a pergunta. Não invente número de parâmetro, valor, borne, IP ou porta: se o material não tiver, diga que não encontrou.
 Organize: primeiro para que serve / o que é; depois o passo a passo numerado (ligação e parâmetros com os valores); no fim, um cuidado ou dica.
 Copie sem mudar as imagens em Markdown (![...](/api/...)) que ajudarem. Escreva "Sistema de Visão", nunca "visão" sozinho, ao falar das câmeras Keyence.`;
     const msgs = [{ role: 'system', content: sistemaLocal }];
     for (const h of (historico || []).slice(-4)) if (h && h.texto) msgs.push({ role: h.papel === 'assistente' ? 'assistant' : 'user', content: String(h.texto).slice(0, 1200) });
-    msgs.push({ role: 'user', content: `Pergunta: ${pergunta}\n\nMaterial do HUB:\n<<<\n${material}\n>>>` });
+    // a regra do idioma vai também no fim da mensagem: modelo pequeno obedece mais ao que leu por último.
+    // "/no_think" desliga o raciocínio do Qwen3 (que sai em inglês) mesmo em versões do Ollama sem a opção think.
+    const semPensar = /qwen3/i.test(ia.modelo) ? ' /no_think' : '';
+    msgs.push({ role: 'user', content: `Pergunta: ${pergunta}\n\nMaterial do HUB:\n<<<\n${material}\n>>>\n\nResponda a pergunta usando o material acima. Escreva a resposta inteira em português do Brasil, sem frases em inglês.${semPensar}` });
     if (aoEvento) aoEvento({ tipo: 'inicio', fontes: base.fontes, acoes: base.acoes, modo: 'ia-local', provedor: ia.nome });
     let texto = await OL.conversar(ia.modelo, msgs, (t) => { if (aoEvento) aoEvento({ tipo: 'texto', t }); });
     if (!texto) throw new Error('a IA local não devolveu texto');
+    // saiu misturado com inglês: o próprio modelo reescreve em português (uma vez)
+    if (temIngles(texto)) {
+      if (aoEvento) aoEvento({ tipo: 'reiniciar', aviso: 'Ajustando a resposta para português...' });
+      const reescrita = await OL.conversar(ia.modelo, [
+        { role: 'system', content: 'Você é um revisor técnico brasileiro. Reescreva o texto que o usuário mandar inteiramente em português do Brasil. Mantenha como estão: números, unidades, nomes de parâmetros (P0100), teclas (ENTER/MENU), nomes de software e de protocolos (CODESYS, EtherNet/IP, Modbus TCP), nomes de menus do aparelho e as imagens em Markdown. Não acrescente nem tire informação. Responda só com o texto reescrito.' },
+        { role: 'user', content: `${texto}${semPensar}` },
+      ], (t) => { if (aoEvento) aoEvento({ tipo: 'texto', t }); });
+      if (reescrita && !temIngles(reescrita)) texto = reescrita;
+      else if (reescrita) texto = reescrita;
+    }
     const img = (base.resposta.match(/!\[[^\]]*\]\(\/api\/[^)]+\)/) || [])[0];
     if (img && !texto.includes('](/api/')) texto = `${img}\n\n${texto}`;
     return { resposta: texto, fontes: base.fontes, acoes: base.acoes, modo: 'ia-local', provedor: ia.nome };
@@ -520,4 +547,4 @@ function aoAbrirHub() {
   OL.preparar(c.modelo || OL.MODELO_PADRAO, { podeInstalar: pode, podeBaixar: pode });
 }
 
-module.exports = { criar, cfgPublica, salvarCfg, PRESETS, aoAbrirHub, lerCfg };
+module.exports = { temIngles, criar, cfgPublica, salvarCfg, PRESETS, aoAbrirHub, lerCfg };

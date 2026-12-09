@@ -334,11 +334,13 @@
         if (ev.tipo === 'erro') throw new Error(ev.erro);
         if (ev.tipo === 'fim') fim = ev;
         if (ev.tipo === 'inicio') atualizarTopo(ev.modo);
+        if (ev.tipo === 'reiniciar') { texto = ''; bolhaViva.innerHTML = `<span class="ass-pensando"><i></i><i></i><i></i></span><small class="ass-tempo"> ${esc(ev.aviso || '')}</small>`; continue; }
         if (ev.tipo === 'texto') {
           texto += ev.t;
           if (Date.now() - ultimo > 120) {
             ultimo = Date.now();
-            bolhaViva.innerHTML = window.MD ? MD.render(texto) : esc(texto);
+            const visivel = texto.replace(/<think>[\s\S]*?(<\/think>|$)/g, '');     // raciocínio do modelo não aparece
+            bolhaViva.innerHTML = window.MD ? MD.render(visivel) : esc(visivel);
             const c = $('#assMsgs'); if (c.scrollHeight - c.scrollTop - c.clientHeight < 160) rolar();
           }
         }
