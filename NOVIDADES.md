@@ -2,6 +2,14 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.44.0
+- **IA local configurada em português.** Depois de baixar o modelo, o HUB cria no Ollama o modelo **hub-assistente**, já configurado: responde sempre em português do Brasil, como instrutor (para que serve, passo a passo, cuidado), com os termos usados no Brasil, sem inventar parâmetros, valores ou endereços, e com "Sistema de Visão". Temperatura baixa (respostas firmes) e memória de conversa maior. Não baixa nada a mais: é feito a partir do modelo que já está no PC.
+- O assistente passa a conversar com o hub-assistente. Ele também aparece na lista de modelos do aplicativo do Ollama: quem conversar por lá recebe as respostas em português.
+- Na engrenagem, o estado mostra "pronta, configurada em português".
+
+## 1.43.1
+- **Assistente**: botão escrito **Limpar conversa**, logo acima do campo de digitar, sempre que há mensagens. Apaga a conversa e começa do zero (a lixeira do topo faz o mesmo).
+
 ## 1.43.0
 - **IA local de fábrica.** O assistente sai configurado com a IA local (Ollama, modelo Qwen3 4B). Quem tinha uma configuração antiga (sem IA, ou com uma IA na nuvem escolhida em teste) passa uma vez para a configuração de fábrica; as chaves guardadas continuam lá. Depois disso, a escolha feita na engrenagem é respeitada.
 - **Instala sozinho também ao abrir o assistente.** Além de preparar tudo quando o HUB abre, o HUB confere de novo sempre que o painel do assistente é aberto: se a IA local não estiver pronta (instalação cancelada, internet que caiu, Ollama desligado, modelo faltando), ele instala, liga e baixa o que faltar, mostrando o progresso.

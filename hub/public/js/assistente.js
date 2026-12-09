@@ -44,13 +44,16 @@
       <span class="ass-modo offline" id="assModo">offline</span>
       <button type="button" id="assVoz" aria-pressed="false" title="Ler as respostas em voz alta">${I.som}</button>
       <button type="button" id="assCfg" aria-pressed="false" title="Configurar a IA">${I.config}</button>
-      <button type="button" id="assLimpar" title="Nova conversa">${I.limpar}</button>
+      <button type="button" id="assLimpar" title="Limpar conversa">${I.limpar}</button>
       <button type="button" id="assFechar" title="Fechar (Esc)">${I.fechar}</button>
     </header>
     <div class="ass-local" id="assLocal" hidden></div>
     <div class="ass-msgs" id="assMsgs" aria-live="polite"></div>
     <div class="ass-sugestoes" id="assSug"></div>
     <section class="ass-config" id="assConfig" hidden></section>
+    <div class="ass-rodape" id="assRodape" hidden>
+      <button type="button" class="ass-limpar" id="assLimpar2" title="Apaga as mensagens e começa uma conversa nova">${I.limpar}<span>Limpar conversa</span></button>
+    </div>
     <form class="ass-entrada" id="assForm">
       <textarea id="assTexto" rows="1" placeholder="Pergunte ou peça: &quot;inicie o CFW500&quot;" aria-label="Sua pergunta"></textarea>
       <button type="button" id="assMic" title="Falar a pergunta">${I.mic}</button>
@@ -258,6 +261,7 @@
 
   // ------------------------------------------------------------------ sugestões
   function sugestoes() {
+    $('#assRodape').hidden = !E.conversa.length || !$('#assConfig').hidden;
     const caixa = $('#assSug');
     if (E.conversa.length > 1 || E.ocupado) { caixa.innerHTML = ''; return; }
     const selId = H().selecionado && H().selecionado();
@@ -347,7 +351,15 @@
   $('#assTexto').addEventListener('input', ajustarAltura);
   $('#assTexto').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(e.target.value); } });
   $('#assForm').addEventListener('submit', (e) => { e.preventDefault(); enviar($('#assTexto').value); });
-  $('#assLimpar').onclick = () => { E.conversa = []; guardar('hub.assistente.conversa', []); if (window.speechSynthesis) speechSynthesis.cancel(); fecharConfig(); desenharTudo(); };
+  function limparConversa() {
+    if (E.ocupado) return;
+    E.conversa = []; guardar('hub.assistente.conversa', []);
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    fecharConfig(); desenharTudo();
+    $('#assTexto').focus();
+  }
+  $('#assLimpar').onclick = limparConversa;
+  $('#assLimpar2').onclick = limparConversa;
 
   // ------------------------------------------------------------------ voz: falar a pergunta e ouvir a resposta
   const Reconhecer = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -405,7 +417,7 @@
   $('#assCfg').onclick = async () => {
     if (!$('#assConfig').hidden) { fecharConfig(); return; }
     $('#assCfg').setAttribute('aria-pressed', 'true');
-    $('#assMsgs').hidden = true; $('#assForm').hidden = true; $('#assSug').innerHTML = '';
+    $('#assMsgs').hidden = true; $('#assForm').hidden = true; $('#assSug').innerHTML = ''; $('#assRodape').hidden = true;
     $('#assConfig').hidden = false;
     try { E.cfg = await api('GET', '/api/assistente/config'); E.base = await api('GET', '/api/assistente/base'); if (E.cfg.preset === 'ollama') await atualizarLocal(); } catch (e) { $('#assConfig').textContent = e.message; return; }
     desenharConfig();
@@ -416,7 +428,7 @@
     const modelos = [...(c.modelosLocais || [])];
     for (const m of L.modelos || []) if (!modelos.some((x) => x.id === m.id)) modelos.push({ id: m.id, nome: `${m.id} (já baixado)`, tamanho: '' });
     const atual = c.modelo || (c.presets.ollama || {}).modelo;
-    const estado = !L.instalado ? 'não instalada' : !L.rodando ? 'instalada, desligada' : !L.temModelo ? `ligada, falta o modelo ${esc(L.modelo)}` : `pronta${L.versao ? ` (Ollama ${esc(L.versao)})` : ''}`;
+    const estado = !L.instalado ? 'não instalada' : !L.rodando ? 'instalada, desligada' : !L.temModelo ? `ligada, falta o modelo ${esc(L.modelo)}` : `pronta${L.emPortugues ? ', configurada em português' : ''}${L.versao ? ` (Ollama ${esc(L.versao)})` : ''}`;
     return `<div class="res ${L.rodando && L.temModelo ? 'ok' : ''}" style="margin-top:12px">
         <b>IA local:</b> ${estado}${OCUPADO.includes(t.etapa) ? `<br>${esc(t.msg)}${t.pct != null ? ` (${t.pct}%)` : ''}` : t.etapa === 'erro' ? `<br>${esc(t.msg)}` : ''}
       </div>

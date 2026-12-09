@@ -123,3 +123,11 @@
 .ass-local .barra i.indef { width: 40% !important; animation: ass-indef 1.4s infinite ease-in-out; }
 @keyframes ass-indef { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
 .ass-tempo { font-size: 12.5px; color: var(--grafite-2); margin-left: 6px; }
+
+/* botão escrito para limpar a conversa, logo acima do campo de digitar */
+.ass-rodape { display: flex; justify-content: flex-end; padding: 6px 12px 0; border-top: 1px solid var(--borda); background: var(--chapa); }
+.ass-rodape[hidden] { display: none; }
+.ass-rodape + .ass-entrada { border-top: 0; }
+.ass-limpar { display: inline-flex; align-items: center; gap: 6px; font: 600 14px 'Barlow', sans-serif; color: var(--grafite-2); background: transparent; border: 1px solid var(--borda); border-radius: 99px; padding: 4px 12px 4px 8px; cursor: pointer; }
+.ass-limpar:hover { color: var(--led-vermelho); border-color: var(--led-vermelho); }
+.ass-limpar svg { width: 16px; height: 16px; }

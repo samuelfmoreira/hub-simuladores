@@ -33,6 +33,15 @@ const MODELOS = [
 ];
 const MODELO_PADRAO = MODELOS[0].id;
 
+// Modelo próprio do HUB, já configurado em português: criado a partir do modelo baixado (sem baixar nada a mais).
+// Aparece também na lista de modelos do aplicativo do Ollama: quem conversar por lá recebe respostas em português.
+const MODELO_HUB = 'hub-assistente';
+const SISTEMA_PT = `Você é o Assistente do HUB de Simuladores, usado por alunos e instrutores de automação industrial do SENAI.
+Responda SEMPRE em português do Brasil, mesmo que a pergunta venha em outra língua.
+Seja claro e direto, como um instrutor: explique para que serve, dê o passo a passo numerado e termine com um cuidado ou dica.
+Não invente números de parâmetro, valores, bornes, endereços IP ou portas: se não souber, diga que não encontrou e indique o guia do simulador ou o manual do fabricante.
+Use as unidades e os termos técnicos usados no Brasil (inversor de frequência, CLP, borne, rampa de aceleração). Ao falar das câmeras Keyence, escreva sempre "Sistema de Visão".`;
+
 const ev = new EventEmitter();
 let tarefa = { etapa: 'parado', pct: null, msg: '' };   // instalando | iniciando | baixando-modelo | carregando | pronto | erro | parado
 let abortar = null;
@@ -60,11 +69,12 @@ async function status(modelo = MODELO_PADRAO) {
     try { modelos = ((await api('/api/tags', null, 4000)).models || []).map((m) => ({ id: m.name || m.model, tamanho: m.size })); } catch (_) { /* sem lista */ }
     try { carregados = ((await api('/api/ps', null, 3000)).models || []).map((m) => m.name || m.model); } catch (_) { /* versão antiga */ }
   }
-  const tem = (id) => modelos.some((m) => m.id === id || m.id === `${id}:latest` || m.id.split(':')[0] === id && !id.includes(':'));
+  const tem = (id) => modelos.some((m) => m.id === id || m.id === `${id}:latest` || (m.id.split(':')[0] === id && !id.includes(':')));
   return {
     so: process.platform, instalaSozinho: WIN, url: BASE,
     instalado: !!(versao || executavel()), rodando: !!versao, versao,
-    modelo, temModelo: tem(modelo), carregado: carregados.includes(modelo),
+    modelo, temModelo: tem(modelo), carregado: carregados.includes(modelo) || carregados.some((m) => m.split(':')[0] === MODELO_HUB),
+    modeloHub: tem(MODELO_HUB) ? MODELO_HUB : null, emPortugues: tem(MODELO_HUB),
     modelos, recomendados: MODELOS, tarefa,
     pacote: { pasta: PACOTE, instalador: fs.existsSync(INSTALADOR_PACOTE), modelo: !!arquivosDoModelo(MODELOS_PACOTE, modelo) },
     comandoManual: WIN ? null : (process.platform === 'darwin' ? 'brew install ollama  (ou baixe em ollama.com)' : 'curl -fsSL https://ollama.com/install.sh | sh'),
@@ -221,6 +231,17 @@ async function baixarModelo(modelo, sinal) {
   }
 }
 
+/** cria (ou atualiza) o hub-assistente a partir do modelo baixado: português, temperatura baixa e contexto maior */
+async function criarModeloHub(base) {
+  mudar({ etapa: 'carregando', pct: null, msg: 'Configurando a IA local em português...' });
+  const r = await fetch(`${BASE}/api/create`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: MODELO_HUB, from: base, system: SISTEMA_PT, parameters: { temperature: 0.2, num_ctx: 8192 }, stream: false }),
+    signal: AbortSignal.timeout(120000),
+  });
+  if (!r.ok) throw new Error(`o Ollama respondeu ${r.status} ao criar o ${MODELO_HUB}: ${(await r.text()).slice(0, 160)}`);
+}
+
 /** carrega o modelo na memória e deixa lá (a primeira resposta sai sem esperar o carregamento) */
 async function carregar(modelo) {
   mudar({ etapa: 'carregando', pct: null, msg: `Carregando o modelo ${modelo} na memória...` });
@@ -232,6 +253,9 @@ async function carregar(modelo) {
  * podeInstalar = false: só liga e carrega o que já existe (uso ao abrir o HUB quando o usuário recusou instalar).
  */
 let emAndamento = null;
+let ultimoProntoBase = null, modeloEmUso = null;
+/** qual nome mandar ao Ollama: o hub-assistente, se ele já foi criado a partir deste modelo nesta sessão */
+const nomeParaConversa = (base) => (ultimoProntoBase === base && modeloEmUso ? modeloEmUso : base);
 function preparar(modelo = MODELO_PADRAO, { podeInstalar = true, podeBaixar = true } = {}) {
   if (emAndamento) return emAndamento;
   const ctl = new AbortController();
@@ -250,8 +274,11 @@ function preparar(modelo = MODELO_PADRAO, { podeInstalar = true, podeBaixar = tr
         if (!podeBaixar) { mudar({ etapa: 'parado', pct: null, msg: `IA local ligada, mas falta o modelo ${modelo}.` }); return status(modelo); }
         await baixarModelo(modelo, ctl.signal);
       }
-      await carregar(modelo);
-      mudar({ etapa: 'pronto', pct: 100, msg: `IA local pronta: ${modelo}.` });
+      let usar = modelo;
+      try { await criarModeloHub(modelo); usar = MODELO_HUB; } catch (e) { console.error(`  [!] ${e.message} (segue com ${modelo})`); }
+      ultimoProntoBase = modelo; modeloEmUso = usar;
+      await carregar(usar);
+      mudar({ etapa: 'pronto', pct: 100, msg: `IA local pronta, em português (${usar === MODELO_HUB ? `${MODELO_HUB}, a partir do ${modelo}` : modelo}).` });
     } catch (e) {
       mudar({ etapa: 'erro', pct: null, msg: ctl.signal.aborted ? 'Cancelado.' : `IA local: ${e.message}` });
     } finally { emAndamento = null; abortar = null; }
@@ -268,7 +295,7 @@ function cancelar() { if (abortar) abortar(); }
 async function conversar(modelo, mensagens, aoTexto, { sinal, ms = 240000 } = {}) {
   const r = await fetch(`${BASE}/api/chat`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: modelo, messages: mensagens, stream: true, think: false, keep_alive: '2h', options: { temperature: 0.2, num_ctx: 8192 } }),
+    body: JSON.stringify({ model: nomeParaConversa(modelo), messages: mensagens, stream: true, think: false, keep_alive: '2h', options: { temperature: 0.2, num_ctx: 8192 } }),
     signal: sinal || AbortSignal.timeout(ms),
   });
   if (!r.ok || !r.body) throw new Error(`a IA local respondeu ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}`);
@@ -287,4 +314,4 @@ async function conversar(modelo, mensagens, aoTexto, { sinal, ms = 240000 } = {}
   return tudo.replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
 }
 
-module.exports = { gerarPacote, esperarInstalacao, status, preparar, cancelar, ligar, conversar, ev, MODELOS, MODELO_PADRAO, BASE, get tarefa() { return tarefa; } };
+module.exports = { MODELO_HUB, SISTEMA_PT, gerarPacote, esperarInstalacao, status, preparar, cancelar, ligar, conversar, ev, MODELOS, MODELO_PADRAO, BASE, get tarefa() { return tarefa; } };

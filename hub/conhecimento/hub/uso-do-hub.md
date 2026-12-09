@@ -106,6 +106,8 @@ O botão **Assistente**, no canto da tela, abre uma conversa que responde com ba
 
 O assistente usa a **IA local** (Ollama), que roda no próprio PC, sem internet e sem chave. No Windows, na primeira vez que o HUB abre, ele instala o Ollama sozinho (cerca de 1,5 GB, sem pedir administrador) e baixa o modelo (Qwen3 4B, cerca de 2,5 GB). Depois, toda vez que o HUB abre, liga a IA local e deixa o modelo carregado. Enquanto isso acontece, a faixa no topo do painel mostra o progresso, e o assistente responde pela base.
 
+Depois de baixar o modelo, o HUB cria no Ollama o modelo **hub-assistente**, já configurado para responder sempre em português do Brasil, como instrutor. Ele também aparece no aplicativo do Ollama.
+
 Se a instalação for cancelada ou a internet cair, o HUB tenta de novo sozinho na próxima vez que o painel do assistente for aberto.
 
 **Laboratório com vários PCs:** num PC com a IA local pronta, abra a engrenagem do assistente e use **Gerar pacote para outros PCs**. O HUB guarda o instalador do Ollama e o modelo na pasta **ia-local** dentro da pasta do HUB. Copie essa pasta para dentro da pasta do HUB dos outros PCs (no PC do aluno, `%LOCALAPPDATA%\HUB-Simuladores`): eles instalam e copiam o modelo de lá, sem baixar nada.
