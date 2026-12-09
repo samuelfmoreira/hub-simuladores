@@ -92,7 +92,7 @@ function salvarVersao(nova, notas) {
 
 // ------------------------------------------------------------------ aplicar o zip do projeto
 const PASTAS_PROTEGIDAS = new Set(['.git', 'node_modules', 'backups']);
-const CAMINHOS_PROTEGIDOS = ['construir/chave-privada.pem', 'hub/chave-publica.pem', 'hub-config.json', 'hub-assistente.json', 'canal.json', 'canal.local.json', 'construir/.cache', 'construir/dist'];
+const CAMINHOS_PROTEGIDOS = ['construir/chave-privada.pem', 'hub/chave-publica.pem', 'hub-config.json', 'hub-assistente.json', 'ia-local', 'canal.json', 'canal.local.json', 'construir/.cache', 'construir/dist'];
 function protegido(rel) {
   const partes = rel.split('/');
   if (partes.some((p) => PASTAS_PROTEGIDAS.has(p))) return true;

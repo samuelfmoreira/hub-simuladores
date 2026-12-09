@@ -120,6 +120,8 @@ Botão **Assistente** no canto da tela. Responde pela base de conhecimento e ini
 | Busca | `hub/lib/conhecimento.js` (BM25 com radicais em português, sem internet) |
 | Pedidos, ações e IA opcional | `hub/lib/assistente.js`; tela em `hub/public/js/assistente.js` e `css/assistente.css` |
 | Chave da IA | `hub-assistente.json` na raiz, uma chave por provedor; protegido no Git, na publicação e nas atualizações |
+| Pacote da IA local | pasta `ia-local/` na raiz do HUB: `OllamaSetup.exe` (guardado depois de baixar) e `modelos/` (manifesto + blobs no formato do Ollama). Se existir, é usado no lugar do download. Gerado pelo botão da engrenagem (`/api/assistente/local/pacote`). Protegido no Git, na publicação e nas atualizações |
+| IA local (padrão) | `hub/lib/ollama.js`: no Windows instala o Ollama (`OllamaSetup.exe /SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`, sem administrador), liga (`ollama serve`), baixa o modelo (`/api/pull`) e deixa carregado (`keep_alive`); `comLocal()` no `assistente.js` manda o material da base e a resposta volta aos pedaços (NDJSON). Modelo padrão `qwen3:4b`, com `think: false` |
 
 Para um simulador novo aparecer bem no assistente, basta ele ter um bom `GUIA.md`. Apelidos de busca ("inversor", "servo", "pt100") ficam em `APELIDOS`, no `hub/lib/conhecimento.js`.
 

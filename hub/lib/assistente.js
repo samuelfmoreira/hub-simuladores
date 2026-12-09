@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const K = require('./conhecimento');
 const P = require('./parametros');
+const OL = require('./ollama');
 const { RAIZ } = require('./config');
 
 const ARQ = path.join(RAIZ, 'hub-assistente.json');
@@ -20,18 +21,28 @@ const PRESETS = {
   claude: { nome: 'Claude (Anthropic)', provedor: 'anthropic', url: 'https://api.anthropic.com', modelo: 'claude-haiku-5-5', site: 'https://console.anthropic.com' },
   gemini: { nome: 'Gemini (Google)', provedor: 'openai', url: 'https://generativelanguage.googleapis.com/v1beta/openai', modelo: 'gemini-flash-latest', site: 'https://aistudio.google.com/apikey' },
   openai: { nome: 'ChatGPT (OpenAI)', provedor: 'openai', url: 'https://api.openai.com/v1', modelo: 'gpt-5-mini', site: 'https://platform.openai.com/api-keys' },
-  ollama: { nome: 'Ollama (no próprio PC)', provedor: 'openai', url: 'http://localhost:11434/v1', modelo: 'llama3.1', semChave: true, site: 'https://ollama.com' },
+  ollama: { nome: 'IA local (Ollama, no próprio PC)', provedor: 'ollama', url: OL.BASE, modelo: OL.MODELO_PADRAO, semChave: true, site: 'https://ollama.com' },
 };
 
 // ------------------------------------------------------------------ configuração
+// Configuração de fábrica: IA local (Ollama), instalada e mantida pelo próprio HUB.
+// cfgVersao 2: quem tinha configuração de versões antigas (sem IA ou com IA na nuvem escolhida em teste) passa
+// uma vez para a de fábrica; as chaves guardadas ficam. Depois disso, a escolha do usuário é respeitada.
+const VERSAO_CFG = 2;
 function lerCfg() {
-  try { return { preset: 'nenhum', ...JSON.parse(fs.readFileSync(ARQ, 'utf8').replace(/^﻿/, '')) }; } catch (_) { return { preset: 'nenhum' }; }
+  let c;
+  try { c = JSON.parse(fs.readFileSync(ARQ, 'utf8').replace(/^\uFEFF/, '')); } catch (_) { return { preset: 'ollama', instalarIaLocal: true, cfgVersao: VERSAO_CFG }; }
+  if ((c.cfgVersao || 0) < VERSAO_CFG) {
+    c = { ...c, preset: 'ollama', instalarIaLocal: true, url: '', modelo: '', cfgVersao: VERSAO_CFG };
+    try { fs.writeFileSync(ARQ, JSON.stringify(c, null, 2)); } catch (_) { /* pasta só de leitura: vale só nesta sessão */ }
+  }
+  return { preset: 'ollama', instalarIaLocal: true, ...c };
 }
 // cada provedor guarda a sua chave: trocar de Claude para Gemini e voltar não perde nada
 const chaveDe = (c, preset) => (c.chaves || {})[preset] || '';
 function cfgPublica() {
   const c = lerCfg();
-  return { preset: c.preset || 'nenhum', url: c.url || '', modelo: c.modelo || '', temChave: !!chaveDe(c, c.preset), presets: PRESETS };
+  return { preset: c.preset || 'nenhum', url: c.url || '', modelo: c.modelo || '', temChave: !!chaveDe(c, c.preset), presets: PRESETS, instalarIaLocal: c.instalarIaLocal !== false, modelosLocais: OL.MODELOS };
 }
 function salvarCfg(b) {
   const c = lerCfg();
@@ -45,6 +56,7 @@ function salvarCfg(b) {
     c.url = String(b.url).replace(/\/+$/, '');
   }
   if (b.modelo !== undefined) c.modelo = String(b.modelo).trim();
+  if (typeof b.instalarIaLocal === 'boolean') c.instalarIaLocal = b.instalarIaLocal;
   c.chaves = c.chaves || {};
   if (b.apagarChave) delete c.chaves[c.preset];
   else if (b.chave) { if (!PRESETS[c.preset]) throw new Error('Escolha o provedor antes da chave.'); c.chaves[c.preset] = String(b.chave).trim(); }
@@ -413,12 +425,59 @@ ${ctx.contexto ? `\nO usuário está com o simulador "${nomeDe(ctx.contexto)}" (
     return { resposta: texto, fontes, acoes: ctx.acoes, modo: 'ia', provedor: ia.nome };
   }
 
+  // ------------------------------------------------------------------ IA local (Ollama)
+  // O modelo pequeno roda no processador do aluno: nada de ciclo de ferramentas. A base local acha o material
+  // (ficha do parâmetro, passo a passo do guia) e o modelo só explica, em português, a partir dele.
+  async function comLocal(ia, pergunta, historico, contexto, aoEvento) {
+    const base = await offline(pergunta, contexto);
+    const temMaterial = base.fontes && base.fontes.length && !(base.acoes || []).some((a) => a.feito);
+    if (!temMaterial) return { ...base, modo: 'ia-local', provedor: ia.nome };
+    let material = base.resposta;
+    if (/continua no trecho completo/.test(material)) {               // a resposta offline cortou o trecho: a IA recebe ele inteiro
+      const t0 = K.trecho(base.fontes[0].id);
+      if (t0) material = `**${t0.titulo}** (${t0.fonte})\n${cortar(t0.texto, 4500)}${material.includes('**O que cada parâmetro faz**') ? `\n\n**O que cada parâmetro faz**${material.split('**O que cada parâmetro faz**')[1]}` : ''}`;
+    }
+    for (const f of base.fontes.slice(1, 3)) {
+      if (material.length > 4500) break;
+      const t = K.trecho(f.id);
+      if (t && !material.includes(t.texto.slice(0, 80))) material += `\n\n---\n**${t.titulo}** (${t.fonte})\n${cortar(t.texto, 1500)}`;
+    }
+    material = material.slice(0, 6500);
+    const sistemaLocal = `Você é o Assistente do HUB de Simuladores (automação industrial, SENAI). Responda em português do Brasil, claro e direto, como um instrutor.
+Use SOMENTE o material do HUB que vem junto com a pergunta. Não invente número de parâmetro, valor, borne, IP ou porta: se o material não tiver, diga que não encontrou.
+Organize: primeiro para que serve / o que é; depois o passo a passo numerado (ligação e parâmetros com os valores); no fim, um cuidado ou dica.
+Copie sem mudar as imagens em Markdown (![...](/api/...)) que ajudarem. Escreva "Sistema de Visão", nunca "visão" sozinho, ao falar das câmeras Keyence.`;
+    const msgs = [{ role: 'system', content: sistemaLocal }];
+    for (const h of (historico || []).slice(-4)) if (h && h.texto) msgs.push({ role: h.papel === 'assistente' ? 'assistant' : 'user', content: String(h.texto).slice(0, 1200) });
+    msgs.push({ role: 'user', content: `Pergunta: ${pergunta}\n\nMaterial do HUB:\n<<<\n${material}\n>>>` });
+    if (aoEvento) aoEvento({ tipo: 'inicio', fontes: base.fontes, acoes: base.acoes, modo: 'ia-local', provedor: ia.nome });
+    let texto = await OL.conversar(ia.modelo, msgs, (t) => { if (aoEvento) aoEvento({ tipo: 'texto', t }); });
+    if (!texto) throw new Error('a IA local não devolveu texto');
+    const img = (base.resposta.match(/!\[[^\]]*\]\(\/api\/[^)]+\)/) || [])[0];
+    if (img && !texto.includes('](/api/')) texto = `${img}\n\n${texto}`;
+    return { resposta: texto, fontes: base.fontes, acoes: base.acoes, modo: 'ia-local', provedor: ia.nome };
+  }
+
   // ------------------------------------------------------------------ entrada
-  async function perguntar({ pergunta, historico, contexto }) {
+  async function perguntar({ pergunta, historico, contexto }, aoEvento) {
     pergunta = String(pergunta || '').trim().slice(0, 2000);
     if (!pergunta) return { resposta: AJUDA, modo: 'offline' };
     const ctxSim = contexto && catalogo.obter(contexto) ? contexto : null;
     const ia = ativo();
+    if (ia && ia.provedor === 'ollama') {
+      const tf = OL.tarefa;
+      let pronto = false;
+      try { const st = await OL.status(ia.modelo); pronto = st.rodando && st.temModelo; } catch (_) { /* parado */ }
+      if (!pronto) {
+        const r = await offline(pergunta, ctxSim);
+        const ocupado = ['instalando', 'iniciando', 'baixando-modelo', 'carregando'].includes(tf.etapa);
+        return { ...r, modo: 'offline', aviso: ocupado ? `A IA local está sendo preparada (${tf.msg}${tf.pct != null ? ` ${tf.pct}%` : ''}). Enquanto isso, respondo pela base.` : 'A IA local não está pronta. Toque na engrenagem para instalar ou ligar. Respondi pela base.' };
+      }
+      try { return await comLocal(ia, pergunta, historico, ctxSim, aoEvento); } catch (e) {
+        const r = await offline(pergunta, ctxSim);
+        return { ...r, modo: 'offline', aviso: `A IA local não respondeu (${e.message.slice(0, 160)}). Respondi pela base.` };
+      }
+    }
     if (ia) {
       try { return await comIa(ia, pergunta, historico, ctxSim); } catch (e) {
         const r = await offline(pergunta, ctxSim);
@@ -430,6 +489,12 @@ ${ctx.contexto ? `\nO usuário está com o simulador "${nomeDe(ctx.contexto)}" (
 
   async function testar() {
     const ia = ativo();
+    if (ia && ia.provedor === 'ollama') {
+      const st = await OL.status(ia.modelo);
+      if (!st.instalado) return { ok: false, erro: st.instalaSozinho ? 'A IA local não está instalada. Use "Instalar e ligar a IA local".' : `A IA local não está instalada. No terminal: ${st.comandoManual}` };
+      if (!st.rodando) return { ok: false, erro: 'O Ollama está instalado, mas desligado. Use "Instalar e ligar a IA local".' };
+      return { ok: true, provedor: ia.nome, modelo: ia.modelo, modeloExiste: st.temModelo, modelos: st.modelos.map((m) => m.id) };
+    }
     if (!ia) return { ok: false, erro: lerCfg().preset === 'nenhum' ? 'Escolha um provedor.' : 'Falta a chave.' };
     try {
       const url = ia.provedor === 'anthropic' ? `${ia.url}/v1/models` : `${ia.url}/models`;
@@ -447,4 +512,12 @@ ${ctx.contexto ? `\nO usuário está com o simulador "${nomeDe(ctx.contexto)}" (
   return { perguntar, testar, executar };
 }
 
-module.exports = { criar, cfgPublica, salvarCfg, PRESETS };
+/** Ao abrir o HUB: se a IA local é a escolhida, liga o Ollama e carrega o modelo (no Windows, instala se permitido). */
+function aoAbrirHub() {
+  const c = lerCfg();
+  if (c.preset !== 'ollama') return;
+  const pode = c.instalarIaLocal !== false;
+  OL.preparar(c.modelo || OL.MODELO_PADRAO, { podeInstalar: pode, podeBaixar: pode });
+}
+
+module.exports = { criar, cfgPublica, salvarCfg, PRESETS, aoAbrirHub, lerCfg };

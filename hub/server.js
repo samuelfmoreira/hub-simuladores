@@ -31,6 +31,7 @@ const { spawn } = require('child_process');
 const { Gerenciador } = require('./lib/processos');
 const conhecimento = require('./lib/conhecimento');
 const assistenteIA = require('./lib/assistente');
+const ollama = require('./lib/ollama');
 
 const VERSAO = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
 const PUBLICO = path.join(__dirname, 'public');
@@ -78,6 +79,7 @@ function enviar(evento, dados) {
 }
 ger.on('estado', (id, resumo) => enviar('estado', { id, ...resumo }));
 ger.on('log', (id, item) => enviar('log', { id, ...item }));
+ollama.ev.on('progresso', (t) => enviar('ia-local', t));
 setInterval(() => { for (const c of clientes) c.write(': ping\n\n'); }, 20000);
 
 // ------------------------------------------------------------------ montagem do estado
@@ -362,8 +364,31 @@ async function rotear(req, res) {
 
   // ---------- assistente ----------
   if (p === '/api/assistente/perguntar' && m === 'POST') {
+    // com "Accept: application/x-ndjson" a resposta vem aos pedaços (a IA local escreve devagar no processador)
+    if (/ndjson/.test(req.headers.accept || '')) {
+      res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
+      const linha = (o) => { try { res.write(`${JSON.stringify(o)}\n`); } catch (_) { /* a tela fechou */ } };
+      try { const r = await assistente.perguntar(await corpoJson(req), linha); linha({ tipo: 'fim', ...r }); } catch (e) { linha({ tipo: 'erro', erro: e.message }); }
+      return res.end();
+    }
     try { return json(res, 200, await assistente.perguntar(await corpoJson(req))); } catch (e) { return json(res, 500, { erro: e.message }); }
   }
+  if (p === '/api/assistente/local' && m === 'GET') {
+    const c = assistenteIA.lerCfg();
+    return json(res, 200, await ollama.status(c.modelo || ollama.MODELO_PADRAO));
+  }
+  if (p === '/api/assistente/local/preparar' && m === 'POST') {
+    const b = await corpoJson(req).catch(() => ({}));
+    const c = assistenteIA.lerCfg();
+    // auto = o painel do assistente foi aberto e a IA local não está pronta: só instala se o usuário não desligou isso
+    const pode = b.auto ? c.instalarIaLocal !== false : true;
+    ollama.preparar(b.modelo || c.modelo || ollama.MODELO_PADRAO, { podeInstalar: pode, podeBaixar: pode });
+    return json(res, 202, { ok: true, tarefa: ollama.tarefa });
+  }
+  if (p === '/api/assistente/local/pacote' && m === 'POST') {
+    try { const c = assistenteIA.lerCfg(); return json(res, 200, ollama.gerarPacote(c.modelo || ollama.MODELO_PADRAO)); } catch (e) { return json(res, 400, { erro: e.message }); }
+  }
+  if (p === '/api/assistente/local/cancelar' && m === 'POST') { ollama.cancelar(); return json(res, 200, { ok: true }); }
   if ((r = p.match(/^\/api\/assistente\/trecho\/(\d+)$/)) && m === 'GET') {
     const t = conhecimento.trecho(r[1]);
     return t ? json(res, 200, t) : json(res, 404, { erro: 'Trecho não encontrado.' });
@@ -438,6 +463,9 @@ servidor.on('error', (e) => {
 servidor.listen(cfg.hubPorta, () => {
   // a base do assistente é montada logo depois de abrir, para a primeira pergunta já sair rápida
   setTimeout(() => { try { conhecimento.montar(); } catch (e) { console.error(`  [!] Base do assistente: ${e.message}`); } }, 1500);
+  // IA local do assistente: liga o Ollama e deixa o modelo carregado (no Windows, instala na primeira vez)
+  setTimeout(() => { try { assistenteIA.aoAbrirHub(); } catch (e) { console.error(`  [!] IA local: ${e.message}`); } }, 4000);
+  ollama.ev.on('progresso', (t) => { if (['pronto', 'erro'].includes(t.etapa) || (t.etapa !== 'parado' && !t.pct)) console.log(`  ${t.msg}`); });
   const url = `http://localhost:${cfg.hubPorta}`;
   const sims = catalogo.listar();
   console.log('');

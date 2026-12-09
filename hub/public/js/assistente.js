@@ -47,6 +47,7 @@
       <button type="button" id="assLimpar" title="Nova conversa">${I.limpar}</button>
       <button type="button" id="assFechar" title="Fechar (Esc)">${I.fechar}</button>
     </header>
+    <div class="ass-local" id="assLocal" hidden></div>
     <div class="ass-msgs" id="assMsgs" aria-live="polite"></div>
     <div class="ass-sugestoes" id="assSug"></div>
     <section class="ass-config" id="assConfig" hidden></section>
@@ -64,7 +65,15 @@
     painel.hidden = false; botao.setAttribute('aria-expanded', 'true');
     desenharTudo();
     setTimeout(() => $('#assTexto').focus(), 50);
-    if (!E.base) carregarInfo();
+    carregarInfo().then(prepararSozinho);
+  }
+  /** abriu o assistente e a IA local não está pronta: instala/liga/baixa sozinho (configuração de fábrica) */
+  function prepararSozinho() {
+    const L = E.local, c = E.cfg;
+    if (!L || !c || c.preset !== 'ollama' || c.instalarIaLocal === false) return;
+    if ((L.rodando && L.temModelo) || OCUPADO.includes((L.tarefa || {}).etapa)) return;
+    if (!L.instalado && !L.instalaSozinho) return;                   // Linux/Mac sem Ollama: só mostra o comando
+    api('POST', '/api/assistente/local/preparar', { auto: true }).then(atualizarLocal).catch(() => {});
   }
   function fechar() { painel.hidden = true; botao.setAttribute('aria-expanded', 'false'); if (window.speechSynthesis) speechSynthesis.cancel(); botao.focus(); }
   botao.onclick = abrir;
@@ -75,17 +84,58 @@
     try {
       const [b, c] = await Promise.all([api('GET', '/api/assistente/base'), api('GET', '/api/assistente/config')]);
       E.base = b; E.cfg = c;
+      if (c.preset === 'ollama') await atualizarLocal();
       atualizarTopo();
     } catch (e) { $('#assSub').textContent = 'base indisponível'; }
   }
+
+  // ------------------------------------------------------------------ IA local (Ollama): estado e preparo
+  const OCUPADO = ['instalando', 'iniciando', 'baixando-modelo', 'carregando'];
+  async function atualizarLocal() {
+    try { E.local = await api('GET', '/api/assistente/local'); } catch (_) { E.local = null; }
+    desenharLocal();
+  }
+  function desenharLocal() {
+    const f = $('#assLocal');
+    const L = E.local, c = E.cfg;
+    if (!L || !c || c.preset !== 'ollama' || (L.rodando && L.temModelo && !OCUPADO.includes(L.tarefa.etapa))) { f.hidden = true; atualizarTopo(); return; }
+    const t = L.tarefa || {};
+    f.hidden = false;
+    if (OCUPADO.includes(t.etapa)) {
+      f.innerHTML = `<div>${esc(t.msg || 'Preparando a IA local...')}</div><div class="barra"><i style="width:${t.pct != null ? t.pct : 100}%" class="${t.pct == null ? 'indef' : ''}"></i></div>
+        <div class="linha"><span>Enquanto isso, respondo pela base do HUB.</span><button type="button" class="btn peq" id="assLocalCancelar">Cancelar</button></div>`;
+      $('#assLocalCancelar').onclick = () => api('POST', '/api/assistente/local/cancelar').catch(() => {});
+    } else {
+      const falta = !L.instalado ? 'A IA local ainda não está instalada neste PC.' : !L.rodando ? 'A IA local está desligada.' : `Falta baixar o modelo ${esc(L.modelo)}.`;
+      const erro = t.etapa === 'erro' ? `<div class="erro">${esc(t.msg)}</div>` : '';
+      const pode = L.instalaSozinho || L.instalado;
+      f.innerHTML = `${erro}<div>${falta} ${pode ? '' : `Instale pelo terminal: <code>${esc(L.comandoManual || '')}</code>`}</div>
+        ${pode ? `<div class="linha"><span>Respondo pela base enquanto isso.</span><button type="button" class="btn peq prim" id="assLocalPreparar">${!L.instalado ? 'Instalar a IA local' : !L.rodando ? 'Ligar a IA local' : 'Baixar o modelo'}</button></div>` : ''}`;
+      if ($('#assLocalPreparar')) $('#assLocalPreparar').onclick = () => api('POST', '/api/assistente/local/preparar', {}).then(atualizarLocal).catch((e) => H().toast && H().toast(e.message));
+    }
+    atualizarTopo();
+  }
+  // progresso ao vivo, pelos eventos do HUB
+  try {
+    const ev = new EventSource('/api/eventos');
+    ev.addEventListener('ia-local', (e) => {
+      const t = JSON.parse(e.data);
+      if (!E.local) E.local = { tarefa: t };
+      E.local.tarefa = t;
+      if (['pronto', 'erro', 'parado'].includes(t.etapa)) atualizarLocal(); else desenharLocal();
+      if (!$('#assConfig').hidden && E.cfg && E.cfg.preset === 'ollama') desenharConfig();
+    });
+  } catch (_) { /* sem eventos: o estado é lido ao abrir o painel */ }
   function atualizarTopo(modo) {
     const c = E.cfg;
-    const ia = c && c.preset !== 'nenhum' && (c.temChave || (c.presets[c.preset] || {}).semChave);
-    const m = modo || (ia ? 'ia' : 'offline');
+    const local = c && c.preset === 'ollama';
+    const pronta = local && E.local && E.local.rodando && E.local.temModelo;
+    const ia = c && c.preset !== 'nenhum' && (local ? pronta : (c.temChave || (c.presets[c.preset] || {}).semChave));
+    const m = modo === 'ia-local' || (!modo && local && pronta) ? 'ia-local' : (modo || (ia ? 'ia' : 'offline'));
     const el = $('#assModo');
-    el.textContent = m === 'ia' ? `IA · ${(c.presets[c.preset] || {}).nome?.split(' ')[0] || ''}` : 'offline';
-    el.className = `ass-modo${m === 'ia' ? '' : ' offline'}`;
-    el.title = m === 'ia' ? 'Respostas escritas pela IA, a partir da base do HUB' : 'Respostas tiradas direto da base do HUB, sem internet';
+    el.textContent = m === 'ia-local' ? 'IA local' : m === 'ia' ? `IA · ${(c.presets[c.preset] || {}).nome?.split(' ')[0] || ''}` : 'offline';
+    el.className = `ass-modo${m === 'offline' ? ' offline' : ''}`;
+    el.title = m === 'ia-local' ? `IA local (Ollama, ${(E.local && E.local.modelo) || ''}) no próprio PC, a partir da base do HUB` : m === 'ia' ? 'Respostas escritas pela IA, a partir da base do HUB' : 'Respostas tiradas direto da base do HUB, sem internet';
     if (E.base) $('#assSub').textContent = `${E.base.trechos.toLocaleString('pt-BR')} trechos de ${E.base.documentos} documentos`;
   }
 
@@ -242,21 +292,56 @@
     $('#assTexto').value = ''; ajustarAltura();
     E.ocupado = true; $('#assEnviar').disabled = true; sugestoes();
     const pens = document.createElement('div'); pens.className = 'ass-msg ele';
-    pens.innerHTML = '<span class="ass-pensando" aria-label="Pensando"><i></i><i></i><i></i></span>';
+    pens.innerHTML = '<span class="ass-pensando" aria-label="Pensando"><i></i><i></i><i></i></span><small class="ass-tempo"></small>';
     $('#assMsgs').append(pens); rolar();
+    const t0 = Date.now();
+    const relogio = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); const el = pens.querySelector('.ass-tempo'); if (el && s >= 3) el.textContent = ` ${E.cfg && E.cfg.preset === 'ollama' ? 'a IA local está escrevendo' : 'pensando'}... ${s} s`; }, 1000);
     try {
-      const r = await api('POST', '/api/assistente/perguntar', { pergunta: texto, historico, contexto: H().selecionado ? H().selecionado() : null });
+      const r = await perguntarAoVivo({ pergunta: texto, historico, contexto: H().selecionado ? H().selecionado() : null }, pens);
+      clearInterval(relogio);
       pens.remove();
       adicionar({ papel: 'assistente', texto: r.resposta, fontes: r.fontes, acoes: r.acoes, modo: r.modo, aviso: r.aviso });
       if (r.modo) atualizarTopo(r.modo);
       if ((r.acoes || []).some((a) => a.feito) && H().recarregar) H().recarregar();
       if (E.falar) falar(r.resposta);
     } catch (e) {
+      clearInterval(relogio);
       pens.remove();
       adicionar({ papel: 'assistente', texto: `Não consegui responder: ${e.message}. Confira se o HUB continua aberto.`, local: true });
     } finally {
       E.ocupado = false; $('#assEnviar').disabled = false; $('#assTexto').focus();
     }
+  }
+  /** pede a resposta aos pedaços (NDJSON): o texto da IA local aparece enquanto é escrito */
+  async function perguntarAoVivo(corpo, bolhaViva) {
+    const r = await fetch('/api/assistente/perguntar', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' }, body: JSON.stringify(corpo) });
+    if (!r.ok || !r.body) throw new Error(`Erro ${r.status}`);
+    const leitor = r.body.getReader();
+    const dec = new TextDecoder();
+    let resto = '', texto = '', fim = null, ultimo = 0;
+    for (;;) {
+      const { value, done } = await leitor.read();
+      if (done) break;
+      resto += dec.decode(value, { stream: true });
+      const linhas = resto.split('\n'); resto = linhas.pop();
+      for (const l of linhas) {
+        if (!l.trim()) continue;
+        const ev = JSON.parse(l);
+        if (ev.tipo === 'erro') throw new Error(ev.erro);
+        if (ev.tipo === 'fim') fim = ev;
+        if (ev.tipo === 'inicio') atualizarTopo(ev.modo);
+        if (ev.tipo === 'texto') {
+          texto += ev.t;
+          if (Date.now() - ultimo > 120) {
+            ultimo = Date.now();
+            bolhaViva.innerHTML = window.MD ? MD.render(texto) : esc(texto);
+            const c = $('#assMsgs'); if (c.scrollHeight - c.scrollTop - c.clientHeight < 160) rolar();
+          }
+        }
+      }
+    }
+    if (!fim) throw new Error('a resposta foi interrompida');
+    return fim;
   }
   const ajustarAltura = () => { const t = $('#assTexto'); t.style.height = 'auto'; t.style.height = `${Math.min(140, t.scrollHeight)}px`; };
   $('#assTexto').addEventListener('input', ajustarAltura);
@@ -322,22 +407,45 @@
     $('#assCfg').setAttribute('aria-pressed', 'true');
     $('#assMsgs').hidden = true; $('#assForm').hidden = true; $('#assSug').innerHTML = '';
     $('#assConfig').hidden = false;
-    try { E.cfg = await api('GET', '/api/assistente/config'); E.base = await api('GET', '/api/assistente/base'); } catch (e) { $('#assConfig').textContent = e.message; return; }
+    try { E.cfg = await api('GET', '/api/assistente/config'); E.base = await api('GET', '/api/assistente/base'); if (E.cfg.preset === 'ollama') await atualizarLocal(); } catch (e) { $('#assConfig').textContent = e.message; return; }
     desenharConfig();
   };
+
+  function blocoLocal() {
+    const L = E.local || {}, t = L.tarefa || {}, c = E.cfg;
+    const modelos = [...(c.modelosLocais || [])];
+    for (const m of L.modelos || []) if (!modelos.some((x) => x.id === m.id)) modelos.push({ id: m.id, nome: `${m.id} (já baixado)`, tamanho: '' });
+    const atual = c.modelo || (c.presets.ollama || {}).modelo;
+    const estado = !L.instalado ? 'não instalada' : !L.rodando ? 'instalada, desligada' : !L.temModelo ? `ligada, falta o modelo ${esc(L.modelo)}` : `pronta${L.versao ? ` (Ollama ${esc(L.versao)})` : ''}`;
+    return `<div class="res ${L.rodando && L.temModelo ? 'ok' : ''}" style="margin-top:12px">
+        <b>IA local:</b> ${estado}${OCUPADO.includes(t.etapa) ? `<br>${esc(t.msg)}${t.pct != null ? ` (${t.pct}%)` : ''}` : t.etapa === 'erro' ? `<br>${esc(t.msg)}` : ''}
+      </div>
+      <p style="margin-top:10px">Roda no próprio PC, sem internet e sem chave, depois de instalada. A primeira instalação baixa o Ollama (cerca de 1,5 GB) e o modelo. Depois ela liga sozinha toda vez que o HUB abre.</p>
+      <label for="assModeloLocal">Modelo</label>
+      <select id="assModeloLocal">${modelos.map((m) => `<option value="${esc(m.id)}" ${m.id === atual ? 'selected' : ''}>${esc(m.nome)}${m.tamanho ? ` · ${esc(m.tamanho)}` : ''}</option>`).join('')}</select>
+      <label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="assAutoLocal" style="width:auto" ${c.instalarIaLocal ? 'checked' : ''}> Instalar, ligar e manter a IA local sozinho ao abrir o HUB</label>
+      <div class="linha">
+        <button type="button" class="btn prim" id="assPrepararLocal" ${OCUPADO.includes(t.etapa) ? 'disabled' : ''}>${!L.instalado ? 'Instalar e ligar a IA local' : !L.rodando ? 'Ligar a IA local' : !L.temModelo ? 'Baixar o modelo' : 'Recarregar o modelo'}</button>
+        ${OCUPADO.includes(t.etapa) ? '<button type="button" class="btn" id="assCancelarLocal">Cancelar</button>' : ''}
+      </div>
+      ${L.rodando && L.temModelo ? `<div class="linha"><button type="button" class="btn" id="assPacote">Gerar pacote para outros PCs</button></div>
+      <p>Guarda o instalador e o modelo na pasta <b>ia-local</b> do HUB${L.pacote && L.pacote.modelo ? ' (já gerado)' : ''}. Copie essa pasta para dentro da pasta do HUB dos outros PCs do laboratório: eles instalam sem baixar nada.</p>` : ''}
+      ${!L.instaladoSozinho && !L.instalaSozinho && !L.instalado ? `<p>Neste sistema o HUB não instala sozinho. No terminal: <code>${esc(L.comandoManual || '')}</code></p>` : ''}`;
+  }
 
   function desenharConfig(res) {
     const c = E.cfg, p = c.presets[c.preset] || null;
     const cx = $('#assConfig');
     cx.innerHTML = `
-      <h3>Inteligência artificial (opcional)</h3>
-      <p>Sem IA o assistente já funciona offline: entende os pedidos diretos e mostra o trecho certo da base. Com uma IA ele conversa, junta vários trechos e explica com as próprias palavras, sempre a partir da base do HUB. A chave fica só neste PC.</p>
+      <h3>Inteligência artificial</h3>
+      <p>O padrão é a <b>IA local</b>, que roda no próprio PC. Sem IA, o assistente funciona offline: entende os pedidos diretos e mostra o trecho certo da base. Com IA, ele explica com as próprias palavras, sempre a partir da base do HUB. Chaves de IA na nuvem ficam só neste PC.</p>
       <label for="assPreset">Provedor</label>
       <select id="assPreset">
         <option value="nenhum">Nenhum: só a base local (offline)</option>
         ${Object.entries(c.presets).map(([k, v]) => `<option value="${k}" ${k === c.preset ? 'selected' : ''}>${esc(v.nome)}</option>`).join('')}
       </select>
-      <div id="assCampos" ${p ? '' : 'hidden'}>
+      ${c.preset === 'ollama' ? blocoLocal() : ''}
+      <div id="assCampos" ${p && c.preset !== 'ollama' ? '' : 'hidden'}>
         ${p && !p.semChave ? `<label for="assChave">Chave da API ${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener" style="font-weight:400">(onde pegar)</a>` : ''}</label>
         <input id="assChave" type="password" autocomplete="off" placeholder="${c.temChave ? 'chave guardada (digite para trocar)' : 'cole a chave aqui'}">` : ''}
         <label for="assModelo">Modelo</label>
@@ -355,10 +463,11 @@
       ${res ? `<div class="res ${res.ok ? 'ok' : 'erro'}">${res.msg ? esc(res.msg) : res.ok ? `Conectado a ${esc(res.provedor)}. ${res.modeloExiste ? `Modelo <b>${esc(res.modelo)}</b> disponível.` : `O modelo <b>${esc(res.modelo)}</b> não está na lista da sua conta: escolha outro no campo Modelo.`}` : esc(res.erro)}</div>` : ''}
       <div class="base"><b>Base de conhecimento:</b> ${E.base.trechos.toLocaleString('pt-BR')} trechos de ${E.base.documentos} documentos (guias, manuais, parâmetros, falhas, mapas de E/S, programas de exemplo, EDS e aulas). Ela se atualiza sozinha quando um simulador muda.</div>`;
     $('#assPreset').onchange = async (e) => {
-      try { E.cfg = await api('PUT', '/api/assistente/config', { preset: e.target.value }); desenharConfig(); atualizarTopo(); } catch (err) { desenharConfig({ ok: false, erro: err.message }); }
+      try { E.cfg = await api('PUT', '/api/assistente/config', { preset: e.target.value }); if (E.cfg.preset === 'ollama') await atualizarLocal(); else desenharLocal(); desenharConfig(); atualizarTopo(); } catch (err) { desenharConfig({ ok: false, erro: err.message }); }
     };
     const salvar = async () => {
-      const corpo = { modelo: ($('#assModelo') || {}).value || '', url: ($('#assUrl') || {}).value || '' };
+      const local = $('#assModeloLocal');
+      const corpo = local ? { modelo: local.value } : { modelo: ($('#assModelo') || {}).value || '', url: ($('#assUrl') || {}).value || '' };
       const ch = $('#assChave'); if (ch && ch.value.trim()) corpo.chave = ch.value.trim();
       E.cfg = await api('PUT', '/api/assistente/config', corpo);
       atualizarTopo();
@@ -370,6 +479,16 @@
     };
     if ($('#assApagar')) $('#assApagar').onclick = async () => { E.cfg = await api('PUT', '/api/assistente/config', { apagarChave: true }); desenharConfig(); atualizarTopo(); };
     $('#assVoltar').onclick = fecharConfig;
+    if ($('#assModeloLocal')) {
+      $('#assModeloLocal').onchange = async (e) => { E.cfg = await api('PUT', '/api/assistente/config', { modelo: e.target.value }); await atualizarLocal(); desenharConfig(); };
+      $('#assAutoLocal').onchange = async (e) => { E.cfg = await api('PUT', '/api/assistente/config', { instalarIaLocal: e.target.checked }); };
+      $('#assPrepararLocal').onclick = async () => { await api('POST', '/api/assistente/local/preparar', { modelo: $('#assModeloLocal').value }); await atualizarLocal(); desenharConfig(); };
+      if ($('#assPacote')) $('#assPacote').onclick = async () => {
+        $('#assPacote').disabled = true; $('#assPacote').textContent = 'Gerando...';
+        try { const r = await api('POST', '/api/assistente/local/pacote'); await atualizarLocal(); desenharConfig({ ok: true, msg: `Pacote pronto em ${r.pasta} (${r.tamanhoGB} GB${r.temInstalador ? ', com o instalador' : ', sem o instalador: ele fica aqui depois de uma instalação feita pelo HUB'}). Copie a pasta ia-local para a pasta do HUB nos outros PCs.` }); } catch (e) { desenharConfig({ ok: false, erro: e.message }); }
+      };
+      if ($('#assCancelarLocal')) $('#assCancelarLocal').onclick = () => api('POST', '/api/assistente/local/cancelar').then(atualizarLocal);
+    }
   }
 
   // abre sozinho se a página foi aberta com #assistente (útil para atalhos e aulas)

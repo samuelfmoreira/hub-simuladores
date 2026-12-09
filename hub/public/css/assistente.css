@@ -111,3 +111,15 @@
 
 .ass-zoom { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.8); display: grid; place-items: center; cursor: zoom-out; padding: 20px; }
 .ass-zoom img { max-width: 96vw; max-height: 94vh; background: #fff; border-radius: 4px; }
+
+/* IA local (Ollama): faixa de estado abaixo do topo */
+.ass-local { padding: 8px 14px; font-size: 13.5px; background: var(--rede-claro); border-bottom: 1px solid var(--borda); color: var(--grafite); }
+.ass-local[hidden] { display: none; }
+.ass-local .linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; color: var(--grafite-2); }
+.ass-local .erro { color: var(--led-vermelho); margin-bottom: 4px; }
+.ass-local code { font-size: 12px; }
+.ass-local .barra { height: 6px; border-radius: 3px; background: var(--chapa); margin-top: 6px; overflow: hidden; }
+.ass-local .barra i { display: block; height: 100%; background: var(--rede); transition: width .4s; }
+.ass-local .barra i.indef { width: 40% !important; animation: ass-indef 1.4s infinite ease-in-out; }
+@keyframes ass-indef { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.ass-tempo { font-size: 12.5px; color: var(--grafite-2); margin-left: 6px; }

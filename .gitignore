@@ -8,6 +8,7 @@ canal.json
 # dados de uso de quem roda o HUB a partir do código
 hub-config.json
 hub-assistente.json
+ia-local/
 canal.local.json
 backups/
 _atualizando-*/

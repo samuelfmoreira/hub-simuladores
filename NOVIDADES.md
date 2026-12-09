@@ -2,6 +2,21 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.43.0
+- **IA local de fábrica.** O assistente sai configurado com a IA local (Ollama, modelo Qwen3 4B). Quem tinha uma configuração antiga (sem IA, ou com uma IA na nuvem escolhida em teste) passa uma vez para a configuração de fábrica; as chaves guardadas continuam lá. Depois disso, a escolha feita na engrenagem é respeitada.
+- **Instala sozinho também ao abrir o assistente.** Além de preparar tudo quando o HUB abre, o HUB confere de novo sempre que o painel do assistente é aberto: se a IA local não estiver pronta (instalação cancelada, internet que caiu, Ollama desligado, modelo faltando), ele instala, liga e baixa o que faltar, mostrando o progresso.
+- **Pacote para o laboratório, sem baixar 4 GB em cada PC.** Na engrenagem, **Gerar pacote para outros PCs** guarda o instalador do Ollama e o modelo na pasta **ia-local** do HUB. Copie essa pasta para dentro da pasta do HUB nos outros PCs (no aluno: `%LOCALAPPDATA%\HUB-Simuladores`): na abertura seguinte, o HUB instala e copia o modelo de lá, sem internet. A pasta ia-local é preservada nas atualizações do HUB.
+
+## 1.42.1
+- **IA local**: a tela não fica mais presa em "Instalando o Ollama". O instalador do Ollama abre o próprio Ollama no fim e não fechava, e o HUB ficava esperando. Agora a instalação conta como pronta assim que o Ollama responde (ou o programa aparece na pasta), e o HUB segue sozinho para baixar e carregar o modelo. O **Cancelar** passou a funcionar também durante a instalação.
+
+## 1.42.0
+- **IA local no assistente, pronta para usar.** O assistente agora usa por padrão uma IA que roda no próprio PC (Ollama), sem internet e sem chave. No Windows, na primeira vez que o HUB abre, ele instala o Ollama sozinho (cerca de 1,5 GB, sem pedir administrador), baixa o modelo **Qwen3 4B** (cerca de 2,5 GB, o melhor em português entre os leves) e deixa tudo carregado. Nas próximas vezes, liga a IA local junto com o HUB.
+- Enquanto a IA local é preparada, uma faixa no topo do painel mostra o progresso (com Cancelar), e o assistente responde pela base. Pronta, o topo mostra **IA local**.
+- A IA local recebe o material certo da base (a ficha do parâmetro, o passo a passo do guia) e explica com as próprias palavras. A resposta aparece **enquanto é escrita**, com o tempo decorrido. Pedidos diretos (iniciar, parar, IPs) continuam instantâneos, sem passar pela IA.
+- Na engrenagem: escolher o modelo (Qwen3 4B, Llama 3.2 3B ou Gemma 3 1B, o mais leve, para PC com pouca memória), ligar ou baixar de novo, e desligar a instalação automática. Claude, Gemini e ChatGPT na nuvem continuam disponíveis.
+- No Linux e no Mac, o HUB não instala o Ollama (pede senha de administrador): mostra o comando. Se ele já estiver instalado, o HUB liga e usa.
+
 ## 1.41.0
 - **Assistente: ficha completa de cada parâmetro.** Pergunte "para que serve o P100 do CFW500?" (ou do SCA06, ou "menu 1.5 do VEGA") e a resposta traz: **para que serve**, com exemplo e dica de ajuste; **faixa, padrão e todas as opções**; **o passo a passo para alterar na HMI** daquele equipamento (CFW500, SCA06 ou o módulo do VEGA), também pela aba Parâmetros; e **onde o parâmetro aparece nos guias, missões e exercícios do HUB**, com o valor usado em cada um.
 - Explicações novas, escritas para o assistente: mais de 100 parâmetros do CFW500 (rampas, multispeed com a tabela das combinações, LOC/REM, referências, entradas e saídas digitais e analógicas, proteções, PID, rede e IP) e mais de 50 do servo SCA06 (modos de operação, ganhos, rede, Função Posicionador, movimentos e ciclos).
