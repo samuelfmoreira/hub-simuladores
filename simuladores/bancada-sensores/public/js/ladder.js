@@ -215,7 +215,10 @@ export function criarLadder(host, F, api) {
     const a = ev.target.dataset.a;
     if (a === 'run') api.enviar({ cmd: 'clp', run: !(S && S.clp.run) });
     else if (a === 'novo') { prog.push({ com: '', itens: [], out: { t: 'bobina', e: 'M0.0' } }); gravar().then(() => { elProg.scrollTop = elProg.scrollHeight; }); }
-    else if (a === 'limpar') { if (confirm('Apagar todos os networks do programa?')) { prog = []; gravar(); } }
+    else if (a === 'limpar') {                                                          // confirma no próprio botão: a janela confirm() do navegador é bloqueada em algumas páginas
+      const b = ev.target, volta = () => { clearTimeout(b.__t); b.__t = 0; b.textContent = 'Apagar tudo'; b.classList.remove('ativo'); };
+      if (b.__t) { volta(); prog = []; fecharPop(); gravar(); } else { b.textContent = 'Clique de novo para apagar'; b.classList.add('ativo'); b.__t = setTimeout(volta, 3500); }
+    }
   });
   host.querySelector('.exemplos').addEventListener('change', (ev) => { const id = ev.target.value; ev.target.value = ''; if (id) api.enviar({ cmd: 'exemplo', id }); });
 

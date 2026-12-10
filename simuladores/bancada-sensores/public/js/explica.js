@@ -29,7 +29,10 @@ export const TEXTO = {
 
 export function criarExplicacao(cv) {
   const g = cv.getContext('2d'); let tipo = null, vivo = null, raf = 0; const t0 = performance.now();
-  const r = Math.min(2, window.devicePixelRatio || 1); cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
+  let r = 0;
+  /** O desenho é feito no tamanho exato em que aparece na tela: antes era esticado e saía borrado. */
+  function nitido() { const q = Math.max(1, Math.min(4, Math.round(((cv.clientWidth || W) / W) * (window.devicePixelRatio || 1) * 20) / 20)); if (q !== r) { r = q; cv.width = Math.round(W * r); cv.height = Math.round(H * r); } g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); }
+  nitido(); let kv = 0, pv = null, tv = 0; const suave = (k) => k * k * (3 - 2 * k);
 
   // ---------------------------------------------------------------- peças de desenho
   const rr = (x, y, w, h, raio, cor, borda) => { g.beginPath(); g.roundRect(x, y, w, h, raio); if (cor) { g.fillStyle = cor; g.fill(); } if (borda) { g.strokeStyle = borda; g.lineWidth = 1.2; g.stroke(); } };
@@ -38,7 +41,7 @@ export function criarExplicacao(cv) {
   const bola = (x, y, raio, cor) => { g.beginPath(); g.arc(x, y, raio, 0, 7); g.fillStyle = cor; g.fill(); };
   const led = (x, y, on, cor = '#ff8a1e') => { if (on) bola(x, y, 7, cor + '55'); bola(x, y, 4, on ? cor : '#4a4d50'); };
   /** Bolinhas de luz andando de A até B. frac = fração do caminho já "ligada" (para o feixe nascer). */
-  function fotons(ax, ay, bx, by, t, cor = COR.luz, n = 6, vel = 1, raio = 2.4) { for (let i = 0; i < n; i++) { const k = ((t * vel + i / n) % 1 + 1) % 1; bola(ax + (bx - ax) * k, ay + (by - ay) * k, raio, cor); } }
+  function fotons(ax, ay, bx, by, t, cor = COR.luz, n = 6, vel = 1, raio = 2.4) { for (let i = 0; i < n; i++) { const k = ((t * vel + i / n) % 1 + 1) % 1; const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, x = ax + (bx - ax) * k, y = ay + (by - ay) * k, c = Math.min(11, L * k); if (c > 1) { const gr = g.createLinearGradient(x - ux * c, y - uy * c, x, y); gr.addColorStop(0, 'rgba(255,59,42,0)'); gr.addColorStop(1, cor); linha([[x - ux * c, y - uy * c], [x, y]], gr, raio * 1.1); } bola(x, y, raio, cor); } }
   function sensor(x, y, w, h, nome, on, cor = COR.corpo) { rr(x, y, w, h, 6, cor, '#000'); txt(nome, x + w / 2, y + h - 9, { a: 'center', cor: '#e9ecea', t: 9 }); led(x + 12, y + 11, on); }
   function peca(p, x, y, w, h) { rr(x, y, w, h, 4, p.cor, '#0006'); if (p.tau > 0.5) { g.strokeStyle = '#5b9bc0'; g.lineWidth = 1.2; g.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5); } }
   const legenda = (s, cor = COR.tinta) => { rr(8, H - 30, W - 16, 22, 4, '#fff', '#c9ccc6'); txt(s, W / 2, H - 19, { a: 'center', t: 11.5, cor, b: true }); };
@@ -47,9 +50,12 @@ export function criarExplicacao(cv) {
 
   /** Onde está a peça agora: no modo vivo ela está parada ou não existe; na demonstração ela entra e sai. */
   function cena(t) {
-    if (vivo) return { p: vivo.peca, k: vivo.peca ? 1 : 0, ativo: vivo.ativo, saida: vivo.saida, demo: false };
+    if (vivo) {                                                                     // ao vivo: a peça entra e sai deslizando, em vez de aparecer e sumir
+      const dt = Math.min(0.1, Math.max(0, t - tv)); tv = t; if (vivo.peca) { if (pv !== vivo.peca && pv && vivo.peca.nome !== pv.nome && kv > 0.5) kv = 0.15; pv = vivo.peca; } kv = Math.max(0, Math.min(1, kv + (vivo.peca ? dt : -dt) * 3.4));
+      return { p: kv > 0 ? pv : null, k: suave(kv), ativo: vivo.ativo, saida: vivo.saida, demo: false };
+    }
     const lista = ROTEIRO[tipo] || ['branco'], ciclo = 5.2, i = Math.floor(t / ciclo) % lista.length, u = (t % ciclo) / ciclo;
-    const k = u < 0.12 ? 0 : u < 0.24 ? (u - 0.12) / 0.12 : u < 0.72 ? 1 : u < 0.84 ? 1 - (u - 0.72) / 0.12 : 0;
+    const k = suave(u < 0.1 ? 0 : u < 0.26 ? (u - 0.1) / 0.16 : u < 0.72 ? 1 : u < 0.86 ? 1 - (u - 0.72) / 0.14 : 0);
     return { p: PECAS_DEMO[lista[i]], k, demo: true, u };
   }
 
@@ -114,7 +120,7 @@ export function criarExplicacao(cv) {
       txt(String(limiar), 54, 162, { a: 'right', t: 12, cor: '#35d04a', b: true }); txt(String(nivel), 100, 162, { a: 'right', t: 12, cor: '#ff4a3d', b: true });
       const zig = (x0, y0, x1, y1, fase) => { rr(Math.min(x0, x1), y0 - 5, Math.abs(x1 - x0), 10, 5, '#2b2f33', '#000'); const pts = []; const n = 9; for (let i = 0; i <= n; i++) pts.push([x0 + (x1 - x0) * i / n, y0 + (i % 2 ? 3 : -3)]); linha(pts, COR.luzFraca, 1.2); const k = ((t * 0.9 + fase) % 1); bola(x0 + (x1 - x0) * k, y0 + (Math.round(k * n) % 2 ? 3 : -3), 2.2, COR.luz); };
       if (reflexiva) { linha([[60, 148], [60, 109], [70, 109]], '#2b2f33', 10); zig(64, 109, 92, 109, 0); bola(92, 92, 4, '#8a1418'); bola(92, 126, 4, '#3a0a0c'); txt('ponta única', 18, 86, { t: 9.5, cor: COR.quieto }); }
-      else { linha([[40, 148], [40, 108], [50, 108]], '#2b2f33', 10); zig(44, 108, 88, 108, 0); linha([[84, 148], [84, 206], [396, 206], [396, 108], [352, 108]], '#2b2f33', 10); zig(352, 108, 396, 108, 0.5); txt('fibra de ida', 18, 86, { t: 9.5, cor: COR.quieto }); txt('fibra de volta', 422, 86, { t: 9.5, cor: COR.quieto, a: 'right' }); }
+      else { linha([[40, 148], [40, 108], [50, 108]], '#2b2f33', 10); zig(44, 108, 88, 108, 0); linha([[84, 188], [84, 206], [396, 206], [396, 108], [352, 108]], '#2b2f33', 10); zig(352, 108, 396, 108, 0.5); txt('fibra de ida', 18, 86, { t: 9.5, cor: COR.quieto }); txt('fibra de volta', 422, 86, { t: 9.5, cor: COR.quieto, a: 'right' }); }
       const on = c.demo ? (reflexiva ? nivel >= limiar : nivel < limiar) : !!c.saida;
       estado(on, on ? 'saída ligada' : 'saída desligada');
       legenda(reflexiva ? (tem ? `${c.p.nome}: nível ${nivel}, limiar ${limiar}` : `Sem peça: nível ${nivel}, abaixo do limiar`) : (tem ? `${c.p.nome}: nível cai para ${nivel}. Limiar em ${limiar}` : `Feixe livre: nível ${nivel}, acima do limiar ${limiar}`));
@@ -161,7 +167,7 @@ export function criarExplicacao(cv) {
   };
 
   function desenhar(t) {
-    g.fillStyle = COR.fundo; g.fillRect(0, 0, W, H);
+    nitido(); g.fillStyle = COR.fundo; g.fillRect(0, 0, W, H);
     const c = cena(t);
     if (tipo === 'fibra-barreira') ANIM.fibra(t, c, false); else if (tipo === 'fibra-difusa') ANIM.fibra(t, c, true);
     else if (tipo && tipo.startsWith('saida-')) ANIM.saida(t, c, tipo.slice(6)); else if (ANIM[tipo]) ANIM[tipo](t, c);

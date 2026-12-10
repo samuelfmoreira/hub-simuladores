@@ -1,6 +1,6 @@
 {
   "name": "sim-bancada-sensores",
-  "version": "1.7.1.1",
+  "version": "1.8.0.1",
   "description": "Bancada de sensores industriais - simulador do HUB de simuladores",
   "main": "server.js",
   "private": true,

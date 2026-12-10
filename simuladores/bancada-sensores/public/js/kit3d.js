@@ -49,20 +49,28 @@ export function criarKit(raiz) {
 
   // ---------------------------------------------------------------- peças básicas
   function malha(geo, m, x, y, z, pai = raiz, sombra = true) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = sombra; o.receiveShadow = true; pai.add(o); return o; }
+  /** Sextavados e oitavados têm faces planas: sem isto a luz é espalhada de uma face para a outra e a peça parece torcida. */
+  function facetar(g, seg) { if (seg > 8) return g; const f = g.toNonIndexed(); g.dispose(); f.computeVertexNormals(); return f; }
   const caixa = (w, h, d, m, x, y, z, pai) => malha(new THREE.BoxGeometry(w, h, d), m, x, y, z, pai);
-  function cil(r, h, m, x, y, z, eixo = 'y', pai = raiz, seg = 28, r2 = r) { const o = malha(new THREE.CylinderGeometry(r2, r, h, seg), m, x, y, z, pai); if (eixo === 'z') o.rotation.x = Math.PI / 2; if (eixo === 'x') o.rotation.z = Math.PI / 2; return o; }
+  function cil(r, h, m, x, y, z, eixo = 'y', pai = raiz, seg = 28, r2 = r) { const o = malha(facetar(new THREE.CylinderGeometry(r2, r, h, seg), seg), m, x, y, z, pai); if (eixo === 'z') o.rotation.x = Math.PI / 2; if (eixo === 'x') o.rotation.z = Math.PI / 2; return o; }
   /** Geometria de caixa com as arestas arredondadas (carcaças de plástico e de zamak). */
   function geoR(w, h, d, r) {
     const b = Math.min(r * 0.6, d * 0.2, w * 0.2, h * 0.2), W = w - 2 * b, H = h - 2 * b, x = -W / 2, y = -H / 2, q = Math.max(0.0001, r - b), s = new THREE.Shape();
     s.moveTo(x + q, y); s.lineTo(x + W - q, y); s.quadraticCurveTo(x + W, y, x + W, y + q); s.lineTo(x + W, y + H - q); s.quadraticCurveTo(x + W, y + H, x + W - q, y + H); s.lineTo(x + q, y + H); s.quadraticCurveTo(x, y + H, x, y + H - q); s.lineTo(x, y + q); s.quadraticCurveTo(x, y, x + q, y);
-    const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 5 }); g.translate(0, 0, -(d - 2 * b) / 2); return g;
+    const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 5 }); g.translate(0, 0, -(d - 2 * b) / 2);
+    // coordenadas de textura de 0 a 1 em cada face (as originais saem em metros e esticavam a textura em ondas)
+    const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const X = p.getX(i) / w + 0.5, Y = p.getY(i) / h + 0.5, Z = p.getZ(i) / d + 0.5, ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); if (az >= ax && az >= ay) u.setXY(i, X, Y); else if (ax >= ay) u.setXY(i, Z, Y); else u.setXY(i, X, Z); }
+    return g;
   }
   const caixaR = (w, h, d, r, m, x, y, z, pai) => malha(geoR(w, h, d, r), m, x, y, z, pai);
   function tubo(pts, r, m, pai = raiz, seg = 8) { const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.35), Math.max(16, pts.length * 10), r, seg), m); o.castShadow = true; pai.add(o); return o; }
-  function torno(perfilPts, m, x, y, z, pai = raiz, seg = 36) { return malha(new THREE.LatheGeometry(perfilPts.map(([r, h]) => new THREE.Vector2(r, h)), seg), m, x, y, z, pai); }
+  /** Torneado. As quinas do perfil (mais de 30°) ficam vivas: o ponto da quina entra duas vezes e cada lado recebe a sua própria luz. liso = true arredonda tudo (garrafa). */
+  function torno(perfilPts, m, x, y, z, pai = raiz, seg = 36, liso = false) {
+    if (!liso) { const q = []; perfilPts.forEach((p, i) => { q.push(p); const a = perfilPts[i - 1], b = perfilPts[i + 1]; if (!a || !b) return; const g = Math.abs(Math.atan2(b[1] - p[1], b[0] - p[0]) - Math.atan2(p[1] - a[1], p[0] - a[0])), d = Math.min(g, Math.PI * 2 - g); if (d > 0.52) q.push(p); }); perfilPts = q; }
+    return malha(new THREE.LatheGeometry(perfilPts.map(([r, h]) => new THREE.Vector2(r, h)), seg), m, x, y, z, pai); }
   function plaqueta(t, w, h, x, y, z, pai = raiz, ry = 0, rx = 0) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.55 })); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); pai.add(o); return o; }
   function led(cor, r, x, y, z, pai, forma = 'esfera') { const m = new THREE.MeshStandardMaterial({ color: 0x4a4d50, emissive: cor, emissiveIntensity: 0, roughness: 0.25 }); const o = new THREE.Mesh(forma === 'esfera' ? new THREE.SphereGeometry(r, 12, 8) : new THREE.BoxGeometry(r * 2.4, r * 1.3, r * 0.6), m); o.position.set(x, y, z); pai.add(o); o.userData.cor = cor; return o; }
-  function acende(o, on, forca = 1.7) { if (!o) return; o.material.emissiveIntensity = on ? forca : 0; o.material.color.setHex(on ? o.userData.cor : 0x4a4d50); }
+  function acende(o, on, forca = 1.7) { if (!o) return; o.material.emissiveIntensity = on ? forca * (o.userData.forca || 1) : 0; o.material.color.setHex(on ? o.userData.cor : o.userData.apagado || 0x4a4d50); }
   /** Perfil de alumínio com canal em T (um risco escuro em cada face comprida). eixo = direção do comprimento. */
   function perfil(sx, sy, comp, eixo, x, y, z, pai = raiz) {
     const g = new THREE.Group(); g.position.set(x, y, z); pai.add(g);
@@ -73,7 +81,7 @@ export function criarKit(raiz) {
     if (eixo === 'x') { for (const o of canais(sy)) { risco(c, 0.008, e, 0, o, sx / 2); risco(c, 0.008, e, 0, o, -sx / 2); } for (const o of canais(sx)) { risco(c, e, 0.008, 0, sy / 2, o); risco(c, e, 0.008, 0, -sy / 2, o); } }
     else if (eixo === 'y') { for (const o of canais(sx)) { risco(0.008, c, e, o, 0, sy / 2); risco(0.008, c, e, o, 0, -sy / 2); } for (const o of canais(sy)) { risco(e, c, 0.008, sx / 2, 0, o); risco(e, c, 0.008, -sx / 2, 0, o); } }
     else { for (const o of canais(sx)) { risco(0.008, e, c, o, sy / 2, 0); risco(0.008, e, c, o, -sy / 2, 0); } for (const o of canais(sy)) { risco(e, 0.008, c, sx / 2, o, 0); risco(e, 0.008, c, -sx / 2, o, 0); } }
-    const tampa = eixo === 'x' ? [0.003, sy, sx] : eixo === 'y' ? [sx, 0.003, sy] : [sx, sy, 0.003];
+    const f = 0.0008, tampa = eixo === 'x' ? [0.003, sy + f, sx + f] : eixo === 'y' ? [sx + f, 0.003, sy + f] : [sx + f, sy + f, 0.003];        // um pouco maiores que o perfil: no mesmo tamanho as duas superfícies brigavam e piscavam
     for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(...tampa), mat.plastEsc); o.position.set(eixo === 'x' ? s * comp / 2 : 0, eixo === 'y' ? s * comp / 2 : 0, eixo === 'z' ? s * comp / 2 : 0); g.add(o); }
     return g;
   }
@@ -87,19 +95,34 @@ export function criarKit(raiz) {
   }
   /** Garrafa PET de 500 ml (65 x 173 mm), montada no grupo g com o fundo em y = -h/2. O rótulo é uma luva ABERTA por fora da garrafa:
    *  sem tampas, senão o desenho do rótulo aparece como um disco dentro dela. Usada na esteira e no estúdio. */
-  const perfilGarrafa = [[0.0001, 0], [0.027, 0.0], [0.031, 0.004], [0.0325, 0.012], [0.0325, 0.05], [0.0305, 0.058], [0.0325, 0.066], [0.0325, 0.105], [0.028, 0.125], [0.018, 0.142], [0.0128, 0.15], [0.0128, 0.163]];
+  const perfilGarrafa = [[0.0001, 0.0075], [0.008, 0.0071], [0.015, 0.0056], [0.0205, 0.0028], [0.0235, 0.0009], [0.0255, 0.0005], [0.0275, 0.0009], [0.0302, 0.0032], [0.0318, 0.0068], [0.0325, 0.012], [0.0325, 0.05], [0.0305, 0.058], [0.0325, 0.066], [0.0325, 0.105], [0.028, 0.125], [0.018, 0.142], [0.0128, 0.15], [0.0128, 0.163]];
   function garrafa(g, h, cheia) {
     const y0 = -h / 2, pet = new THREE.MeshPhysicalMaterial({ color: 0xcfe9f4, roughness: 0.06, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.6 });
-    torno(perfilGarrafa, pet, 0, y0, 0, g, 48);
-    for (const yy of [0.012, 0.105]) { const a = new THREE.Mesh(new THREE.TorusGeometry(0.0325, 0.0005, 6, 48), pet); a.rotation.x = Math.PI / 2; a.position.y = y0 + yy; g.add(a); }      // frisos da garrafa: anéis, não discos
+    torno(perfilGarrafa, pet, 0, y0, 0, g, 64, true);
+    for (const yy of [0.0525, 0.1055]) { const a = new THREE.Mesh(new THREE.TorusGeometry(0.0325, 0.0005, 6, 48), pet); a.rotation.x = Math.PI / 2; a.position.y = y0 + yy; g.add(a); }      // frisos da garrafa: anéis, não discos
     const luva = (r, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.032, 48, 1, true), m); o.position.y = y0 + 0.0855; g.add(o); return o; };
     luva(0.0329, M(0xffffff, { map: tex.rotuloGarrafa, roughness: 0.5 })).castShadow = true;                                                    // frente do rótulo, impressa
     luva(0.03285, new THREE.MeshStandardMaterial({ color: 0xdfe6ea, roughness: 0.7, side: THREE.BackSide }));                                     // verso do rótulo, branco, visto através da garrafa
     const azul = M(0x1565ad, { roughness: 0.4 }); cil(0.0145, 0.014, azul, 0, y0 + 0.166, 0, 'y', g, 28); cil(0.0155, 0.003, azul, 0, y0 + 0.1565, 0, 'y', g, 28);
     { const est = M(0x124f88); for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; caixa(0.0012, 0.012, 0.0012, est, Math.cos(a) * 0.0147, y0 + 0.166, Math.sin(a) * 0.0147, g); } }
-    if (cheia) torno(perfilGarrafa.slice(0, 9).map(([r, y]) => [Math.max(0.0001, r - 0.0012), y + 0.001]).concat([[0.0001, 0.126]]), new THREE.MeshPhysicalMaterial({ color: 0x4f9ddc, roughness: 0.05, transparent: true, opacity: 0.62, depthWrite: false, clearcoat: 1 }), 0, y0, 0, g, 48);
+    if (cheia) torno(perfilGarrafa.slice(0, 15).map(([r, y]) => [Math.max(0.0001, r - 0.0012), y + 0.0012]).concat([[0.0262, 0.1262], [0.0001, 0.1262]]), new THREE.MeshPhysicalMaterial({ color: 0x4f9ddc, roughness: 0.05, transparent: true, opacity: 0.62, depthWrite: false, clearcoat: 1 }), 0, y0, 0, g, 64);
     g.traverse((o) => { if (o.isMesh && o.material.transparent) o.castShadow = false; });
   }
-  const kit = { THREE, textura, escovado, tex, rotuloTex, M, mat, malha, caixa, cil, geoR, caixaR, tubo, torno, plaqueta, led, acende, perfil, parafuso, ambiente, garrafa };
+  const pontos = {}, texPonto = (cor) => pontos[cor] || (pontos[cor] = textura((g, W, H) => { const c = new THREE.Color(cor).getStyle().replace('rgb(', 'rgba(').replace(')', ''), gr = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.24, 'rgba(255,255,255,1)'); gr.addColorStop(0.42, c + ',1)'); gr.addColorStop(0.66, c + ',.85)'); gr.addColorStop(1, c + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }, 64, 64));
+  /** Luz andando de A até B: pontos que correm em fila. Desenho didático (na vida real não se vê a luz andar). mover(A, B, tempo, força 0..1). */
+  function luzAndando(cor, pai, tam = 0.021, passo = 0.024, n = 40) {
+    const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    const o = new THREE.Points(geo, new THREE.PointsMaterial({ size: tam, map: texPonto(cor), transparent: true, depthWrite: false }));        /* mistura comum: na soma de luz os pontos somem em cima da mesa clara */ o.frustumCulled = false; o.raycast = () => {}; pai.add(o);
+    o.mover = (A, B, t, forca) => { const L = A.distanceTo(B); o.visible = forca > 0.02 && L > 0.004; if (!o.visible) return; const q = Math.min(n, Math.max(2, Math.round(L / passo))); geo.setDrawRange(0, q);
+      for (let i = 0; i < q; i++) { const k = (i / q + (t * 0.16) / L) % 1; pos[i * 3] = A.x + (B.x - A.x) * k; pos[i * 3 + 1] = A.y + (B.y - A.y) * k; pos[i * 3 + 2] = A.z + (B.z - A.z) * k; } geo.attributes.position.needsUpdate = true; o.material.opacity = forca; };
+    return o;
+  }
+  /** Ondas do campo (indutivo e capacitivo): três anéis que sobem pela meia esfera de detecção, da face até a ponta. */
+  function ondasCampo(pai) {
+    const g = new THREE.Group(); pai.add(g); const aneis = [0, 1, 2].map(() => { const a = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 6, 48), new THREE.MeshBasicMaterial({ color: 0x35d04a, transparent: true, opacity: 0, depthWrite: false })); a.raycast = () => {}; g.add(a); return a; });
+    g.mover = (raio, t, forca, cor) => { g.visible = forca > 0.02; if (!g.visible) return; aneis.forEach((a, i) => { const k = (t * 0.55 + i / 3) % 1, f = k * Math.PI / 2; a.position.z = -raio * Math.sin(f); a.scale.setScalar(Math.max(0.0002, raio * Math.cos(f))); a.material.opacity = forca * Math.sin(Math.PI * k) * 0.95; a.material.color.setHex(cor); }); };
+    return g;
+  }
+  const kit = { luzAndando, ondasCampo, facetar, THREE, textura, escovado, tex, rotuloTex, M, mat, malha, caixa, cil, geoR, caixaR, tubo, torno, plaqueta, led, acende, perfil, parafuso, ambiente, garrafa };
   return Object.assign(kit, criarSensores(kit, CORES_LED));        // corpoSensor, amplificador, refletor, emissor
 }

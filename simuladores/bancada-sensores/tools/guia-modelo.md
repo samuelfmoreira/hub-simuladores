@@ -223,13 +223,19 @@ Passe o mouse em cima de um controle para ver o nome e o valor. Os mesmos ajuste
 
 O **Estúdio do sensor** abre na aba **Testar**: uma bancada só para aquele sensor, separada da linha. Nada do que você faz ali mexe na bancada principal.
 
-1. O sensor fica em cima de uma **mesa de bancada** (1,3 x 0,9 m, a câmera *Bancada* mostra inteira) e já vem ligado numa **fonte 24 V DC** de trilho e numa **lâmpada de teste H1**: marrom no +, azul no −, preto na lâmpada. A fonte e a lâmpada ficam numa base que dá para **arrastar** pela mesa (pegue por qualquer parte: a própria fonte, a lâmpada, a chapa ou a base; clicar na fonte sem arrastar liga e desliga). Os fios são maleáveis e acompanham: vêm pelo tampo da mesa, sobem na base e correm **por cima** dela até os bornes. A base não para em cima do sensor nem da ponta do cabo. Com sensor PNP a lâmpada volta para o 0 V; com NPN, para o +24 V. Clique em **Ligar a fonte 24 V** (ou na própria fonte, no 3D). Os LEDs do sensor acendem, e a H1 acende quando a saída liga.
+1. O sensor fica em cima de uma **mesa de bancada** (1,3 x 0,9 m, a câmera *Bancada* mostra inteira) e já vem ligado numa **fonte 24 V DC** de trilho e numa **lâmpada de teste H1**: marrom no +, azul no −, preto na lâmpada. A fonte e a lâmpada ficam numa base que dá para **arrastar** pela mesa (pegue por qualquer parte: a própria fonte, a lâmpada, a chapa ou a base; clicar na fonte sem arrastar liga e desliga). Os fios são maleáveis e acompanham: vêm pelo tampo da mesa, sobem na base e correm **por cima** dela até os bornes. A base não para em cima do sensor. Com sensor PNP a lâmpada volta para o 0 V; com NPN, para o +24 V. Clique em **Ligar a fonte 24 V** (ou na própria fonte, no 3D). Os LEDs do sensor acendem, e a H1 acende quando a saída liga.
 2. Escolha o **objeto** que fica na frente do sensor (as mesmas oito peças da linha) ou *Sem objeto*.
-3. Mude a **distância** no cursor. O objeto anda no 3D e a câmera acompanha.
+3. Mude a **distância** no cursor ou **arrastando o objeto** no 3D, para perto ou para longe do sensor (até 350 mm). Arrastando o objeto para o lado, ele sai da frente do sensor: é o jeito de ver a saída ligar e desligar com a peça passando. Solto fora da frente, o objeto é retirado.
 4. Faça o **ajuste**: trimpot, chave L·ON/D·ON, Teach, potenciômetro ou as teclas do amplificador de fibra. Dá para usar os controles da aba ou clicar e arrastar no próprio sensor em 3D (a câmera *Ajustes e LEDs* chega perto).
 5. Leia o **resultado**: quanta luz voltou (ou o efeito do objeto, nos indutivos e capacitivos), se o sensor detecta, a tensão no fio preto e a entrada do CLP.
 
 A animação em cima da aba acompanha o teste.
+
+**Mudar as coisas de lugar na mesa.** O **kit do sensor** também se arrasta: pegue pelo sensor, pelo suporte, pelo refletor ou pelo emissor e leve para onde quiser. O suporte, o cabo, o objeto e a régua vão junto, e os fios se refazem sozinhos. O cabo sai por trás e vira para o lado da fonte, para os fios não passarem embaixo do objeto. Para levar o kit para o outro lado da fonte, siga com o mouse até passar por ela. Para **girar a câmera**, arraste o fundo; o botão **Arrumar a mesa** devolve tudo para o lugar.
+
+![O kit do sensor levado para o outro lado da mesa, com o cabo e os fios acompanhando](guia/estudio-kit.png)
+
+**O que se mexe na cena.** O objeto desce na frente do sensor, e a saída muda quando ele cruza o feixe. Os pontos que correm no feixe mostram o caminho da luz: a ida e, no difuso e no retrorreflexivo, a volta, mais forte quando volta mais luz. Nos indutivos e capacitivos, os anéis mostram o campo, do tamanho da distância de detecção. Isso é desenho para explicar: numa máquina real não se vê a luz andar nem o campo.
 
 ![Teste de um difuso no estúdio: fonte ligada, bloco branco a 300 mm](guia/estudio-teste.png)
 
@@ -254,7 +260,7 @@ o sensor sozinho, em tela cheia, fora da bancada:
 - os **nomes das partes** (lentes, LEDs, trimpot, chave, furos de fixação, conector);
 - as **medidas** da folha de dados e uma régua de aço de 150 mm ao lado, para dar a escala;
 - os **fios do cabo** com a cor e a função de cada um, ligados numa fonte 24 V DC e numa lâmpada de teste;
-- seis câmeras prontas: *Sensor*, *Frente*, *Ajustes e LEDs*, *Fios do cabo*, *Conjunto* e *Bancada*;
+- sete câmeras prontas: *Teste*, *Sensor*, *Frente*, *Ajustes e LEDs*, *Fios do cabo*, *Conjunto* e *Bancada*;
 - a lista de todos os modelos à esquerda, para trocar sem sair do estúdio.
 
 Para sobrar mais tela para o 3D, cada janela lateral tem uma **orelha** na beirada (*◀ Modelos* à esquerda, *Teste ▶* à direita): um clique oculta, outro mostra. As caixas *Lista de modelos* e *Explicação*, na barra de cima, fazem o mesmo, e a escolha fica guardada. Na tela principal, a orelha *◀ Painel* oculta o painel da esquerda.

@@ -13,7 +13,7 @@ export function criarSensores(K, CORES) {
     lenteVerm: F(0x4a0709, { roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02 }), lentePreta: F(0x09090b, { roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02 }),
     domo: F(0x7a1014, { roughness: 0.02, clearcoat: 1, clearcoatRoughness: 0.01, transparent: true, opacity: 0.8 }), domoEsc: F(0x1a0406, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.85 }),
     janela: F(0xaab4ba, { roughness: 0.06, clearcoat: 1, transparent: true, opacity: 0.38, depthWrite: false }), janelaAmbar: F(0xe9dfae, { roughness: 0.15, transparent: true, opacity: 0.6 }),
-    niquel: M(0xcdc8b8, { metalness: 1, roughness: 0.27 }), inox: M(0xd6d9dc, { metalness: 1, roughness: 0.2 }), latao: M(0xc9a548, { metalness: 1, roughness: 0.3 }),
+    niquel: M(0xcdc8b8, { metalness: 1, roughness: 0.27 }), inox: M(0xd6d9dc, { metalness: 1, roughness: 0.2 }), latao: M(0xc9a548, { metalness: 1, roughness: 0.3 }), inoxFosco: M(0xc6c1b2, { metalness: 1, roughness: 0.34 }),
     pvc: M(0x3a3e42, { roughness: 0.62 }), pvcPreto: M(0x141516, { roughness: 0.55 }), furo: M(0x050506, { roughness: 0.9 }), creme: M(0xe6e0c6, { roughness: 0.45 }), branco: M(0xecece6, { roughness: 0.4 }),
     cinzaEsc: F(0x2a2d31, { roughness: 0.45 }), cinzaMed: F(0x6c7276, { roughness: 0.45 }),
   };
@@ -21,19 +21,39 @@ export function criarSensores(K, CORES) {
   const impr = (wmm, hmm, fn, k = 24) => textura((g, W, H) => { g.clearRect(0, 0, W, H); g.textBaseline = 'middle'; g.textAlign = 'center'; fn(g, W, H); }, Math.round(wmm * k), Math.round(hmm * k));
   const decal = (t, w, h, x, y, z, pai, ry = 0, rx = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); o.castShadow = false; pai.add(o); return o; };
   /** Impressão em corpo redondo: a etiqueta acompanha a curva do cilindro (eixo z), lida ao longo do comprimento. Plana, ela ficava no ar nas beiradas. */
-  const decalCurvo = (t, comp, arco, R, zc, pai) => { const geo = new THREE.PlaneGeometry(comp, arco, 1, 16), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const px = p.getX(i), a = p.getY(i) / R - 0.6; p.setXYZ(i, -R * Math.sin(a), R * Math.cos(a), zc - px); }       // virada uns 35° para o lado, onde dá para ler geo.computeVertexNormals();
+  const decalCurvo = (t, comp, arco, R, zc, pai) => { const geo = new THREE.PlaneGeometry(comp, arco, 1, 16), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const px = p.getX(i), a = p.getY(i) / R - 0.6; p.setXYZ(i, -R * Math.sin(a), R * Math.cos(a), zc - px); }       /* virada uns 35° para o lado, onde dá para ler */ geo.computeVertexNormals();
     const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); o.castShadow = false; pai.add(o); return o; };
   const texto = (g, t, px, x, y, cor = '#f2f2ee', peso = 700, larg) => { g.font = `${peso} ${px}px Arial, Helvetica, sans-serif`; g.fillStyle = cor; g.fillText(t, x, y, larg); };
   const cache = {};
   const marca = (s, clara = true) => { const k = s.modelo + clara; return cache[k] || (cache[k] = impr(18, 9, (g, W, H) => { const c = clara ? '#f2f2ee' : '#16181a'; texto(g, s.fab.toUpperCase(), H * 0.5, W / 2, H * 0.32, c, 800, W - 8); texto(g, s.modelo.split(' ')[0].replace(/-2416.*/, ''), H * 0.26, W / 2, H * 0.76, c, 600, W - 8); })); };
   /** Furo de fixação passante (atravessa o corpo no eixo X) com bucha metálica dos dois lados. */
   const furoX = (g, y, z, larg, r, bucha) => { cil(r, larg + 0.0003, m.furo, 0, y, z, 'x', g, 16); for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.TorusGeometry(r + 0.00022, 0.00022, 8, 24), bucha); a.position.set(s * (larg / 2 + 0.00005), y, z); a.rotation.y = Math.PI / 2; g.add(a); } };
-  /** Rosca métrica: torneado em dente de serra (não é hélice, mas tem o perfil e o brilho de uma rosca). O eixo fica em Z, de z0 a z1. */
+  /** Rosca métrica de verdade (hélice, com crista, fundo e flancos). Eixo em Z, de z0 a z1. De longe vira um cilindro com a rosca desenhada, senão o passo de 1 mm treme na tela. */
   function rosca(g, r, z0, z1, passo, material) {
-    const p = [[0.0001, z0], [r - passo * 0.6, z0]]; for (let z = z0; z < z1 - passo; z += passo) p.push([r, z + passo * 0.5], [r - passo * 0.6, z + passo]); p.push([r - passo * 0.6, z1], [0.0001, z1]);
-    const o = torno(p, material, 0, 0, 0, g, 40); o.rotation.x = Math.PI / 2; return o;
+    const h = passo * 0.6, perfil = [[0, r], [0.14, r], [0.5, r - h], [0.64, r - h], [1, r]], N = 48, voltas = Math.ceil((z1 - z0) / passo) + 1, pos = [], nor = [], idx = [];
+    for (let v = -1; v < voltas; v++) for (let s = 0; s < 4; s++) { const [f0, r0] = perfil[s], [f1, r1] = perfil[s + 1], dz = (f1 - f0) * passo, dr = r1 - r0, c = Math.hypot(dz, dr), nr = dz / c, nz = -dr / c; if (z0 + (v + f1 + 1) * passo < z0 || z0 + (v + f0) * passo > z1) continue;
+      const b = pos.length / 3; for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2, co = Math.cos(a), se = Math.sin(a); for (const [f, rr] of [[f0, r0], [f1, r1]]) { pos.push(co * rr, se * rr, Math.max(z0, Math.min(z1, z0 + (v + f + i / N) * passo))); nor.push(co * nr, se * nr, nz); } }
+      for (let i = 0; i < N; i++) { const q = b + i * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); geo.setIndex(idx);
+    const perto = new THREE.Group(), longe = new THREE.Group(), lod = new THREE.LOD(); malha(geo, material, 0, 0, 0, perto);
+    for (const z of [z0, z1]) cil(r - h, 0.0002, material, 0, 0, z, 'z', perto, 40);
+    cil(r - h * 0.45, z1 - z0, matRoscaLonge(material), 0, 0, (z0 + z1) / 2, 'z', longe, 40); lod.addLevel(perto, 0); lod.addLevel(longe, 0.55); g.add(lod); return lod;
   }
-  function porca(g, r, z, esp, material) { cil(r, esp, material, 0, 0, z, 'z', g, 6); cil(r * 0.9, esp + 0.0006, material, 0, 0, z, 'z', g, 28); }
+  const roscaLonge = new Map(); function matRoscaLonge(m0) { if (!roscaLonge.has(m0)) { const c = m0.clone(); c.roughness = 0.42; c.color.multiplyScalar(0.86); roscaLonge.set(m0, c); } return roscaLonge.get(m0); }
+  /** Porca sextavada com o chanfro de 30° nos cantos. ap = metade da medida da chave. */
+  function porca(g, ap, z, esp, material, furo) {
+    const N = 72, rc = ap * 0.97, tg = 0.36, e = esp / 2, R = (a) => { const q = ((a % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6; return ap / Math.cos(q); }, pos = [], p = (r, a, zz) => [Math.cos(a) * r, Math.sin(a) * r, zz], tri = (A, B, C) => pos.push(...A, ...B, ...C);
+    for (let i = 0; i < N; i++) { const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2, r0 = R(a0 + 1e-9), r1 = R(a1 - 1e-9), q0 = e - (r0 - rc) * tg, q1 = e - (r1 - rc) * tg;
+      tri(p(r0, a0, -q0), p(r1, a1, -q1), p(r1, a1, q1)); tri(p(r0, a0, -q0), p(r1, a1, q1), p(r0, a0, q0));
+      tri(p(r0, a0, q0), p(r1, a1, q1), p(rc, a1, e)); tri(p(r0, a0, q0), p(rc, a1, e), p(rc, a0, e)); tri(p(r0, a0, -q0), p(rc, a0, -e), p(rc, a1, -e)); tri(p(r0, a0, -q0), p(rc, a1, -e), p(r1, a1, -q1));
+      tri(p(rc, a0, e), p(rc, a1, e), p(furo, a1, e)); tri(p(rc, a0, e), p(furo, a1, e), p(furo, a0, e)); tri(p(rc, a0, -e), p(furo, a0, -e), p(furo, a1, -e)); tri(p(rc, a0, -e), p(furo, a1, -e), p(rc, a1, -e)); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); geo.computeVertexNormals(); return malha(geo, material, 0, 0, z, g);
+  }
+  /** Arruela dentada (trava): anel fino com dentes na volta. */
+  function arruela(g, r1, r2, z, esp, material) {
+    const s = new THREE.Shape(), D = 18; for (let i = 0; i < D; i++) for (const [f, r] of [[0.02, r1], [0.1, r2], [0.62, r2], [0.7, r1]]) { const a = ((i + f) / D) * Math.PI * 2; if (!i && f === 0.02) s.moveTo(Math.cos(a) * r, Math.sin(a) * r); else s.lineTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath();
+    const geo = new THREE.ExtrudeGeometry(s, { depth: esp, bevelEnabled: false }); geo.translate(0, 0, -esp / 2); return malha(geo, material, 0, 0, z, g);
+  }
   /** Cabo com alívio de tração: sai de p0 na direção dir e passa pelos pontos dados. */
   let comCabo = true;
   function cabo(g, p0, pts, r, matCabo = m.pvc, dir = [0, -1, 0]) { g.userData.saidaCabo = { p: p0, d: dir, r }; if (comCabo) tubo([p0, ...pts], r, matCabo, g, 10); }
@@ -111,16 +131,15 @@ export function criarSensores(K, CORES) {
     const ZP = 0.031, corFace = s.fab === 'SICK' ? 0x0e5aa3 : capac ? 0x3c4146 : 0xe0700f, face = F(corFace, { roughness: 0.42, clearcoat: 0.2 }), z0 = 0.0006;
     if (liso) { cil(r, comp - 0.012, F(0x2e3236, { roughness: 0.5 }), 0, 0, comp / 2 - 0.004, 'z', g, 48); cil(r * 0.995, 0.004, face, 0, 0, 0.002, 'z', g, 48); decalCurvo(marca(s), 0.03, 0.015, r + 0.00012, 0.022, g); }
     else { rosca(g, r, 0.004, comp - 0.012, passo, m.niquel); cil(r - passo * 0.6, 0.0042, face, 0, 0, 0.0021 + z0, 'z', g, 40); }
-    cil(r * (liso ? 0.96 : 0.86), 0.0008, face, 0, 0, 0.0004, 'z', g, 40);
+    cil(r * (liso ? 0.96 : 0.86), 0.0008, face, 0, 0, liso ? -0.0002 : 0.0004, 'z', g, 48);
     partes.push([`Face sensora (${capac ? 'eletrodo' : 'bobina e ferrite'} atrás da tampa)`, [0, 0, 0]]);
     if (!liso) {
-      const af = r * 1.63; for (const s2 of [-1, 1]) { porca(g, af, ZP + s2 * 0.0043, 0.004, m.niquel); cil(af * 1.04, 0.0008, m.inox, 0, 0, ZP + s2 * 0.0019, 'z', g, 14); }      // as porcas apertam uma chapa de 3 mm
+      const ap = { M12: 0.0085, M18: 0.012, M30: 0.018 }[s.rosca], af = ap * 1.155, esp = s.rosca === 'M30' ? 0.005 : 0.004; for (const s2 of [-1, 1]) { porca(g, ap, ZP + s2 * (0.0024 + esp / 2), esp, m.niquel, r * 0.9); arruela(g, ap * 1.08, ap * 1.17, ZP + s2 * 0.0019, 0.0007, m.inoxFosco); }      // chave 17, 24 e 36 mm; as porcas apertam uma chapa de 3 mm
       partes.push([`Rosca ${s.rosca} x ${String(passo * 1000).replace('.', ',')} com duas porcas e arruelas dentadas`, [0, af * 0.9, ZP + 0.0043]]);
     } else partes.push(['Corpo liso de 34 mm (fixa com abraçadeira)', [0, r, comp * 0.3]]);
-    cil(r - (liso ? 0 : passo * 0.6), 0.012, liso ? F(0x2e3236, { roughness: 0.5 }) : m.niquel, 0, 0, comp - 0.006, 'z', g, 40);                         // trecho liso de trás
-    cil(r * 0.99 - (liso ? 0 : passo * 0.5), 0.004, m.janelaAmbar, 0, 0, comp - 0.002, 'z', g, 40).castShadow = false;                                      // anel translúcido do LED
-    leds.op = led(CORES[s.leds[0].cor], Math.max(0.0014, r * 0.2), 0, r * 0.7, comp - 0.002, g); partes.push([`LED ${s.leds[0].cor}: saída (visível em toda a volta)`, [0, r * 0.9, comp - 0.002]]);
-    cil(r * 0.9, 0.0016, m.pvcPreto, 0, 0, comp + 0.0008, 'z', g, 32);
+    const rb = liso ? r * 0.998 : r - passo * 0.62; cil(rb, 0.0081, liso ? F(0x2e3236, { roughness: 0.5 }) : m.inoxFosco, 0, 0, comp - 0.00795, 'z', g, 48);           // trecho liso de trás: termina onde começa o anel do LED
+    { const mA = new THREE.MeshPhysicalMaterial({ color: 0xd9cf9c, roughness: 0.22, clearcoat: 0.6, emissive: CORES[s.leds[0].cor], emissiveIntensity: 0 }), an = cil(rb * 0.985, 0.0039, mA, 0, 0, comp - 0.00195, 'z', g, 48); an.userData.cor = CORES[s.leds[0].cor]; an.userData.apagado = 0xd9cf9c; an.userData.forca = 0.55; leds.op = an; }   /* anel do LED: acende na volta toda */ partes.push([`LED ${s.leds[0].cor}: saída (visível em toda a volta)`, [0, r * 0.9, comp - 0.002]]);
+    cil(r * 0.9, 0.0016, m.pvcPreto, 0, 0, comp + 0.0007, 'z', g, 40);
     if (capac) { cil(0.0021, 0.0016, m.furo, r * 0.5, r * 0.45, comp + 0.0012, 'z', g, 14); cil(0.0017, 0.0018, m.latao, r * 0.5, r * 0.45, comp + 0.0014, 'z', g, 14); { const tp = new THREE.Group(); tp.position.set(r * 0.5, r * 0.45, comp + 0.0024); g.add(tp); caixa(0.003, 0.0004, 0.0005, m.furo, 0, 0, 0, tp); g.userData.ctrl = { pot: tp }; alca(g, g, r * 0.5, r * 0.45, comp + 0.003, 0.004, 'pot'); } partes.push(['Potenciômetro de sensibilidade (multivoltas)', [r * 0.5, r * 0.45, comp + 0.0024]]); }
     { const o = torno([[0.0001, 0], [r * 0.6, 0], [r * 0.55, 0.004], [0.0032, 0.013], [0.0001, 0.013]], m.pvcPreto, 0, 0, comp + 0.0016, g, 24); o.rotation.x = Math.PI / 2; }
     cabo(g, [0, 0, comp + 0.013], [[0, -0.004, comp + 0.03], [0.004, -0.03, comp + 0.05]], 0.0023, m.pvc, [0, 0, 1]);
@@ -133,7 +152,7 @@ export function criarSensores(K, CORES) {
     const difusa = s.tipo === 'fibra-difusa', r = difusa ? 0.003 : 0.002, passo = difusa ? 0.00075 : 0.0007, comp = 0.015;
     rosca(g, r, 0.0008, comp, passo, m.niquel); cil(r - passo * 0.6, 0.001, m.niquel, 0, 0, 0.0005, 'z', g, 24);
     leds.em = malha(new THREE.CircleGeometry(r * 0.42, 16), new THREE.MeshStandardMaterial({ color: 0x4a4d50, emissive: CORES.vermelho, emissiveIntensity: 0, roughness: 0.2 }), 0, 0, -0.00005, g, false); leds.em.rotation.y = Math.PI; leds.em.userData.cor = 0xff6a5a;
-    for (const s2 of [-1, 1]) { porca(g, r * 1.75, 0.009 + s2 * 0.003, 0.0022, m.niquel); cil(r * 1.9, 0.0004, m.inox, 0, 0, 0.009 + s2 * 0.0017, 'z', g, 12); }
+    for (const s2 of [-1, 1]) { porca(g, r * 1.55, 0.009 + s2 * 0.00305, 0.0022, m.niquel, r * 0.85); arruela(g, r * 1.62, r * 1.85, 0.009 + s2 * 0.00172, 0.0004, m.inox); }
     cil(r * 0.75, 0.006, m.pvcPreto, 0, 0, comp + 0.003, 'z', g, 16);
     partes.push([`Ponta da fibra ${s.cabeca} (${difusa ? 'M6: emite e recebe pela mesma ponta' : 'M4: uma ponta emite, a outra recebe'})`, [0, 0, 0]], ['Porcas de fixação', [0, r * 1.75, 0.0085]]);
     g.userData.dims = { w: r * 2, h: r * 2, d: comp, centro: [0, 0, comp / 2], redondo: difusa ? 'M6' : 'M4', placa: 0.009 };

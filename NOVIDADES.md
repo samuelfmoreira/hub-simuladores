@@ -2,6 +2,14 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.44.3
+- **Bancada de sensores industriais 1.8.0.1** (original 1.8.0), estúdio do sensor mais vivo:
+  - **arrastar o objeto** no 3D, para perto ou para longe do sensor (até 350 mm) ou para o lado, para ver a saída ligar e desligar com a peça passando;
+  - **arrastar o kit do sensor** (sensor, suporte, refletor ou emissor) e a base da fonte com a lâmpada pela mesa: o cabo, a régua e os fios acompanham sozinhos; o botão **Arrumar a mesa** devolve tudo ao lugar;
+  - pontos correndo no feixe mostram a ida e a volta da luz, e anéis mostram o campo dos indutivos e capacitivos;
+  - nova câmera **Teste** (agora são sete) e guia atualizado com a imagem nova do kit na mesa.
+- Ajustes do HUB reaplicados: sem o gancho de teste, ícone do HUB e as imagens novas do guia otimizadas (24 MB do original viraram 5,4 MB).
+
 ## 1.44.2
 - **Bancada de sensores industriais 1.7.1.1** (original 1.7.1): a garrafa PET de 500 ml ganhou um modelo 3D único, usado igual na esteira e no estúdio do sensor, com o rótulo por fora da garrafa (antes o desenho do rótulo aparecia como um disco dentro dela) e os frisos certos. Ajustes do HUB reaplicados: sem o gancho de teste, guia com imagens otimizadas e ícone do HUB.
 

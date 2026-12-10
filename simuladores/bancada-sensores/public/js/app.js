@@ -258,7 +258,7 @@ function htmlTeste(s) {
 function atualizarTeste() {
   if (!bt || !visor || $('#winSensor').hidden || wsAba !== 'teste') return;
   const T = bt.estado(), e = T.est[0], s = SENS[wsId]; if (!e || e.id !== wsId) return;
-  const ok = T.fonte.ligada && !T.fonte.curto; visor.estado(e, ok); visor.teste(e);
+  const ok = T.fonte.ligada && !T.fonte.curto; visor.teste(e); visor.estado(e, ok);
   if (chaveTst !== wsId) { chaveTst = wsId; $('#wsTexto').innerHTML = htmlTeste(s); }
   const por = (id, v, txt) => { const c = $('#' + id); if (!c) return; if (document.activeElement !== c) c.value = v; $('#' + id + 'Txt').textContent = txt; };
   por('tsDist', e.dist, `${String(e.dist).replace('.', ',')} mm`); por('tsTrim', Math.round(e.trim * 100), `${Math.round(e.trim * 100)} %`); por('tsDset', e.dset, `${Math.round(e.dset)} mm`); por('tsCap', Math.round(e.cap * 100), `${fmt(e.capMm, 1)} mm`);
@@ -273,7 +273,7 @@ function atualizarTeste() {
 $('#wsTexto').addEventListener('click', (ev) => {
   if (wsAba !== 'teste' || !bt) return; const t = ev.target.closest('button'); if (!t) return; const C = (c) => bt.comando(Object.assign({ est: 1 }, c));
   if (t.id === 'tsFonte') C({ cmd: 'fonte', ligada: !bt.estado().fonte.ligada });
-  else if (t.dataset.tp !== undefined) { if (t.dataset.tp) C({ cmd: 'pecaTeste', mat: t.dataset.tp }); else C({ cmd: 'tirarPecaDe' }); }
+  else if (t.dataset.tp !== undefined) { visor.trocar(t.dataset.tp || null); }
   else if (t.dataset.tm) C({ cmd: 'ajuste', campo: 'modo', valor: t.dataset.tm });
   else if (t.dataset.tt) { const r = C({ cmd: 'teach' }); if (r && r.msg) toast(r.msg, r.ok === false ? 'erro' : ''); }
   else if (t.dataset.tk) C({ cmd: 'tecla', tecla: t.dataset.tk });
@@ -313,6 +313,7 @@ $('#wsAltMedidas').addEventListener('click', () => { $('#wsMedidas').checked = !
 $('#chkRotulos').checked = guarda.ler('bs.rotulos', true); $('#cena3d').classList.toggle('sem-rotulos', !$('#chkRotulos').checked);
 $('#chkRotulos').addEventListener('change', (ev) => { $('#cena3d').classList.toggle('sem-rotulos', !ev.target.checked); guarda.por('bs.rotulos', ev.target.checked); });
 $('#wsGira').addEventListener('change', (ev) => visor && visor.girar(ev.target.checked));
+$('#wsArrumar').addEventListener('click', () => visor && visor.arrumar());
 $('#wsVistas').addEventListener('click', (ev) => { if (ev.target.dataset.q && visor) visor.vista(ev.target.dataset.q); });
 $('#wsAbas').addEventListener('click', (ev) => { if (ev.target.dataset.ws) { wsAba = ev.target.dataset.ws; desenharDetalhe(); if (wsAba === 'teste') visor.vista('teste'); } });
 $('#winSensor').addEventListener('click', (ev) => { const b = ev.target.closest('[data-det]'); if (b) abrirDetalhe(b.dataset.det); });

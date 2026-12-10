@@ -19,7 +19,7 @@ export function criarProcesso3D(host, F, api) {
   const L = F.proc.comp, wx = (x) => x - L / 2;
   const cena = new THREE.Scene(); cena.background = new THREE.Color(0xcfd3cf);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.01, 60);
-  const R = criarRender(host, cena, camera, { exposicao: 0.86, raioAO: 0.09, forcaAO: 0.85, aoCair: api.imagemCaiu, aoRestaurar: () => refazerAmbiente() }), renderer = R.renderer;
+  const R = criarRender(host, cena, camera, { perto: 0.01, alvo: () => controles.target, exposicao: 0.86, raioAO: 0.09, forcaAO: 0.85, aoCair: api.imagemCaiu, aoRestaurar: () => refazerAmbiente() }), renderer = R.renderer;
   const rotulos = new CSS2DRenderer(); rotulos.domElement.className = 'p3d-labels'; host.appendChild(rotulos.domElement);
   const controles = new OrbitControls(camera, renderer.domElement);
   controles.enableDamping = true; controles.maxPolarAngle = Math.PI * 0.495; controles.minDistance = 0.12; controles.maxDistance = 6.5;
@@ -72,7 +72,7 @@ export function criarProcesso3D(host, F, api) {
     perfil(0.04, 0.04, 2 * zP - 0.04, 'z', x, 0.22, 0);
   }
   perfil(0.04, 0.04, L - 0.32, 'x', 0, 0.22, -zP);
-  etiqueta('ESTEIRA EST-01  ·  0,03 a 0,30 m/s', 0.17, 0.02, -0.56, Y0 - 0.045, zP + 0.0206, cena, 0, 0, '#16181a', '#e9ecea', 0.55);
+  etiqueta('ESTEIRA EST-01  ·  0,03 a 0,30 m/s', 0.17, 0.02, -0.59, Y0 - 0.045, zP + 0.0208, cena, 0, 0, '#16181a', '#e9ecea', 0.55);
   // guias laterais em barra inox sobre suportes (com janelas nas estações e no expulsor)
   const trechoGuia = (x0, x1, z) => { if (x1 - x0 < 0.02) return; cil(0.004, x1 - x0, mat.inox, (x0 + x1) / 2 - L / 2, Y0 + 0.016, z, 'x', cena, 12); for (const x of [x0 + 0.012, x1 - 0.012]) { cil(0.003, 0.022, mat.zinco, x - L / 2, Y0 + 0.006, z + Math.sign(z) * 0.012, 'y', cena, 8); caixa(0.012, 0.004, 0.016, mat.zinco, x - L / 2, Y0 + 0.016, z + Math.sign(z) * 0.006); } };
   { let a = 0.16; for (const x of F.proc.estacoes.concat([F.proc.expulsor, L - 0.02])) { const j = x > L - 0.05 ? 0 : x === F.proc.expulsor ? 0.07 : 0.04; trechoGuia(a, x - j, ZG + 0.005); a = x + j; } trechoGuia(0.16, F.proc.expulsor - 0.1, -(LB / 2 - 0.005)); trechoGuia(F.proc.expulsor + 0.1, L - 0.02, -(LB / 2 - 0.005)); }
@@ -123,7 +123,7 @@ export function criarProcesso3D(host, F, api) {
     caixa(W - 0.012, 0.008, D - 0.012, m, 0, y0 + 0.004, 0, g);
     for (const s of [-1, 1]) { caixa(W, H, 0.006, m, 0, y0 + H / 2, s * (D / 2 - 0.003), g); caixa(0.006, H, D, m, s * (W / 2 - 0.003), y0 + H / 2, 0, g); caixa(W + 0.012, 0.012, 0.012, m, 0, y0 + H - 0.006, s * (D / 2 + 0.003), g); caixa(0.012, 0.012, D + 0.012, m, s * (W / 2 + 0.003), y0 + H - 0.006, 0, g);
       for (let i = -3; i <= 3; i++) { caixa(0.006, H - 0.03, 0.006, m, i * 0.055, y0 + H / 2 - 0.01, s * (D / 2 + 0.002), g); if (Math.abs(i) < 3) caixa(0.006, H - 0.03, 0.006, m, s * (W / 2 + 0.002), y0 + H / 2 - 0.01, i * 0.05, g); }
-      caixa(0.1, 0.03, 0.008, M(0x0c0d0e), 0, y0 + H - 0.045, s * (D / 2 - 0.002), g); }
+      caixa(0.1, 0.03, 0.0086, M(0x0c0d0e), 0, y0 + H - 0.045, s * (D / 2 - 0.003), g); }
     etiqueta(txt, 0.11, 0.035, 0, y0 + 0.07, D / 2 + 0.0065, g);
     for (const [dx, dz] of [[-0.16, -0.11], [0.16, -0.11], [-0.16, 0.11], [0.16, 0.11]]) { perfil(0.03, 0.03, y0 - 0.03, 'y', dx, (y0 - 0.03) / 2 + 0.015, dz, g); cil(0.018, 0.012, mat.borracha, dx, 0.006, dz, 'y', g); }
     for (const s of [-1, 1]) { perfil(0.03, 0.03, 0.29, 'x', 0, y0 - 0.015, s * 0.11, g); perfil(0.03, 0.03, 0.19, 'z', s * 0.16, 0.15, 0, g); }
@@ -149,13 +149,13 @@ export function criarProcesso3D(host, F, api) {
   caixa(0.68, 0.87, 0.003, M(0x9aa0a2, { map: tex.galvanizado, roughness: 0.5, metalness: 0.75 }), 0, 1.315, 0.022, painel);              // placa de montagem galvanizada
   const matCan = M(0xffffff, { map: tex.canaleta, roughness: 0.7 });
   for (const y of [1.685, 1.40, 0.925]) { caixa(0.62, 0.04, 0.045, matCan, 0, y, 0.046, painel); caixa(0.622, 0.004, 0.047, M(0x8f9699), 0, y + 0.021, 0.046, painel); }
-  for (const x of [-0.3, 0.3]) caixa(0.04, 0.72, 0.045, M(0x9aa1a4, { roughness: 0.7 }), x, 1.305, 0.046, painel);
+  for (const x of [-0.3, 0.3]) caixa(0.04, 0.72, 0.043, M(0x9aa1a4, { roughness: 0.7 }), x, 1.305, 0.0452, painel);
   const trilho = (y) => { caixa(0.54, 0.035, 0.0075, mat.zinco, 0, y, 0.0275, painel); for (let x = -0.25; x <= 0.25; x += 0.025) caixa(0.012, 0.006, 0.0078, M(0x55595c), x, y, 0.0277, painel); };
   trilho(1.545); trilho(1.16);
   const YD = 1.545, ZD = 0.031;
   // disjuntor Q1, fonte PM 1207, S7-1200 (CPU 1212C + SM 1221) e régua X1: ver painel3d.js
   const aparelhos = montarAparelhos(K, painel, YD, ZD, 1.16, { sensor: (id) => F.sensores.find((q) => q.id === id), nome: (id) => nomeBorne(id, F, S), enviar: (c) => api.enviar(c), fabrica: F.fiosFabrica, rotulo, medida: (h) => api.medida && api.medida(h) });
-  plaqueta(rotuloTex([['BANCADA DE SENSORES', 0.4], ['24 Vcc  ·  SIMATIC S7-1200', 0.26, 400]], 0.3, 0.05, '#f4f4f0', '#16181a', { faixa: '#e8a200' }), 0.3, 0.05, 0, 1.745, 0.0235, painel);
+  plaqueta(rotuloTex([['BANCADA DE SENSORES', 0.4], ['24 Vcc  ·  SIMATIC S7-1200', 0.26, 400]], 0.3, 0.05, '#f4f4f0', '#16181a', { faixa: '#e8a200' }), 0.3, 0.05, 0, 1.745, 0.0246, painel);
   // caixa de botoeiras (22 mm) na altura da mão
   const bt = {};
   { const g = new THREE.Group(); g.position.set(0.17, 1.03, 0.022); painel.add(g);
@@ -166,22 +166,34 @@ export function criarProcesso3D(host, F, api) {
   // eletroduto corrugado do painel até a esteira e protetor de cabos no piso
   const pOrig = new THREE.Vector3(-0.2, 0.9, 0.05).applyAxisAngle(new THREE.Vector3(0, 1, 0), painel.rotation.y).add(painel.position);
   tubo([[pOrig.x, 0.9, pOrig.z], [pOrig.x, 0.4, pOrig.z + 0.01], [pOrig.x + 0.03, 0.07, pOrig.z + 0.1], [-1.2, 0.035, 0.05], [-0.86, 0.035, 0.2], [-0.78, 0.08, 0.215], [-0.76, 0.5, 0.2], [-0.74, Y0 - 0.13, 0.185]], 0.013, M(0x2a2d30, { roughness: 0.7 }));
-  { const p = caixa(0.5, 0.03, 0.2, M(0xe2ad18, { roughness: 0.7 }), -1.1, 0.012, 0.1); p.rotation.y = -0.45; const q = caixa(0.5, 0.032, 0.07, M(0x1c1e20, { roughness: 0.8 }), -1.1, 0.013, 0.1); q.rotation.y = -0.45; }
+  { const p = caixa(0.5, 0.03, 0.2, M(0xe2ad18, { roughness: 0.7 }), -1.1, 0.012, 0.1); p.rotation.y = -0.45; const q = caixa(0.497, 0.033, 0.07, M(0x1c1e20, { roughness: 0.8 }), -1.1, 0.013, 0.1); q.rotation.y = -0.45; }
   // canaleta de cabos sob o perfil, do lado dos sensores
-  { const x1 = wx(F.proc.estacoes[3]) + 0.09, x0 = -0.75; caixa(x1 - x0, 0.04, 0.03, M(0xffffff, { map: tex.canaleta, roughness: 0.7 }), (x0 + x1) / 2, Y0 - 0.11, zP + 0.036); caixa(x1 - x0 + 0.002, 0.004, 0.032, M(0x8f9699), (x0 + x1) / 2, Y0 - 0.089, zP + 0.036); }
+  { const x1 = wx(F.proc.estacoes[3]) + 0.115, x0 = -0.75; caixa(x1 - x0, 0.04, 0.03, M(0xffffff, { map: tex.canaleta, roughness: 0.7 }), (x0 + x1) / 2, Y0 - 0.11, zP + 0.036); caixa(x1 - x0 + 0.002, 0.004, 0.032, M(0x8f9699), (x0 + x1) / 2, Y0 - 0.089, zP + 0.036); }
 
   // ---------------------------------------------------------------- estações dos sensores (refeitas quando a montagem muda)
   /** Suporte: perto da esteira é uma coluna de perfil 20x20 presa no canal do perfil; longe é um pedestal no piso. */
   function suporte(g, x, z, yTopo, lado) {
-    if (Math.abs(z) > 0.34) { perfil(0.03, 0.03, yTopo - 0.012, 'y', x + 0.035, (yTopo - 0.012) / 2 + 0.012, z, g); caixaR(0.16, 0.16, 0.012, 0.004, mat.zinco, x + 0.035, 0.006, z, g).rotation.x = Math.PI / 2; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) parafuso(x + 0.035 + a * 0.06, 0.013, z + b * 0.06, g); caixa(0.05, 0.004, 0.03, mat.zinco, x + 0.022, yTopo - 0.002, z, g); return; }
+    if (Math.abs(z) > 0.34) { perfil(0.03, 0.03, yTopo - 0.018, 'y', x + 0.035, (yTopo - 0.018) / 2 + 0.012, z, g); caixaR(0.16, 0.16, 0.012, 0.004, mat.zinco, x + 0.035, 0.006, z, g).rotation.x = Math.PI / 2; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) parafuso(x + 0.035 + a * 0.06, 0.013, z + b * 0.06, g); caixa(0.05, 0.004, 0.03, mat.zinco, x + 0.022, yTopo - 0.002, z, g); return; }
     const zb = lado * (zP + 0.03);
-    perfil(0.02, 0.02, yTopo - (Y0 - 0.08), 'y', x + 0.035, (yTopo + Y0 - 0.08) / 2, zb, g); caixa(0.034, 0.05, 0.004, mat.zinco, x + 0.035, Y0 - 0.05, lado * (zP + 0.022), g); parafuso(x + 0.035, Y0 - 0.045, lado * (zP + 0.0245), g, 'z');
+    perfil(0.02, 0.02, yTopo - 0.006 - (Y0 - 0.08), 'y', x + 0.035, (yTopo - 0.006 + Y0 - 0.08) / 2, zb, g); caixa(0.034, 0.05, 0.004, mat.zinco, x + 0.035, Y0 - 0.05, lado * (zP + 0.022), g); parafuso(x + 0.035, Y0 - 0.045, lado * (zP + 0.0245), g, 'z');
     const comp = Math.abs(z - zb) + 0.03; caixa(0.02, 0.004, comp, mat.zinco, x + 0.035, yTopo - 0.002, (z + zb) / 2, g); parafuso(x + 0.035, yTopo + 0.0015, zb, g); caixa(0.05, 0.004, 0.03, mat.zinco, x + 0.018, yTopo - 0.002, z, g);
   }
   function anteparo(g, x) { const z = ZG - F.fundoMm / 1000; caixa(0.2, 0.11, 0.003, M(0xc3c7c8, { metalness: 0.75, roughness: 0.4, map: escovado('#c9cdce', [2, 1]) }), x, Y0 + 0.058, z - 0.0015, g); for (const dx of [-0.08, 0.08]) { caixa(0.02, 0.08, 0.004, mat.zinco, x + dx, Y0, z - 0.005, g); caixa(0.02, 0.004, Math.abs(z + zP) + 0.01, mat.zinco, x + dx, Y0 - 0.038, (z - zP - 0.02) / 2, g); parafuso(x + dx, Y0 + 0.03, z + 0.0003, g, 'z', 0.003); } }
   const est = [0, 1, 2, 3].map((n) => { const g = new THREE.Group(); cena.add(g); return { g, chave: '', rot: rotulo('', wx(F.proc.estacoes[n]), Y0 + 0.2, ZG + 0.05, cena, 'est'), dados: null }; });
   const matFeixe = (vis) => new THREE.MeshBasicMaterial({ color: vis ? 0xff2a1a : 0xc04cff, transparent: true, opacity: vis ? 0.6 : 0.3, depthWrite: false, blending: THREE.AdditiveBlending });
   const texEst = [1, 2, 3, 4].map((n) => rotuloTex([[`E${n}  ·  ${F.proc.funcoes[n - 1].nome.toUpperCase()}`, 0.52]], 0.12, 0.02, '#e8a200', '#16181a'));
+
+  /** Cabo de um sensor (ou do amplificador), inteiro, da saída do corpo até dentro da canaleta. Longe da esteira, desce pelo pedestal e vem pelo piso. */
+  function caboAte(g, obj, x) {
+    const f = obj.userData.saidaCabo; if (!f) return; obj.updateMatrix(); const P0 = new THREE.Vector3(...f.p).applyMatrix4(obj.matrix), d = new THREE.Vector3(...f.d).transformDirection(obj.matrix), P1 = P0.clone().addScaledVector(d, 0.013), zC = zP + 0.036, xc = x + 0.018, pts = [P0, P1], V = (a, b, c) => pts.push(new THREE.Vector3(a, b, c)), lado = P0.z < 0 ? -1 : 1, yB = Math.max(Y0 - 0.06, P1.y - 0.05);
+    if (Math.abs(P0.z) > 0.36) { const xp = x + 0.054, zq = P0.z - lado * 0.02; V((P1.x + xp) / 2, P1.y - 0.045, P1.z + lado * 0.008); V(xp, P1.y - 0.14, zq); V(xp, 0.16, zq); V(xp, 0.02, zq - lado * 0.04); V(xp, 0.006, zq - lado * 0.1); 
+      const xq = -L / 2 + 0.128 + Math.round((x + 0.35) / 0.25) * 0.006 + (lado < 0 ? 0.003 : 0), zq2 = zP + 0.0235;                                       // pelo piso até a perna da esteira; sobe preso nela com abraçadeiras
+      if (lado < 0) { V(xp - 0.04, 0.006, -0.02); V(xp - 0.1, 0.006, zP + 0.05); } else V((xp + xq) / 2, 0.006, (P0.z + zP) / 2 + 0.03); V(xq + 0.05, 0.006, zP + 0.06); V(xq + 0.004, 0.03, zq2 + 0.012); V(xq, 0.12, zq2); V(xq, 0.4, zq2); V(xq, Y0 - 0.2, zq2); V(xq, Y0 - 0.12, zC - 0.006);
+      for (const yy of [0.15, 0.35, 0.55]) caixa(0.044, 0.005, 0.0075, mat.preto, -L / 2 + 0.14, yy, zP + 0.0232, g); }
+    else if (lado < 0) { V(xc, yB, Math.max(P1.z, -zP - 0.09)); V(xc + 0.004, Y0 - 0.1, -zP - 0.034); V(xc + 0.006, Y0 - 0.142, -zP + 0.01); V(xc + 0.006, Y0 - 0.146, 0); V(xc + 0.006, Y0 - 0.142, zP + 0.004); V(xc + 0.006, Y0 - 0.12, zC); }
+    else { V((P1.x + xc) / 2, Math.min(P1.y - 0.012, yB + 0.02), Math.max(P1.z + d.z * 0.012, zP + 0.034)); V(xc, Y0 - 0.055, zC + 0.004); V(xc, Y0 - 0.095, zC); }
+    tubo(pts.map((q) => [q.x, q.y, q.z]), f.r, mat.cabo, g, 10);
+  }
 
   function montarEstacao(n, e) {
     const E = est[n], x = wx(F.proc.estacoes[n]);
@@ -191,26 +203,26 @@ export function criarProcesso3D(host, F, api) {
     const s = F.sensores.find((q) => q.id === e.id), y = Y0 + HF, d = e.dist / 1000;
     const passante = ['retro', 'barreira', 'fibra-barreira'].includes(s.tipo);
     const zf = passante ? 0.11 : ZG + d, zo = passante ? zf - d : ZG - F.fundoMm / 1000;
-    const sens = corpoSensor(s); sens.position.set(x, y, zf); sens.rotation.y = THREE.MathUtils.degToRad(e.alinh || 0); E.g.add(sens);
+    const sens = corpoSensor(s, false, true); sens.position.set(x, y, zf); sens.rotation.y = THREE.MathUtils.degToRad(e.alinh || 0); E.g.add(sens); if (s.corpo !== 'amplificador') caboAte(E.g, sens, x);
     const fundoC = s.corpo === 'w16' ? 0.042 : s.corpo === 'retangular' ? 0.02 : s.corpo === 'cilindro' ? 0.06 : 0.015, baixo = s.corpo === 'w16' ? 0.028 : s.corpo === 'retangular' ? 0.0155 : 0.014;
     suporte(E.g, x, zf + fundoC * 0.5, y - baixo, 1);
     if (s.corpo === 'cilindro' || s.corpo === 'amplificador') caixa(0.05, baixo * 2 + 0.024, 0.003, mat.zinco, x + 0.012, y + 0.002, zf + fundoC * (s.corpo === 'cilindro' ? 0.52 : 0.6), E.g);   // chapa com furo onde o corpo roscado é preso
-    tubo([[x + 0.004, y - baixo - 0.03, zf + fundoC * 0.8 + 0.025], [x + 0.03, Y0 - 0.02, Math.min(zf + fundoC, zP + 0.06) + 0.014], [x + 0.025, Y0 - 0.09, zP + 0.04]], 0.0022, mat.cabo, E.g);
     const D = { s, corpo: sens, leds: sens.userData.leds, zf, zo, y, x, passante, feixe: null, campo: null, amp: null, ledsEm: null };
     if (s.corpo === 'amplificador') {
-      D.amp = K.amplificador(E.g, x + 0.085, Y0 + 0.04, zP + 0.048); caixa(0.05, 0.05, 0.004, mat.zinco, x + 0.085, Y0 + 0.02, zP + 0.023, E.g);
+      D.amp = K.amplificador(E.g, x + 0.085, Y0 + 0.04, zP + 0.048, true); caboAte(E.g, D.amp.grupo, x + 0.071); caixa(0.05, 0.05, 0.004, mat.zinco, x + 0.085, Y0 + 0.02, zP + 0.023, E.g);
       tubo([[x, y, zf + 0.015], [x + 0.012, y + 0.035, zf + 0.04], [x + 0.07, Y0 + 0.07, zP + 0.02], [x + 0.0835, Y0 + 0.037, zP + 0.0125]], 0.0011, mat.caboPreto, E.g, 6);
     }
     if (passante) {
       suporte(E.g, x, zo - (s.tipo === 'barreira' ? fundoC * 0.5 : 0.012), y - (s.tipo === 'retro' ? 0.03 : baixo), -1);
       if (s.tipo === 'retro') { const r = K.refletor(E.g, x, y + 0.004, zo); caixa(0.03, 0.07, 0.003, mat.zinco, 0.012, -0.004, -0.0095, r); }
-      else if (s.tipo === 'barreira') { const em = corpoSensor(s, true); em.position.set(x, y, zo); em.rotation.y = Math.PI; E.g.add(em); D.ledsEm = em.userData.leds; tubo([[x - 0.004, y - baixo - 0.03, zo - fundoC * 0.8 - 0.025], [x + 0.03, Y0 - 0.05, Math.max(zo - fundoC, -zP - 0.06) - 0.014], [x + 0.03, Y0 - 0.125, -zP - 0.02], [x + 0.03, Y0 - 0.125, zP + 0.02]], 0.0022, mat.cabo, E.g); }
-      else { const p2 = corpoSensor(s); p2.position.set(x, y, zo); p2.rotation.y = Math.PI; E.g.add(p2); caixa(0.05, 0.05, 0.003, mat.zinco, x + 0.012, y + 0.002, zo - 0.009, E.g); tubo([[x, y, zo - 0.015], [x + 0.02, y - 0.03, zo - 0.03], [x + 0.05, Y0 - 0.1, -zP], [x + 0.06, Y0 - 0.1, zP], [x + 0.08, Y0, zP + 0.03], [x + 0.0865, Y0 + 0.037, zP + 0.0125]], 0.0011, mat.caboPreto, E.g, 6); }
+      else if (s.tipo === 'barreira') { const em = corpoSensor(s, true, true); em.position.set(x, y, zo); em.rotation.y = Math.PI; E.g.add(em); D.ledsEm = em.userData.leds; caboAte(E.g, em, x); }
+      else { const p2 = corpoSensor(s, false, true); p2.position.set(x, y, zo); p2.rotation.y = Math.PI; E.g.add(p2); caixa(0.05, 0.05, 0.003, mat.zinco, x + 0.012, y + 0.002, zo - 0.009, E.g); tubo([[x, y, zo - 0.015], [x + 0.02, y - 0.03, zo - 0.03], [x + 0.05, Y0 - 0.1, -zP], [x + 0.06, Y0 - 0.1, zP], [x + 0.08, Y0, zP + 0.03], [x + 0.0865, Y0 + 0.037, zP + 0.0125]], 0.0011, mat.caboPreto, E.g, 6); }
     } else anteparo(E.g, x);
     if (s.optico) { D.feixe = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 1, 10), matFeixe(s.visivel)); D.feixe.rotation.x = Math.PI / 2; E.g.add(D.feixe);
       D.halo = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, 1, 10), new THREE.MeshBasicMaterial({ color: s.visivel ? 0xff2a1a : 0xc04cff, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending })); D.halo.rotation.x = Math.PI / 2; E.g.add(D.halo);
       D.ponto = new THREE.Mesh(new THREE.CircleGeometry(0.0038, 20), new THREE.MeshBasicMaterial({ color: s.visivel ? 0xff5040 : 0xd070ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })); E.g.add(D.ponto); }
-    else { D.campo = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x35d04a, transparent: true, opacity: 0.2, depthWrite: false })); D.campo.rotation.x = -Math.PI / 2; D.campo.position.set(x, y, zf); E.g.add(D.campo); }
+    if (s.optico) { const cor = s.visivel ? 0xff3a26 : 0xb65cff; D.ida = K.luzAndando(cor, E.g); D.volta = K.luzAndando(cor, E.g, 0.015); D.a = new THREE.Vector3(x, y, 0); D.b = new THREE.Vector3(x, y, 0); D.c = new THREE.Vector3(x, y - 0.006, 0); D.d = new THREE.Vector3(x, y - 0.006, 0); }
+    else { D.ondas = K.ondasCampo(E.g); D.ondas.position.set(x, y, zf); D.campo = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x35d04a, transparent: true, opacity: 0.2, depthWrite: false })); D.campo.rotation.x = -Math.PI / 2; D.campo.position.set(x, y, zf); E.g.add(D.campo); }
     E.alcas = (sens.userData.alcas || []).concat(D.amp ? D.amp.alcas : []); for (const o of E.alcas) o.userData.alca.est = n + 1;
     E.dados = D;
   }
@@ -335,30 +347,31 @@ export function criarProcesso3D(host, F, api) {
   window.addEventListener('pointerup', () => { if (apertado) { api.enviar({ cmd: 'botao', b: apertado, v: false }); apertado = null; controles.enabled = true; } });
 
   // ---------------------------------------------------------------- atualização
-  let S = null, mostrarFeixes = true;
+  let S = null, mostrarFeixes = true, tEstado = 0, extV = 0, tLuz = 0;
   // Economia: com a linha parada e ninguém mexendo, a cena só é redesenhada umas duas vezes por segundo. Qualquer mudança visível acorda o laço.
   let ativoAte = performance.now() + 5000, chaveVis = '', tOcioso = 0, mexendo = false; const acordar = (ms = 1500) => { ativoAte = Math.max(ativoAte, performance.now() + ms); };
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove']) renderer.domElement.addEventListener(t, () => acordar(), { passive: true, capture: true });
   controles.addEventListener('change', () => acordar(500));
   function atualizar(novo) {
-    S = novo;
+    S = novo; tEstado = performance.now();
     { const P = novo.proc, k = JSON.stringify([novo.rev, novo.fonte, novo.botoes, novo.clp.on, novo.clp.Q, novo.clp.I, novo.niveis, P.v > 0.001, P.ext, P.pecas ? P.pecas.length : 0, P.sep, P.pass, P.auto, P.iFila, novo.est]); if (k !== chaveVis) { chaveVis = k; acordar(); } }
     S.est.forEach((e, n) => { const chave = e ? `${e.id}|${e.dist}|${e.alinh}` : '-'; if (chave !== est[n].chave) { est[n].chave = chave; montarEstacao(n, e); } });
     const vivos = new Set();
-    for (const p of S.proc.pecas) { vivos.add(p.id); let m = pecas.get(p.id); if (!m) { m = criarPeca(p.mat); pecas.set(p.id, m); const a = posPeca(p, m.userData); m.position.set(a[0], a[1], a[2]); } m.userData.alvo = posPeca(p, m.userData); }
+    for (const p of S.proc.pecas) { vivos.add(p.id); let m = pecas.get(p.id); if (!m) { m = criarPeca(p.mat); pecas.set(p.id, m); const a = posPeca(p, m.userData); m.position.set(a[0], a[1], a[2]); } m.userData.p = p; }
     for (const [id, m] of pecas) if (!vivos.has(id)) { cena.remove(m); m.traverse((o) => o.geometry && o.geometry.dispose()); pecas.delete(id); }
     atualizarFila(S.proc); atualizarPilhas(S.proc);
   }
   const html = (el, t) => { if (el.__h !== t) { el.__h = t; el.innerHTML = t; } }, classe = (el, c) => { if (el.__c !== c) { el.__c = c; el.className = c; } };
-  let nPecasAnt = -1, extAnt = 0, revAnt = -1, toqueAte = 0; for (const t of ['pointerdown', 'pointerup']) renderer.domElement.addEventListener(t, () => { toqueAte = performance.now() + 1500; }, true);
+  let nPecasAnt = -1, revAnt = -1, toqueAte = 0; for (const t of ['pointerdown', 'pointerup']) renderer.domElement.addEventListener(t, () => { toqueAte = performance.now() + 1500; }, true);
   function quadro(dt) {
     if (!S) return;
+    tLuz += dt; const resta = S.proc.v > 0.001 ? 1 : (ativoAte - performance.now()) / 700, forcaAnim = Math.max(0, Math.min(1, resta));         // com a linha parada a luz andando some aos poucos e a cena descansa
     if (sobreLig && aparelhos.modoLigar()) { if (sobreLig.ponto) dica3d.position.copy(sobreLig.ponto); else sobreLig.m.getWorldPosition(dica3d.position); dica3d.position.y += 0.012; html(dica3d.element, sobreLig.t); dica3d.visible = true; } else mostrarDica(arr ? arr.o : sobre);
-    const k = Math.min(1, dt * 18);
-    let mexeu = pecas.size !== nPecasAnt || Math.abs(S.proc.ext - extAnt) > 1e-4 || S.rev !== revAnt || !!arr || naMao || performance.now() < toqueAte; nPecasAnt = pecas.size; extAnt = S.proc.ext; revAnt = S.rev;
-    for (const m of pecas.values()) { const a = m.userData.alvo; if (Math.abs(a[0] - m.position.x) + Math.abs(a[1] - m.position.y) + Math.abs(a[2] - m.position.z) > 0.0002) mexeu = true; m.position.x += (a[0] - m.position.x) * k; m.position.y += (a[1] - m.position.y) * k; m.position.z += (a[2] - m.position.z) * k; m.rotation.x += (a[3] - m.rotation.x) * k; m.rotation.z += (a[4] - m.rotation.z) * k; }
+    const k = 1 - Math.exp(-dt * 30), atraso = Math.min(0.12, (performance.now() - tEstado) / 1000);             // o estado chega a cada 50 ms: entre um e outro a peça segue na velocidade dela, sem dar trancos
+    let mexeu = pecas.size !== nPecasAnt || Math.abs(S.proc.ext - extV) > 1e-4 || S.rev !== revAnt || !!arr || naMao || performance.now() < toqueAte; nPecasAnt = pecas.size; revAnt = S.rev;
+    for (const m of pecas.values()) { const p = m.userData.p, a = posPeca(Object.assign({}, p, { x: p.x + (p.estado === 'esteira' ? S.proc.v * atraso : 0), y: p.y + (p.estado === 'expulsa' ? 0.7 * atraso : 0), tq: p.tq + atraso }), m.userData); if (Math.abs(a[0] - m.position.x) + Math.abs(a[1] - m.position.y) + Math.abs(a[2] - m.position.z) > 0.0002) mexeu = true; m.position.x += (a[0] - m.position.x) * k; m.position.y += (a[1] - m.position.y) * k; m.position.z += (a[2] - m.position.z) * k; m.rotation.x += (a[3] - m.rotation.x) * k; m.rotation.z += (a[4] - m.rotation.z) * k; }
     tex.correia.offset.x -= (S.proc.v * dt * 10) / L; posCorreia = (posCorreia + S.proc.v * dt) % (2 * L); emendas.forEach((e, i) => { const p = (posCorreia + i * L) % (2 * L); e.visible = p < L - 0.02 && p > 0.02; e.position.x = p - L / 2; });
-    const zs = 0.1 - S.proc.ext * 0.22; sapata.position.z = zs; const z1 = ZC - 0.12; haste.scale.y = Math.max(0.01, z1 - zs - 0.012); haste.position.z = (z1 + zs + 0.012) / 2;
+    extV += Math.max(-dt * 6, Math.min(dt * 9, S.proc.ext - extV)); const zs = 0.1 - extV * 0.22; sapata.position.z = zs; const z1 = ZC - 0.12; haste.scale.y = Math.max(0.01, z1 - zs - 0.012); haste.position.z = (z1 + zs + 0.012) / 2;
     bt.b1.position.z = S.botoes.b1 ? 0.089 : 0.092; bt.b2.position.z = S.botoes.b2 ? 0.089 : 0.092;
     if (mexeu) R.sombra(); mexendo = mexeu;
     const C = S.clp; aparelhos.atualizar(S); acende(ledY1, C.on && C.Q[1]);
@@ -384,15 +397,17 @@ export function criarProcesso3D(host, F, api) {
       const peca = e.peca ? F.pecas.find((q) => q.id === e.peca) : null;
       if (D.feixe) {
         const aceso = mostrarFeixes && e.energ && (D.s.tipo !== 'barreira' || e.emissor);
-        D.feixe.visible = D.halo.visible = D.ponto.visible = aceso;
+        D.feixe.visible = D.halo.visible = D.ponto.visible = aceso; if (!aceso) D.ida.visible = D.volta.visible = false;
         if (aceso) {
           let a = D.zf, b = D.zo;
           if (peca && peca.tau < 0.5) { if (D.s.tipo === 'barreira' || D.s.tipo === 'fibra-barreira') { a = D.zo; b = ZG - DIM[peca.forma][2]; } else b = ZG; }
           for (const o of [D.feixe, D.halo]) { o.position.set(D.x, D.y, (a + b) / 2); o.scale.y = Math.max(0.001, Math.abs(a - b)); }
           D.ponto.position.set(D.x, D.y, b + (b < a ? 0.0012 : -0.0012)); D.ponto.rotation.y = b < a ? 0 : Math.PI;
+          D.a.z = a; D.b.z = b; D.ida.mover(D.a, D.b, tLuz, 0.9 * forcaAnim); const livreR = D.s.tipo === 'retro' && b === D.zo;             // volta: do refletor, ou da peça no difuso (quanto mais luz volta, mais forte)
+          D.c.z = b; D.d.z = D.zf; D.volta.mover(D.c, D.d, tLuz, (livreR ? 0.7 : ['difuso', 'bgs', 'fibra-difusa'].includes(D.s.tipo) ? Math.min(0.7, 0.12 + 0.5 * Math.min(1, e.sinal)) : 0) * forcaAnim);
         }
       }
-      if (D.campo) { const alc = D.s.tipo === 'capacitivo' ? e.capMm : D.s.sn; D.campo.scale.setScalar(Math.max(0.002, alc / 1000)); D.campo.visible = mostrarFeixes && e.energ; D.campo.material.color.setHex(e.ativo ? 0xff8a1e : 0x35d04a); D.campo.material.opacity = e.ativo ? 0.38 : 0.2; }
+      if (D.campo) { const alc = D.s.tipo === 'capacitivo' ? e.capMm : D.s.sn; D.ondas.mover(Math.max(0.002, alc / 1000), tLuz * (e.ativo ? 1.8 : 1), mostrarFeixes && e.energ ? forcaAnim : 0, e.ativo ? 0xffa040 : 0x7dff95); D.campo.scale.setScalar(Math.max(0.002, alc / 1000)); D.campo.visible = mostrarFeixes && e.energ; D.campo.material.color.setHex(e.ativo ? 0xff8a1e : 0x35d04a); D.campo.material.opacity = e.ativo ? 0.38 : 0.2; }
     });
   }
   // com a cena escondida (painel de baixo em tela cheia) não se mexe no tamanho nem se desenha
@@ -418,5 +433,5 @@ export function criarProcesso3D(host, F, api) {
   function ligar3d(v) { aparelhos.ligar(v); sobreLig = null; if (v) vista('ligar'); }
   function telaBorne(id) { const m = aparelhos.marcadores.find((q) => q.userData.borne === id); if (!m) return null; const p = m.getWorldPosition(new THREE.Vector3()).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }
   function telaPega(o, id) { const v = aparelhos.pontoDePega(o, id); painel.updateWorldMatrix(true, false); const p = painel.localToWorld(v).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }
-  return { info: () => ({ quadro: renderer.info.render.frame, escala: R.escala(), oclusao: R.alta(), chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }), atualizar, vista, telaDe, ligar3d, telaBorne, telaPega, canaleta: aparelhos.organizar, medir: aparelhos.medir, pausa: (v) => { pausado = v; }, feixes: (v) => { mostrarFeixes = v; }, imagem: R.imagem };
+  return { info: () => ({ quadro: renderer.info.render.frame, escala: R.escala(), oclusao: R.alta(), chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }), atualizar, vista, telaDe, ligar3d, telaBorne, telaPega, canaleta: aparelhos.organizar, medir: aparelhos.medir, pausa: (v) => { pausado = v; }, feixes: (v) => { mostrarFeixes = v; }, imagem: R.imagem, dev: { THREE, cena, camera, controles, R } };
 }
