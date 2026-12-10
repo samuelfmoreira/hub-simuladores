@@ -110,6 +110,7 @@ class Sessao {
     const alvo = this.conexao;
     this.rede.tentando = true; this.t.tentativa = Date.now();
     const cli = new ClienteModbus({ host: alvo.host, port: alvo.port, unitId: alvo.unitId });
+    cli.on('aviso', (m) => { if (this.cli === cli || !this.cli) this.log(m.replace(/^\[HUB\] /, '')); });   // [HUB] endereços opcionais
     this.cli = cli;
     cli.on('erro', (e) => { if (this.cli === cli) this.rede.erro = traduzir(e, alvo); });
     cli.on('fechou', (estava) => {

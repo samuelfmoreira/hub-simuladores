@@ -211,7 +211,10 @@ Bits do `COMANDO`: 0 `LIGA_P101` · 1 `LIGA_QUEIMADOR` · 2 `RESET_TRIP` · 3 `S
 1. **File → New Project → Standard project**, device **CODESYS Control Win V3 x64**.
 2. Botão direito em **Device** → **Add Device** → **Ethernet**. Na aba General, em **Interface**, escolha a placa de rede por onde o simulador chega. No HUB: **SIM-HUB (192.168.100.10)**.
 3. Botão direito em **Ethernet** → **Add Device** → Modbus → **Modbus TCP Slave Device**. O CODESYS passa a ser o servidor.
-4. Na configuração do Slave Device: **Slave Port 502**, **Holding Registers (%IW)** com **10** ou mais e **Input Registers (%QW)** com **4** ou mais, endereço inicial 0.
+4. Na configuração do Slave Device: **Slave Port 502**, **Holding Registers (%IW)** com **10** e **Input Registers (%QW)** com **4** (para usar tudo), endereço inicial 0.
+
+   > **Não é obrigatório criar todos os endereços.** Se o CLP tiver menos coils, entradas ou registradores do que o simulador usa (ou nenhum de uma área), o simulador troca só os que existem: os outros ficam em 0 (desligado) e o log avisa uma vez, por exemplo *"O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3"*. A conexão continua. Crie só o que o seu programa usa.
+
 5. **MainTask**: Cyclic, 20 ms. Em **Add Call**, primeiro `PRG_Modbus_IO`, depois o seu programa.
 
 | Quem | IP | Papel |
@@ -428,7 +431,7 @@ Não há dependências para baixar. Para conferir o modelo: `node tools/teste.js
 | --- | --- | --- |
 | Chip vermelho: "falha: connect ECONNREFUSED" | CLP em STOP, sem o Slave Device, ou IP de outra placa | Ponha o CLP em RUN; confira a Interface do nó Ethernet e o IP na aba Modbus |
 | Chip vermelho: "falha: … ETIMEDOUT" ou sem resposta | IP errado, firewall ou PCs em redes diferentes | Teste com ping; libere a porta 502 no PC do CLP |
-| Erro de endereço ilegal (exceção 2) | Áreas do Slave Device menores que o mapa | 10 holding registers e 4 input registers, ou mais |
+| Aviso "O CLP não tem todos os ... registers" | Áreas do Slave Device menores que o mapa (não é erro: só os endereços que existem são trocados) | Se precisar dos sinais que faltam: 10 holding registers e 4 input registers |
 | Conectado, mas o forno não parte | O programa não ligou os bits, ou falta permissivo | Veja os bits em **Comandos recebidos do CLP** (aba Comando) e o `PRONTO` |
 | O queimador não acende depois de um trip | Falta o reset, ou o pedido de queimador continua ligado | Retire `LIGA_QUEIMADOR` e dê um pulso em `RESET_TRIP` |
 | Trip por TSHH logo na partida | Válvula aberta de uma vez | Use rampa no setpoint |

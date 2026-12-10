@@ -232,4 +232,17 @@ class ServidorModbus {
   }
 }
 
+// [HUB] Endereços opcionais: o CLP pode ter menos endereços do que a célula usa (ver modbus-opcional.js).
+{
+  const { criarEnderecosOpcionais } = require("./modbus-opcional");
+  const P = ClienteModbus.prototype;
+  const o = { lerBits: P.lerBits, lerRegs: P.lerRegs, escreverBits: P.escreverBits, escreverRegs: P.escreverRegs, conectar: P.conectar };
+  const opc = (c) => c._opc || (c._opc = criarEnderecosOpcionais((m) => console.log(m)));
+  P.conectar = function (...a) { opc(this).zerar(); return o.conectar.apply(this, a); };
+  P.lerBits = function (fc, endereco, qtd) { return opc(this).executar(fc, endereco, qtd, (e, q) => o.lerBits.call(this, fc, e, q)); };
+  P.lerRegs = function (fc, endereco, qtd) { return opc(this).executar(fc, endereco, qtd, (e, q) => o.lerRegs.call(this, fc, e, q)); };
+  P.escreverBits = function (endereco, bits) { return opc(this).executar(15, endereco, bits.length, (e, q) => o.escreverBits.call(this, e, bits.slice(0, q))); };
+  P.escreverRegs = function (endereco, valores) { return opc(this).executar(16, endereco, valores.length, (e, q) => o.escreverRegs.call(this, e, valores.slice(0, q))); };
+}
+
 module.exports = { ClienteModbus, ServidorModbus };

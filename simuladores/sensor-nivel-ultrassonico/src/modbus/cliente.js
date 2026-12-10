@@ -165,4 +165,24 @@ class ClienteModbus extends EventEmitter {
   }
 }
 
+// [HUB] Endereços opcionais: o CLP pode ter menos endereços do que o sensor usa (ver modbus-opcional.js).
+const { criarEnderecosOpcionais } = require('./modbus-opcional');
+const pedirOriginal = ClienteModbus.prototype.pedir;
+const conectarOriginal = ClienteModbus.prototype.conectar;
+ClienteModbus.prototype.conectar = function (...args) { if (this._opc) this._opc.zerar(); return conectarOriginal.apply(this, args); };
+ClienteModbus.prototype.pedir = function (r) {
+  if (!this._opc) this._opc = criarEnderecosOpcionais((m) => { if (!this.listenerCount('aviso')) console.log(m); this.emit('aviso', m); });
+  const escrita = r.fc === 15 || r.fc === 16;
+  const valores = escrita ? (r.getValues ? r.getValues() : r.values) || [] : null;
+  const n = escrita ? valores.length : (r.fc === 5 || r.fc === 6 ? 1 : r.quantity);
+  const p = this._opc.executar(r.fc, r.address, n, (a, q) => {
+    if (q === n) return pedirOriginal.call(this, r);
+    const c = { key: r.key ? `${r.key}#${q}` : undefined, priority: r.priority, fc: r.fc, address: a, retries: r.retries };
+    if (escrita) { const gv = r.getValues; c.getValues = () => ((gv ? gv() : r.values) || []).slice(0, q); } else c.quantity = q;
+    return pedirOriginal.call(this, c);
+  });
+  p.catch(() => {});
+  return p;
+};
+
 module.exports = { ClienteModbus, NOME_FC };

@@ -113,3 +113,13 @@ Se a instalação for cancelada ou a internet cair, o HUB tenta de novo sozinho 
 **Laboratório com vários PCs:** num PC com a IA local pronta, abra a engrenagem do assistente e use **Gerar pacote para outros PCs**. O HUB guarda o instalador do Ollama e o modelo na pasta **ia-local** dentro da pasta do HUB. Copie essa pasta para dentro da pasta do HUB dos outros PCs (no PC do aluno, `%LOCALAPPDATA%\HUB-Simuladores`): eles instalam e copiam o modelo de lá, sem baixar nada.
 
 Para trocar o modelo (por exemplo, o Gemma 3 1B, mais leve, para PC com pouca memória), desligar a instalação automática ou usar uma IA na nuvem (Claude, Gemini, ChatGPT), use a engrenagem do painel. Sem nenhuma IA, o assistente continua funcionando, mostrando o trecho certo da base.
+
+## Preciso criar todos os endereços Modbus no CLP?
+
+Não. Na estação de bombeamento TQ-01, no sistema de incêndio SP02, no sensor ultrassônico VEGA, no sensor de temperatura TR66 e na célula robótica 3D guiada por Sistema de Visão, criar os coils, discrete inputs, holding registers e input registers no CLP é opcional. Você pode configurar no Modbus TCP Slave Device (CODESYS) ou no XP325 só os endereços que o seu programa usa, ou menos do que o simulador tem.
+
+- O simulador descobre sozinho, uma vez por conexão, até onde vai cada área do CLP e troca só esses endereços.
+- O que não existe no CLP fica em 0 (desligado) e não é escrito.
+- O log avisa uma vez, por exemplo: "O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3. Os sinais do 4 em diante ficam sem troca e o simulador segue funcionando."
+- A conexão não cai por isso. Se um sinal que você precisa ficou parado em 0, aumente a quantidade daquela área no CLP.
+- Exemplo da TQ-01: o completo é Holding Registers 4, Input Registers 3, Coils 9, Discrete Inputs 6, mas funciona com menos.

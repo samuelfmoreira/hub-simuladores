@@ -2,6 +2,14 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.45.0
+- **Modbus: criar os endereços no CLP ficou opcional.** Na estação de bombeamento TQ-01, no sistema de incêndio SP02, no sensor ultrassônico VEGA, no sensor de temperatura TR66 e na célula robótica 3D guiada por Sistema de Visão (os simuladores que conversam com o CLP como cliente Modbus), o aluno pode criar no Modbus TCP Slave Device (ou no XP325) só os coils, entradas e registradores que o programa dele usa, ou menos do que o simulador tem.
+  - O simulador descobre sozinho, uma vez por conexão, até onde vai cada área do CLP e troca só esses endereços.
+  - O que falta fica em 0 (desligado), e o log avisa uma vez, por exemplo "O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3".
+  - A conexão não cai mais por causa disso. A estação TQ-01 também conecta num CLP sem nenhum input register.
+  - Os guias dizem isso no passo de configurar o servidor Modbus.
+- Versões: estação TQ-01 0.12.1.7, sistema de incêndio 2.0.3.6, VEGA 1.3.0.4, TR66 1.3.1.2, célula robótica 1.3.2.1.
+
 ## 1.44.3
 - **Bancada de sensores industriais 1.8.0.1** (original 1.8.0), estúdio do sensor mais vivo:
   - **arrastar o objeto** no 3D, para perto ou para longe do sensor (até 350 mm) ou para o lado, para ver a saída ligar e desligar com a peça passando;

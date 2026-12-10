@@ -199,7 +199,10 @@ A referência manda na vazão de entrada; a HV-01 (instrutor) manda no consumo. 
 
 ### Modbus TCP (CODESYS Control Win ou XP325) — o caminho principal
 
-1. No CODESYS: dispositivo → *Add Device* → **Ethernet** → *Add Device* → **Modbus TCP Slave Device**. Na configuração: porta **502**, Unit ID **1**, **Holding Registers 4, Input Registers 3, Coils 9, Discrete Inputs 6** — exatamente o que a estação usa.
+1. No CODESYS: dispositivo → *Add Device* → **Ethernet** → *Add Device* → **Modbus TCP Slave Device**. Na configuração: porta **502**, Unit ID **1**, **Holding Registers 4, Input Registers 3, Coils 9, Discrete Inputs 6** — é o que a estação usa por completo.
+
+   > **Não é obrigatório criar todos os endereços.** Se o CLP tiver menos coils, entradas ou registradores do que o simulador usa (ou nenhum de uma área), o simulador troca só os que existem: os outros ficam em 0 (desligado) e o log avisa uma vez, por exemplo *"O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3"*. A conexão continua. Crie só o que o seu programa usa.
+
 2. Crie a lista de variáveis globais **`GVL_SIMULADOR`** e cole o conteúdo de `mastertool/GVL_SIMULADOR.st` (as 22 variáveis da tabela, sem `AT`, mais a interna `IHM_Nivel_SP_Real`).
 3. Abra a aba **Modbus TCP Slave Device I/O Mapping** e ligue cada canal à sua variável: duplo clique na coluna *Variable* → botão `…` → `Application.GVL_SIMULADOR.<nome>`. A ordem é a da tabela: Holding Registers[0..3] = `LT01_Bruto`, `HB_Sim`, `IHM_Velocidade`, `IHM_Setpoint`; Input Registers[0..2] = `Ref_Bruto`, `HB_CLP`, `IHM_Nivel`; Coils[0].Bit0..7 e Coils[1].Bit0 = `S1_Liga` … `LSLL`; Discrete Inputs[0].Bit0..5 = `H1` … `Inv_Reset`. O ícone de cada linha tem que ser o de "variável existente" (sem estrela amarela) e o endereço fica riscado — é o normal. Deixe **Always update variables** ativado.
 4. Crie o programa `PRG_TQ01` com o conteúdo de `mastertool/PRG_TQ01_GVL_SIMULADOR.st` e chame-o na **MainTask**.

@@ -201,6 +201,7 @@ class Session {
       this.log('frame', `${dir} ${hex(buf)}${what}`);
     });
     client.on('warn', (t) => this.log('warn', t));
+    client.on('aviso', (t) => this.log('warn', t.replace(/^\[HUB\] /, '')));   // [HUB] endereços opcionais
     client.on('requestError', (e) => this.log('erro', e.message));
     client.on('error', (e) => this.log('erro', e.code ? `${e.code}: ${e.message}` : e.message));
     client.on('close', (wasConnected) => {

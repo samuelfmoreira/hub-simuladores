@@ -216,4 +216,15 @@ class ServidorModbus {
   }
 }
 
+// [HUB] Endereços opcionais: o CLP pode ter menos registradores do que o TR66 usa (ver modbus-opcional.js).
+{
+  const { criarEnderecosOpcionais } = require('./modbus-opcional');
+  const P = ClienteModbus.prototype;
+  const lerOriginal = P.lerRegistros, escreverOriginal = P.escreverRegistros, conectarOriginal = P.conectar;
+  const opc = (c) => c._opc || (c._opc = criarEnderecosOpcionais((m) => console.log(m)));
+  P.conectar = function (...a) { opc(this).zerar(); return conectarOriginal.apply(this, a); };
+  P.lerRegistros = function (fc, endereco, quantidade) { return opc(this).executar(fc, endereco, quantidade, (e, q) => lerOriginal.call(this, fc, e, q)); };
+  P.escreverRegistros = function (endereco, valores) { return opc(this).executar(16, endereco, valores.length, (e, q) => escreverOriginal.call(this, e, valores.slice(0, q))); };
+}
+
 module.exports = { ClienteModbus, ServidorModbus };

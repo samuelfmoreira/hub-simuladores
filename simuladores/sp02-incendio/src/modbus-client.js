@@ -294,4 +294,23 @@ class ModbusTcpClient extends EventEmitter {
   }
 }
 
+// [HUB] Endereços opcionais: o CLP pode ter menos coils/entradas do que o simulador usa.
+// Cada pedido passa pelo corte de criarEnderecosOpcionais (ver modbus-opcional.js); a cada conexão, recomeça.
+const { criarEnderecosOpcionais } = require('./modbus-opcional');
+const pedidoOriginal = ModbusTcpClient.prototype.request;
+const conectarOriginal = ModbusTcpClient.prototype.connect;
+ModbusTcpClient.prototype.connect = function (...args) { if (this._opc) this._opc.zerar(); return conectarOriginal.apply(this, args); };
+ModbusTcpClient.prototype.request = function (r) {
+  if (!this._opc) this._opc = criarEnderecosOpcionais((m) => { if (!this.listenerCount('aviso')) console.log(m); this.emit('aviso', m); });
+  const escrita = r.fc === 15 || r.fc === 16;
+  const valores = escrita ? (r.getValues ? r.getValues() : r.values) || [] : null;
+  const n = escrita ? valores.length : (r.fc === 5 || r.fc === 6 ? 1 : r.quantity);
+  return this._opc.executar(r.fc, r.address, n, (a, q) => {
+    if (q === n) return pedidoOriginal.call(this, r);
+    const c = { key: r.key ? `${r.key}#${q}` : undefined, priority: r.priority, fc: r.fc, address: a, retries: r.retries };
+    if (escrita) { const gv = r.getValues; c.getValues = () => ((gv ? gv() : r.values) || []).slice(0, q); } else c.quantity = q;
+    return pedidoOriginal.call(this, c);
+  });
+};
+
 module.exports = { ModbusTcpClient, hex, FC_NAMES };

@@ -1,5 +1,5 @@
 <!-- simuladores: sensor-nivel-ultrassonico -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sensor-nivel-ultrassonico 1.3.0.3 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sensor-nivel-ultrassonico 1.3.0.4 -->
 # Menu e parâmetros do sensor ultrassônico VEGA
 
 Menu de configuração do VEGASON 61 simulado (faixa 5 m, zona morta 0,25 m, feixe 11°, 70 kHz). O número do menu é o caminho no display do aparelho.

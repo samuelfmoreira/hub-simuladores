@@ -192,6 +192,8 @@ Atenção ao 0-based e 1-based: o simulador sempre usa o endereço do protocolo 
 
 No CODESYS, o servidor Modbus tem uma área própria para coils e outra para discrete inputs. As coils chegam ao programa como **entradas** e as discrete inputs saem do programa como **saídas**, exatamente o que o simulador espera. Faça este passo se o seu CLP for CODESYS (CODESYS Control Win no PC ou um CLP baseado em CODESYS). Os nomes dos menus seguem a ajuda oficial; em versões antigas o dispositivo se chama "Slave" em vez de "Server".
 
+> **Não é obrigatório criar todos os endereços.** Se o CLP tiver menos coils, entradas ou registradores do que o simulador usa (ou nenhum de uma área), o simulador troca só os que existem: os outros ficam em 0 (desligado) e o log avisa uma vez, por exemplo *"O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3"*. A conexão continua. Crie só o que o seu programa usa.
+
 **4A.1 — Adicionar a rede Ethernet**
 
 1. Abra o projeto da SP02 no CODESYS.
@@ -779,7 +781,7 @@ Para todos: a caixa branca do pressostato mostra em que pressão o contato abre 
 | Falha | Como provocar | O que observar | Como corrigir |
 | --- | --- | --- | --- |
 | Sem 24 Vcc no campo | Desligue o **D4** | Entradas do CLP em 0; os botões NF parecem apertados; nada aciona | Ligue o D4 |
-| Endereço errado | **1ª coil** = 100 | Diagnóstico: **Exceção Modbus 2** (endereço ilegal) | 1ª coil = 0 |
+| Endereço errado | **1ª coil** = 100 | Diagnóstico: **Exceção Modbus 2** (endereço ilegal) e o aviso "O CLP não tem coils a partir do endereço 100"; as entradas ficam paradas em 0 | 1ª coil = 0 |
 | CLP desligado | CLP em STOP ou cabo de rede fora | 3 timeouts, conexão encerrada, nova tentativa a cada 3 s; as contatoras abrem | CLP em RUN |
 
 **11.7 — Roteiro de aula sugerido**

@@ -1,6 +1,6 @@
 # Sensor de temperatura PT100 TR66 (Omnigrad S) + Forno de carga H-101
 
-> **No HUB de Simuladores** este simulador aparece como **Sensor de temperatura PT100 TR66** (versão 1.3.1.1 = a 1.3.1 com os ajustes do HUB),
+> **No HUB de Simuladores** este simulador aparece como **Sensor de temperatura PT100 TR66** (versão 1.3.1.2 = a 1.3.1 com os ajustes do HUB, entre eles os endereços Modbus opcionais),
 > com a tela na porta **3410**. O guia de uso é o `GUIA.md` (botão *Guia* do cartão). Ajustes do HUB, marcados com `[HUB]` no código:
 > `server.js`: porta padrão 3410 (a 3070 já é de outro simulador), configuração do usuário em `data/config.json` (era `config.json`),
 > IP pré-definido do CLP 192.168.100.10 e CLP virtual do Ajuste rápido em 127.0.0.200, porta 502 (reserva: 127.0.0.1:5502);

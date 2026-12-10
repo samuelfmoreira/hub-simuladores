@@ -244,7 +244,10 @@ ferramenta de posição e inclua os valores em Saída > EtherNet/IP. Os programa
 ### Modbus TCP (a célula)
 
 1. No dispositivo Ethernet do CLP, acrescente um **Modbus TCP Slave Device** (servidor), porta **502**.
-2. Quantidades mínimas: **16 coils**, **16 entradas discretas**, **16 holding registers** e **16 input registers**.
+2. Quantidades para usar tudo: **16 coils**, **16 entradas discretas**, **16 holding registers** e **16 input registers**.
+
+   > **Não é obrigatório criar todos os endereços.** Se o CLP tiver menos coils, entradas ou registradores do que o simulador usa (ou nenhum de uma área), o simulador troca só os que existem: os outros ficam em 0 (desligado) e o log avisa uma vez, por exemplo *"O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3"*. A conexão continua. Crie só o que o seu programa usa.
+
 3. No **I/O Mapping**, ligue uma variável com nome próprio a cada endereço das tabelas da seção 4. No servidor do
    CODESYS, o que o cliente **escreve** (coils e holding registers) chega ao programa como **entrada**, e o que o
    cliente **lê** (entradas discretas e input registers) sai do programa como **saída**.

@@ -5,6 +5,7 @@
 const net = require('net');
 const EventEmitter = require('events');
 const TG = require('./tags');
+const { criarEnderecosOpcionais } = require('./modbus-opcional');   // [HUB] endereços opcionais no CLP
 
 function createModbusClient(opts = {}) {
   const ev = new EventEmitter();
@@ -37,10 +38,16 @@ function createModbusClient(opts = {}) {
       bombear();
     }
   }
-  async function lerBits(fc, addr, n) { const r = await transacao(Buffer.from([fc, addr >> 8, addr & 0xff, n >> 8, n & 0xff])); const out = []; for (let i = 0; i < n; i++) out.push(!!(r[2 + (i >> 3)] & (1 << (i & 7)))); return out; }
-  async function lerRegs(fc, addr, n) { const r = await transacao(Buffer.from([fc, addr >> 8, addr & 0xff, n >> 8, n & 0xff])); const out = []; for (let i = 0; i < n; i++) out.push(r.readInt16BE(2 + i * 2)); return out; }
-  async function escreverBits(addr, bits) { const nb = Math.ceil(bits.length / 8), data = Buffer.alloc(nb); bits.forEach((b, i) => { if (b) data[i >> 3] |= 1 << (i & 7); }); await transacao(Buffer.concat([Buffer.from([15, addr >> 8, addr & 0xff, bits.length >> 8, bits.length & 0xff, nb]), data])); }
-  async function escreverRegs(addr, regs) { const data = Buffer.alloc(regs.length * 2); regs.forEach((v, i) => { const x = Math.max(-32768, Math.min(65535, Math.round(v))); data.writeUInt16BE(x < 0 ? x + 65536 : x, i * 2); }); await transacao(Buffer.concat([Buffer.from([16, addr >> 8, addr & 0xff, regs.length >> 8, regs.length & 0xff, regs.length * 2]), data])); }
+  // [HUB] o CLP pode ter menos endereços do que a estação usa: cada tabela é cortada no que existe
+  const opc = criarEnderecosOpcionais((m) => { st.ultimoErro = ''; try { cfg.log(m); } catch (_) { console.log(m); } });   // endereço que falta não é erro
+  const lerBits = (fc, addr, n) => opc.executar(fc, addr, n, (a, q) => lerBitsReal(fc, a, q));
+  const lerRegs = (fc, addr, n) => opc.executar(fc, addr, n, (a, q) => lerRegsReal(fc, a, q));
+  const escreverBits = (addr, bits) => opc.executar(15, addr, bits.length, (a, q) => escreverBitsReal(a, bits.slice(0, q)));
+  const escreverRegs = (addr, regs) => opc.executar(16, addr, regs.length, (a, q) => escreverRegsReal(a, regs.slice(0, q)));
+  async function lerBitsReal(fc, addr, n) { const r = await transacao(Buffer.from([fc, addr >> 8, addr & 0xff, n >> 8, n & 0xff])); const out = []; for (let i = 0; i < n; i++) out.push(!!(r[2 + (i >> 3)] & (1 << (i & 7)))); return out; }
+  async function lerRegsReal(fc, addr, n) { const r = await transacao(Buffer.from([fc, addr >> 8, addr & 0xff, n >> 8, n & 0xff])); const out = []; for (let i = 0; i < n; i++) out.push(r.readInt16BE(2 + i * 2)); return out; }
+  async function escreverBitsReal(addr, bits) { const nb = Math.ceil(bits.length / 8), data = Buffer.alloc(nb); bits.forEach((b, i) => { if (b) data[i >> 3] |= 1 << (i & 7); }); await transacao(Buffer.concat([Buffer.from([15, addr >> 8, addr & 0xff, bits.length >> 8, bits.length & 0xff, nb]), data])); }
+  async function escreverRegsReal(addr, regs) { const data = Buffer.alloc(regs.length * 2); regs.forEach((v, i) => { const x = Math.max(-32768, Math.min(65535, Math.round(v))); data.writeUInt16BE(x < 0 ? x + 65536 : x, i * 2); }); await transacao(Buffer.concat([Buffer.from([16, addr >> 8, addr & 0xff, regs.length >> 8, regs.length & 0xff, regs.length * 2]), data])); }
 
   // valor de engenharia <-> registrador
   const paraReg = (t, v) => (t.tipo === 'BOOL' ? !!v : Math.round(Number(v) * (t.mb.escala || 1)));
@@ -55,7 +62,7 @@ function createModbusClient(opts = {}) {
       sock.once('error', falha);
       sock.setTimeout(5000, () => { if (!resolvido) falha(new Error('timeout de conexão')); });
       sock.on('connect', async () => {
-        sock.setTimeout(0); st.conectado = true;
+        sock.setTimeout(0); st.conectado = true; opc.zerar();
         sock.on('data', receber);
         sock.on('close', () => { st.conectado = false; if (pendente) { clearTimeout(pendente.timer); pendente.reject(new Error('conexão fechada')); pendente = null; } for (const t of filaTx) t.reject(new Error('conexão fechada')); filaTx = []; pararPolling(); ev.emit('conexao', false); });
         sock.on('error', (e) => { st.ultimoErro = e.message; st.erros++; });

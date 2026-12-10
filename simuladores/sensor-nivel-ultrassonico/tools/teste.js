@@ -195,8 +195,10 @@ async function fila() {
   ok(ordem.slice(1).join(',') === 'P0,P2' || ordem.join(',') === 'P0,P2,P3', `prioridade: depois da que já estava em voo, sai primeiro a mais urgente (${ordem.join(' → ')})`);
   const t0 = Date.now(); await Promise.all(Array.from({ length: 10 }, (_, i) => c.pedir({ fc: 4, address: 0, quantity: 1, priority: 1, key: 'k' + i })));
   ok(Date.now() - t0 >= 80, `uma de cada vez com 10 ms entre frames: 10 leituras levaram ${Date.now() - t0} ms`);
-  let erro = ''; await c.pedir({ fc: 4, address: 100, quantity: 2, priority: 1 }).catch((e) => { erro = e.message; });
-  ok(/exceção Modbus 2/.test(erro) && c.conectado, 'endereço que não existe: exceção 2 informada e a conexão continua');
+  // [HUB] endereços opcionais: o que o CLP não tem vira 0 e a conexão continua, com um aviso
+  let erro = '', aviso = ''; c.once('aviso', (m) => { aviso = m; });
+  const lido = await c.pedir({ fc: 4, address: 100, quantity: 2, priority: 1 }).catch((e) => { erro = e.message; });
+  ok(!erro && Array.isArray(lido) && lido.join() === '0,0' && /não tem/.test(aviso) && c.conectado, 'endereço que não existe: vira 0, aviso no log e a conexão continua');
   c.fechar(); await clp.parar();
 }
 

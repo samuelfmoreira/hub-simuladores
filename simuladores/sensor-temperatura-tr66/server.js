@@ -35,7 +35,7 @@ const { ClienteModbus } = require('./src/modbus');
 const { ClpVirtual } = require('./src/clp-virtual');
 const { MAPA_ENTRADAS_CLP, MAPA_SAIDAS_CLP, montarRegistros, lerComandos } = require('./src/mapa-modbus');
 
-const VERSAO = '1.3.1.1';   // [HUB] 1.3.1 + ajustes do HUB
+const VERSAO = '1.3.1.2';   // [HUB] 1.3.1 + ajustes do HUB
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- Argumentos de linha de comando ----------------------------------------
@@ -81,6 +81,7 @@ const linkHart = new LinkHart(tx);     // registra os quadros HART de cada coman
 const comunicador = { ligado: false }; // o comunicador de mão está com as garras no laço?
 const clpVirtual = new ClpVirtual();
 const mb = new ClienteModbus();
+mb._opc = require('./src/modbus-opcional').criarEnderecosOpcionais((m) => { m = m.replace(/^\[HUB\] /, ''); rede.aviso = rede.aviso ? rede.aviso + ' ' + m : m; console.log('  ' + m); });   // [HUB] endereços opcionais
 
 const sim = {
   tempo: 0,            // s de processo simulados
@@ -154,7 +155,7 @@ async function cicloModbus() {
   const t0 = Date.now();
   if (sim.fonte !== 'manual' && rede.desejada) {
     try {
-      if (!mb.conectado) await mb.conectar(rede.alvo.host, rede.alvo.porta, cfg.unidade);
+      if (!mb.conectado) { rede.aviso = ''; await mb.conectar(rede.alvo.host, rede.alvo.porta, cfg.unidade); }
       rede.batimento = (rede.batimento + 1) & 0xffff;
       const regs = montarRegistros(proc.estado(), tr66.s, rede.batimento);
       await mb.escreverRegistros(cfg.baseEscrita, regs);
@@ -345,7 +346,7 @@ function estado() {
     hart: { ligado: comunicador.ligado, log: linkHart.log },
     rede: {
       conectado: mb.conectado, desejada: rede.desejada, alvo: rede.alvo,
-      ok: rede.ok, erros: rede.erros, ultimoErro: rede.ultimoErro, cicloMs: rede.cicloMs,
+      ok: rede.ok, erros: rede.erros, ultimoErro: rede.ultimoErro, aviso: rede.aviso || '', cicloMs: rede.cicloMs,
       regsEscritos: rede.regsEscritos, regsLidos: rede.regsLidos,
       cfg: sim.fonte === 'demo' ? MODBUS_DEMO : config.modbus,
     },

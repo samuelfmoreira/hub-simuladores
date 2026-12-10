@@ -454,6 +454,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <p>Atenção ao 0-based e 1-based: o simulador sempre usa o endereço do protocolo (começa em 0). Se o seu CLP ou software numerar a partir de 1, some 1 ao preencher (é para isso que serve a coluna de notação 0x/1x).</p>
 <h2 id="passo-4a-configurar-o-clp-como-servidor-modbus-no-codesys">Passo 4A — Configurar o CLP como servidor Modbus no CODESYS</h2>
 <p>No CODESYS, o servidor Modbus tem uma área própria para coils e outra para discrete inputs. As coils chegam ao programa como <strong>entradas</strong> e as discrete inputs saem do programa como <strong>saídas</strong>, exatamente o que o simulador espera. Faça este passo se o seu CLP for CODESYS (CODESYS Control Win no PC ou um CLP baseado em CODESYS). Os nomes dos menus seguem a ajuda oficial; em versões antigas o dispositivo se chama "Slave" em vez de "Server".</p>
+<blockquote><p><strong>Não é obrigatório criar todos os endereços.</strong> Se o CLP tiver menos coils, entradas ou registradores do que o simulador usa (ou nenhum de uma área), o simulador troca só os que existem: os outros ficam em 0 (desligado) e o log avisa uma vez, por exemplo <em>"O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3"</em>. A conexão continua. Crie só o que o seu programa usa.</p></blockquote>
 <p><strong>4A.1 — Adicionar a rede Ethernet</strong></p>
 <ol>
 <li>Abra o projeto da SP02 no CODESYS.</li>
@@ -1658,7 +1659,7 @@ GVL_SIM.xSimOut[9] := RAX7;  GVL_SIM.xSimOut[10] := RAX8;
 <tr>
 <td>Endereço errado</td>
 <td><strong>1ª coil</strong> = 100</td>
-<td>Diagnóstico: <strong>Exceção Modbus 2</strong> (endereço ilegal)</td>
+<td>Diagnóstico: <strong>Exceção Modbus 2</strong> (endereço ilegal) e o aviso "O CLP não tem coils a partir do endereço 100"; as entradas ficam paradas em 0</td>
 <td>1ª coil = 0</td>
 </tr>
 <tr>

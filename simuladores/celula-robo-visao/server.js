@@ -265,6 +265,7 @@ function escreverVisao(VO) {
 // Modbus TCP: a célula é cliente; cada ciclo escreve tudo e lê tudo
 // ---------------------------------------------------------------------
 const mb = new ClienteModbus();
+mb._opc = require("./modbus-opcional").criarEnderecosOpcionais((m) => log("Modbus: " + m.replace(/^\[HUB\] /, "")));   // [HUB] endereços opcionais
 const clp = { estado: "desligado", erro: "", ciclos: 0, cicloMs: 0, porSegundo: 0, _n: 0, _t: Date.now(), geracao: 0 };
 let timerModbus = null;
 

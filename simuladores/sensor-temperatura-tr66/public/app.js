@@ -405,7 +405,8 @@ function desenharModbus(e) {
   $('bConectar').disabled = !real; $('bDesconectar').disabled = !real || !r.desejada;
   $('mbCont').textContent = `${r.ok} / ${r.erros}`;
   $('mbCiclo').textContent = r.conectado ? (r.cicloMs < 1 ? '< 1 ms' : r.cicloMs + ' ms') : '—';
-  $('mbErro').innerHTML = r.ultimoErro && e.fonte !== 'manual' ? `<div class="aviso falha" style="margin-top:8px">${r.ultimoErro}</div>` : '';
+  $('mbErro').innerHTML = r.ultimoErro && e.fonte !== 'manual' ? `<div class="aviso falha" style="margin-top:8px">${r.ultimoErro}</div>`
+    : r.aviso && r.conectado && e.fonte !== 'manual' ? `<div class="aviso" style="margin-top:8px">${r.aviso}</div>` : '';   // [HUB] endereços opcionais
   $('rotLeitura').textContent = `(lê · FC 0${m.fcLeitura})`;
 
   const vivo = r.conectado && e.fonte !== 'manual';
