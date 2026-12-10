@@ -2,7 +2,13 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
-## 1.45.0
+## 1.46.0
+- **Novo simulador: Bancada didática de eletropneumática** (1.6.0.1, tela na porta 3420). Bancada em 3D com compressor de parafuso e reservatório, Lubrefil, válvulas 5/2 e 3/2 (solenoide, duplo solenoide, duplo piloto e de botão), válvulas de fluxo, alternadora, simultaneidade e escape rápido, cilindros com sensores magnéticos e um processo de alimentar, carimbar e expulsar peças.
+  - O aluno põe os tubos e os cabos no diagrama (folha única, como no FluidSIM) ou direto no 3D, monta o comando com botoeiras, relés e relé de tempo, mede com o multímetro e depois passa o comando para um S7-1200 virtual programado em Ladder.
+  - 7 montagens prontas com aviso de erro de ligação, missões, trajeto-tempo e cada peça em vista explodida e em corte.
+  - Sem rede: o CLP é virtual. Restaurar original apaga o que ficou guardado no navegador.
+  - O assistente do HUB já conhece o guia da bancada.
+
 - **Modbus: criar os endereços no CLP ficou opcional.** Na estação de bombeamento TQ-01, no sistema de incêndio SP02, no sensor ultrassônico VEGA, no sensor de temperatura TR66 e na célula robótica 3D guiada por Sistema de Visão (os simuladores que conversam com o CLP como cliente Modbus), o aluno pode criar no Modbus TCP Slave Device (ou no XP325) só os coils, entradas e registradores que o programa dele usa, ou menos do que o simulador tem.
   - O simulador descobre sozinho, uma vez por conexão, até onde vai cada área do CLP e troca só esses endereços.
   - O que falta fica em 0 (desligado), e o log avisa uma vez, por exemplo "O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3".

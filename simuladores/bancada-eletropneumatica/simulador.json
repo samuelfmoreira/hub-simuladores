@@ -1,0 +1,41 @@
+{
+  "id": "bancada-eletropneumatica",
+  "nome": "Bancada didática de eletropneumática",
+  "fabricante": "Didática · ref. Festo · S7-1200",
+  "tipo": "Eletropneumática com CLP e Ladder",
+  "versao": "1.6.0.1",
+  "descricao": "Bancada de eletropneumática em 3D: compressor de parafuso com reservatório, Lubrefil, válvulas 5/2 e 3/2 solenoide, cilindros com sensores magnéticos e um processo de alimentar, carimbar e expulsar peças. O aluno põe os tubos e os cabos no diagrama pneumático e no diagrama elétrico (ou direto no 3D), monta o comando com botoeiras e relés, mede com o multímetro e depois passa o comando para um S7-1200 virtual programado em Ladder. Cada peça abre em vista explodida e em corte.",
+  "protocolos": [],
+  "papel": "Sem rede: o S7-1200 é virtual e o Ladder é feito na tela",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3420,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": false,
+    "portas": [],
+    "descricaoIp": "sem rede: CLP virtual na tela"
+  },
+  "variaveis": {},
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": []
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "laboratorio",
+    "diagnostico"
+  ],
+  "cor": "#0091DC",
+  "icone": "icone.svg",
+  "ordem": 510,
+  "pacote": "sim-bancada-eletropneumatica"
+}
