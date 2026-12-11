@@ -95,7 +95,7 @@ Na aba **Instalar**, **Começar instalação do zero** deixa a unidade como cheg
 
 | Tarefa | Como fazer | Se errar |
 |---|---|---|
-| 1. Abastecer o tanque | abrir a tampa do bocal (clique nela no 3D), segurar **Despejar** até o nível ficar entre MÍN e MÁX no visor (36 a 42 L) e fechar a tampa | com menos de 15 L, LS1 não deixa K1 atracar; acima do MÁX ou com a tampa aberta vira ocorrência |
+| 1. Abastecer o tanque | abrir a tampa do bocal (clique nela no 3D): entra o funil, o tanque fica translúcido e a câmera mostra o bocal e o visor juntos; segurar **Despejar** e acompanhar o nível pela etiqueta ao lado do visor e pela régua da tarefa, até ficar entre MÍN e MÁX (36 a 42 L); fechar a tampa | com menos de 15 L, LS1 não deixa K1 atracar; acima do MÁX ou com a tampa aberta vira ocorrência |
 | 2. Ligar as mangueiras | clicar em cada tampão vermelho para tirar; **arrastar** a mangueira de um ponto ao outro (ela acompanha o cursor e encaixa no ponto verde); **segurar o clique** em cada ponta para apertar com a chave de boca, até o ponto ficar verde | ponta só rosqueada à mão (laranja) vaza conforme a pressão; mangueira solta com a bomba ligada jorra óleo e o nível cai; A e B trocadas: a haste anda ao contrário |
 | 3. Ligar os cabos | régua de bornes: clicar no borne e depois no dispositivo; **segurar o clique no borne** para apertar o parafuso (laranja = solto, verde = apertado); o × retira o cabo | borne solto dá mau contato (relé batendo, sensor falhando); no cabo do motor dá falta de fase: o motor ronca, a corrente sobe e FT1 desarma; bobinas trocadas invertem o movimento; sensores trocados travam o automático |
 | 4. Conferir o sentido de giro | toque em LIGA e olhe a marca branca do acoplamento pela janela da lanterna | giro invertido: a bomba não aspira; desligue e inverta duas fases |
@@ -103,6 +103,8 @@ Na aba **Instalar**, **Começar instalação do zero** deixa a unidade como cheg
 | 6. Ajustar o relé térmico | dial de FT1 na corrente de placa do motor (4,9 A) | ajuste baixo: FT1 desarma e H2 acende |
 | 7. Testar em manual | AVANÇA deve fazer a haste sair e RECUA recolher | o simulador avisa se andar ao contrário |
 | 8. Liberar em automático | haste recuada, S5 em AUTO, dois ciclos completos | |
+
+![Abastecendo: funil no bocal, galão despejando e o nível ao lado do visor](guia/abastecer.jpg)
 
 Cores dos pontos de conexão: vermelho com tampão, azul livre, laranja ligado sem aperto, verde apertado. Dois cliques rápidos numa ponta soltam a mangueira. A lista de mangueiras da tarefa 2 é um atalho que liga sem apertar. As etiquetas Y1, Y2, Y3, FC1 e FC2 estão nas peças do 3D e as letras P, T, A e B estão gravadas no bloco. As **Ocorrências** listam o que deu errado no caminho. **Unidade pronta** volta tudo ligado e calibrado.
 

@@ -33,7 +33,7 @@ button,input,select{font:inherit;color:inherit}
 <header class="top">
   <span class="mark" aria-hidden="true"></span>
   <h1>Unidade hidráulica de potência</h1>
-  <span class="sub">Simulador 3D com painel de comando elétrico · v1.2.1</span>
+  <span class="sub">Simulador 3D com painel de comando elétrico · v1.2.2</span>
   <span class="sp"></span>
   <button class="ghost" id="btnColL" aria-pressed="true" title="Mostrar ou ocultar o painel de comando">Painel</button>
   <button class="ghost" id="btnColR" aria-pressed="true" title="Mostrar ou ocultar os diagramas e os instrumentos">Diagramas</button>
@@ -180,6 +180,11 @@ kbd{font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;paddi
   #wires .rm{cursor:pointer}
   #wires .rm:hover circle{stroke:#ff5a4d}
   #tPour{touch-action:none;user-select:none}
+  .fillrow{display:flex;gap:12px;align-items:stretch}
+  .lvl{position:relative;width:50px;min-height:118px;border:2px solid #8d9aa7;border-radius:4px;background:var(--bg);overflow:hidden;flex:none}
+  .lvl i{position:absolute;left:0;right:0;bottom:0;height:0;background:#d89a14;transition:height .1s linear}
+  .lvl b{position:absolute;left:0;right:0;font:700 9px var(--f-mono);border-bottom:2px solid #ff5a4d;color:#fff;text-align:center;line-height:1.5;text-shadow:0 0 3px #000}
+  #lvlNum{font:700 18px var(--f-mono);color:var(--accent);text-align:center}
   .occ{margin:0;padding-left:18px;font-size:13px;color:#ffb3ab;display:flex;flex-direction:column;gap:3px}
   </style>
   <section class="pane" id="pane-mont" hidden>
@@ -244,6 +249,8 @@ kbd{font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;paddi
 .lbl.sel{background:var(--accent);color:#14100a;border-color:#fff}
 .lbl:hover{border-color:#fff}
 #labels.inst .lbl{pointer-events:none;opacity:.7}
+.lvltag{position:absolute;left:0;top:0;background:rgba(14,18,22,.92);border:2px solid var(--accent);color:#fff;border-radius:8px;padding:4px 10px;font:600 13.5px var(--f-body);white-space:nowrap;pointer-events:none}
+.lvltag.ok{border-color:var(--ok)}.lvltag.bad{border-color:var(--crit)}
 .lbl.min{padding:2px}.lbl.min span{display:none}.lbl.min:hover span,.lbl.min.sel span{display:inline;padding-right:7px}
 .tb{position:absolute;top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:rgba(14,18,22,.84);border:1px solid var(--line);border-radius:8px;padding:6px 8px;backdrop-filter:blur(6px);max-width:calc(100% - 20px)}
 .tb.l{left:10px}
@@ -276,7 +283,7 @@ body.grab,body.grab *{user-select:none!important;-webkit-user-select:none!import
 </style>
 <section class="stage" id="stage" aria-label="Cena 3D da unidade hidráulica">
   <canvas id="gl"></canvas>
-  <div id="labels"></div>
+  <div id="labels"><div class="lvltag" id="lvlTag" style="display:none"></div></div>
   <div class="tb l">
     <select id="selView" aria-label="Vista da câmera">
       <option value="geral">Vista geral</option><option value="frente">Frente</option><option value="topo">Topo</option>
@@ -2108,7 +2115,7 @@ const steelM = () => M(0x8a9097, .4, .75), darkM = () => M(0x17191c, .55, .3), b
 /* ---------- 1. tanque ---------- */
 {
   const g = G('tank');
-  const paint = M(0xd3d7db, .48, .3, .10);
+  const paint = M(0xd3d7db, .48, .3, .10); R3.tankMat = paint;
   mk(box(TK.L, TK.H, TK.W), paint, g, [0, TK.y0 + TK.H / 2, 0]).renderOrder = 3;
   const st = steelM();
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {            // pés
@@ -2560,13 +2567,23 @@ const WRENCH = new THREE.Group(); WRENCH.visible = false; scene.add(WRENCH);
   const jm = mk(new THREE.ExtrudeGeometry(jaw, { depth: .005, bevelEnabled: false }), st, WRENCH, [0, 0, -.0025]); jm.rotation.z = Math.PI / 2;
   for (const c of WRENCH.children) c.castShadow = false;
 }
-const JUG = new THREE.Group(); JUG.visible = false; scene.add(JUG);
+const JUG = new THREE.Group(); JUG.visible = false; scene.add(JUG);        // a origem do grupo é a ponta do bico: o galão gira em torno dela
+const FUNNEL = new THREE.Group(); FUNNEL.visible = false; scene.add(FUNNEL);
+let STREAM;
 {
-  const pl = M(0x1e63c8, .45, .05);
-  mk(box(.11, .15, .07), pl, JUG, [0, 0, 0]); mk(cyl(.014, .03, 16), M(0xf2f2f0, .5, 0), JUG, [-.04, .088, 0]);
-  mk(new THREE.TorusGeometry(.024, .006, 8, 16, Math.PI), pl, JUG, [.025, .078, 0]);
-  plate(labelTex(['ÓLEO HIDRÁULICO', 'ISO VG 46', '20 L'], { w: 256, h: 220, size: [24, 40, 30], bg: '#f5d21f', fg: '#111', border: '#111' }), .07, .06, JUG, [0, -.01, .0355]);
-  JUG.userData.stream = mk(cyl(.005, 1, 10), new THREE.MeshPhysicalMaterial({ color: 0xd89a14, roughness: .1, transparent: true, opacity: .85 }), scene); JUG.userData.stream.visible = false; JUG.userData.stream.castShadow = false;
+  const pl = M(0x1e63c8, .45, .05), bx = .045, by = -.112;                 // centro do corpo em relação ao bico
+  mk(box(.11, .15, .07), pl, JUG, [bx, by, 0]); mk(cyl(.013, .034, 16), M(0xf2f2f0, .5, 0), JUG, [0, -.017, 0]); mk(cyl(.0145, .006, 16), M(0xd9d9d6, .5, 0), JUG, [0, -.03, 0]);
+  mk(new THREE.TorusGeometry(.024, .006, 8, 16, Math.PI), pl, JUG, [bx + .028, by + .078, 0]);
+  plate(labelTex(['ÓLEO HIDRÁULICO', 'ISO VG 46', '20 L'], { w: 256, h: 220, size: [24, 40, 30], bg: '#f5d21f', fg: '#111', border: '#111' }), .07, .06, JUG, [bx, by - .01, .0355]);
+  const fp = R3.fillerPos, zinc = M(0xc4cace, .3, .85); zinc.side = THREE.DoubleSide;
+  mk(new THREE.CylinderGeometry(.044, .012, .05, 28, 1, true), zinc, FUNNEL, [fp.x, fp.y, fp.z]);       // funil apoiado no bocal
+  mk(new THREE.CylinderGeometry(.012, .009, .04, 16, 1, true), zinc, FUNNEL, [fp.x, fp.y - .045, fp.z]);
+  mk(new THREE.TorusGeometry(.044, .0018, 6, 28), zinc, FUNNEL, [fp.x, fp.y + .025, fp.z], [Math.PI / 2, 0, 0]);
+  // filete: sai do bico com velocidade horizontal e cai em parábola até o centro do funil
+  const S0 = V3(fp.x + .03, fp.y + .085, fp.z), pts = []; JUG.userData.spout = S0;
+  for (let i = 0; i <= 10; i++) { const t = i / 10 * .158; pts.push(V3(S0.x - .19 * t, S0.y - 4.905 * t * t, S0.z)); }
+  STREAM = mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .0042, 8, false), new THREE.MeshPhysicalMaterial({ color: 0xd89a14, roughness: .08, transparent: true, opacity: .9 }), scene);
+  STREAM.visible = false; STREAM.castShadow = false;
 }
 
 /* ---------- vazamentos: jato de óleo quando há mangueira solta ---------- */
@@ -3555,7 +3572,7 @@ on($('#btnQuiz'), 'click', () => {
 /* ---------- modo instalação ---------- */
 const HOPT = { P: [['', 'solta'], ['1', 'bomba → bloco (P)']], R: [['', 'solto'], ['1', 'bloco (T) → resfriador']], A: [['', 'solta'], ['cap', 'traseira do cilindro'], ['rod', 'lado da haste']], B: [['', 'solta'], ['cap', 'traseira do cilindro'], ['rod', 'lado da haste']] };
 const TASKS = [
-  ['oil', 'Abastecer o tanque', '<p>Abra a tampa do bocal (clique nela no 3D), despeje óleo ISO VG 46 até o nível ficar entre MÍN e MÁX no visor e feche a tampa.</p><div class="row"><button class="btn" id="tCap">Abrir a tampa</button><button class="btn" id="tPour">Despejar (segure)</button></div>',
+  ['oil', 'Abastecer o tanque', '<p>Abra a tampa do bocal (clique nela no 3D), despeje óleo ISO VG 46 até o nível ficar entre MÍN e MÁX no visor e feche a tampa.</p><div class="fillrow"><div class="lvl" title="Nível do tanque, como no visor"><i id="lvlFill"></i><b style="bottom:87.5%">MÁX</b><b style="bottom:58.3%">MÍN</b></div><div class="grp" style="flex:1"><button class="btn" id="tCap">Abrir a tampa</button><button class="btn" id="tPour">Despejar (segure)</button><output id="lvlNum">0,0 L</output></div></div>',
     () => INST.oilL >= 36 && INST.oilL <= 42.5 && !INST.capOpen, () => `${fmt(INST.oilL, 1)} L · visor ${INST.oilL < 28 ? 'abaixo do MÍN' : INST.oilL > 42.5 ? 'acima do MÁX' : 'entre MÍN e MÁX'} · tampa ${INST.capOpen ? 'aberta' : 'fechada'}`],
   ['hose', 'Ligar as mangueiras', `<p>No 3D: clique nos tampões vermelhos para tirar, <b>arraste</b> cada mangueira de um ponto ao outro e <b>segure o clique</b> em cada ponta para apertar com a chave. As letras estão gravadas no bloco. A lista abaixo é um atalho: liga, mas não aperta.</p><div class="hs">${['P', 'R', 'A', 'B'].map(k => `<label for="hs${k}">${k === 'R' ? 'Retorno' : 'Mangueira ' + k}</label><select id="hs${k}">${HOPT[k].map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`).join('')}</div>`,
     () => PORT_IDS.every(k => portState(k) && INST.tq[k] >= 1), () => { const n = [INST.hose.P, INST.hose.R, INST.hose.A, INST.hose.B].filter(Boolean).length, t = PORT_IDS.filter(k => portState(k) && INST.tq[k] >= 1).length; return `${n} de 4 mangueiras ligadas · ${t} de 8 conexões apertadas`; }],
@@ -3582,7 +3599,9 @@ function setHose(k, v) {
 }
 function syncHoseUI() { const h = INST.hose; $('#hsP').value = h.P ? '1' : ''; $('#hsR').value = h.R ? '1' : ''; $('#hsA').value = h.A || ''; $('#hsB').value = h.B || ''; }
 for (const k of ['P', 'R', 'A', 'B']) on($('#hs' + k), 'change', e => setHose(k, e.target.value));
-on($('#tCap'), 'click', () => { INST.capOpen = !INST.capOpen; if (INST.capOpen) focusComp('filler'); });
+/* abre ou fecha o bocal; ao abrir, a câmera mostra o bocal e o visor de nível juntos */
+function toggleCap() { INST.capOpen = !INST.capOpen; if (INST.capOpen) { flyTo([.5, .74, .98], [.06, .27, .1]); toast('Tampa aberta e funil no bocal. Segure Despejar e acompanhe o visor de nível, à direita do tanque.'); } else { INST.pouring = false; toast('Tampa do bocal fechada.'); } }
+on($('#tCap'), 'click', toggleCap);
 {
   const b = $('#tPour'), stop = () => { INST.pouring = false; };
   on(b, 'pointerdown', e => { if (!INST.capOpen) { toast('Abra a tampa do bocal primeiro.'); return; } try { b.setPointerCapture(e.pointerId); } catch (_) {} INST.pouring = true; });
@@ -3747,6 +3766,15 @@ function updateLabels() {
     L.el.style.display = ''; L.el.style.transform = `translate(-50%,-50%) translate(${((_v.x + 1) / 2 * w).toFixed(1)}px,${((1 - _v.y) / 2 * h).toFixed(1)}px)`;
     L.el.classList.toggle('sel', UI.sel === L.id);
   }
+  // etiqueta do nível ao lado do visor enquanto o bocal está aberto
+  const lt = $('#lvlTag'), show = INST.mode && INST.capOpen;
+  lt.style.display = show ? '' : 'none';
+  if (show) {
+    ANCH.level.getWorldPosition(_v); _v.project(camera);
+    lt.style.transform = `translate(-50%,-100%) translate(${((_v.x + 1) / 2 * w).toFixed(1)}px,${((1 - _v.y) / 2 * h - 8).toFixed(1)}px)`;
+    const o = INST.oilL; lt.textContent = `Visor de nível: ${fmt(o, 1)} L · ${o < 28 ? 'abaixo do MÍN' : o > 42.5 ? 'acima do MÁX' : o >= 36 ? 'no ponto' : 'acima do MÍN'}`;
+    lt.className = 'lvltag ' + (o > 42.5 ? 'bad' : o >= 36 ? 'ok' : '');
+  }
 }
 
 /* ---------- clique no 3D: botões do painel, pontos de conexão e componentes ---------- */
@@ -3773,7 +3801,7 @@ on(window, 'pointerup', e => {
   let o = hit.object; while (o && !o.userData.comp) o = o.parent;
   if (!o) return;
   const id = o.userData.comp;
-  if (INST.mode && id === 'filler') { INST.capOpen = !INST.capOpen; toast(INST.capOpen ? 'Tampa do bocal aberta.' : 'Tampa do bocal fechada.'); }
+  if (INST.mode && id === 'filler') toggleCap();
   selectComp(id, false);
 });
 
@@ -3918,12 +3946,17 @@ function animate3D(dt) {
   const hq = UI.hold && UI.hold.type === 'tq' ? UI.hold.id : null;
   WRENCH.visible = !!hq;
   if (hq) { WRENCH.position.copy(PORTM[hq].position); WRENCH.quaternion.copy(camera.quaternion); WRENCH.rotateZ(.6 + Math.sin(S.time * 10) * .45); }
-  // bocal: tampa abrindo e galão despejando
+  // bocal: a tampa sai e fica deitada sobre o tanque, entra o funil e o galão inclina até o óleo cair no centro
   capK += ((INST.capOpen ? 1 : 0) - capK) * Math.min(1, dt * 7);
-  const fp = R3.fillerPos; R3.fillCap.position.set(fp.x + .07 * capK, fp.y - .02 + .012 * Math.sin(capK * Math.PI), fp.z + .02 * capK); R3.fillCap.rotation.z = -.5 * capK;
-  jugK += ((INST.pouring && INST.capOpen ? 1 : 0) - jugK) * Math.min(1, dt * 6);
-  JUG.visible = jugK > .03; const st = JUG.userData.stream; st.visible = jugK > .7;
-  if (JUG.visible) { JUG.position.set(fp.x + .075, fp.y + .16, fp.z); JUG.rotation.z = 1.75 * jugK; if (st.visible) { st.scale.y = .13; st.position.set(fp.x - .012, fp.y + .055, fp.z); } }
+  const fp = R3.fillerPos;
+  R3.fillCap.position.set(fp.x - .068 * capK, fp.y - .02 - .026 * capK + .035 * Math.sin(capK * Math.PI), fp.z + .036 * capK);
+  FUNNEL.visible = capK > .6;
+  jugK += ((INST.pouring && INST.capOpen ? 1 : 0) - jugK) * Math.min(1, dt * 5);
+  JUG.visible = jugK > .03; STREAM.visible = jugK > .82;
+  if (JUG.visible) { const sp = JUG.userData.spout; JUG.position.set(sp.x, sp.y + (1 - jugK) * .04, sp.z); JUG.rotation.z = 1.78 * jugK; }
+  if (STREAM.visible) STREAM.scale.set(1, 1, 1 + .25 * Math.sin(S.time * 23));          // o filete engrossa e afina, como óleo saindo do galão
+  // com o bocal aberto o tanque fica translúcido para o aluno ver o óleo subir
+  if (!UI.xray) { const want = INST.mode && (INST.capOpen || capK > .05), m = R3.tankMat; if (m.transparent !== want) { m.transparent = want; m.opacity = want ? .3 : 1; m.depthWrite = !want; m.needsUpdate = true; } }
 }
 
 /* ---------- atualização dos painéis ---------- */
@@ -3936,6 +3969,7 @@ function fastUI() {
   HUD.P.textContent = fmt(S.p, 1); HUD.Q.textContent = fmt(S.Qp, 1); HUD.R.textContent = fmt(S.Qrel, 1);
   HUD.X.textContent = fmt(S.x * 1000, 0); HUD.T.textContent = fmt(S.T, 1); HUD.W.textContent = fmt(S.Pel, 2);
   HUD.P.style.color = pCss(S.p);
+  if (INST.mode) { const o = INST.oilL, f = $('#lvlFill'); f.style.height = clamp(o / 48 * 100, 0, 100).toFixed(1) + '%'; f.style.background = o > 42.5 ? '#ff5a4d' : o >= 36 ? '#35c46a' : '#d89a14'; $('#lvlNum').textContent = fmt(o, 1) + ' L'; }
   $('#lH0').classList.toggle('on', E.H0); $('#bQ0').classList.toggle('on', E.q0);
   $('#ndV').setAttribute('transform', `rotate(${(-45 + 90 * mtV / 500).toFixed(1)} 30 40)`); $('#ndA').setAttribute('transform', `rotate(${(-45 + 90 * clamp(mtA, 0, 10) / 10).toFixed(1)} 30 40)`);
   $('#lH1').classList.toggle('on', E.H1); $('#lH2').classList.toggle('on', E.H2); $('#lH3').classList.toggle('on', E.H3);

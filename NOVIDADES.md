@@ -2,6 +2,12 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.47.4
+- **Unidade hidráulica com painel de comando 1.2.2**: abastecimento do tanque mais real e com o nível à vista.
+  - Ao abrir o bocal, a tampa fica deitada sobre o tanque e entra um funil. O galão gira em torno do bico e o filete de óleo cai em arco no centro do funil.
+  - O tanque fica translúcido enquanto o bocal está aberto, para ver o óleo subir, e a câmera mostra o bocal e o visor de nível juntos.
+  - Uma etiqueta ao lado do visor mostra os litros e se o nível está abaixo do MÍN, no ponto ou acima do MÁX. A tarefa 1 ganhou uma régua de nível com as marcas MÍN e MÁX.
+
 ## 1.47.3
 - **Unidade hidráulica com painel de comando 1.2.1**: botão **Ocultar painéis** na barra do 3D (ou tecla **P**), que esconde de uma vez o painel de comando e os diagramas para o 3D ocupar a tela toda. O mesmo botão traz os dois de volta.
 
