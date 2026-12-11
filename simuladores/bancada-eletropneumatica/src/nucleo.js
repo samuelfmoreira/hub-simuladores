@@ -4,7 +4,7 @@
  * (alimentar, carimbar e expulsar peças). Determinístico, passo fixo de 2 ms, sem relógio e sem sorteio: o mesmo
  * núcleo roda na página (um arquivo .html só) e nos testes automáticos do Node.
  */
-const { nomePonto, MONTAVEIS, POS, QUADRO, DE_FABRICA, dono, CATALOGO, TIPOS, TIPO_FABRICA, SEMPRE, novoId, gerar, montarKit } = require('./kit');
+const { CORES_CABO, nomePonto, MONTAVEIS, POS, QUADRO, DE_FABRICA, dono, CATALOGO, TIPOS, TIPO_FABRICA, SEMPRE, novoId, gerar, montarKit } = require('./kit');
 const NOME_ITEM = { EST: 'Estação de processo', CLP: 'CLP', BOT: 'Módulo de botoeiras', REL: 'Módulo de relés', SIN: 'Módulo de sinalização' };
 const MAX_EXTRAS = 150;
 const { Pneumatica } = require('./pneumatica');
@@ -46,8 +46,10 @@ class Nucleo {
     for (const id in this.extras) { const p = s.pos && s.pos[id]; this.pos[id] = posOk(p) ? p.slice() : null; }       // null = o 3D ainda vai achar um lugar livre
     this.dpos = {}; for (const [k, p] of Object.entries(s.dpos || {})) if (Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) this.dpos[k] = p.slice();
     this.formas = Object.assign({}, s.formas);
+    this.cores = {}; for (const [k, v] of Object.entries(s.cores || {})) if (CORES_CABO[v]) this.cores[k] = v;          // cor escolhida de cada cabo: 'a|b' -> nome da cor
     this.tubos = (s.tubos || []).filter((t) => this.kit.VIAS.has(t[0]) && this.kit.VIAS.has(t[1]) && this.naBancada(t[0]) && this.naBancada(t[1]));
     this.fios = (s.fios || []).filter((f) => this.kit.BORNES.has(f[0]) && this.kit.BORNES.has(f[1]) && this.naBancada(f[0]) && this.naBancada(f[1]));
+    { const tem = new Set(this.fios.map((f) => `${f[0]}|${f[1]}`)); for (const k of Object.keys(this.cores)) if (!tem.has(k)) delete this.cores[k]; }
     this.pneu = new Pneumatica({ tubos: this.tubos, pReg: s.pReg, fluxo: s.fluxo, press: s.press, pressos: s.pressos }, this.kit.PN);
     this.fonte = false;
     let prog = []; try { this.clp = new Clp(s.prog || []); } catch (e) { this.clp = new Clp(prog); }
@@ -84,7 +86,7 @@ class Nucleo {
   static fixos() { return Nucleo.fixosDe(montarKit({}), 0); }
   static fixosDe(K, kitRev) {
     const ids = K.PN.map((c) => c.id).concat(K.EL.map((c) => c.id));
-    return { pn: K.PN, el: K.EL, donos: Object.fromEntries(ids.map((i) => [i, K.dono(i)])), catalogo: CATALOGO, tipos: TIPOS, tipoItem: K.tipoItem, comps: K.comps, sempre: SEMPRE, kitRev,
+    return { coresCabo: CORES_CABO, pn: K.PN, el: K.EL, donos: Object.fromEntries(ids.map((i) => [i, K.dono(i)])), catalogo: CATALOGO, tipos: TIPOS, tipoItem: K.tipoItem, comps: K.comps, sempre: SEMPRE, kitRev,
       posPadrao: POS, quadro: Object.keys(K.tipoItem).filter((i) => TIPOS[K.tipoItem[i]].plano === 'quadro').concat(['G1']), missoes: MISSOES, gabaritos: GABARITOS.map((g) => ({ id: g.id, nome: g.nome, texto: g.texto, clp: !!g.prog })), exemplos: EXEMPLOS.map((e) => ({ id: e.id, nome: e.nome, texto: e.texto })),
       clp: { cpu: 'CPU 1212C DC/DC/DC' }, magCheio: MAG_CHEIO };
   }
@@ -172,8 +174,8 @@ class Nucleo {
 
   // ------------------------------------------------------------------ comandos da tela
   gravar() { this.aoGravar(this.paraGravar()); }
-  paraGravar() { return { montados: [...this.montados].filter((i) => !this.extras[i]), extras: this.extras, pos: this.pos, dpos: this.dpos, pressos: Object.fromEntries(Object.entries(this.pneu.pressos).map(([k, v]) => [k, v.ajuste])), kts: Object.fromEntries(Object.entries(this.kts).map(([k, v]) => [k, v.ajuste])), formas: this.formas, tubos: this.tubos, fios: this.fios, prog: this.clp.prog, clpRun: this.clp.run, pReg: this.pneu.pReg, fluxo: this.pneu.fluxo, press: this.pneu.press.ajuste, kt: this.kt.ajuste, feitas: [...this.feitas] }; }
-  mudouLigacao() { this.rev++; this.gravar(); }
+  paraGravar() { return { montados: [...this.montados].filter((i) => !this.extras[i]), extras: this.extras, pos: this.pos, dpos: this.dpos, pressos: Object.fromEntries(Object.entries(this.pneu.pressos).map(([k, v]) => [k, v.ajuste])), kts: Object.fromEntries(Object.entries(this.kts).map(([k, v]) => [k, v.ajuste])), formas: this.formas, cores: this.cores, tubos: this.tubos, fios: this.fios, prog: this.clp.prog, clpRun: this.clp.run, pReg: this.pneu.pReg, fluxo: this.pneu.fluxo, press: this.pneu.press.ajuste, kt: this.kt.ajuste, feitas: [...this.feitas] }; }
+  mudouLigacao() { const tem = new Set(this.fios.map((f) => `${f[0]}|${f[1]}`)); for (const k of Object.keys(this.cores)) if (!tem.has(k)) delete this.cores[k]; this.rev++; this.gravar(); }
 
   comando(c) {
     const pn = this.pneu, ok = (msg) => ({ ok: true, msg }), erro = (msg) => ({ ok: false, msg }), K = this.kit, VIAS = K.VIAS, BORNES = K.BORNES, PN_ID = K.PN_ID, EL_ID = K.EL_ID, dono = K.dono;
@@ -197,7 +199,11 @@ class Nucleo {
         if (a === b) return erro('Escolha dois bornes diferentes.');
         if (this.fios.some((f) => mesmo(f, a, b))) return erro('Esses dois bornes já estão ligados.');
         if (this.fios.length >= 120) return erro('Acabaram os cabos da bancada (120). Tire os que não usa.');
-        this.fios.push([a, b]); this.mudouLigacao(); return ok();
+        this.fios.push([a, b]); if (CORES_CABO[c.cor]) this.cores[`${a}|${b}`] = c.cor; this.mudouLigacao(); return ok();
+      }
+      case 'cor': {                                    // pintar um cabo que já existe (cor: nome da cor; sem cor = volta para a automática)
+        const [a, b] = par(c.a, c.b); if (!this.fios.some((f) => mesmo(f, a, b))) return erro('Esse cabo não existe.');
+        if (CORES_CABO[c.cor]) this.cores[`${a}|${b}`] = c.cor; else delete this.cores[`${a}|${b}`]; this.mudouLigacao(); return ok();
       }
       case 'limpar': {
         if (c.que !== 'fios') { this.tubos = []; pn.setTubos([]); }
@@ -240,12 +246,12 @@ class Nucleo {
         if (c.id === 'EST') Object.assign(this.proc, { frente: null, est: null, caindo: null });
         this.mudouLigacao(); return ok(`${nome} saiu da bancada${q ? `, com ${q} tubo(s) e cabo(s) dele` : ''}. Ctrl+Z desfaz.`);
       }
-      case 'guardar': {                                // placa limpa (os módulos do quadro ficam onde estão)
-        const noQuadro = (i) => TIPOS[K.tipoItem[i]] && TIPOS[K.tipoItem[i]].plano === 'quadro', fio = (p) => { const d = dono(p.split(':')[0]); return !d || noQuadro(d); };
+      case 'guardar': {                                // placa limpa (os módulos do quadro ficam onde estão); com tudo: true, folha em branco (sai também o comando elétrico)
+        const noQuadro = (i) => !c.tudo && TIPOS[K.tipoItem[i]] && TIPOS[K.tipoItem[i]].plano === 'quadro', fio = (p) => { const d = dono(p.split(':')[0]); return !d || noQuadro(d); };
         this.montados = new Set([...this.montados].filter(noQuadro)); this.tubos = []; this.fios = this.fios.filter((f) => fio(f[0]) && fio(f[1])); this.formas = {};
         for (const id of Object.keys(this.extras)) if (!noQuadro(id)) { delete this.extras[id]; delete this.pos[id]; } for (const k of Object.keys(this.dpos)) { const d = dono(k.startsWith('e:') ? k.split(':')[1] : k); if (d && !this.montados.has(d)) delete this.dpos[k]; }
         this.refazerKit(); this.pneu.setTubos([]); Object.assign(this.proc, { frente: null, est: null, caindo: null });
-        this.mudouLigacao(); return ok('Placa limpa. Ficaram o Lubrefil, o distribuidor e o quadro elétrico. Ctrl+Z desfaz.');
+        this.mudouLigacao(); return ok(c.tudo ? 'Folha em branco: ficaram só a alimentação de ar e a fonte G1. Puxe os componentes da paleta. Ctrl+Z desfaz.' : 'Placa limpa. Ficaram o Lubrefil, o distribuidor e o quadro elétrico. Ctrl+Z desfaz.');
       }
       case 'restaurar': {                              // desfazer: volta peças, lugares, tubos e cabos de uma foto anterior; o estado físico continua
         const g = c.g || {}, posOk = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
@@ -253,7 +259,7 @@ class Nucleo {
         this.tubos = []; this.fios = []; this.refazerKit();
         this.montados = new Set((g.montados || []).filter((i) => MONTAVEIS.has(i)).concat(Object.keys(this.extras)));
         for (const id in POS) this.pos[id] = posOk(g.pos && g.pos[id]) ? g.pos[id].slice() : POS[id].slice(); for (const id of Object.keys(this.pos)) if (!(id in POS) && !this.extras[id]) delete this.pos[id]; for (const id in this.extras) this.pos[id] = posOk(g.pos && g.pos[id]) ? g.pos[id].slice() : null;
-        this.dpos = JSON.parse(JSON.stringify(g.dpos || {})); this.formas = JSON.parse(JSON.stringify(g.formas || {}));
+        this.dpos = JSON.parse(JSON.stringify(g.dpos || {})); this.formas = JSON.parse(JSON.stringify(g.formas || {})); this.cores = {}; for (const [k, v] of Object.entries(g.cores || {})) if (CORES_CABO[v]) this.cores[k] = v;
         this.tubos = (g.tubos || []).filter((t) => this.kit.VIAS.has(t[0]) && this.kit.VIAS.has(t[1]) && this.naBancada(t[0]) && this.naBancada(t[1])); this.fios = (g.fios || []).filter((f) => this.kit.BORNES.has(f[0]) && this.kit.BORNES.has(f[1]) && this.naBancada(f[0]) && this.naBancada(f[1]));
         this.pneu.setTubos(this.tubos); if (!this.montados.has('EST')) Object.assign(this.proc, { frente: null, est: null, caindo: null });
         if (c.prog && g.prog) { try { this.clp.carregar(g.prog); this.progRev++; } catch (e) { /* programa da foto não serve mais: fica o atual */ } }
@@ -337,7 +343,7 @@ class Nucleo {
     for (const b of this.kit.BORNES) niveis[b] = r.nivel(b);
     const P = this.proc, x = (id) => this.pneu.cil[id].x;
     return {
-      t: Math.round(this.t * 1000) / 1000, rev: this.rev, progRev: this.progRev, tubos: this.tubos, fios: this.fios, montados: [...this.montados], pos: this.pos, dpos: this.dpos, formas: this.formas, kitRev: this.kitRev, extras: this.extras,
+      t: Math.round(this.t * 1000) / 1000, rev: this.rev, progRev: this.progRev, tubos: this.tubos, fios: this.fios, montados: [...this.montados], pos: this.pos, dpos: this.dpos, formas: this.formas, cores: this.cores, kitRev: this.kitRev, extras: this.extras,
       pn: this.pneu.retrato(),
       el: { fonte: this.fonte, curto: r.curtoFonte, niveis, energ: r.energ, acion: Object.assign({}, this.acion), rele: Object.fromEntries(this.RELES.map((k) => [k, this.rele[k].on])),
         kt: { on: this.kt.on, t: Math.round(this.kt.t * 100) / 100, ajuste: this.kt.ajuste }, kts: Object.fromEntries(Object.entries(this.kts).map(([k, q]) => [k, { on: q.on, t: Math.round(q.t * 100) / 100, ajuste: q.ajuste }])), sens: Object.fromEntries(this.SENS.map((s) => [s.id, { ativo: !!this.ativos[s.id], energ: r.sens[s.id].energ, saida: r.sens[s.id].saida }])) },

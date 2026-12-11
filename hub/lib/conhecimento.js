@@ -78,6 +78,7 @@ const APELIDOS = {
   'sensor-temperatura-tr66': ['pt100', 'pt 100', 'tr66', 'tr 66', 'temperatura', 'sensor de temperatura', 'forno', 'tmt182', 'hart', 'termorresistencia'],
   'tben-l-sim': ['tben', 'tben l', 'io link', 'iolink', 'turck', 'remoto io link', 'profinet'],
   ur5e: ['ur5e', 'ur5', 'robo', 'cobot', 'robo colaborativo', 'universal robots', 'paletizacao', 'pick place'],
+  'kuka-kr-agilus': ['kuka', 'robo kuka', 'kr agilus', 'agilus', 'kr10', 'kr 10', 'krc4', 'kr c4', 'smartpad', 'smart pad', 'smarthmi', 'robo industrial', 'robo', 'krl', 'automatico externo', 'aut ext', 'pgno', 'ventosa', 'paletizacao', 'pick place'],
   'bancada-sensores': ['bancada de sensores', 'sensores industriais', 'fotoeletrico', 'capacitivo', 'indutivo', 'fibra optica', 'fibra'],
 };
 

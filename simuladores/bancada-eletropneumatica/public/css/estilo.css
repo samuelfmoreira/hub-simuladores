@@ -440,3 +440,20 @@ body.levando { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .dg-svg .pot circle { stroke-width: 2; } .dg-svg .pot.mais circle { fill: #d92d20; stroke: #8f1d17; } .dg-svg .pot.zero circle { fill: #0a57c2; stroke: #073a85; } .dg-svg .pot text { font: 700 12px Arial; stroke: none; } .dg-svg .pot.mais text { fill: #b3261e; } .dg-svg .pot.zero text { fill: #0a57c2; } .dg-svg .pot { cursor: pointer; }
 .bib-filtro.ver { position: static; margin: 0 0 2px; padding: 0 0 4px; } .bib-filtro.ver small { color: var(--quieto); } .bib-filtro.ver .esp { flex: 1; } .bib-filtro.ver button { padding: 3px 10px; font-size: 12px; }
 .ver-simb .bib-img { height: 62px; background: #fbfbf8; } .ver-simb .bib-img img { display: none; } .ver-simb .bib-img .mini-simb { position: static; width: 100%; height: 100%; border: 0; background: none; padding: 9px 12px; stroke-width: 2; }
+
+/* ---------- 1.7.0: paleta de símbolos no painel do diagrama (seções Pneumática e Elétrica), fio puxado no 3D ---------- */
+.pal-lados { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; position: sticky; top: -4px; z-index: 1; background: #eef0ec; padding: 3px 0; }
+.pal-lados button { padding: 5px 2px; font-size: 11.5px; font-weight: 700; border: 1px solid #b9beb8; border-radius: 4px; background: #fff; cursor: pointer; } .pal-lados button.sel { background: var(--faixa); border-color: #006fa8; color: #fff; }
+.dg-svg .pega-el:hover { fill: #0091dc0f; stroke: #0091dc88; stroke-width: 1.2; stroke-dasharray: 5 4; } .dg-svg [data-g] { cursor: grab; } .dg-svg [data-g][data-ponto], .dg-svg .borne { cursor: crosshair; } .dg-svg .grupo-el.clicavel { cursor: pointer; }
+.dg-svg .via.de-escape:not(.ocupada) { r: 4.5px; stroke: #7aa7c7; stroke-width: 1.6; } .dg-svg .via.de-escape:not(.ocupada):hover, .dg-svg .ligando .via.de-escape:not(.ocupada) { r: 6.5px; stroke: #0091dc; stroke-width: 2.4; } .mini-simb [data-esc] { fill: none; }
+.cores-cabo { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; } .cores-cabo small { color: var(--quieto); margin-right: 2px; white-space: nowrap; }
+.cores-cabo button { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid #0006; cursor: pointer; } .cores-cabo button[data-cor="auto"] { width: auto; border-radius: 9px; padding: 0 7px; font-size: 10.5px; background: #fff; color: var(--tinta); }
+.cores-cabo button.sel { outline: 2px solid #0091dc; outline-offset: 2px; } .dica-ligar .cores-cabo { margin-left: 8px; vertical-align: middle; pointer-events: auto; } .dica-ligar .cores-cabo small { color: #dfe7ee; } .dica-ligar .cores-cabo button { border-color: #fff8; }
+.dg-svg .capa-cabo { fill: none; stroke-width: 7; opacity: .5; stroke-linecap: round; pointer-events: none; }
+
+/* ---------- 1.8.0: barras recolhíveis (☰) para sobrar tela ---------- */
+.vistas .so-icone, .dg-barra .so-icone { font-weight: 700; min-width: 30px; } .vistas.recolhida > :not(#btnBarra):not(.ativo) { display: none; } .vistas.recolhida { right: auto; }
+.dg-barra.recolhida { padding: 2px 8px; gap: 6px; } .dg-barra.recolhida > :not(.fica):not([data-a="excluir"]):not(.esp) { display: none; } .dg-barra.recolhida b { font-size: 12.5px; } .dg-barra.recolhida .botao { padding: 2px 9px; font-size: 12px; }
+
+/* 1.8.0 — nomes das peças vistos de longe: menores, sem o valor, e somem quando não dá mais para ler */
+.rotulo.tag.longe span { display: none; } .rotulo.tag.longe b { margin-right: 0; } .rotulo.tag.some { visibility: hidden; }

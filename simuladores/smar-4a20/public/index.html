@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <script>try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) {}</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instrumentação analógica 4–20 mA · Smar · Processo 3D</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Three.js local em public/vendor (funciona sem internet e sem npm install) -->
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/three.module.min.js", "three/addons/": "/vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+<div id="app">
+
+  <main id="viewport">
+    <div id="cena"></div>
+
+    <header class="hud">
+      <div class="hud-titulo">
+        <span class="marca"></span>
+        <div>
+          <strong>Instrumentação Analógica 4–20 mA</strong>
+          <small>Skid de aquecimento TQ-101 · Smar LD301 · TT301 · FY301 · cliente Modbus TCP</small>
+        </div>
+      </div>
+      <div class="hud-chips">
+        <span class="chip" id="chipModo">—</span>
+        <span class="chip" id="chipConexao">—</span>
+        <span class="chip" id="chipEstado">—</span>
+      </div>
+    </header>
+
+    <div class="vistas">
+      <button data-vista="geral" class="ativo">Geral</button>
+      <button data-vista="tanque">Tanque</button>
+      <button data-vista="vazao">Vazão</button>
+      <button data-vista="vapor">Vapor</button>
+      <button data-vista="bomba">Bomba</button>
+      <button data-vista="topo">Topo</button>
+      <button data-vista="motor" title="Motor de indução em bancada, com vista explodida">Motor</button>
+      <span class="sep-vistas"></span>
+      <label class="alterna"><input type="checkbox" id="chkRotulos" checked> Rótulos</label>
+      <label class="alterna"><input type="checkbox" id="chkTendencia" checked> Tendência</label>
+      <label class="alterna" title="Carcaças translúcidas: veja a célula, o obturador e o rotor (tecla X)"><input type="checkbox" id="chkRaioX"> Raio-X</label>
+      <select id="selImagem" title="Qualidade da imagem 3D"><option value="auto">Imagem: automática</option><option value="alta">Imagem: alta</option><option value="leve">Imagem: leve</option></select>
+      <button id="btAjuda" title="Primeiros passos e atalhos (tecla ?)">?</button>
+      <button id="btPainel" title="Ocultar / mostrar o painel lateral (tecla P)">Painel ⇥</button>
+    </div>
+
+    <section class="painel-motor oculto" id="painelMotor">
+      <strong>Motor de indução trifásico · gaiola de esquilo</strong>
+      <small>O mesmo motor da bomba B-101 e do agitador M-101 · 28 itens</small>
+      <label class="ctl">Vista explodida <output id="oExplodir">0 %</output><input type="range" id="rgExplodir" min="0" max="100" step="1" value="0"></label>
+      <label class="alterna"><input type="checkbox" id="chkPecas" checked> Etiquetas das peças</label>
+      <label class="alterna"><input type="checkbox" id="chkGirar" checked> Girar (montado)</label>
+      <ol class="legenda-motor" id="legendaMotor"></ol>
+    </section>
+
+    <div class="dica-inst oculto" id="dicaInst"></div>
+
+    <section class="tendencia" id="tendencia">
+      <div class="tend-legenda">
+        <span style="--c:#4aa8ff">Nível %</span><span style="--c:#ff9a3c">Temp. °C</span><span style="--c:#7ce0a3">Vazão %</span>
+        <span style="--c:#c9d1d9" class="trac">LV-104 %</span><span style="--c:#ff6b6b" class="trac">TV-105 %</span>
+      </div>
+      <canvas id="cvTendencia" width="520" height="150"></canvas>
+    </section>
+  </main>
+
+  <aside id="lateral">
+    <nav class="abas">
+      <button data-aba="operacao" class="ativo">Operação</button>
+      <button data-aba="aula">Aula</button>
+      <button data-aba="instrumentos">Instrumentos</button>
+      <button data-aba="malhas">Malhas</button>
+      <button data-aba="rede">Rede</button>
+    </nav>
+
+    <!-- ============================ OPERAÇÃO -->
+    <section class="aba ativo" id="aba-operacao">
+      <div class="cartao">
+        <h3>Dois caminhos</h3>
+        <p class="dica"><b>Treinamento:</b> instrumentos no padrão de fábrica; você parametriza, programa o CLP e configura a rede.
+          <b>Demonstração:</b> tudo pronto com o CLP virtual.</p>
+        <div class="linha-bt">
+          <button class="bt primario" id="btRapido">⚡ Ajuste rápido (demonstração)</button>
+          <button class="bt" id="btFabrica">Padrão de fábrica (treinamento)</button>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <h3>Missões de comissionamento <small id="missoesResumo"></small></h3>
+        <ul class="missoes" id="missoes"></ul>
+      </div>
+
+      <div class="cartao">
+        <h3>Painel local</h3>
+        <div class="botoeira">
+          <button class="botao verde" data-botao="BT_LIGA">LIGA</button>
+          <button class="botao vermelho" data-botao="BT_DESLIGA">DESLIGA</button>
+          <button class="botao cogumelo" id="btEmergencia">EMERGÊNCIA</button>
+        </div>
+        <div class="lampadas" id="lampadas"></div>
+      </div>
+
+      <div class="cartao" id="cartaoClp">
+        <h3>CLP virtual <small id="clpEstado"></small></h3>
+        <label class="ctl">SP nível <output id="oSpNivel"></output><input type="range" id="rgSpNivel" min="10" max="90" step="1" value="60"></label>
+        <label class="ctl">SP temperatura <output id="oSpTemp"></output><input type="range" id="rgSpTemp" min="20" max="95" step="1" value="55"></label>
+      </div>
+
+      <div class="cartao">
+        <h3>Processo (perturbações)</h3>
+        <label class="ctl">Consumo <output id="oConsumo"></output><input type="range" id="rgConsumo" min="0" max="100" step="1" value="50"></label>
+        <label class="ctl">Pressão da rede de água <output id="oRede"></output><input type="range" id="rgRede" min="1" max="6" step="0.1" value="4"></label>
+        <label class="ctl">Temperatura da água fria <output id="oTin"></output><input type="range" id="rgTin" min="5" max="40" step="1" value="22"></label>
+        <div class="ctl">Velocidade do processo
+          <div class="seg" id="segAcel"><button data-acel="1" class="ativo">1×</button><button data-acel="5">5×</button><button data-acel="10">10×</button><button data-acel="20">20×</button></div>
+        </div>
+        <button class="bt" id="btReset">Reiniciar processo</button>
+      </div>
+
+      <div class="cartao">
+        <h3>Valores reais do processo <small>(gabarito)</small></h3>
+        <div class="grade-valores" id="reais"></div>
+      </div>
+    </section>
+
+    <!-- ============================ AULA GUIADA -->
+    <section class="aba" id="aba-aula">
+      <div class="cartao">
+        <h3 id="aulaTitulo">Aula guiada</h3>
+        <p id="aulaTexto" class="aula-texto"></p>
+        <p class="aula-pergunta" id="aulaPergunta"></p>
+        <div class="aula-opcoes" id="aulaOpcoes"></div>
+        <p class="aula-resposta" id="aulaResposta"></p>
+        <div class="linha-bt"><button class="bt" id="aulaAnterior">← Anterior</button><button class="bt primario" id="aulaProximo">Próximo →</button><span class="dica" id="aulaConta"></span></div>
+      </div>
+      <p class="dica">Cada passo prepara a cena e a câmera. Você pode mexer em tudo durante a aula.</p>
+    </section>
+
+    <!-- ============================ INSTRUMENTOS -->
+    <section class="aba" id="aba-instrumentos">
+      <div class="pilulas" id="pilulas"></div>
+      <div class="cartao frontal-cartao">
+        <div id="frontal"></div>
+        <p class="dica centro" id="dicaChave"></p>
+        <label class="pintura">Pintura da carcaça <select id="selPintura"><option value="azulSeg">Azul segurança</option><option value="ral5010">Azul RAL 5010</option><option value="cinza">Cinza Munsell N 6,5</option><option value="bege">Bege</option></select></label>
+      </div>
+      <div class="cartao">
+        <h3 id="instTitulo">—</h3>
+        <p class="dica" id="instDesc"></p>
+        <div class="malha">
+          <div class="malha-barra"><i class="z falha-b"></i><i class="z sat-b"></i><i class="z util"></i><i class="z sat-a"></i><i class="z falha-a"></i><b id="malhaCursor"></b></div>
+          <div class="malha-escala"><span>4</span><span>8</span><span>12</span><span>16</span><span>20</span></div>
+          <p class="dica mini">Vermelho: falha NE43 (≤ 3,6 · ≥ 21 mA) · laranja: saturação (3,8 · 20,5 mA)</p>
+        </div>
+        <div class="grade-valores" id="instValores"></div>
+      </div>
+      <div class="cartao">
+        <h3>Multímetro <small>(nos bornes do instrumento)</small></h3>
+        <div class="multimetro">
+          <div class="mm-visor"><span id="mmValor">0.00</span><small id="mmUn">mA</small></div>
+          <div class="seg" id="mmSel"></div>
+        </div>
+        <p class="dica" id="mmDica"></p>
+      </div>
+      <div class="cartao">
+        <h3>Configurador <small>(equivale ao configurador HART)</small></h3>
+        <div class="form" id="instForm"></div>
+      </div>
+      <div class="cartao">
+        <h3>Falhas <small>(instrutor)</small></h3>
+        <div class="falhas" id="instFalhas"></div>
+      </div>
+    </section>
+
+    <!-- ============================ MALHAS -->
+    <section class="aba" id="aba-malhas">
+      <div class="cartao">
+        <h3>Analógicas · máquina → CLP <small id="capAi"></small></h3>
+        <table class="tab" id="tabAi"></table>
+      </div>
+      <div class="cartao">
+        <h3>Analógicas · CLP → máquina <small id="capAo"></small></h3>
+        <table class="tab" id="tabAo"></table>
+      </div>
+      <div class="cartao">
+        <h3>Discretas</h3>
+        <table class="tab" id="tabDi"></table>
+        <table class="tab" id="tabDo"></table>
+      </div>
+      <div class="cartao">
+        <h3>Como converter no CLP</h3>
+        <pre class="codigo" id="formula"></pre>
+      </div>
+    </section>
+
+    <!-- ============================ REDE -->
+    <section class="aba" id="aba-rede">
+      <div class="cartao">
+        <h3>CLP (servidor Modbus TCP)</h3>
+        <label class="alterna grande"><input type="checkbox" id="chkSim"> CLP virtual (demonstração, sem rede)</label>
+        <div class="form">
+          <label>IP do CLP<input id="inIp" value="127.0.0.1"></label>
+          <label>Porta<input id="inPorta" type="number" value="502"></label>
+        </div>
+        <div class="linha-bt">
+          <button class="bt primario" id="btConectar">Conectar</button>
+          <button class="bt" id="btDesconectar">Desconectar</button>
+        </div>
+        <p class="dica" id="redeStats"></p>
+        <div class="linha-bt"><button class="bt" id="btClpTeste">CLP de teste interno</button></div>
+        <p class="dica">Sem CLP à mão? O CLP de teste é um servidor Modbus TCP de verdade, dentro do simulador, com a lógica de referência.</p>
+      </div>
+      <div class="cartao">
+        <h3>Mapa Modbus</h3>
+        <div class="form">
+          <label>Formato da analógica<select id="selFormato"></select></label>
+          <label>Unit ID<input id="inUnit" type="number" min="0" max="255"></label>
+          <label>Polling (ms)<input id="inPolling" type="number" min="50" max="5000"></label>
+          <label>Coils escritas (FC15) · base<input id="inCoilBase" type="number" min="0"></label>
+          <label>Bits lidos · tipo<select id="selBitTipo"><option value="input">Discrete inputs (FC2)</option><option value="coil">Coils (FC1)</option></select></label>
+          <label>Bits lidos · base<input id="inBitBase" type="number" min="0"></label>
+          <label>Holding escritos (FC16) · base<input id="inAiBase" type="number" min="0"></label>
+          <label>Registros lidos · tipo<select id="selAoTipo"><option value="input">Input registers (FC4)</option><option value="holding">Holding registers (FC3)</option></select></label>
+          <label>Registros lidos · base<input id="inAoBase" type="number" min="0"></label>
+        </div>
+        <button class="bt" id="btAplicarRede">Aplicar mapa</button>
+        <p class="dica erro" id="redeErro"></p>
+      </div>
+      <div class="cartao">
+        <h3>Registro de eventos</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<dialog id="dlgPassos">
+  <h2>Primeiros passos</h2>
+  <ol>
+    <li>Clique em <b>⚡ Ajuste rápido</b> para ver o processo funcionando com o CLP virtual.</li>
+    <li>Clique em um instrumento no 3D: a câmera vai até ele.</li>
+    <li>Clique na <b>plaqueta</b>, depois em <b>Z</b> ou <b>S</b>, para usar a chave magnética.</li>
+    <li>Abra a aba <b>Aula</b> para a aula guiada com perguntas.</li>
+    <li>Para treinar de verdade: <b>Padrão de fábrica</b>, parametrize os instrumentos e conecte o seu CLP na aba <b>Rede</b>.</li>
+  </ol>
+  <p class="atalhos"><b>Atalhos:</b> <kbd>P</kbd> painel · <kbd>R</kbd> rótulos · <kbd>X</kbd> Raio-X · <kbd>T</kbd> tendência · <kbd>1</kbd>…<kbd>7</kbd> vistas · <kbd>?</kbd> esta janela</p>
+  <form method="dialog"><button class="bt primario">Começar</button></form>
+</dialog>
+<script type="module" src="script.js"></script>
+</body>
+</html>

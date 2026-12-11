@@ -138,9 +138,11 @@ Sobre as unidades:
 | Reguladora de fluxo | 3V2, 3V3, 4V2, 4V3... | ajuste próprio |
 | OU, E e escape rápido | 0V4, 0V5... | — |
 | Manômetro, pressostato, conexão T | 0P2..., B4..., T4... | o pressostato traz o contato 13-14 e o ajuste próprios |
+| **Silenciador** de escape | SL1, SL2, SL3... | uma conexão; liga por tubo num escape (via 3 ou 5) de válvula |
 | Bloco distribuidor | 0D2, 0D3... | 8 saídas; é alimentado por um tubo em qualquer uma delas |
 | **Botão avulso** verde ou vermelho, **chave**, **emergência** | S4, S5, S6... (o próximo número livre) | 1 NA + 1 NF cada; cada um no seu módulo estreito |
-| **Relé / contator avulso** | K4, K5, K6... | bobina 24 Vcc, 2 NA + 1 NF |
+| **Relé auxiliar avulso** | K4, K5, K6... | bobina 24 Vcc, 2 NA + 1 NF |
+| **Contator WEG CWB9** com bloco auxiliar BFB-22 | na mesma sequência dos relés (K4, K5...) | bobina 24 Vcc (A1-A2), 3 polos de força, 1 NA + 1 NF incorporados e mais 2 NA + 2 NF do bloco frontal |
 | **Sinaleiro avulso** verde, vermelho ou amarelo e **sinal sonoro** | H5, H6... | — |
 | Relé de tempo | KT2, KT3... | ajuste próprio |
 | Módulos prontos de 4 botoeiras, 3 relés ou 4 sinais | o primeiro bloco de números livres | para pôr vários de uma vez |
@@ -167,6 +169,67 @@ A aba **Diagrama** é **uma folha só**, como a do FluidSIM. Os símbolos pneum�
 ![Válvula, bobina do solenoide e botão lado a lado na mesma folha](guia/folha-perto.jpg)
 
 Quando a folha está vazia, a parte pneumática nasce à esquerda e o comando elétrico à direita, com as barras de **+24 V** e **0 V**. A partir daí cada símbolo vai para onde você arrastar. Um símbolo elétrico levado para longe das barras e ligado ao +24 V ou ao 0 V ganha um **terminal de potencial** (bolinha vermelha "+24 V" ou azul "0 V") em vez de um cabo atravessando a folha: é a mesma ligação.
+
+![A paleta de símbolos do painel, na seção Elétrica](guia/paleta-eletrica.jpg)
+
+**Paleta de símbolos no painel.** À esquerda da folha fica a paleta **Símbolos**, com duas seções: **Pneumática** e **Elétrica**. Clique na seção, pegue o símbolo e arraste para a folha, do mesmo jeito para os dois tipos. Na seção Elétrica há as *peças avulsas* (botão verde e vermelho, chave seletora, emergência, relé/contator, relé de tempo, sinaleiros, sinal sonoro) e os *módulos prontos* (CLP, botoeiras, relés, sinais). Cada grupo é uma gaveta que abre e fecha. O título **Símbolos** recolhe a paleta para dar mais espaço ao desenho.
+
+**Símbolos elétricos soltos como os pneumáticos.**
+
+| Para | Faça |
+|---|---|
+| Mudar um símbolo elétrico de lugar | pegue em qualquer parte dele (o cabeçalho com o nome, os contatos, a bobina) e arraste. Os cabos acompanham |
+| Selecionar | um clique no símbolo |
+| Excluir | selecione e aperte **Delete** |
+| Acionar um botão (S1, S4...) | um **toque curto** no cabeçalho dá um pulso; **segurando parado**, o botão fica apertado enquanto você segura. Se o ponteiro andar, é arrasto: o símbolo muda de lugar e o botão não aciona |
+| Começar do zero | **Folha em branco**: saem todos os componentes, pneumáticos e elétricos. Ficam a alimentação de ar (compressor, Lubrefil, distribuidor) e a fonte G1 com as barras. **Ctrl+Z** desfaz |
+
+Um relé novo, solto na folha, nasce com os contatos no ponto escolhido e a bobina logo abaixo. Uma válvula de solenoide nasce com a bobina ao lado; um cilindro com sensores, com os sensores embaixo. Os **módulos prontos** (botoeiras S0 a S3, relés K1 a K3, sinais H1 a H4) são uma peça só: cada botão ou relé dele se arrasta separado no desenho, mas excluir um exclui o módulo inteiro. Para peças independentes, use as avulsas.
+
+### Contator WEG CWB9 com bloco de contatos auxiliares
+
+![O contator WEG CWB9 com o bloco frontal BFB-22, no módulo de bornes](guia/contator.jpg)
+
+Na seção **Elétrica** da paleta (gaveta *peças avulsas*) há o **Contator WEG CWB9**: é o contator tripolar **CWB9-11-30C03**, com bobina de 24 Vcc, e o bloco de contatos auxiliares frontal **BFB-22** encaixado na frente. Ele vem preso num trilho DIN, num módulo com os terminais levados a bornes de segurança de 4 mm, como nas bancadas didáticas.
+
+| Terminais | O que são |
+|---|---|
+| **A1 – A2** | bobina, 24 Vcc, 5,8 W (cerca de 99 Ω) |
+| **1 – 2**, **3 – 4**, **5 – 6** | os três polos de força (1L1-2T1, 3L2-4T2, 5L3-6T3), todos NA |
+| **13 – 14** | auxiliar incorporado, NA |
+| **21 – 22** | auxiliar incorporado, NF |
+| **53 – 54** e **83 – 84** | bloco frontal BFB-22, NA |
+| **61 – 62** e **71 – 72** | bloco frontal BFB-22, NF |
+
+Com a bobina energizada, os polos de força e os NA fecham e os NF abrem, todos juntos. O pino azul na frente do bloco afunda, como na peça de verdade. No diagrama o contator aparece com a bobina e os nove contatos; cada grupo se arrasta, e **Ver por dentro** mostra as partes.
+
+Medidas e numeração vêm do catálogo da linha CWB da WEG: 45 mm de largura, 85 mm de altura, 98,5 mm de profundidade com bobina CC e 139,2 mm com o bloco frontal. Nesta bancada só há 24 Vcc, então os polos de força servem como contatos NA comuns (não há motor nem rede trifásica para manobrar). O **Relé auxiliar** avulso (2 NA + 1 NF) continua na paleta para quando um relé simples basta.
+
+### Cor do cabo elétrico
+
+Na barra do diagrama (e na faixa de dica de *Ligar cabos no 3D*) fica o seletor **Cor do cabo**: **auto** e dez cores (vermelho, azul, preto, verde, amarelo, laranja, marrom, cinza, branco, violeta).
+
+| Para | Faça |
+|---|---|
+| Escolher a cor dos próximos cabos | clique na cor. Vale para os cabos postos no diagrama e no 3D, e fica guardada |
+| Pintar um cabo que já existe | **botão direito** em cima dele; ou deixe o ponteiro em cima e aperte **C** |
+| Voltar à cor automática | escolha **auto** e pinte o cabo de novo |
+
+Em **auto**, o cabo sai vermelho quando uma das pontas está no +24 V, azul no 0 V e preto no resto. No 3D o cabo aparece na cor escolhida. No diagrama, a linha continua mostrando a **tensão** (vermelho 24 V, azul 0 V, laranja 12 V, cinza sem tensão) e a cor escolhida aparece como uma capa mais larga em volta dela. A cor não muda o funcionamento do circuito.
+
+### Silenciador e escapes
+
+![Silenciador SL1 ligado ao escape da válvula](guia/silenciador.jpg)
+
+As válvulas direcionais já vêm com o silenciador de bronze em cada escape (vias **3** e **5**), como as de verdade. Sem tubo, o escape sai para a atmosfera por ele, e o diagrama mostra o triângulo de escape.
+
+Quem quiser montar o escape como no esquema pode usar o **Silenciador** avulso (gaveta *Medição e acessórios*, identificação SL1, SL2...):
+
+1. Puxe o silenciador para a folha (ou para a bancada).
+2. Clique na via **3** (ou **5**) da válvula e depois na via do silenciador. No diagrama, as vias de escape são as bolinhas menores embaixo da válvula.
+3. O triângulo de escape da válvula some: agora o ar sai pelo silenciador. No 3D, o silenciador embutido daquela via dá lugar a um engate rápido com o tubo.
+
+O ar que sai pelo silenciador conta como escape, não como vazamento. Ele tem uma pequena perda de carga: com o escape levado por tubo até o silenciador, o cilindro fica um pouco mais lento no retorno.
 
 O ar só liga com ar e a eletricidade só com eletricidade: tubo vai de via para via, cabo de borne para borne. Quem junta os dois mundos é o **solenoide**, que aparece na válvula (no símbolo pneumático) e como bobina (no símbolo elétrico): passe o ponteiro por um e o outro acende.
 
@@ -218,6 +281,29 @@ O botão **⧉ Soltar**, na barra do painel de baixo, transforma o painel (diagr
 
 Com o painel solto, o 3D ocupa a tela inteira atrás dele. O lugar e o tamanho da janela ficam guardados. A janela fica dentro da página do simulador; não vai para outro monitor.
 
+### Mais espaço na tela
+
+![Os botões do 3D recolhidos no ☰](guia/barra-recolhida.jpg)
+
+| Para | Faça |
+|---|---|
+| Esconder os botões e as opções do 3D (vistas, ligar, multímetro, caixas de marcar, imagem) | botão **☰**, no canto de cima do 3D, ou tecla **B**. Fica só o **☰ Botões**; um clique traz tudo de volta |
+| Esconder os botões da barra do diagrama | o **☰** ao lado do título *Diagrama*. Ficam o título e o **Excluir (Del)** |
+| Recolher a paleta de símbolos | clique no título **Símbolos** |
+| Esconder o painel da esquerda | a orelha **◀ Painel** |
+| Dar a tela toda ao diagrama ou ao 3D | os três botões de tamanho, à direita das abas do painel de baixo |
+
+Um modo que esteja ligado (por exemplo *Ligar cabos no 3D*) continua aparecendo mesmo com os botões recolhidos, para você poder desligar. O que foi recolhido fica assim nas próximas vezes.
+
+### A imagem do 3D, de perto e de longe
+
+![A cena inteira vista de longe](guia/de-longe.jpg)
+
+- **A imagem está sempre na resolução cheia da tela**, de perto ou com a câmera lá longe, parada ou girando. Ela não muda sozinha no meio do uso.
+- Em *Imagem* (junto dos botões do 3D) há três opções. **Automática** (a de fábrica): se o computador ficar muito lento (abaixo de uns 24 quadros por segundo), a sombra de contato entre as peças é desligada **uma vez**, com um aviso na tela; a resolução não muda. **Alta**: nunca desliga. **Leve**: já começa sem a sombra de contato, para computador com vídeo fraco.
+- De longe, os **nomes das peças** diminuem, depois mostram só a sigla e por fim somem, para não cobrir a bancada. Chegou perto, voltam com o valor (pressão, curso, tempo).
+- **Tubos e cabos** vistos de longe continuam como linhas inteiras, sem ficar pontilhados.
+
 ### Arrumar a bancada
 
 ![Arrumar a bancada: peça selecionada e as bolinhas dos tubos e dos cabos](guia/arrumar.jpg)
@@ -230,7 +316,7 @@ O botão **Arrumar a bancada** (em cima do 3D) muda o que o mouse ou o dedo faz:
 | Girar uma peça | clique nela e aperte **R** (ou **Girar 90°**, na barra) |
 | Excluir uma peça | clique nela e aperte **Delete** (ou **Excluir**, na barra) |
 | Mudar um módulo elétrico de lugar | arraste no quadro, para os lados ou para a outra fileira |
-| Dar forma a um tubo ou cabo | puxe uma das duas bolinhas (azuis nos tubos, laranja nos cabos) |
+| Dar forma a um tubo, mangueira ou cabo | pegue o próprio tubo ou cabo, em qualquer ponto, e puxe (funciona também fora do modo Arrumar); ou puxe uma das duas bolinhas (azuis nos tubos, laranja nos cabos). A mangueira preta do reservatório e o tubo do Lubrefil também se moldam |
 | Voltar um tubo ou cabo ao traçado automático | dois cliques na bolinha |
 
 A estação de processo desliza só para os lados (a rampa precisa ficar na borda da frente). O compressor e o reservatório ficam no piso. Tubos e cabos acompanham a peça quando ela muda de lugar. Com *Arrumar a bancada* desligado, arrastar gira a câmera e os cliques operam botões e manoplas, como antes.
@@ -422,7 +508,19 @@ Com o programa do gabarito 7, a primeira peça chega na caixa 1,9 s depois da pa
 
 ![Ligando os cabos no 3D](guia/ligar-3d.jpg)
 
-**Direto no 3D**: botões *Ligar tubos no 3D* e *Ligar cabos no 3D*. Aparecem pontos azuis (ar) ou amarelos (bornes): clique num e depois no outro. Clique num tubo ou cabo para tirar. As duas formas mexem na mesma montagem.
+**Direto no 3D, puxando o fio**: botões *Ligar tubos no 3D* e *Ligar cabos no 3D*. Aparecem pontos azuis (ar) ou amarelos (bornes):
+
+![Puxando um cabo de um borne ao outro no 3D](guia/fio-3d.jpg)
+
+| Para | Faça |
+|---|---|
+| Ligar | aperte num ponto, **arraste**: o cabo (ou o tubo) sai do ponto e acompanha o ponteiro, com barriga. Solte em cima do outro ponto, que fica vermelho quando o fio vai prender |
+| Ligar com dois cliques | clique num ponto e depois no outro (continua valendo) |
+| Desistir | solte no vazio: nada é ligado |
+| Dar forma | pegue o cabo ou o tubo pelo meio e puxe |
+| Tirar | um clique em cima do cabo ou do tubo |
+
+As duas formas (diagrama e 3D) mexem na mesma montagem.
 
 ## 9. Peças por dentro
 
@@ -762,6 +860,8 @@ O programa do gabarito 7 é uma **cadeia de passos**: cada passo é uma memória
 - **Sem o HUB**: dois cliques em `INICIAR_SIMULADOR.bat` ou direto em `bancada-eletropneumatica.html`. É um arquivo só, funciona sem internet e sem instalar nada.
 - **O que fica guardado** (no navegador): os componentes que estão na bancada (os do kit e os a mais), o lugar de cada símbolo no diagrama, o lugar e o tamanho da janela solta, o lugar de cada um, a forma dos tubos e dos cabos, tubos, cabos, programa Ladder, ajustes do regulador, das reguladoras, do KT1 e do pressostato, e as missões cumpridas. Ao reabrir, a fonte volta desligada e o ar fechado, como ao chegar numa bancada.
 - **Restaurar original** (botão do cartão no HUB): apaga tudo isso e volta à bancada limpa de fábrica.
+- **Contator WEG**: as medidas, a numeração dos terminais e o consumo da bobina são os do catálogo; a aparência (cores e detalhes da carcaça) foi modelada a partir dessas medidas e não foi conferida contra a peça real. Há um modelo só (CWB9-11-30C03 com BFB-22); outros blocos (BFB-11, BFB-40, laterais BLB) não estão na paleta.
+- **Cabos e tubos no 3D**: cada um tem dois pontos de forma, que você move puxando o cabo. Não é uma corda com física e presilhas como na bancada do CFW500: o cabo não cai sozinho nem se enrola, fica na forma que você deu.
 - **Tela touch**: arrastar as peças e puxar as bolinhas funciona com o dedo (não foi testado em tablet de verdade); os botões de segurar (S1, S2, 1S1, acionamento manual) funcionam com o dedo; nos diagramas os pontos de ligação ficam maiores.
 
 ## 14. Problemas comuns

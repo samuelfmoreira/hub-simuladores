@@ -82,6 +82,10 @@ Como ligar: via 1 vem da válvula direcional, via 2 vai para a via do cilindro e
 
 Para que serve: o **manômetro** (0 a 10 bar) mostra a pressão do ponto onde for ligado. O **pressostato** transforma pressão em sinal elétrico: o contato NA 13-14 fecha acima do ajuste, com histerese de 0,4 bar. Use para só liberar o ciclo com pressão suficiente (contato em série no comando ou numa entrada do CLP).
 
+## Silenciador de escape (SL1, SL2...)
+
+Para que serve: abafar o ruído do ar que sai pelos escapes (vias 3 e 5) da válvula direcional. As válvulas já vêm com um silenciador de bronze em cada escape. O silenciador avulso (gaveta *Medição e acessórios*) serve para montar o escape como no esquema: ligue por tubo a via 3 ou 5 da válvula na via do silenciador. O ar que sai por ele conta como escape, não como vazamento, e tem uma pequena perda de carga: o cilindro fica um pouco mais lento no retorno.
+
 ## Conexões T (T1, T2, T3)
 
 Para que serve: dividir uma linha de ar em duas (vias a, b e c). Exemplo: levar a mesma saída para o cilindro e para o manômetro.
@@ -97,6 +101,20 @@ Para que serve: dar os comandos. **S0** é a emergência (NF 11-12 e NA 23-24, c
 ## Relés auxiliares K1, K2 e K3
 
 Para que serve: memória e lógica do comando elétrico. Bobina A1-A2, contatos NA 13-14 e 23-24, NF 31-32. O uso clássico é o **selo**: um contato NA do próprio K1 em paralelo com o botão S1 mantém a bobina ligada depois que você solta o botão; o NF de S2 em série desliga. Outro contato NA do K1 liga o solenoide 1M1. O LED vermelho acende com a bobina.
+
+## Relé auxiliar avulso (K4, K5, K6...)
+
+Para que serve: o mesmo papel dos relés K1 a K3 quando o circuito precisa de mais relés. Bobina 24 Vcc, 2 contatos NA e 1 NF. Fica na paleta Elétrica, gaveta *peças avulsas*, e ganha a identificação na sequência (K4, K5...).
+
+## Contator WEG CWB9 com bloco auxiliar BFB-22
+
+Para que serve: comandar cargas e multiplicar contatos, como num quadro de comando. É o contator tripolar CWB9-11-30C03 com bobina de 24 Vcc e o bloco de contatos auxiliares frontal BFB-22, num módulo com bornes de 4 mm.
+
+Terminais: **A1-A2** bobina (24 Vcc, 5,8 W, cerca de 99 Ω); **1-2, 3-4, 5-6** os três polos de força, NA; **13-14** auxiliar NA e **21-22** auxiliar NF incorporados; **53-54** e **83-84** NA e **61-62** e **71-72** NF do bloco frontal. Com a bobina energizada, os NA fecham e os NF abrem, todos juntos, e o pino azul do bloco afunda. Como a bancada só tem 24 Vcc, os polos de força funcionam como contatos NA comuns (não há motor trifásico para manobrar).
+
+## Cor do cabo elétrico
+
+Para que serve: organizar a fiação. Na barra do diagrama fica o seletor **Cor do cabo** (auto e dez cores). A cor escolhida vale para os próximos cabos, no diagrama e no 3D; botão direito num cabo (ou a tecla C com o ponteiro em cima) pinta um cabo que já existe. Em auto o cabo sai vermelho no +24 V, azul no 0 V e preto no resto. A cor não muda o funcionamento: no diagrama a linha continua mostrando a tensão.
 
 ## Relé de tempo KT1 (retardo na energização)
 

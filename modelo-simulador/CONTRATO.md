@@ -120,10 +120,10 @@ Todo cartão tem o botão **Restaurar original**, que volta o simulador ao estad
 | 192.168.100.25 | Keyence CV-X480, modo avançado (câmera 1; câmeras extras pedem IPs extras) |
 | 192.168.100.26 | Robô colaborativo UR5e (Modbus TCP na 502 + EtherNet/IP) |
 | 192.168.100.27 | Célula do UR5e: Modbus TCP na 502 das esteiras, máquina e sensores (IP adicional do mesmo simulador) |
+| 192.168.100.30 | Robô industrial KUKA KR AGILUS (EtherNet/IP + Modbus TCP na 502) |
 | — | Sistema de Incêndio + Soft SSW-05: cliente Modbus TCP, não ocupa IP (conecta no CLP) |
 | — | Bancada didática WEG CFW500 e Bancada didática Soft-Starter SSW05: sem CLP e sem rede, não ocupam IP |
 | — | Estação de bombeamento TQ-01: cliente OPC UA, não ocupa IP (conecta no CLP, porta 4840) |
-| — | Unidade hidráulica com painel de comando: sem CLP e sem rede, não ocupa IP |
 
 ## Publicar e atualizar
 
@@ -156,10 +156,12 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Bancada didática Soft-Starter SSW05 | 3400 | — |
 | Bancada de sensores industriais | 3360 | — |
 | Sensor de temperatura PT100 TR66 | 3410 | 127.0.0.200 (CLP virtual do Ajuste rápido; reserva: 127.0.0.1:5502) |
-| Bancada didática de eletropneumática | 3420 | — (CLP virtual na tela) |
-| Unidade hidráulica com painel de comando | 3430 | — (sem CLP: comando por relés na tela) |
 | Inversor CFW500 | 8080 | — |
 | Remoto TBEN-L | 8081 | — |
+| Bancada didática de eletropneumática | 3420 | — |
+| Unidade hidráulica com painel de comando | 3430 | 127.0.0.201 (CLP de demonstração; reserva 127.0.0.1:5503 a 5512) |
+| Instrumentação 4–20 mA Smar | 3470 | 127.0.0.2 (CLP de teste interno; reserva 127.0.0.1:5020) |
+| Robô industrial KUKA KR AGILUS | 3300 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .30; sem a rede virtual, 5020) |
 
 Simulador novo: porta de tela livre nesta tabela (de preferência entre 3401 e 3999) e, se tiver CLP de teste Modbus,
 um bloco de loopback livre que não cruze com os de cima (ex.: 127.0.0.201 a .229), sempre na porta 502. Ao adicionar um simulador cuja porta de tela já é de

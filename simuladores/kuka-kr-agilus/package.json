@@ -1,0 +1,12 @@
+{
+  "name": "kuka-kr-agilus-sim",
+  "version": "1.4.2.1",
+  "description": "Robô industrial KUKA KR AGILUS - simulador do HUB de simuladores",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tools/teste.js && node tools/teste-rede.js"
+  },
+  "dependencies": {}
+}

@@ -64,7 +64,7 @@ export function criarEletrica(K, PC) {
       const [x3, y3] = P.pos(100, 118); caixaR(0.07, 0.03, 0.002, 0.002, m.preto, x3, y3, 0.001, p);
     });
     for (const ym of [178, 212]) for (const dx of [-24, 0, 24]) { P.jack('G1:+', 55 + dx, ym); P.jack('G1:-', 145 + dx, ym); }
-    const tela = document.createElement('canvas'); tela.width = 256; tela.height = 96; const tt = new THREE.CanvasTexture(tela); tt.colorSpace = THREE.SRGBColorSpace; { const [x3, y3] = P.pos(100, 118); malha(new THREE.PlaneGeometry(0.064, 0.024), new THREE.MeshBasicMaterial({ map: tt }), x3, y3, 0.0022, P.g, false); }
+    const tela = document.createElement('canvas'); tela.width = 256; tela.height = 96; const tt = new THREE.CanvasTexture(tela); tt.colorSpace = THREE.SRGBColorSpace; tt.anisotropy = 16; { const [x3, y3] = P.pos(100, 118); malha(new THREE.PlaneGeometry(0.064, 0.024), new THREE.MeshBasicMaterial({ map: tt }), x3, y3, 0.0022, P.g, false); }
     let ch = '';
     P.g.userData.anima = (s) => { const on = s.el.fonte && !s.el.curto; chave.rotation.x = s.el.fonte ? -0.16 : 0.16; chave.material.emissiveIntensity = s.el.fonte ? 0.9 : 0; acende(luz, on, 2);
       const k = `${s.el.fonte}${s.el.curto}`; if (k === ch) return; ch = k; const q = tela.getContext('2d'); q.fillStyle = '#10140f'; q.fillRect(0, 0, 256, 96); q.fillStyle = s.el.curto ? '#ff5a4e' : on ? '#7dff6a' : '#2c3a2a'; q.font = '700 58px ui-monospace, Consolas, monospace'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(s.el.curto ? 'CURTO' : on ? '24.0 V' : '--.- V', 128, 52); tt.needsUpdate = true; };
@@ -147,6 +147,42 @@ export function criarEletrica(K, PC) {
     P.g.userData.anima = (s) => { for (let k = 0; k < N; k++) { const on = s.el.rele[ids[k]]; pz[k].arm.position.y = on ? 0.0128 : 0.016; acende(pz[k].l, !!s.el.energ[ids[k]], 2.2); } };
     return P.g;
   }
+  /**
+   * Contator WEG CWB9-11-30C03 (bobina 24 Vcc) com o bloco de contatos auxiliares frontal BFB-22, preso em trilho DIN num módulo
+   * de bornes de segurança, como nas bancadas didáticas. Medidas do catálogo da linha CWB: 45 mm de largura, 85 mm de altura e
+   * 98,5 mm de profundidade com bobina CC; com o bloco frontal, 139,2 mm. Numeração dos terminais também do catálogo.
+   */
+  function contator(id = 'K') {
+    const CT = [['1', '2', 'na'], ['3', '4', 'na'], ['5', '6', 'na'], ['13', '14', 'na'], ['21', '22', 'nf'], ['53', '54', 'na'], ['61', '62', 'nf'], ['71', '72', 'nf'], ['83', '84', 'na']], W = 0.27, H = 0.26, X0 = 22, PAS = 25, xc = (i) => X0 + (i + 1) * PAS;
+    const P = placa(W, H, 'CONTATOR  WEG CWB9-11-30C03  ·  bobina 24 Vcc  ·  bloco auxiliar frontal BFB-22', (c, wm) => {
+      txt(c, id, 20, 24, 7); txt(c, 'bobina', X0, 134, 2.8, 400); txt(c, 'força (3 polos)', xc(1), 134, 2.8, 400); txt(c, 'auxiliares do contator', xc(3.5), 134, 2.8, 400); txt(c, 'bloco frontal BFB-22', xc(6.5), 134, 2.8, 400);
+      for (const x of [X0 + PAS / 2 + 1, xc(2.5) + 1, xc(4.5) + 1]) lin(c, [[x, 128], [x, 246]]);
+      simbCarga(c, X0, 150, 222, 'bobina', 'A1', 'A2'); CT.forEach(([a, b, t], i) => simbContato(c, xc(i), 150, 222, t, a, b)); });
+    P.jack(`${id}:A1`, X0, 150); P.jack(`${id}:A2`, X0, 222); CT.forEach(([a, b], i) => { P.jack(`${id}:${a}`, xc(i), 150); P.jack(`${id}:${b}`, xc(i), 222); });
+    const cinza = M(0xd4d6d2, { roughness: 0.55 }), escuro = M(0x34383c, { roughness: 0.6 }), medio = M(0xaeb2b0, { roughness: 0.55 }); let pino = null, guia = null;
+    const [cx, cy] = P.pos(135, 68), fila = (p, xs, y, z, r = 0.0026) => { for (const x of xs) { cil(r + 0.0012, 0.0016, escuro, x, y, z - 0.0008, 'z', p, 14); const f = cil(r, 0.0014, m.aco, x, y, z, 'z', p, 12); caixa(r * 1.5, 0.0005, 0.0004, m.furo, x, y, z + 0.0008, p); f.castShadow = false; } };
+    P.parte('Trilho DIN', [0, 0, 0.03], (p) => { caixa(0.11, 0.035, 0.0015, m.aco, cx, cy, 0.0008, p); for (const s of [-1, 1]) { caixa(0.11, 0.0015, 0.0075, m.aco, cx, cy + s * 0.0125, 0.0045, p); caixa(0.11, 0.005, 0.0012, m.aco, cx, cy + s * 0.015, 0.0081, p); } }, 'Trilho DIN de 35 mm: o contator encaixa por pressão, sem parafuso.');
+    P.parte('Contator CWB9', [0, 0, 0.09], (p) => {
+      // carcaça em degraus, como a de verdade: base de 45 × 85 mm no trilho; na frente, o corpo mais baixo deixa os bornes de força à mostra em cima e embaixo. Frente a 98,5 mm da placa.
+      caixaR(0.045, 0.085, 0.055, 0.003, cinza, cx, cy, 0.0085 + 0.0275, p); caixaR(0.045, 0.056, 0.035, 0.0025, cinza, cx, cy, 0.0635 + 0.0175, p);
+      for (const dy of [-0.03, -0.02, 0.02, 0.03]) for (const sx of [-1, 1]) caixa(0.0006, 0.0012, 0.046, escuro, cx + sx * 0.0226, cy + dy, 0.036, p);          // frisos de ventilação nas laterais
+      for (const s of [-1, 1]) {
+        caixaR(0.0435, 0.0125, 0.02, 0.001, escuro, cx, cy + s * 0.0355, 0.0735, p); fila(p, [-0.014, 0, 0.014].map((x) => cx + x), cy + s * 0.0355, 0.0842, 0.003);          // bornes de força: 1L1 3L2 5L3 em cima, 2T1 4T2 6T3 embaixo
+        for (const x of [-0.014, 0, 0.014]) { cil(0.0032, 0.001, m.furo, cx + x, cy + s * 0.0421, 0.071, 'y', p, 14); caixa(0.0008, 0.0125, 0.02, cinza, cx + x + 0.007, cy + s * 0.0355, 0.0737, p); caixa(0.0008, 0.0125, 0.02, cinza, cx + x - 0.007, cy + s * 0.0355, 0.0737, p); }      // entrada do cabo e divisórias entre os polos
+        caixaR(0.0435, 0.0065, 0.004, 0.0008, medio, cx, cy + s * 0.0243, 0.0992, p); fila(p, [-0.016, -0.006, 0.016].map((x) => cx + x), cy + s * 0.0243, 0.1015, 0.0019);                // auxiliares incorporados (13-14, 21-22) e bobina (A1, A2)
+      }
+      plaqueta(PC.etiqueta('WEG', 14, 5, '#f4f5f2'), 0.014, 0.005, cx - 0.012, cy + 0.0283, 0.09, p, 0, -Math.PI / 2); plaqueta(PC.etiqueta('CWB9-11-30', 22, 4.4, '#f4f5f2'), 0.022, 0.0044, cx + 0.008, cy + 0.0283, 0.09, p, 0, -Math.PI / 2);
+      plaqueta(PC.etiqueta('1L1    3L2    5L3', 40, 3.4, '#d4d6d2'), 0.04, 0.0034, cx, cy + 0.0428, 0.045, p, 0, -Math.PI / 2); plaqueta(PC.etiqueta('2T1    4T2    6T3', 40, 3.4, '#d4d6d2'), 0.04, 0.0034, cx, cy - 0.0428, 0.045, p, 0, Math.PI / 2);
+      plaqueta(PC.etiqueta('WEG CWB9-11-30C03', 44, 5, '#f4f5f2'), 0.044, 0.005, cx + 0.0229, cy + 0.006, 0.036, p, Math.PI / 2); plaqueta(PC.etiqueta('bobina 24 Vcc · 5,8 W', 44, 4.2, '#f4f5f2'), 0.044, 0.0042, cx + 0.0229, cy - 0.002, 0.036, p, Math.PI / 2);
+    }, 'Contator tripolar WEG CWB9: três polos de força (1L1-2T1, 3L2-4T2, 5L3-6T3) e dois contatos auxiliares incorporados, 13-14 (NA) e 21-22 (NF). A bobina de 24 Vcc consome 5,8 W. Quando ela é energizada, o núcleo puxa o suporte dos contatos: os NA fecham e os NF abrem, todos juntos.');
+    P.parte('Bloco de contatos auxiliares frontal BFB-22', [0, 0, 0.2], (p) => {
+      caixaR(0.043, 0.042, 0.0407, 0.0025, cinza, cx, cy - 0.0015, 0.0985 + 0.02035, p); for (const s of [-1, 1]) { caixa(0.0415, 0.007, 0.014, escuro, cx, cy - 0.0015 + s * 0.0165, 0.1322, p); fila(p, [-0.015, -0.005, 0.005, 0.015].map((x) => cx + x), cy - 0.0015 + s * 0.0165, 0.1396, 0.002); }
+      guia = caixaR(0.016, 0.014, 0.003, 0.001, escuro, cx, cy - 0.0015, 0.1392, p); pino = caixaR(0.011, 0.009, 0.006, 0.001, M(0x1f6fb5, { roughness: 0.4 }), cx, cy - 0.0015, 0.1415, p);
+      plaqueta(PC.etiqueta('53NO 61NC 71NC 83NO', 40, 3.2, '#d4d6d2'), 0.04, 0.0032, cx, cy + 0.0085, 0.1393, p); plaqueta(PC.etiqueta('54NO 62NC 72NC 84NO', 40, 3.2, '#d4d6d2'), 0.04, 0.0032, cx, cy - 0.0115, 0.1393, p);
+    }, 'Bloco BFB-22: encaixa na frente do contator e é movido pelo mesmo suporte. Acrescenta 2 NA (53-54 e 83-84) e 2 NF (61-62 e 71-72). O pino azul da frente mostra a posição: ele afunda quando o contator fecha.');
+    let pos = 0; P.g.userData.anima = (s, dt = 0.016) => { const alvo = s.el.rele[id] ? 1 : 0; pos += (alvo - pos) * Math.min(1, dt * 40); if (pino) pino.position.z = 0.1415 - pos * 0.0042; };
+    return P.g;
+  }
   function tempo(id = 'KT1') {
     const W = 0.14, H = 0.26, P = placa(W, H, 'RELÉ DE TEMPO', (c, wm) => { txt(c, id, wm / 2, 20, 6); txt(c, 'retardo na energização', wm / 2, 27, 2.8, 400); txt(c, '0,5 … 10 s', wm / 2, 118, 3.2);
       simbCarga(c, 28, 150, 222, 'tempo', 'A1', 'A2'); lin(c, [[95, 156], [95, 180]]); lin(c, [[95, 180], [80, 200]]); lin(c, [[75, 216], [75, 200], [82, 200]]); lin(c, [[115, 216], [115, 196]]); txt(c, '15', 103, 151, 3, 400); txt(c, '16', 68, 222, 3, 400); txt(c, '18', 122, 222, 3, 400); });
@@ -187,7 +223,7 @@ export function criarEletrica(K, PC) {
   // =================================================================== multímetro digital
   function multimetro() {
     const { g, parte, ponto } = montagem(K), amar = M(0xf2a900, { roughness: 0.55 }), cinza = M(0x34383c, { roughness: 0.5 });
-    const tela = document.createElement('canvas'); tela.width = 320; tela.height = 150; const tt = new THREE.CanvasTexture(tela); tt.colorSpace = THREE.SRGBColorSpace; let seletor;
+    const tela = document.createElement('canvas'); tela.width = 320; tela.height = 150; const tt = new THREE.CanvasTexture(tela); tt.colorSpace = THREE.SRGBColorSpace; tt.anisotropy = 16; let seletor;
     parte('Multímetro', [0, 0, 0], (p) => {
       caixaR(0.086, 0.172, 0.04, 0.008, amar, 0, 0.086, 0, p); caixaR(0.072, 0.156, 0.006, 0.004, cinza, 0, 0.086, 0.0185, p); caixaR(0.062, 0.036, 0.002, 0.002, M(0x1a1d1c), 0, 0.136, 0.0218, p);
       malha(new THREE.PlaneGeometry(0.056, 0.03), new THREE.MeshBasicMaterial({ map: tt }), 0, 0.136, 0.023, p, false);
@@ -207,5 +243,5 @@ export function criarEletrica(K, PC) {
   /** Ponta de prova: cabo de pegar, ponta de aço. Origem na ponta (o que encosta no borne), corpo ao longo de +Y. */
   function pontaDeProva(cor) { const g = new THREE.Group(), mt = cor === 'vermelho' ? m.vermelho : m.preto; cil(0.0009, 0.018, m.aco, 0, 0.009, 0, 'y', g, 8); cil(0.0045, 0.012, mt, 0, 0.024, 0, 'y', g, 14, 0.002); cil(0.0055, 0.075, mt, 0, 0.067, 0, 'y', g, 14); cil(0.0075, 0.004, mt, 0, 0.032, 0, 'y', g, 14); g.userData.rabo = new THREE.Vector3(0, 0.105, 0); return g; }
 
-  return { fonte, clp, botoeiras, reles, tempo, sinais, caixaSensores, multimetro, pontaDeProva, COR_BORNE };
+  return { fonte, clp, botoeiras, reles, contator, tempo, sinais, caixaSensores, multimetro, pontaDeProva, COR_BORNE };
 }

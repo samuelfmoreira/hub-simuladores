@@ -33,7 +33,7 @@ button,input,select{font:inherit;color:inherit}
 <header class="top">
   <span class="mark" aria-hidden="true"></span>
   <h1>Unidade hidráulica de potência</h1>
-  <span class="sub">Simulador 3D com painel de comando elétrico · v1.2.2</span>
+  <span class="sub">Simulador 3D com painel de comando elétrico e CLP por Modbus TCP · v1.3.1</span>
   <span class="sp"></span>
   <button class="ghost" id="btnColL" aria-pressed="true" title="Mostrar ou ocultar o painel de comando">Painel</button>
   <button class="ghost" id="btnColR" aria-pressed="true" title="Mostrar ou ocultar os diagramas e os instrumentos">Diagramas</button>
@@ -52,8 +52,9 @@ body.hideL #colL,body.hideR #colR{display:none}
 #colL{border-right:1px solid var(--line)}
 #colR{border-left:1px solid var(--line)}
 .tabs{display:flex;border-bottom:1px solid var(--line);flex:none;position:sticky;top:0;background:var(--panel);z-index:2}
-.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:10px 4px 8px;cursor:pointer;font-family:var(--f-display);font-size:16.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tabs button{flex:1 1 auto;background:none;border:0;border-bottom:3px solid transparent;padding:10px 3px 8px;cursor:pointer;font-family:var(--f-display);font-size:16.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabs.t5 button{font-size:14.5px;letter-spacing:.02em}
 .pane{padding:14px 16px 20px;display:flex;flex-direction:column;gap:16px}
 .pane[hidden]{display:none}
 .grp{display:flex;flex-direction:column;gap:8px}
@@ -88,6 +89,32 @@ input[type=range]{width:100%;accent-color:var(--accent);height:26px;margin:0}
 .dv.em .cap i{width:44px;height:44px;background:radial-gradient(circle at 35% 30%,#ff7a6e,#d21f1f 55%,#8a1010)}
 .dv.sel .cap i{background:#17191c;border-radius:6px;width:13px;height:34px;transform:rotate(-38deg);transition:transform .12s;box-shadow:inset 0 3px 0 #f2f2f2}
 .dv.sel.on .cap i{transform:rotate(38deg)}
+.dv.sel.m0 .cap i{transform:rotate(-38deg)}.dv.sel.m1 .cap i{transform:rotate(0deg)}.dv.sel.m2 .cap i{transform:rotate(38deg)}
+#s7Txt{color:#7cc4ff}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;background:none;border:0;border-right:1px solid var(--line);padding:9px 4px;color:var(--muted);font:600 13.5px var(--f-body);cursor:pointer}
+.seg button:last-child{border-right:0}.seg button[aria-pressed="true"]{background:var(--accent);color:#111}
+.mbst{margin:8px 0 6px;padding:8px 10px;border-radius:8px;border-left:4px solid var(--muted);background:rgba(255,255,255,.05);font-weight:600;line-height:1.35}
+.mbst.ok{border-left-color:var(--ok)}.mbst.warn{border-left-color:var(--accent)}.mbst.bad{border-left-color:var(--crit)}
+.mbkv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0 0;font-size:13px}.mbkv dt{color:var(--muted)}.mbkv dd{margin:0;font-family:var(--f-mono)}
+table.mb{width:100%;border-collapse:collapse;font-size:12.5px}
+table.mb td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:middle}
+table.mb td.a{font-family:var(--f-mono);color:var(--muted);width:24px;text-align:right}
+table.mb td.n b{font:600 12px var(--f-mono);color:var(--ink);display:block}table.mb td.n span{color:var(--muted);font-size:11.5px;line-height:1.25;display:block}
+table.mb td.v{width:58px;text-align:right;font-family:var(--f-mono)}
+table.mb tr.sub td{border-top:0;padding-top:10px;color:var(--accent);font-weight:600;font-size:12px}
+table.mb tr.off td.n,table.mb tr.off td.a{opacity:.45}
+.led{display:inline-block;width:14px;height:14px;border-radius:50%;background:#2a3138;border:1px solid #57616c;vertical-align:middle}
+.led.on{background:#35c46a;border-color:#9af0b8;box-shadow:0 0 8px #35c46a}
+.sw{width:40px;height:22px;border-radius:11px;border:1px solid #57616c;background:#2a3138;position:relative;cursor:pointer;padding:0;vertical-align:middle}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#8d9aa7;transition:left .1s}
+.sw.on{background:#b9770a;border-color:#f2a516}.sw.on::after{left:20px;background:#fff}.sw:disabled{cursor:default;opacity:.8}
+.mbform{display:grid;grid-template-columns:1fr 70px 64px;gap:8px;margin:8px 0}
+.mbform label{display:block;font-size:11.5px;color:var(--muted)}
+.mbform input{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:7px 8px;border-radius:6px;border:1px solid var(--line);background:#0f1317;color:var(--ink);font:500 13.5px var(--f-mono)}
+.mbform input:disabled{opacity:.5}
+#pane-clp h3 small{display:block;font:400 11.5px var(--f-body);color:var(--muted);letter-spacing:0;text-transform:none;margin-top:2px}
+#pane-clp ol{margin:6px 0 8px;padding-left:20px;line-height:1.45}#pane-clp ol li{margin-bottom:4px}#pane-clp code{font-family:var(--f-mono);font-size:12px;background:rgba(255,255,255,.07);padding:1px 4px;border-radius:4px}
 .frow.l4 .dv{width:66px}
 .mt{width:88px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .mt svg{width:76px;background:#fbfbf7;border:4px solid #141518;border-radius:3px;display:block}
@@ -101,11 +128,12 @@ kbd{font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;paddi
 </style>
 <main class="app" id="app">
 <aside class="col" id="colL" aria-label="Painel de comando e instalação">
-  <div class="tabs" role="tablist">
+  <div class="tabs t5" role="tablist">
     <button role="tab" aria-selected="true" data-tab="cmd">Painel</button>
     <button role="tab" aria-selected="false" data-tab="mont">Instalar</button>
     <button role="tab" aria-selected="false" data-tab="aula">Aula</button>
     <button role="tab" aria-selected="false" data-tab="falhas">Falhas</button>
+    <button role="tab" aria-selected="false" data-tab="clp">CLP</button>
   </div>
 
   <section class="pane" id="pane-cmd">
@@ -130,12 +158,12 @@ kbd{font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;paddi
       <div class="frow">
         <button class="dv sel" id="bAuto" title="S5: seletora manual ou automático"><span class="cap"><i></i></span><em>S5 Man · Auto</em></button>
         <button class="dv sel" id="bS6" title="S6: descarga da bomba (Y3)"><span class="cap"><i></i></span><em>S6 Descarga 0·1</em></button>
-        <span style="width:88px"></span>
+        <button class="dv sel m0" id="bS7" title="S7: quem comanda. Painel, Paralelo (painel e CLP) ou CLP. Cada clique muda uma posição"><span class="cap"><i></i></span><em>S7 <b id="s7Txt">Painel</b></em></button>
       </div>
       <div class="frow">
         <button class="dv" id="bS4" style="--c:#17191c" title="S4: recua enquanto pressionado (tecla ←)"><span class="cap"><i></i></span><em>S4 ◄ Recua</em></button>
         <button class="dv" id="bS3" style="--c:#17191c" title="S3: avança enquanto pressionado (tecla →)"><span class="cap"><i></i></span><em>S3 Avança ►</em></button>
-        <span style="width:88px"></span>
+        <div class="dv lamp" id="lH4" style="--c:#3aa0ff" title="H4: acesa = o CLP está comandando. Piscando = S7 pede o CLP, mas não há CLP conectado"><span class="cap"><i></i></span><em>H4 CLP em comando</em></div>
       </div>
       <label class="latch" for="chkLatch"><input type="checkbox" id="chkLatch"> manter Avança e Recua pressionados ao clicar</label>
     </div>
@@ -170,7 +198,12 @@ kbd{font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;paddi
   .task select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:13px;width:100%}
   .hs{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;font-size:13px}
   #wires{width:100%;height:auto;display:block;background:var(--bg);border-radius:6px}
-  #wires text{font:13px var(--f-body);fill:#c5ced8}
+  #wires text{font:12.5px var(--f-body);fill:#c5ced8}
+  #wires .rm text{font:700 14px var(--f-body);fill:#fff}
+  #wires .tm.cand circle{stroke:#ffd21f;stroke-width:3}
+  #wires .tm.sel text{fill:#fff;font-weight:700}
+  .whint{margin:8px 0 0;padding:7px 9px;border-left:3px solid var(--accent);background:rgba(242,165,22,.1);border-radius:0 6px 6px 0;font-weight:600}
+  #wires{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   #wires .tm{cursor:pointer}
   #wires .tm circle{fill:#39424c;stroke:#8d9aa7;stroke-width:1.5}
   #wires .tm.sel circle{fill:var(--accent);stroke:#fff}
@@ -179,7 +212,7 @@ kbd{font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;paddi
   #wires .tm.loose circle{fill:#f2a516;stroke:#fff3d6}
   #wires .rm{cursor:pointer}
   #wires .rm:hover circle{stroke:#ff5a4d}
-  #tPour{touch-action:none;user-select:none}
+  #tPour,#tDrain{touch-action:none;user-select:none}
   .fillrow{display:flex;gap:12px;align-items:stretch}
   .lvl{position:relative;width:50px;min-height:118px;border:2px solid #8d9aa7;border-radius:4px;background:var(--bg);overflow:hidden;flex:none}
   .lvl i{position:absolute;left:0;right:0;bottom:0;height:0;background:#d89a14;transition:height .1s linear}
@@ -238,6 +271,8 @@ kbd{font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;paddi
       </div>
     </div>
   </section>
+
+  <section class="pane" id="pane-clp" hidden></section>
 </aside>
 
 <style>
@@ -251,6 +286,7 @@ kbd{font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;paddi
 #labels.inst .lbl{pointer-events:none;opacity:.7}
 .lvltag{position:absolute;left:0;top:0;background:rgba(14,18,22,.92);border:2px solid var(--accent);color:#fff;border-radius:8px;padding:4px 10px;font:600 13.5px var(--f-body);white-space:nowrap;pointer-events:none}
 .lvltag.ok{border-color:var(--ok)}.lvltag.bad{border-color:var(--crit)}
+.vport{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 13px/18px var(--f-body);text-align:center;text-shadow:0 1px 2px #000;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .lbl.min{padding:2px}.lbl.min span{display:none}.lbl.min:hover span,.lbl.min.sel span{display:inline;padding-right:7px}
 .tb{position:absolute;top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:rgba(14,18,22,.84);border:1px solid var(--line);border-radius:8px;padding:6px 8px;backdrop-filter:blur(6px);max-width:calc(100% - 20px)}
 .tb.l{left:10px}
@@ -283,14 +319,14 @@ body.grab,body.grab *{user-select:none!important;-webkit-user-select:none!import
 </style>
 <section class="stage" id="stage" aria-label="Cena 3D da unidade hidráulica">
   <canvas id="gl"></canvas>
-  <div id="labels"><div class="lvltag" id="lvlTag" style="display:none"></div></div>
+  <div id="labels"><div class="lvltag" id="lvlTag" style="display:none"></div><div class="lvltag" id="dcvTag" style="display:none"></div><div class="vport" data-k="P" style="display:none">P</div><div class="vport" data-k="T" style="display:none">T</div><div class="vport" data-k="A" style="display:none">A</div><div class="vport" data-k="B" style="display:none">B</div></div>
   <div class="tb l">
     <select id="selView" aria-label="Vista da câmera">
       <option value="geral">Vista geral</option><option value="frente">Frente</option><option value="topo">Topo</option>
-      <option value="tanque">Tanque</option><option value="bomba">Motor e bomba</option><option value="blocos">Blocos e válvulas</option><option value="cil">Cilindro</option><option value="painel">Painel elétrico</option>
+      <option value="tanque">Tanque</option><option value="bomba">Motor e bomba</option><option value="blocos">Blocos e válvulas</option><option value="valvula">Válvula em corte (Raio-X)</option><option value="cil">Cilindro</option><option value="painel">Painel elétrico</option>
     </select>
     <button class="ghost" id="tgP" aria-pressed="false" title="Esconde o painel de comando e os diagramas para o 3D ocupar a tela toda (tecla P)">Ocultar painéis</button>
-    <button class="ghost" id="tgX" aria-pressed="false" title="Deixa carcaças transparentes para ver o interior">Raio-X</button>
+    <button class="ghost" id="tgX" aria-pressed="false" title="Deixa carcaças transparentes para ver o interior e abre a válvula direcional em corte">Raio-X</button>
     <button class="ghost" id="tgF" aria-pressed="true" title="Mostra o óleo em movimento">Fluxo</button>
     <button class="ghost" id="tgL" aria-pressed="true" title="Etiquetas numeradas dos componentes">Etiquetas</button>
     <label for="rngE">Vista explodida<input type="range" id="rngE" min="0" max="1" step="0.01" value="0"></label>
@@ -378,7 +414,7 @@ body.grab,body.grab *{user-select:none!important;-webkit-user-select:none!import
       <button class="ghost" id="btnBig" aria-pressed="false" title="Aumenta a área dos diagramas. Também dá para arrastar a divisória.">Ampliar</button>
     </div>
     <svg id="schem" class="dg" viewBox="0 0 660 404" role="img" aria-label="Diagrama hidráulico ISO 1219 animado"></svg>
-    <svg id="elec" class="dg" viewBox="0 0 756 452" role="img" aria-label="Diagrama de comando elétrico 24 Vcc animado" hidden></svg>
+    <svg id="elec" class="dg" viewBox="0 0 756 474" role="img" aria-label="Diagrama de comando elétrico 24 Vcc animado" hidden></svg>
     <svg id="power" class="dg" viewBox="0 0 520 452" role="img" aria-label="Diagrama de força 380 V animado" hidden></svg>
     <ol id="evlog" hidden></ol>
   </div>
@@ -1706,11 +1742,11 @@ const INST = {
   cab: { motor: true, fan: true, Y1: 'Y1', Y2: 'Y2', Y3: 'Y3', FC1: 'FC1', FC2: 'FC2' },  // saída do painel -> dispositivo
   leak: { P: 0, R: 0, A: 0, B: 0 },
   cap: {}, tq: {}, tb: {},                                        // tampões de transporte, aperto de cada conexão (0 a 1) e de cada borne (0 a 1)
-  capOpen: false, pouring: false,                                 // tampa do bocal e galão despejando
+  capOpen: false, pouring: false, draining: false,                // tampa do bocal, galão despejando e bujão de dreno aberto
   seen: { rotOK: false, dry: false, leak: false, revRun: false, inv: false, okAv: false, okRec: false, cyc: 0, ft: false, loose: false, mau: false, over: false, capRun: false },
 };
 const PORT_IDS = ['pumpOut','blkP','blkT','coolIn','blkA','blkB','cylCap','cylRod'], OUT_IDS = ['motor','fan','Y1','Y2','Y3','FC1','FC2'];
-function instParts(cap, tq) { for (const k of PORT_IDS) { INST.cap[k] = cap; INST.tq[k] = tq; } for (const k of OUT_IDS) INST.tb[k] = tq; INST.capOpen = false; INST.pouring = false; }
+function instParts(cap, tq) { for (const k of PORT_IDS) { INST.cap[k] = cap; INST.tq[k] = tq; } for (const k of OUT_IDS) INST.tb[k] = tq; INST.capOpen = false; INST.pouring = false; INST.draining = false; }
 function instReady() {
   Object.assign(INST, { mode: false, oilL: 40, filling: false, spill: 0, rev: false, lock: true, half: false });
   Object.assign(INST.hose, { P: true, R: true, A: 'cap', B: 'rod' });
@@ -1742,6 +1778,11 @@ function elecStep(dt) {
   for (const k in E.pulse) if (E.pulse[k] > 0) E.pulse[k] -= dt;
   const s1 = E.s1 || E.pulse.s1 > 0, s2 = E.s2 || E.pulse.s2 > 0;
   const s3 = E.s3 || E.hold3, s4 = E.s4 || E.hold4;
+  // CLP A1: em PARALELO os contatos do CLP entram junto com os botões; em CLP ele comanda as saídas direto
+  const par = E.mode === 1, clp = E.mode === 2, cb = i => E.mode > 0 && (E.plc >> i & 1) === 1;
+  const c1 = s1 || (par && cb(1)), c2 = s2 || (par && cb(0)), c3 = s3 || (par && cb(2)), c4 = s4 || (par && cb(3)), auto = !clp && (E.auto || (par && cb(4))), c6 = E.s6 || (par && cb(5));
+  E.btn.s1 = s1; E.btn.s2 = s2; E.btn.s3 = s3; E.btn.s4 = s4;
+  Object.assign(E.eff, { s1: c1, s2: c2, s3: c3, s4: c4, auto, s6: c6 });
 
   // sensores
   const sens = { FC1: S.x <= 0.002, FC2: S.x >= L - 0.002 };       // o que cada sensor vê
@@ -1749,9 +1790,9 @@ function elecStep(dt) {
   const firme = (o) => INST.tb[o] >= 1 || Math.sin(S.time * 31 + o.charCodeAt(o.length - 1)) > .35;   // borne solto: o contato falha
   const fc1 = INST.cab.FC1 ? sens[INST.cab.FC1] && firme('FC1') : false;   // o que chega em cada entrada do painel
   const fc2 = INST.cab.FC2 ? sens[INST.cab.FC2] && firme('FC2') : false;
-  if (fc1 !== E.fc1) { E.fc1 = fc1; if (fc1 && E.auto && E.K1) logEvt('FC1 atuado: cilindro recuado. Corta KR e chama KA.'); }
-  if (fc2 !== E.fc2) { E.fc2 = fc2; if (fc2 && E.auto && E.K1) logEvt('FC2 atuado: cilindro avançado. Corta KA e chama KR.'); }
-  if (E.auto && E.K1) { if (sens.FC2) INST.half = true; if (sens.FC1 && INST.half) { INST.half = false; INST.seen.cyc++; } } else INST.half = false;
+  if (fc1 !== E.fc1) { E.fc1 = fc1; if (fc1 && auto && E.K1) logEvt('FC1 atuado: cilindro recuado. Corta KR e chama KA.'); }
+  if (fc2 !== E.fc2) { E.fc2 = fc2; if (fc2 && auto && E.K1) logEvt('FC2 atuado: cilindro avançado. Corta KA e chama KR.'); }
+  if ((auto || clp) && E.K1) { if (sens.FC2) INST.half = true; if (sens.FC1 && INST.half) { INST.half = false; INST.seen.cyc++; } } else INST.half = false;
   if (!E.ts1 && S.T > 45) { E.ts1 = true; logEvt('TS1 fechou a 45 °C: pede o ventilador.'); } else if (E.ts1 && S.T < 40) E.ts1 = false;
   if (!E.ls1 && INST.oilL < 15) { E.ls1 = true; logEvt('LS1 abriu: nível de óleo baixo no tanque. A bomba não pode funcionar.'); } else if (E.ls1 && INST.oilL > 20) E.ls1 = false;
   if (!E.ts2 && S.T >= 90) { E.ts2 = true; logEvt('TS2 abriu a 90 °C: proteção por temperatura do óleo.'); } else if (E.ts2 && S.T < 75) E.ts2 = false;
@@ -1763,12 +1804,19 @@ function elecStep(dt) {
   // linha de comando 24 Vcc
   E.L = E.q0 && !E.s0;                                         // a fonte G1 é alimentada antes de Q1
   const selo = E.K1 && !S.faults.selo;
-  E.coil.K1 = E.L && !E.ft && !E.ts2 && !E.ls1 && !s1 && (s2 || selo);
-  E.line2 = E.L && E.K1;
-  const man = !E.auto;
-  E.coil.KA = E.line2 && ((man && s3) || (E.auto && (E.fc1 || E.KA) && !E.fc2)) && !E.KR;
-  E.coil.KR = E.line2 && ((man && s4) || (E.auto && (E.fc2 || E.KR) && !E.fc1)) && !E.KA;
-  E.coil.K2 = E.L && E.ts1;
+  E.line2 = E.L && E.K1 && !clp;
+  if (clp) {                                                   // o CLP comanda: só S0 (em E.L) e FT1 continuam em série com K1, por fios
+    E.coil.K1 = E.L && !E.ft && cb(8); E.coil.KA = E.coil.KR = false; E.coil.K2 = E.L && cb(12);
+    const both = E.L && cb(9) && cb(10);
+    if (both && !E.bothY) logEvt('CLP: Y1 e Y2 energizados juntos. O carretel fica no centro: falta o intertravamento no programa.');
+    E.bothY = both;
+  } else {
+    const man = !auto;
+    E.coil.K1 = E.L && !E.ft && !E.ts2 && !E.ls1 && !c1 && (c2 || selo);
+    E.coil.KA = E.line2 && ((man && c3) || (auto && (E.fc1 || E.KA) && !E.fc2)) && !E.KR;
+    E.coil.KR = E.line2 && ((man && c4) || (auto && (E.fc2 || E.KR) && !E.fc1)) && !E.KA;
+    E.coil.K2 = E.L && E.ts1; E.bothY = false;
+  }
   for (const k of ['K1', 'K2', 'KA', 'KR']) {
     if (E.coil[k] !== E[k]) {
       E.tmr[k] += dt;
@@ -1779,7 +1827,7 @@ function elecStep(dt) {
   E.pw = E.q0 && E.q1;                                         // força disponível depois do disjuntor-motor
 
   // saídas para a hidráulica
-  const O = { Y1: E.line2 && E.KR, Y2: E.line2 && E.KA, Y3: E.L && E.s6 };   // bornes de saída do painel
+  const O = clp ? { Y1: E.L && cb(9), Y2: E.L && cb(10), Y3: E.L && cb(11) } : { Y1: E.line2 && E.KR, Y2: E.line2 && E.KA, Y3: E.L && c6 };   // bornes de saída do painel
   E.out = O;
   const dev = { Y1: false, Y2: false, Y3: false };                 // bobina que realmente recebe tensão
   for (const o in O) if (O[o] && INST.cab[o]) { if (INST.tb[o] < 1) INST.seen.mau = true; if (firme(o)) dev[INST.cab[o]] = true; }
@@ -1816,6 +1864,7 @@ function hydStep(dt) {
   S.etaV = clamp(etaV, 0.3, 0.98);
   const I = INST, lk = I.leak; lk.P = lk.R = lk.A = lk.B = 0;
   if (I.pouring && I.capOpen) { I.oilL = Math.min(48, I.oilL + 4 * dt); if (I.oilL > 42.5) I.seen.over = true; }   // galão despejando pelo bocal
+  if (I.draining) I.oilL = Math.max(0, I.oilL - 2.5 * dt);         // bujão de dreno aberto: o óleo desce para a bandeja
   if (I.capOpen && S.omega > .5) I.seen.capRun = true;
   S.dry = I.oilL < 14 && S.omega > 0.3;                            // bomba sem óleo na sucção
   S.revRun = I.rev && S.omega > 0.3;                               // motor girando ao contrário
@@ -1869,7 +1918,7 @@ function hydStep(dt) {
         S.x = clamp(S.x + md * v * dt, 0, L);
         S.Qback = v * Aout * 6 + Qleak;
         if (!toT) { lk[tankPort] = S.Qback; S.Qback = 0; }         // retorno do cilindro aberto
-        if (I.mode && v > 0.005 && !E.auto) {                      // registra o teste em manual
+        if (I.mode && v > 0.005 && !E.eff.auto && E.mode !== 2) {                      // registra o teste em manual
           if ((E.KA && md > 0) || (E.KR && md < 0)) { if (md > 0) I.seen.okAv = true; else I.seen.okRec = true; }
           else if (E.KA || E.KR) I.seen.inv = true;
         }
@@ -1941,6 +1990,87 @@ function simReset() {
 if (false) module.exports = { S, E, INST, simStep, simReset, areas, DEF, ftReset, instStart, motorIn };
 
 /* ============================================================
+   1b. CLP A1 DO PAINEL: mapa Modbus TCP e imagem de E/S
+   A unidade é o MESTRE Modbus; o CLP do aluno é o servidor (ModbusTCP Server Device do CODESYS).
+     PLC_DI    entradas do CLP: a unidade escreve nas coils (FC15)                  -> %IX
+     PLC_IR    medidas: a unidade escreve nos holding registers (FC16)             -> %IW
+     PLC_COILS saídas do CLP: a unidade lê os discrete inputs (FC02)               <- %QX
+   A seletora S7 escolhe quem comanda:
+     0 PAINEL   só os botões da porta; o CLP recebe tudo, mas não comanda
+     1 PARALELO o CLP tem contatos em paralelo com S2, S3, S4, S5 e S6 e em série com S1 (saídas 0 a 5)
+     2 CLP      o CLP comanda K1, Y1, Y2, Y3 e K2 direto (saídas 8 a 12); os botões viram só entradas do CLP
+   Emergência S0 e relé térmico FT1 ficam sempre em série com a bobina de K1, por fios.
+   ============================================================ */
+const PLC_COILS = [
+  [0, 'CMD_LIGA', 'par', 'Liga a bomba. Pulso, em paralelo com S2 (K1 faz o selo)'],
+  [1, 'CMD_DESLIGA', 'par', 'Desliga a bomba. Em série com S1: 1 = desliga'],
+  [2, 'CMD_AVANCA', 'par', 'Avança enquanto estiver em 1, em paralelo com S3'],
+  [3, 'CMD_RECUA', 'par', 'Recua enquanto estiver em 1, em paralelo com S4'],
+  [4, 'CMD_AUTO', 'par', 'Ciclo automático, em paralelo com S5'],
+  [5, 'CMD_DESCARGA', 'par', 'Descarga da bomba (Y3), em paralelo com S6'],
+  [8, 'Q_K1_BOMBA', 'clp', 'Bobina do contator K1 (motor da bomba). Sem selo: o programa mantém'],
+  [9, 'Q_Y1_RECUA', 'clp', 'Solenoide Y1 da direcional (recuo)'],
+  [10, 'Q_Y2_AVANCA', 'clp', 'Solenoide Y2 da direcional (avanço)'],
+  [11, 'Q_Y3_DESCARGA', 'clp', 'Solenoide Y3 (ventagem do alívio: bomba em descarga)'],
+  [12, 'Q_K2_VENTILADOR', 'clp', 'Contator K2 do ventilador do resfriador'],
+];
+const PLC_DI = [
+  [0, 'S0_EMERG_OK', '1 = emergência solta (contato NF)'],
+  [1, 'S1_DESLIGA_NF', '1 = botão solto, 0 = apertado (contato NF)'],
+  [2, 'S2_LIGA', 'Botão LIGA apertado'],
+  [3, 'S3_AVANCA', 'Botão AVANÇA apertado'],
+  [4, 'S4_RECUA', 'Botão RECUA apertado'],
+  [5, 'S5_AUTO', 'Seletora em AUTO'],
+  [6, 'S6_DESCARGA', 'Seletora de descarga em 1'],
+  [7, 'FC1_RECUADO', 'Sensor: haste recuada'],
+  [8, 'FC2_AVANCADO', 'Sensor: haste avançada'],
+  [9, 'FT1_OK', '1 = relé térmico normal (95-96 fechado)'],
+  [10, 'LS1_NIVEL_OK', '1 = nível de óleo normal'],
+  [11, 'TS1_VENTILAR', '1 = óleo acima de 45 °C: pede o ventilador'],
+  [12, 'TS2_TEMP_OK', '1 = óleo abaixo de 90 °C'],
+  [13, 'Q1_OK', '1 = disjuntor-motor ligado'],
+  [14, 'K1_BOMBA', 'Retorno: contator da bomba fechado'],
+  [15, 'K2_VENTILADOR', 'Retorno: contator do ventilador fechado'],
+  [16, 'Y1_RECUA', 'Retorno: borne de Y1 com tensão'],
+  [17, 'Y2_AVANCA', 'Retorno: borne de Y2 com tensão'],
+  [18, 'Y3_DESCARGA', 'Retorno: borne de Y3 com tensão'],
+  [19, 'S7_PARALELO', 'Seletora S7 em PARALELO'],
+  [20, 'S7_CLP', 'Seletora S7 em CLP'],
+  [21, 'SIM_ATIVO', '1 = unidade conectada, com a tela aberta e simulando'],
+];
+const PLC_IR = [
+  [0, 'PRESSAO_P', 10, 'bar', 'Pressão na linha P'],
+  [1, 'POSICAO_HASTE', 1, 'mm', 'Posição da haste do cilindro'],
+  [2, 'TEMP_OLEO', 10, '°C', 'Temperatura do óleo no tanque'],
+  [3, 'CORRENTE_MOTOR', 10, 'A', 'Corrente do motor da bomba'],
+  [4, 'VAZAO_BOMBA', 10, 'L/min', 'Vazão da bomba'],
+  [5, 'NIVEL_TANQUE', 10, 'L', 'Volume de óleo no tanque'],
+  [6, 'PRESSAO_A', 10, 'bar', 'Pressão na via A (traseira do cilindro)'],
+  [7, 'PRESSAO_B', 10, 'bar', 'Pressão na via B (lado da haste)'],
+];
+const MODE_NAME = ['PAINEL', 'PARALELO', 'CLP'];
+const ioAddr = (l, a) => `${l}${a >> 3}.${a & 7}`;                // endereço no CLP: I0.0, Q1.2...
+Object.assign(E, { mode: 0, plc: 0, btn: { s1: false, s2: false, s3: false, s4: false }, eff: { s1: false, s2: false, s3: false, s4: false, auto: false, s6: false }, bothY: false });
+
+/* entradas digitais do CLP: o nível de tensão que chega em cada borne de entrada */
+function plcInputs() {
+  if (!E.q0) return 0;                                               // sem a chave geral não há 24 Vcc nas entradas
+  const b = E.btn, o = E.out || {}, v = [!E.s0, !b.s1, b.s2, b.s3, b.s4, E.auto, E.s6, E.fc1, E.fc2, !E.ft, !E.ls1, E.ts1, !E.ts2, E.q1, E.K1, E.K2, o.Y1, o.Y2, o.Y3, E.mode === 1, E.mode === 2];
+  let m = 0; for (let i = 0; i < v.length; i++) if (v[i]) m |= 1 << i;
+  return m >>> 0;
+}
+/* registradores de entrada: medidas em inteiro, com a escala da tabela */
+function plcRegs() {
+  const v = [S.p * 10, S.x * 1000, S.T * 10, S.I * 10, S.Qp * 10, INST.oilL * 10, S.pA * 10, S.pB * 10];
+  return v.map(x => Math.max(0, Math.min(65535, Math.round(x || 0))));
+}
+function setMode(m) {
+  if (m === E.mode) return;
+  E.mode = m; E.hold3 = E.hold4 = false;
+  logEvt(['S7 em PAINEL: só os botões comandam. O CLP continua lendo.', 'S7 em PARALELO: o CLP comanda junto com os botões (saídas 0 a 5 do CLP).', 'S7 em CLP: o CLP comanda K1, Y1, Y2, Y3 e K2 (saídas 8 a 12 do CLP). Os botões viram entradas do CLP.'][m]);
+}
+
+/* ============================================================
    2. CENA 3D: renderizador, materiais e funções de apoio
    Medidas em metros. X = comprimento do tanque, Y = altura, Z = frente.
    ============================================================ */
@@ -1980,7 +2110,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.03).texture;
 const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = .09;
-controls.minDistance = .22; controls.maxDistance = 6; controls.maxPolarAngle = Math.PI * .495;
+controls.minDistance = .12; controls.maxDistance = 6; controls.maxPolarAngle = Math.PI * .495;
 controls.target.set(.32, .42, -.1);
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x7c8794, .5));
@@ -2335,7 +2465,7 @@ function solValve(g, pos, axis, coils, tags) {
   const root = new THREE.Group(); root.position.set(...pos); if (axis === 'x') root.rotation.y = Math.PI / 2; g.add(root);
   mk(box(.046, .046, .072), M(0x18a7a7, .4, .4, .2), root, [0, .023, 0]).renderOrder = 3;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) mk(cyl(.004, .004, 10), darkM(), root, [sx * .016, .047, sz * .026]);
-  const out = { leds: {} };
+  const out = { leds: {}, root }, K = m => { m.userData.keep = true; return m; };   // keep: peças que continuam inteiras no corte do raio-X
   [-1, 1].forEach((s, i) => {
     if (coils[i]) {
       mk(cyl(.0105, .072, 16), steelM(), root, [0, .025, s * .072], AXZ);
@@ -2343,21 +2473,22 @@ function solValve(g, pos, axis, coils, tags) {
       mk(box(.04, .022, .046), darkM(), root, [0, .04, s * .063]);
       mk(cyl(.013, .012, 14), M(0x0d0e10, .7, .2), root, [0, .025, s * .096], AXZ);
       mk(cyl(.004, .006, 8), steelM(), root, [0, .025, s * .104], AXZ);
-      mk(box(.027, .03, .027), M(0xe8e9ea, .5, .1), root, [0, .066, s * .063]);                                  // conector DIN
-      mk(cyl(.0065, .012, 10), M(0x50555b, .5, .3), root, [0, .087, s * .063]);
-      mk(cyl(.0028, .002, 8), M(0xaeb4ba, .3, .9), root, [0, .0812, s * .063 + .008]);
+      K(mk(box(.027, .03, .027), M(0xe8e9ea, .5, .1), root, [0, .066, s * .063]));                               // conector DIN
+      K(mk(cyl(.0065, .012, 10), M(0x50555b, .5, .3), root, [0, .087, s * .063]));
+      K(mk(cyl(.0028, .002, 8), M(0xaeb4ba, .3, .9), root, [0, .0812, s * .063 + .008]));
       for (const sx of [-1, 1]) plate(COILT, .038, .014, root, [sx * .0203, .041, s * .063], [0, sx * Math.PI / 2, 0]);
       const led = glow(0x4a3a10, 0xffb400);
-      mk(box(.012, .012, .002), led, root, [0, .07, s * (.063 + .0142)]);
+      K(mk(box(.012, .012, .002), led, root, [0, .07, s * (.063 + .0142)]));
       out.leds[tags[i]] = led;
       const tt = labelTex([tags[i]], { w: 128, h: 64, size: 46, bg: '#f5f5f5', border: null });
-      plate(tt, .022, .011, root, [.0138, .068, s * .063], [0, Math.PI / 2, 0]); plate(tt, .022, .011, root, [-.0138, .068, s * .063], [0, -Math.PI / 2, 0]);
+      K(plate(tt, .022, .011, root, [.0138, .068, s * .063], [0, Math.PI / 2, 0])); K(plate(tt, .022, .011, root, [-.0138, .068, s * .063], [0, -Math.PI / 2, 0]));
       const wp = V3(0, .094, s * .063); root.updateMatrixWorld(true); root.localToWorld(wp); DEVPT[tags[i]] = [wp.x, wp.y, wp.z];
     } else {
       mk(cyl(.018, .014, 24), M(0xc9cdd2, .3, .85), root, [0, .025, s * .043], AXZ);                              // acionamento manual
       mk(cyl(.008, .01, 16), M(0xc9cdd2, .3, .85), root, [0, .025, s * .055], AXZ);
     }
   });
+  out.parts = root.children.filter(m => !m.userData.keep);
   const sp = new THREE.Group(); sp.position.set(0, .023, 0); root.add(sp);                                       // carretel (raio-X)
   mk(cyl(.0055, .12, 14), M(0xdfe3e7, .25, .9), sp, [0, 0, 0], AXZ);
   for (const z of [-.022, 0, .022]) mk(cyl(.0098, .011, 18), M(0xdfe3e7, .25, .9), sp, [0, 0, z], AXZ);
@@ -2367,9 +2498,9 @@ function solValve(g, pos, axis, coils, tags) {
 /* ---------- 7. válvula direcional 4/3 ---------- */
 {
   const g = G('dcv', [0, .26, -.05]);
-  const v = solValve(g, [.215, BLK.top, BLK.z], 'z', [true, true], ['Y1', 'Y2']);
-  R3.dcvSpool = v.spool; R3.ledY1 = v.leds.Y1; R3.ledY2 = v.leds.Y2;
-  plate(labelTex(['4/3 NG6', 'centro fechado'], { w: 256, h: 110, size: [34, 24], bg: '#d7dadd' }), .034, .0146, g, [.2385, BLK.top + .024, BLK.z], [0, Math.PI / 2, 0]);
+  const v = solValve(g, [.215, BLK.top, BLK.z], 'z', [true, true], ['Y2', 'Y1']);
+  R3.dcv = v; R3.ledY1 = v.leds.Y1; R3.ledY2 = v.leds.Y2;
+  R3.dcvPlate = plate(labelTex(['4/3 NG6', 'centro fechado'], { w: 256, h: 110, size: [34, 24], bg: '#d7dadd' }), .034, .0146, g, [.2385, BLK.top + .024, BLK.z], [0, Math.PI / 2, 0]);
   anchor('dcv', g, [.215, BLK.top + .11, BLK.z]);
 }
 
@@ -2422,6 +2553,178 @@ function solValve(g, pos, axis, coils, tags) {
 }
 
 /* ============================================================
+   3b. VÁLVULA DIRECIONAL EM CORTE (aparece no raio-X)
+   Corte pelo eixo do carretel, medidas em milímetros a partir do eixo:
+   z ao longo do carretel, y para cima, x para o lado de quem olha.
+   Canais no corpo, de trás para a frente: T · B · P · A · T.
+   ============================================================ */
+const VC = { stroke: 4, flows: [], side: 1 };
+{
+  const v = R3.dcv, cut = new THREE.Group(), half = new THREE.Group(), sp = new THREE.Group();
+  cut.position.set(0, .023, 0); cut.scale.setScalar(.001); cut.visible = false; v.root.add(cut); cut.add(half, sp);
+  v.spool.visible = false; R3.dcvSpool = sp; VC.cut = cut; VC.half = half; VC.normal = v.parts;
+
+  /* ----- materiais e texturas ----- */
+  const HS = 12;                                                    // 1 volta da textura a cada 12 mm
+  const hatch = texCanvas(256, 256, x => {
+    x.fillStyle = '#c3c9cf'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#5b646d'; x.lineWidth = 3.2;
+    for (let i = -256; i < 512; i += 32) { x.beginPath(); x.moveTo(i, 256); x.lineTo(i + 256, 0); x.stroke(); }
+  }); hatch.wrapS = hatch.wrapT = THREE.RepeatWrapping;
+  const mHatch = new THREE.MeshStandardMaterial({ map: hatch, roughness: .55, metalness: .25 });
+  const mWall = M(0x6f7880, .5, .6), mTeal = M(0x18a7a7, .4, .4), mSteel = M(0xdfe3e7, .22, .9), mSteelD = M(0x9aa1a8, .3, .85), mBlack = M(0x17191c, .55, .3), mTubeCut = M(0xd3d8dd, .4, .5);
+  const wind = texCanvas(256, 128, x => {                           // enrolamento em corte: fios de cobre, um ao lado do outro
+    x.fillStyle = '#3a1d0c'; x.fillRect(0, 0, 256, 128);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 33; c++) { x.fillStyle = (r + c) % 2 ? '#d98a3a' : '#c8742a'; x.beginPath(); x.arc(c * 8 + (r % 2 ? 4 : 0), r * 16 + 8, 3.6, 0, 7); x.fill(); x.fillStyle = '#f1b46a'; x.beginPath(); x.arc(c * 8 + (r % 2 ? 4 : 0) - 1, r * 16 + 7, 1.2, 0, 7); x.fill(); }
+  }); wind.wrapS = wind.wrapT = THREE.RepeatWrapping;
+  const oilM = () => { const m = new THREE.MeshStandardMaterial({ color: 0x2a7de1, roughness: .2, metalness: 0, emissive: 0x2a7de1, emissiveIntensity: .35 }); return m; };
+  const OIL = VC.oil = { P: oilM(), A: oilM(), B: oilM(), T: oilM() };
+  const sleeveM = () => new THREE.MeshStandardMaterial({ color: 0x2a7de1, roughness: .15, transparent: true, opacity: .55, depthWrite: false, emissive: 0x2a7de1, emissiveIntensity: .3 });
+  VC.slP = sleeveM(); VC.slT = sleeveM();
+
+  /* ----- ajudantes ----- */
+  const D = 7.2;                                                    // profundidade do rebaixo atrás do plano de corte
+  // bloco de metal cortado: face da frente hachurada; o: quais faces são pintura externa
+  const metal = (z0, z1, y0, y1, o = '') => {
+    const g = new THREE.BoxGeometry(D, y1 - y0, z1 - z0), uv = g.attributes.uv, p = g.attributes.position, zc = (z0 + z1) / 2, yc = (y0 + y1) / 2;
+    for (let i = 0; i < 4; i++) uv.setXY(i, (p.getZ(i) + zc) / HS, (p.getY(i) + yc) / HS);
+    const f = k => o.includes(k) ? mTeal : mWall;
+    return mk(g, [mHatch, mWall, f('t'), f('b'), f('f'), f('r')], half, [-D / 2, yc, zc]);
+  };
+  const oil = (m, z0, z1, y0, y1) => { const b = mk(box(D - .5, y1 - y0, z1 - z0), m, half, [-(D + .5) / 2 - .15, (y0 + y1) / 2, (z0 + z1) / 2]); b.castShadow = false; return b; };
+  // retângulo pintado sobre o plano de corte
+  const face = (mat, z0, z1, y0, y1, dx = .03) => { const m = mk(new THREE.PlaneGeometry(z1 - z0, y1 - y0), mat, half, [dx, (y0 + y1) / 2, (z0 + z1) / 2], [0, Math.PI / 2, 0]); m.castShadow = false; return m; };
+  // metade de trás de uma peça de revolução (eixo em z)
+  const halfCyl = (r, z0, z1, mat, inner) => {
+    const g = new THREE.CylinderGeometry(r, r, z1 - z0, 28, 1, !!inner, Math.PI, Math.PI);
+    const m = mk(g, inner ? Object.assign(mat.clone(), { side: THREE.BackSide }) : mat, half, [0, 0, (z0 + z1) / 2], AXZ); return m;
+  };
+  const rod = (r, z0, z1, mat, parent = sp, seg = 28) => mk(cyl(r, z1 - z0, seg), mat, parent, [0, 0, (z0 + z1) / 2], AXZ);
+
+  /* ----- corpo: metade de trás inteira e a camada cortada, com furo, canais e vias ----- */
+  mk(box(23 - D, 46, 72), mTeal, half, [-(23 + D) / 2, 0, 0]);
+  const GC = [-21, -10.5, 0, 10.5, 21], GW = 3, RB = 7, RG = 11.5, DW = 2.2;    // canais: centro, meia largura; raio do furo e do canal; meia largura das vias
+  metal(-36, 36, 19.5, 23, 't');                                   // teto
+  metal(-36, -24, RB, 19.5, 'r'); metal(24, 36, RB, 19.5, 'f');    // cabeceiras de cima
+  metal(-18, 18, RG, 14.5);                                        // ilha entre os canais e a ponte do tanque
+  for (const [a, b] of [[-18, -13.5], [-7.5, -3], [3, 7.5], [13.5, 18]]) { metal(a, b, RB, RG); metal(a, b, -23, -RB, 'b'); }
+  metal(-36, -24, -23, -RB, 'br'); metal(24, 36, -23, -RB, 'bf');
+  metal(-24, -18, -23, -RG, 'b');                                  // embaixo do canal T de trás não há via
+  for (const c of GC.slice(1)) { metal(c - GW, c - DW, -23, -RG, 'b'); metal(c + DW, c + GW, -23, -RG, 'b'); }
+  // óleo parado nos canais e nas vias (a cor acompanha a pressão de cada um)
+  const KEY = ['T', 'B', 'P', 'A', 'T'];
+  GC.forEach((c, i) => { const m = OIL[KEY[i]]; oil(m, c - GW, c + GW, RB, RG); oil(m, c - GW, c + GW, -RG, -RB); if (i) oil(m, c - DW, c + DW, -23, -RG); });
+  oil(OIL.T, -24, 24, 14.5, 19.5); oil(OIL.T, -24, -18, RG, 14.5); oil(OIL.T, 18, 24, RG, 14.5);
+  // anéis de vedação das vias, na face de montagem
+  for (const c of GC.slice(1)) for (const s of [-1, 1]) face(mBlack, c + s * 3.4 - .7, c + s * 3.4 + .7, -23, -21.6, .06);
+  for (const sz of [-1, 1]) mk(cyl(4, 4, 10), mBlack, half, [-16, 25, sz * 26]);     // parafusos de fixação que sobram na metade de trás
+
+  /* ----- carretel: haste, ressaltos, ranhuras de equilíbrio, pinos e núcleos móveis ----- */
+  rod(3.8, -31.5, 31.5, mSteel);
+  for (const s of [-1, 1]) {
+    rod(6.9, s * 10.5 - 4.5, s * 10.5 + 4.5, mSteel); rod(6.9, s * 29 - 2.5, s * 29 + 2.5, mSteel);
+    for (const o of [-1.6, 1.6]) rod(6.93, s * 10.5 + o - .25, s * 10.5 + o + .25, mSteelD);
+    rod(1.6, Math.min(s * 31.5, s * 56), Math.max(s * 31.5, s * 56), mSteelD, sp, 12);      // pino que o núcleo empurra
+    rod(7.6, Math.min(s * 56, s * 88), Math.max(s * 56, s * 88), M(0x8d949b, .35, .8));     // núcleo móvel do solenoide
+    for (const o of [62, 72, 82]) rod(7.63, s * o - .4, s * o + .4, mBlack);
+    const sl = rod(6.86, Math.min(s * 15, s * 26.5), Math.max(s * 15, s * 26.5), VC.slT); sl.castShadow = false; sl.renderOrder = 4;   // óleo em volta da haste, ligado ao tanque
+  }
+  { const sl = rod(6.86, -6, 6, VC.slP); sl.castShadow = false; sl.renderOrder = 4; }        // óleo em volta da haste, sempre ligado a P
+
+  /* ----- solenoides em corte: tubo, encosto, mola de centragem, bobina com o enrolamento ----- */
+  class Hx extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a = t * 6 * Math.PI * 2; return o.set(5 * Math.cos(a), 5 * Math.sin(a), t * 16.5); } }
+  const hx = new THREE.TubeGeometry(new Hx(), 120, .7, 6, false);
+  const mWind = new THREE.MeshStandardMaterial({ map: wind, roughness: .45, metalness: .5, emissive: 0xff7a1a, emissiveIntensity: 0 });
+  VC.sol = {};
+  [-1, 1].forEach((s, i) => {
+    const Z = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)];
+    halfCyl(10.5, ...Z(36, 108), M(0xaab1b8, .3, .85)); halfCyl(8.6, ...Z(36, 100), M(0x7d858c, .4, .7), true);
+    for (const y of [-1, 1]) face(mTubeCut, ...Z(36, 108), Math.min(y * 8.6, y * 10.5), Math.max(y * 8.6, y * 10.5));
+    face(mTubeCut, ...Z(100, 108), -8.6, 8.6);
+    rod(8.6, ...Z(49, 51), M(0xb9bfc5, .35, .8), half);                                     // encosto fixo: a mola apoia aqui e o núcleo para aqui
+    halfCyl(22.5, ...Z(40, 86), mBlack); mk(box(20, 22, 46), mBlack, half, [-10, 17, s * 63]);
+    halfCyl(13, ...Z(90, 102), M(0x0d0e10, .7, .2));
+    const mw = mWind.clone(); mw.map = wind;
+    for (const y of [-1, 1]) {
+      face(mBlack, ...Z(40, 86), Math.min(y * 10.5, y * 22.5), Math.max(y * 10.5, y * 22.5));
+      const w = face(mw, ...Z(43, 83), Math.min(y * 12.2, y * 20.8), Math.max(y * 12.2, y * 20.8), .07); w.geometry.attributes.uv.array.set([0, 1, 1.25, 1, 0, 0, 1.25, 0]);
+      face(mBlack, ...Z(90, 102), Math.min(y * 10.5, y * 13), Math.max(y * 10.5, y * 13));
+    }
+    face(mBlack, ...Z(40, 86), 22.5, 28);
+    const washer = mk(cyl(6.7, 1, 24), mSteelD, cut, [0, 0, s * 32], AXZ);
+    const spring = mk(hx, M(0xe2e6ea, .28, .9), cut, [0, 0, s * 32.5]);
+    VC.sol[s] = { washer, spring, wind: mw, tag: ['Y2', 'Y1'][i] };
+  });
+
+  /* ----- caminhos do óleo com a válvula aberta (faixas que correm) ----- */
+  const R = 5.4;                                                    // raio médio do vão entre a haste e o furo
+  const P2 = pts => rpath(pts.map(([z, y]) => [0, y, z]), 2.2);
+  const wrap = (z, up) => { const a = []; for (let i = 0; i <= 8; i++) { const t = (up ? -1 : 1) * (Math.PI / 2 - i * Math.PI / 8); a.push([R * Math.cos(t), R * Math.sin(t), z]); } return a; };   // contorna a haste pela frente
+  const chain = segs => { const cp = new THREE.CurvePath(); for (const s of segs) cp.add(s instanceof THREE.Curve ? s : new THREE.CatmullRomCurve3(s.map(p => V3(...p)), false, 'centripetal')); return cp; };
+  const stream = (key, dir, curve, r) => {
+    const len = curve.getLength();
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: FLOW_VS, fragmentShader: FLOW_FS, uniforms: { uPhase: { value: 0 }, uRep: { value: len / 5.5 }, uAlpha: { value: 0 }, uColor: { value: new THREE.Color() } } });
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(24, Math.round(len / .6)), r, 10, false), mat); m.renderOrder = 6; half.add(m);
+    VC.flows.push({ key, dir, mat, mesh: m });
+  };
+  for (const s of [1, -1]) {                                        // s = +1: P → A (avanço) · s = −1: P → B (recuo)
+    const c = s * 10.5;
+    stream('Pgal', s, P2([[0, -23], [0, -9], [s * 2.6, -R], [s * 6.6, -R], [s * 9.4, -8.6], [c, -12.5], [c, -23]]), 1.25);
+    stream('Pgal', s, P2([[s * .8, 10.6], [s * 1.6, 7.4], [s * 3.4, R], [s * 6.4, R], [s * 8.6, 7.6], [s * 9.4, 10.6]]), 1);
+  }
+  // avanço: B → canal T de trás → ponte → canal T da frente → via T
+  stream('Tgal', 1, chain([P2([[-10.5, -23], [-10.5, -12.5], [-11.8, -8.6], [-14, -R], [-19.5, -R]]), [[0, -R, -19.5], ...wrap(-21, true), [0, R, -21.6]],
+    P2([[-21.6, R], [-21, 9], [-21, 17], [21, 17], [21, 9], [21.6, R]]), [[0, R, 21.6], ...wrap(21, false), [0, -R, 20.9]], P2([[20.9, -R], [21, -9], [21, -23]])]), 1.25);
+  stream('Tgal', 1, P2([[-9.6, 10.6], [-11.6, 7.4], [-13.6, R], [-17.6, R], [-19.4, 8]]), 1);
+  // recuo: A → canal T da frente → via T
+  stream('Tgal', -1, P2([[10.5, -23], [10.5, -12.5], [11.8, -8.6], [14, -R], [17.8, -R], [20.4, -8.6], [21, -12.5], [21, -23]]), 1.25);
+  stream('Tgal', -1, P2([[9.6, 10.6], [11.6, 7.4], [13.6, R], [17.6, R], [19.6, 8.4], [21, 12], [21, 16.4]]), 1);
+
+  /* ----- pontos para as etiquetas das vias ----- */
+  VC.tag = {}; [['B', -10.5], ['P', 0], ['A', 10.5], ['T', 21]].forEach(([k, z]) => { const o = new THREE.Object3D(); o.position.set(0, -27.5, z); cut.add(o); VC.tag[k] = o; });
+  VC.top = new THREE.Object3D(); VC.top.position.set(0, 66, 0); cut.add(VC.top);
+  VC.mid = new THREE.Object3D(); cut.add(VC.mid);
+}
+/* liga e desliga o corte junto com o raio-X */
+function applyValveCut() {
+  VC.cut.visible = UI.xray; for (const m of VC.normal) m.visible = !UI.xray;
+  if (!UI.xray) { R3.dcvPlate.visible = true; ghostGauge(false); VC.dist = 9; }
+}
+/* o manômetro e as mangueiras A e B ficam na frente da válvula para quem olha pelo lado do corte: somem quando atrapalham */
+function ghost(key, roots, on) {
+  const all = VC.gs || (VC.gs = {}); let g = all[key];
+  if (!g) { g = all[key] = { mats: new Set(), on: false }; for (const r of roots) r.traverse(o => { if (o.isMesh) g.mats.add(o.material); }); for (const m of g.mats) m.userData.op0 = m.transparent ? m.opacity : 1; }
+  if (g.on === on) return; g.on = on;
+  for (const m of g.mats) { const o = m.userData.op0; m.transparent = on || o < 1; m.opacity = on ? o * .1 : o; m.depthWrite = !on && o >= 1; m.needsUpdate = true; }
+}
+const ghostGauge = on => { ghost('gauge', [COMP.gauge[0].g], on); if (!on) ghost('hoses', ['A:cap', 'A:rod', 'B:cap', 'B:rod'].map(k => HOSE[k]), false); };
+/* anima o corte: lado virado para a câmera, carretel, molas, cores e faixas de fluxo */
+const _vc = new THREE.Vector3();
+function updateValveCut() {
+  if (!VC.cut.visible) return;
+  VC.mid.getWorldPosition(_vc); VC.dist = _vc.distanceTo(camera.position);
+  const side = camera.position.x >= _vc.x ? 1 : -1; if (side !== VC.side) { VC.side = side; VC.half.scale.x = side; }
+  R3.dcvPlate.visible = side < 0;
+  { const g = ANCH.gauge.getWorldPosition(V3()), dir = _vc.clone().sub(camera.position).normalize(), r = g.sub(camera.position), along = r.dot(dir);
+    ghost('gauge', [COMP.gauge[0].g], VC.dist < 1 && along > 0 && along < VC.dist && r.addScaledVector(dir, -along).length() < .1); }
+  ghost('hoses', ['A:cap', 'A:rod', 'B:cap', 'B:rod'].map(k => HOSE[k]), side > 0 && VC.dist < .8);
+  const dz = S.spool * VC.stroke; R3.dcvSpool.position.z = dz;
+  for (const s of [-1, 1]) {
+    const o = VC.sol[s], push = Math.max(0, s * dz);
+    o.washer.position.z = s * (32 + push); o.spring.position.z = s * (32.5 + push); o.spring.scale.z = s * (16.5 - push) / 16.5;
+    o.wind.emissiveIntensity = (E.dev || {})[o.tag] ? .9 + .15 * Math.sin(S.time * 9) : 0;
+  }
+  const col = (m, c) => { m.color.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); m.emissive.copy(m.color); };
+  col(VC.oil.P, pRGB(S.p)); col(VC.oil.A, pRGB((FL.A || {}).p || 0)); col(VC.oil.B, pRGB((FL.B || {}).p || 0)); col(VC.oil.T, C_LOW); col(VC.slP, pRGB(S.p)); col(VC.slT, C_LOW);
+  const dir = Math.abs(S.spool) > .3 ? Math.sign(S.spool) : 0;
+  for (const f of VC.flows) {
+    const st = FL[f.key], flowing = st && Math.abs(st.q) > .05, vis = UI.flow && f.dir === dir && st && (flowing || st.p > 2);
+    f.mesh.visible = !!vis; if (!vis) continue;
+    const c = st.k === 'r' ? [205, 232, 255] : [255, 246, 214], u = f.mat.uniforms;     // faixas claras sobre o óleo colorido
+    u.uColor.value.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); u.uPhase.value = st.ph * 2.2; u.uAlpha.value = flowing ? .95 : .35;
+  }
+}
+
+/* ============================================================
    4. TUBULAÇÃO, FLUXOS, CILINDRO, PAINEL ELÉTRICO E CABOS
    ============================================================ */
 const yL = v => Y0 + v;                           // altura medida a partir da tampa do tanque
@@ -2465,15 +2768,15 @@ function ferrule(curve, t, r, len, off, parent) {
 
   // galerias internas dos blocos e passagens (aparecem no raio-X)
   const ln = (a, b) => new THREE.LineCurve3(V3(...a), V3(...b));
-  flow('Pgal', rpath([[.16, yL(.135), -.075], [.2, yL(.135), -.075], [.2, yL(.15), -.07]], .008), .006);
-  flow('Pj', rpath([[.2, yL(.135), -.075], [.255, yL(.135), -.075], [.255, yL(.11), -.06], [.255, yL(.11), -.01]], .008), .006);
+  flow('Pgal', rpath([[.16, yL(.135), -.075], [.185, yL(.135), -.075], [.185, yL(.135), -.06], [.215, yL(.135), -.06], [.215, yL(.15), -.06]], .006), .0045);
+  flow('Pj', rpath([[.185, yL(.135), -.075], [.185, yL(.135), -.097], [.255, yL(.135), -.097], [.255, yL(.11), -.082], [.255, yL(.11), -.01]], .008), .006);
   flow('Pj', rpath([[.275, yL(.085), .176], [.275, yL(.05), .176], [.225, yL(.05), .09], [.225, yL(.11), .09], [.225, yL(.11), .104]], .008), .006);
   flow('rel', rpath([[.205, yL(.11), .116], [.205, yL(.035), .116], [.215, yL(.035), .1], [.215, yL(.035), .08]], .008), .006);
-  flow('rel', ln([.215, yL(.035), .08], [.215, yL(.035), -.045]), .0075);
-  flow('Tgal', ln([.215, yL(.15), -.045], [.215, yL(.035), -.045]), .006);
-  flow('Tout', ln([.215, yL(.035), -.045], [.215, yL(.035), -.122]), .0075);
-  flow('A', rpath([[.228, yL(.15), -.035], [.228, yL(.095), -.035], [.29, yL(.095), -.035]], .008), .006);
-  flow('B', rpath([[.228, yL(.15), -.09], [.228, yL(.095), -.09], [.29, yL(.095), -.09]], .008), .006);
+  flow('rel', ln([.215, yL(.035), .08], [.215, yL(.035), -.039]), .0075);
+  flow('Tgal', ln([.215, yL(.15), -.039], [.215, yL(.035), -.039]), .0045);
+  flow('Tout', ln([.215, yL(.035), -.039], [.215, yL(.035), -.122]), .0075);
+  flow('A', rpath([[.215, yL(.15), -.0495], [.215, yL(.095), -.0495], [.25, yL(.095), -.0495], [.27, yL(.095), -.035], [.29, yL(.095), -.035]], .008), .0045);
+  flow('B', rpath([[.215, yL(.15), -.0705], [.215, yL(.095), -.0705], [.25, yL(.095), -.0705], [.27, yL(.095), -.09], [.29, yL(.095), -.09]], .008), .0045);
   flow('ret2', rpath([[COOLX, yL(.035), -.118], [COOLX, yL(.18), -.118], [COOLX, yL(.18), .105], [COOLX, yL(.125), .105], [COOLX, yL(.125), -.1], [COOLX, yL(.07), -.1], [COOLX, yL(.07), .118], [COOLX, yL(.0), .118]], .012), .007);
   flow('tank', spline([[COOLX, .085, .118], [-.22, .07, 0], [-.16, .07, -.14], [-.11, .07, -.175], [-.05, .07, -.13], [.05, .065, 0], [PUMPX, .07, .075]]), .016);
 }
@@ -2582,8 +2885,21 @@ let STREAM;
   // filete: sai do bico com velocidade horizontal e cai em parábola até o centro do funil
   const S0 = V3(fp.x + .03, fp.y + .085, fp.z), pts = []; JUG.userData.spout = S0;
   for (let i = 0; i <= 10; i++) { const t = i / 10 * .158; pts.push(V3(S0.x - .19 * t, S0.y - 4.905 * t * t, S0.z)); }
-  STREAM = mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .0042, 8, false), new THREE.MeshPhysicalMaterial({ color: 0xd89a14, roughness: .08, transparent: true, opacity: .9 }), scene);
+  const oilFS = `uniform float uPhase; varying vec2 vUv; void main(){ float s = .5 + .5 * sin((vUv.x * 9.0 - uPhase) * 6.2832); float e = abs(vUv.y - .5) * 2.0;
+    vec3 c = mix(vec3(.80, .50, .05), vec3(.98, .74, .20), s * .55 + (1.0 - e) * .35); gl_FragColor = vec4(c, .94);
+    #include <encodings_fragment>
+  }`;
+  const oilMat = () => new THREE.ShaderMaterial({ transparent: true, vertexShader: FLOW_VS, fragmentShader: oilFS, uniforms: { uPhase: { value: 0 } } });
+  STREAM = mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, .0042, 10, false), oilMat(), scene);
   STREAM.visible = false; STREAM.castShadow = false;
+  // dreno: bandeja no piso e filete saindo do bujão
+  const dx = .25, dz = TK.W / 2 + .012, dp = [];
+  for (let i = 0; i <= 8; i++) { const t = i / 8 * .078; dp.push(V3(dx, TK.y0 + .026 - 4.905 * t * t, dz + .45 * t)); }
+  JUG.userData.drain = mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(dp), 16, .004, 8, false), oilMat(), scene); JUG.userData.drain.castShadow = false; JUG.userData.drain.visible = false;
+  const tray = new THREE.Group(); tray.visible = false; scene.add(tray); JUG.userData.tray = tray;
+  const tm = M(0x2b2f34, .6, .3);
+  mk(box(.2, .004, .14), tm, tray, [dx, .002, dz + .06]); for (const s of [-1, 1]) { mk(box(.2, .028, .004), tm, tray, [dx, .014, dz + .06 + s * .07]); mk(box(.004, .028, .14), tm, tray, [dx + s * .1, .014, dz + .06]); }
+  JUG.userData.trayOil = mk(box(.192, .002, .132), new THREE.MeshPhysicalMaterial({ color: 0x9a6a0a, roughness: .05 }), tray, [dx, .006, dz + .06]);
 }
 
 /* ---------- vazamentos: jato de óleo quando há mangueira solta ---------- */
@@ -2667,7 +2983,7 @@ function frontBox(w, h, d, col, tex, parent, p) {
   for (const u of [-.2075, .2075]) mk(box(.033, .47, .0035), lidM, g, [inX(u), PN.y, z0 + .0465]);
   const idTag = (t, u, v) => plate(labelTex([t], { w: 160, h: 60, size: 40, bg: '#f5d21f', fg: '#111', border: '#111' }), .024, .009, g, [inX(u), inY(v), z0 + .0486]);
   [['-Q1', -.155], ['-K1 / -FT1', -.085], ['-K2', -.02], ['-F3', .035], ['-G1', .125]].forEach(([t, u]) => idTag(t, u, .25));
-  [['-KA', -.165], ['-KR', -.118], ['-X1', .0]].forEach(([t, u]) => idTag(t, u, .02));
+  [['-KA', -.165], ['-KR', -.118], ['-X1', .0], ['-A1', .158]].forEach(([t, u]) => idTag(t, u, .02));
   batch(g, cyl(.005, .003, 6), M(0xaeb4ba, .3, .9), [[-.215, .265], [.215, .265], [-.215, -.265], [.215, -.265]].map(([u, v]) => ({ p: [inX(u), inY(v), zb + .0145], r: [Math.PI / 2, 0, 0] })));
   for (const v of [.135, -.105]) for (const u of [-.196, .196]) mk(box(.008, .04, .014), M(0x6d7782, .5, .2), g, [inX(u), inY(v), z0 + .008]);   // batentes do trilho
   // luminária interna (acende ao abrir a porta) e fim de curso da porta
@@ -2766,6 +3082,20 @@ function frontBox(w, h, d, col, tex, parent, p) {
   mk(cyl(.004, .003, 12), M(0xf0c419, .5, .2), g, [inX(.1035), inY(.1075), zc + .091], AXZ);
   ['k', 'k', 'g', 'b', 'b', 'w', 'w'].forEach((c, i) => wire(c, .125 - .0325 + i * .01075, .086, .037, .075));
 
+  // A1: CLP compacto com porta Ethernet (Modbus TCP). Entradas em cima, saídas embaixo, LEDs de estado na frente
+  {
+    const u = .158, v = -.105, w = .096, h = .1, dd = .062;
+    mk(box(w, h, dd), M(0x2f343b, .6, .1), g, [inX(u), inY(v), zc + dd / 2]);
+    mk(box(w + .004, .012, .012), M(0x3a4048, .6, .1), g, [inX(u), inY(v), zc + .006]);                            // presilha do trilho
+    CTL.plcCv = document.createElement('canvas'); CTL.plcCv.width = 480; CTL.plcCv.height = 500;
+    CTL.plcTex = new THREE.CanvasTexture(CTL.plcCv); CTL.plcTex.encoding = THREE.sRGBEncoding; CTL.plcTex.anisotropy = 4;
+    plate(CTL.plcTex, w, h, g, [inX(u), inY(v), zc + dd + .0004]);
+    for (let i = 0; i < 10; i++) wire(i === 1 ? 'b' : 'r', u - .0405 + i * .009, v + h / 2 - .004, .003, dd - .01);      // L+, M e I0 a I7
+    for (let i = 0; i < 6; i++) wire(i === 5 ? 'b' : 'w', u - .0405 + i * .009, v - h / 2 + .004, -.233, dd - .01);       // Q0 a Q4 e M
+    // conector RJ45 e cabo de rede verde saindo por baixo
+    mk(box(.016, .006, .014), M(0xc9cdd2, .3, .85), g, [inX(u + .034), inY(v - h / 2 - .003), zc + dd - .016]);
+    mk(cyl(.003, .075, 10), M(0x1f9d55, .6, 0), g, [inX(u + .034), inY(v - h / 2 - .043), zc + dd - .016]).castShadow = false;
+  }
   // KA e KR: relés de interface em soquete
   for (const [k, u] of [['KA', -.16], ['KR', -.122]]) {
     const tS = texCanvas(108, 300, (x) => {
@@ -2786,6 +3116,7 @@ function frontBox(w, h, d, col, tex, parent, p) {
   }
   // X1: régua de bornes com marcadores, batentes e bornes de terra
   const nB = 18, bx0 = -.075, pitch = .0082, scr = [];
+  PN.zc = zc; PN.x1 = i => [inX(bx0 + i * pitch), inY(-.119), zc + .0405];      // parafuso de baixo (lado do campo) do borne i
   for (let i = 0; i < nB; i++) {
     const u = bx0 + i * pitch, pe = i >= 16;
     mk(box(.0074, .046, .04), M(pe ? 0x4c9a2a : 0xc9c2ae, .6, 0), g, [inX(u), inY(-.105), zc + .02]);
@@ -2893,9 +3224,9 @@ function frontBox(w, h, d, col, tex, parent, p) {
     for (const m of [kn, bar]) { m.userData.ctl = 'q0'; CLICK.push(m); }
     tagP('Q0 CHAVE GERAL', u, v - .058, .088); mk(box(.05, .05, .04), M(0x24272b, .6, .1), door, [x, v, -.02]);
   }
-  lamp('H0', -.165, .085, 0x3a3a34, 0xfff6d8, 'H0 ENERGIZADO'); lamp('H1', -.085, .085, 0x123a1c, 0x29ff62, 'H1 BOMBA LIGADA'); lamp('H2', -.005, .085, 0x3a1010, 0xff2a1a, 'H2 FALHA TÉRMICA'); lamp('H3', .075, .085, 0x3a2c08, 0xffb400, 'H3 TEMP. ALTA');
+  lamp('H0', -.165, .085, 0x3a3a34, 0xfff6d8, 'H0 ENERGIZADO'); lamp('H1', -.085, .085, 0x123a1c, 0x29ff62, 'H1 BOMBA LIGADA'); lamp('H2', -.005, .085, 0x3a1010, 0xff2a1a, 'H2 FALHA TÉRMICA'); lamp('H3', .075, .085, 0x3a2c08, 0xffb400, 'H3 TEMP. ALTA'); lamp('H4', .155, .085, 0x0c1f3a, 0x3aa0ff, 'H4 CLP EM COMANDO');
   button('s2', -.165, -.015, 0x1fa64a, 'S2 LIGA'); button('s1', -.085, -.015, 0xc62828, 'S1 DESLIGA'); button('s0', .14, -.01, 0xd21f1f, 'EMERGÊNCIA', true);
-  selector('auto', -.165, -.115, 'S5 MAN · AUTO'); selector('s6', -.085, -.115, 'S6 DESCARGA 0·1');
+  selector('auto', -.165, -.115, 'S5 MAN · AUTO'); selector('s6', -.085, -.115, 'S6 DESCARGA 0·1'); selector('s7', .14, -.13, 'S7 PAINEL · PAR · CLP');
   button('s4', -.165, -.215, 0x17191c, 'S4 ◄ RECUA'); button('s3', -.085, -.215, 0x17191c, 'S3 AVANÇA ►');
   batch(door, cyl(.0022, .002, 8), M(0xaeb4ba, .3, .9), dwire);
   // horímetro da bomba
@@ -2958,6 +3289,35 @@ function syncInstall3D() {
 syncInstall3D();
 
 /* ============================================================
+   4b. BORNES E DISPOSITIVOS CLICÁVEIS NO 3D (ligação dos cabos)
+   ============================================================ */
+const TPOS = { motor: [PN.x - .085, PN.y + .056, PN.zc + .071], fan: [PN.x - .02, PN.y + .116, PN.zc + .067] };
+['Y1', 'Y2', 'Y3', 'FC1', 'FC2'].forEach((o, i) => { TPOS[o] = PN.x1(6 + i); });
+const TNAME = { motor: 'FT1 (saída para o motor)', fan: 'K2 (saída para o ventilador)', Y1: 'X1:7 (Y1 recua)', Y2: 'X1:8 (Y2 avança)', Y3: 'X1:9 (Y3 descarga)', FC1: 'X1:10 (FC1 recuado)', FC2: 'X1:11 (FC2 avançado)' };
+const TERM = {}, DEVM = {}, STUB = {}, termRoot = new THREE.Group(); scene.add(termRoot); termRoot.visible = false;
+for (const o of OUTS) {
+  const p = TPOS[o];
+  const m = new THREE.Mesh(new THREE.SphereGeometry(.0042, 16, 12), new THREE.MeshBasicMaterial({ color: 0x19d3ff, transparent: true, opacity: .94, depthTest: false }));
+  m.position.set(p[0], p[1], p[2] + .003); m.renderOrder = 20; m.userData.term = o; termRoot.add(m); TERM[o] = m; CLICK.push(m);
+  // ponta do cabo de campo entrando no borne, com o terminal tubular
+  const st = new THREE.Group(); st.position.set(...p); termRoot.add(st); STUB[o] = st;
+  const big = o === 'motor' || o === 'fan';
+  mk(cyl(big ? .0028 : .0019, .03, 10), M(big ? 0x5a6068 : 0x121315, .7, 0), st, [0, -.021, .002]).castShadow = false;
+  mk(cyl(big ? .0022 : .0015, .008, 10), M(0xd9dde1, .3, .9), st, [0, -.003, .002]).castShadow = false;
+  const d = new THREE.Mesh(new THREE.SphereGeometry(.011, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: .92, depthTest: false }));
+  d.position.set(DEVPT[o][0], DEVPT[o][1] + .012, DEVPT[o][2]); d.renderOrder = 20; d.userData.dev = o; d.visible = false; termRoot.add(d); DEVM[o] = d; CLICK.push(d);
+}
+/* chave de fenda que aperta o borne */
+const DRIVER = new THREE.Group(); DRIVER.visible = false; scene.add(DRIVER);
+{
+  const no = m => { m.castShadow = false; return m; };
+  no(mk(cyl(.0013, .04, 10), M(0xcfd4d9, .25, .9), DRIVER, [0, 0, .02], AXZ));
+  no(mk(cyl(.0048, .028, 14), M(0xb8530f, .65, 0), DRIVER, [0, 0, .054], AXZ));
+  no(mk(cyl(.0051, .005, 14), M(0x17191c, .6, .1), DRIVER, [0, 0, .0425], AXZ));
+  for (let i = 0; i < 6; i++) no(mk(box(.0009, .0101, .02), M(0x17191c, .6, .1), DRIVER, [0, 0, .057], [0, 0, i * Math.PI / 6]));
+}
+
+/* ============================================================
    4b. ACABAMENTO DA UNIDADE: parafusos, plaquetas, etiquetas
    ============================================================ */
 {
@@ -2973,7 +3333,7 @@ syncInstall3D();
   plate(labelTex(['NÃO PISAR'], { w: 256, h: 64, size: 34, bg: '#c62828', fg: '#fff', border: null }), .05, .0125, lid, [.02, Y0 + .0006, .175], [-Math.PI / 2, 0, 0]);
   // --- visor: escala com marcas de máximo e mínimo
   const lv = COMP.level[0].g;
-  plate(texCanvas(64, 512, (x) => { x.fillStyle = '#f4f6f8'; x.fillRect(0, 0, 64, 512); x.fillStyle = '#111'; for (let i = 0; i <= 20; i++) x.fillRect(0, 20 + i * 23.6, i % 5 ? 18 : 34, 3); x.fillStyle = '#c62828'; x.fillRect(0, 90, 64, 7); x.fillRect(0, 400, 64, 7); x.font = '700 20px Arial'; x.fillText('MÁX', 16, 84); x.fillText('MÍN', 18, 432); }), .0055, .088, lv, [.2735, TK.y0 + .155, zf + .0122]);
+  plate(texCanvas(64, 512, (x) => { x.fillStyle = '#f4f6f8'; x.fillRect(0, 0, 64, 512); x.fillStyle = '#111'; for (let i = 0; i <= 20; i++) x.fillRect(0, 20 + i * 23.6, i % 5 ? 18 : 34, 3); x.fillStyle = '#c62828'; x.fillRect(0, 28, 64, 7); x.fillRect(0, 384, 64, 7); x.font = '700 20px Arial'; x.fillText('MÁX', 16, 58); x.fillText('MÍN', 18, 416); }), .0055, .088, lv, [.2735, TK.y0 + .155, zf + .0122]);
   // --- bocal: parafusos do flange
   batch(COMP.filler[0].g, hexG, boltM(), ring(-.1, Y0 + .0095, .14, .025, 6, 'y').map(d => ({ p: [d.p[0], Y0 + .0095, .14 + (d.p[1] - (Y0 + .0095))], r: [0, 0, 0] })));
 
@@ -3123,14 +3483,18 @@ let updHyd;
 
 /* ---------- comando elétrico 24 Vcc ---------- */
 function elecNodes() {
-  const s1 = E.s1 || E.pulse.s1 > 0, s2 = E.s2 || E.pulse.s2 > 0, s3 = E.s3 || E.hold3, s4 = E.s4 || E.hold4, n = {};
+  const { s1, s2, s3, s4 } = E.eff, AU = E.eff.auto, n = {};
   n.n0 = E.q0; n.L = n.n0 && !E.s0;
   n.a1 = n.L && !E.ft; n.a2 = n.a1 && !E.ts2; n.aL = n.a2 && !E.ls1; n.a3 = n.aL && !s1; n.a4 = n.a3 && (s2 || (E.K1 && !S.faults.selo));
   n.h1 = n.L && E.K1; n.h2 = n.L && E.ft; n.h3 = n.L && E.ts2; n.k2 = n.L && E.ts1; n.r2 = n.L && E.K1;
-  n.m1 = n.r2 && !E.auto; n.m2 = n.m1 && s3; n.u1 = n.r2 && E.auto; n.u2 = n.u1 && (E.fc1 || E.KA); n.u3 = n.u2 && !E.fc2; n.jA = n.m2 || n.u3; n.cA = n.jA && !E.KR;
+  n.m1 = n.r2 && !AU; n.m2 = n.m1 && s3; n.u1 = n.r2 && AU; n.u2 = n.u1 && (E.fc1 || E.KA); n.u3 = n.u2 && !E.fc2; n.jA = n.m2 || n.u3; n.cA = n.jA && !E.KR;
   n.p2 = n.m1 && s4; n.v2 = n.u1 && (E.fc2 || E.KR); n.v3 = n.v2 && !E.fc1; n.jR = n.p2 || n.v3; n.cR = n.jR && !E.KA;
-  n.y2 = n.r2 && E.KA; n.y1 = n.r2 && E.KR; n.y3 = n.L && E.s6;
+  n.y2 = n.r2 && E.KA; n.y1 = n.r2 && E.KR; n.y3 = n.L && E.eff.s6;
   n.s1 = s1; n.s2 = s2; n.s3 = s3; n.s4 = s4;
+  if (E.mode === 2) {                                             // modo CLP: a lógica de relés fica fora; A1 energiza as bobinas
+    for (const k of ['a2', 'aL', 'a3', 'r2', 'm1', 'm2', 'u1', 'u2', 'u3', 'jA', 'cA', 'p2', 'v2', 'v3', 'jR', 'cR']) n[k] = false;
+    n.a4 = E.coil.K1; n.k2 = E.coil.K2; n.y1 = E.out.Y1; n.y2 = E.out.Y2; n.y3 = E.out.Y3;
+  }
   return n;
 }
 let updElec;
@@ -3176,22 +3540,26 @@ let updElec;
   // linha das válvulas: só existe com a bomba ligada (K1 23-24)
   W('372,30 372,59', 'L'); C(372, 75, 'no', () => E.K1, 'K1', '23-24'); W('372,91 372,105 702,105', 'r2');
   // KA (avanço)
-  W('400,105 400,124', 'r2'); C(400, 140, 'nc', () => !E.auto, 'S5', 'man'); W('400,156 400,184', 'm1'); C(400, 200, 'no', n => n.s3, 'S3', 'av.'); W('400,216 400,295 426,295', 'm2');
-  W('452,105 452,124', 'r2'); C(452, 140, 'no', () => E.auto, 'S5', 'auto'); W('452,156 452,170', 'u1'); W('438,184 438,170 470,170 470,184', 'u1');
+  W('400,105 400,124', 'r2'); C(400, 140, 'nc', () => !E.eff.auto, 'S5', 'man'); W('400,156 400,184', 'm1'); C(400, 200, 'no', n => n.s3, 'S3', 'av.'); W('400,216 400,295 426,295', 'm2');
+  W('452,105 452,124', 'r2'); C(452, 140, 'no', () => E.eff.auto, 'S5', 'auto'); W('452,156 452,170', 'u1'); W('438,184 438,170 470,170 470,184', 'u1');
   C(438, 200, 'no', () => E.fc1, 'FC1', ''); C(470, 200, 'no', () => E.KA, 'KA', '', true);
   W('438,216 438,230 470,230 470,216', 'u2'); W('452,230 452,244', 'u2'); C(452, 260, 'nc', () => !E.fc2, 'FC2', ''); W('452,276 452,295 426,295', 'u3');
   W('426,295 426,309', 'jA'); C(426, 325, 'nc', () => !E.KR, 'KR', ''); W('426,341 426,364', 'cA'); coil(426, 'KA', 'cA', 'avança');
   d.add('<text x="436" y="329" class="sm">intertrav.</text>');
   // KR (recuo)
-  W('530,105 530,124', 'r2'); C(530, 140, 'nc', () => !E.auto, 'S5', 'man'); W('530,156 530,184', 'm1'); C(530, 200, 'no', n => n.s4, 'S4', 'rec.'); W('530,216 530,295 556,295', 'p2');
-  W('582,105 582,124', 'r2'); C(582, 140, 'no', () => E.auto, 'S5', 'auto'); W('582,156 582,170', 'u1'); W('568,184 568,170 600,170 600,184', 'u1');
+  W('530,105 530,124', 'r2'); C(530, 140, 'nc', () => !E.eff.auto, 'S5', 'man'); W('530,156 530,184', 'm1'); C(530, 200, 'no', n => n.s4, 'S4', 'rec.'); W('530,216 530,295 556,295', 'p2');
+  W('582,105 582,124', 'r2'); C(582, 140, 'no', () => E.eff.auto, 'S5', 'auto'); W('582,156 582,170', 'u1'); W('568,184 568,170 600,170 600,184', 'u1');
   C(568, 200, 'no', () => E.fc2, 'FC2', ''); C(600, 200, 'no', () => E.KR, 'KR', '', true);
   W('568,216 568,230 600,230 600,216', 'v2'); W('582,230 582,244', 'v2'); C(582, 260, 'nc', () => !E.fc1, 'FC1', ''); W('582,276 582,295 556,295', 'v3');
   W('556,295 556,309', 'jR'); C(556, 325, 'nc', () => !E.KA, 'KA', ''); W('556,341 556,364', 'cR'); coil(556, 'KR', 'cR', 'recua');
   // solenoides
   W('660,105 660,184', 'r2'); C(660, 200, 'no', () => E.KA, 'KA', ''); W('660,216 660,364', 'y2'); sol(660, 'Y2', 'y2', 'avanço');
   W('702,105 702,184', 'r2'); C(702, 200, 'no', () => E.KR, 'KR', ''); W('702,216 702,364', 'y1'); sol(702, 'Y1', 'y1', 'recuo');
-  W('738,30 738,184', 'L'); C(738, 200, 'no', () => E.s6, 'S6', '', false); W('738,216 738,364', 'y3'); sol(738, 'Y3', 'y3', 'desc.');
+  W('738,30 738,184', 'L'); C(738, 200, 'no', () => E.eff.s6, 'S6', '', false); W('738,216 738,364', 'y3'); sol(738, 'Y3', 'y3', 'desc.');
+  d.dyn('<g style="pointer-events:none"><rect x="4" y="453" width="748" height="18" rx="4" fill="#0b2a4a" stroke="#3aa0ff"/><text x="378" y="466" text-anchor="middle" style="fill:#d7ecff;font:600 10.5px var(--f-body)"></text></g>', (el) => {
+    el.style.display = E.mode ? '' : 'none'; if (!E.mode) return; const t = el.lastChild, s = E.mode === 1 ? 'S7 em PARALELO: o CLP A1 tem contatos em paralelo com S2, S3, S4, S5 e S6 e em série com S1. Contato fechado pode ser o botão ou o CLP.' : 'S7 em CLP: A1 energiza K1, K2, Y1, Y2 e Y3 direto. A lógica de relés fica fora; só S0 e FT1 seguem em série com K1.';
+    if (t.textContent !== s) t.textContent = s;
+  });
   d.add('<g id="probeBox" style="display:none;pointer-events:none"><circle r="5" fill="#fff" stroke="#111" stroke-width="2"/><rect x="8" y="-26" width="64" height="22" rx="4" stroke="#fff" stroke-width="1.5"/><text x="40" y="-10" text-anchor="middle" style="fill:#fff;font:700 13px var(--f-mono)">0,0 V</text></g>');
   updElec = d.done();
 }
@@ -3259,7 +3627,7 @@ const INFO = {
   relief: [4, 'Válvula de alívio', 'Limita a pressão máxima. Protege bomba, mangueiras e motor.', 'Uma mola calibrada segura o obturador contra a sede. Quando a pressão vence a mola, o obturador levanta e o excesso de óleo vai para o tanque. O parafuso comprime a mola e muda a pressão de abertura.', 'Regule com a bomba ligada e a direcional no centro, olhando o manômetro, e trave a contraporca. Todo óleo que passa pelo alívio perde a pressão e vira calor.'],
   gauge: [5, 'Manômetro', 'Mostra a pressão na linha da bomba.', 'Um tubo Bourdon se deforma com a pressão e move o ponteiro. A glicerina amortece a vibração.', 'A pressão lida é consequência da carga: com o cilindro livre ela é baixa, no fim de curso sobe até o ajuste do alívio.'],
   cooler: [6, 'Resfriador ar-óleo', 'Retira do óleo o calor gerado nas perdas do sistema.', 'O óleo de retorno passa pelos tubos da colmeia e o ventilador força ar entre as aletas. O termostato TS1 liga o ventilador a 45 °C pelo contator K2 e desliga a 40 °C.', 'Colmeia suja ou ventilador parado fazem a temperatura subir. Acima de 60 a 70 °C o óleo afina, vaza mais por dentro dos componentes e envelhece rápido.'],
-  dcv: [7, 'Válvula direcional 4/3', 'Manda o óleo para um lado ou outro do cilindro, ou bloqueia tudo.', 'Quatro vias (P, T, A, B), três posições, centro fechado, tamanho NG6. Y2 empurra o carretel: P vai para A e B para T (avanço). Y1 faz o cruzado: P para B e A para T (recuo). Sem tensão, as molas centram.', 'O LED do conector mostra se a bobina recebe tensão. Os dois solenoides nunca podem ser energizados juntos: por isso o intertravamento entre KA e KR no comando.'],
+  dcv: [7, 'Válvula direcional 4/3', 'Manda o óleo para um lado ou outro do cilindro, ou bloqueia tudo.', 'Quatro vias (P, T, A, B), três posições, centro fechado, tamanho NG6. Y2 empurra o carretel: P vai para A e B para T (avanço). Y1 faz o cruzado: P para B e A para T (recuo). Sem tensão, as molas centram. Ligue o Raio-X e escolha a vista "Válvula em corte" para ver o carretel, os canais e o óleo passando.', 'O LED do conector mostra se a bobina recebe tensão. Os dois solenoides nunca podem ser energizados juntos: por isso o intertravamento entre KA e KR no comando.'],
   cyl: [8, 'Cilindro de dupla ação', 'Transforma pressão e vazão em força e movimento linear.', 'Força = pressão × área. Velocidade = vazão ÷ área. No recuo a área é menor por causa da haste: o cilindro volta mais rápido, mas com menos força.', 'O carro com pesos representa a carga da máquina. Aumente a carga e veja a pressão subir no manômetro.'],
   vent: [9, 'Válvula de ventagem Y3', 'Descarrega a bomba: com Y3 energizado o óleo circula em baixa pressão.', 'Ela liga a câmara de piloto do alívio ao tanque. Sem pressão de piloto, o alívio abre com poucos bar. O motor trabalha aliviado e o óleo não esquenta.', 'No CAD aparece uma segunda válvula com solenoide sobre o módulo do alívio. O simulador a interpreta como ventagem. Confirme no projeto da sua unidade.'],
   strainer: [10, 'Filtro de sucção', 'Impede que partículas grandes cheguem à bomba.', 'É uma tela metálica mergulhada no óleo, na ponta do tubo de sucção.', 'Se entupir, a bomba não consegue se encher: a vazão cai e aparece cavitação.'],
@@ -3289,6 +3657,7 @@ function ctlDown(id) {
     case 's6': E.s6 = !E.s6; break;
     case 'q1': E.q1 = !E.q1; break;
     case 'q0': E.q0 = !E.q0; break;
+    case 's7': setMode((E.mode + 1) % 3); toast(['S7 em PAINEL: só os botões comandam.', 'S7 em PARALELO: painel e CLP comandam juntos.', 'S7 em CLP: o CLP comanda as saídas. Os botões são entradas dele.'][E.mode]); break;
     case 'ftr': if (!E.ft) toast('FT1 não está desarmado.'); else if (!ftReset()) toast('O relé térmico ainda está quente. Aguarde alguns segundos.'); break;
   }
 }
@@ -3301,7 +3670,7 @@ function momentary(el, id) {
   on(el, 'keyup', e => { if (e.key === ' ' || e.key === 'Enter') up(); });
 }
 momentary($('#bS2'), 's2'); momentary($('#bS1'), 's1'); momentary($('#bS3'), 's3'); momentary($('#bS4'), 's4');
-momentary($('#bS0'), 's0'); momentary($('#bAuto'), 'auto'); momentary($('#bS6'), 's6'); momentary($('#bQ0'), 'q0');
+momentary($('#bS7'), 's7'); momentary($('#bS0'), 's0'); momentary($('#bAuto'), 'auto'); momentary($('#bS6'), 's6'); momentary($('#bQ0'), 'q0');
 on($('#chkLatch'), 'change', e => { UI.latch = e.target.checked; if (!UI.latch) E.hold3 = E.hold4 = false; });
 on($('#btnQ1'), 'click', () => ctlDown('q1'));
 on($('#btnFTR'), 'click', () => ctlDown('ftr'));
@@ -3363,8 +3732,9 @@ on($('#btnColL'), 'click', syncCols); on($('#btnColR'), 'click', syncCols);
 
 /* ---------- controles da cena ---------- */
 const press = (id, key, fn) => on($(id), 'click', e => { UI[key] = !UI[key]; e.currentTarget.setAttribute('aria-pressed', UI[key]); fn && fn(); });
-function applyXray() { for (const m of XR) { m.transparent = UI.xray; m.opacity = UI.xray ? m.userData.xray : 1; m.depthWrite = !UI.xray; m.needsUpdate = true; } $('#tgX').setAttribute('aria-pressed', UI.xray); }
-press('#tgX', 'xray', applyXray); press('#tgF', 'flow'); press('#tgL', 'labels');
+function applyXray() { for (const m of XR) { m.transparent = UI.xray; m.opacity = UI.xray ? m.userData.xray : 1; m.depthWrite = !UI.xray; m.needsUpdate = true; } applyValveCut(); $('#tgX').setAttribute('aria-pressed', UI.xray); }
+let xrayTip = false;
+press('#tgX', 'xray', () => { applyXray(); if (UI.xray && !xrayTip) { xrayTip = true; toast('Raio-X ligado: a válvula direcional abre em corte. Escolha a vista "Válvula em corte" para ver o óleo passar pelo carretel.'); } }); press('#tgF', 'flow'); press('#tgL', 'labels');
 on($('#rngE'), 'input', e => { UI.explode = +e.target.value; });
 on($('#selView'), 'change', e => setView(e.target.value));
 on($('#btnReset'), 'click', () => { simReset(); UI.hidden = null; UI.lesson = -1; syncInstall3D(); buildFaults(); renderLesson(); renderWires(); toast('Simulador reiniciado: unidade pronta para operar.'); });
@@ -3454,7 +3824,8 @@ function chips() {
   if (S.stalled) c.push(['warn', 'Haste parada pela carga']);
   if (S.relOpen > .2 && !S.y3) c.push(['info', 'Alívio aberto']);
   if (S.y3 && S.Qp > 1) c.push(['info', 'Bomba em descarga']);
-  if (E.auto && E.K1) c.push(['info', 'Ciclo automático']);
+  if (E.eff.auto && E.K1) c.push(['info', 'Ciclo automático']);
+  if (E.mode) c.push(['info', E.mode === 1 ? 'S7: PARALELO' : 'S7: CLP comanda']);
   return c;
 }
 
@@ -3475,7 +3846,7 @@ function later(ms, fn) { const i = UI.lesson; setTimeout(() => { if (UI.lesson =
 function lessonBase(o = {}) {
   if (INST.mode) { simReset(); syncInstall3D(); renderWires(); }
   for (const k in S.faults) S.faults[k] = false; UI.hidden = null; buildFaults();
-  Object.assign(E, { s0: false, q0: true, q1: true, ft: false, ftTheta: 0, auto: false, s6: false, hold3: false, hold4: false, ftSet: 4.9 });
+  Object.assign(E, { s0: false, q0: true, q1: true, ft: false, ftTheta: 0, auto: false, s6: false, hold3: false, hold4: false, ftSet: 4.9 }); setMode(0);   // as aulas usam o comando por relés
   S.pSet = 100; S.load = 8; if (S.T > 60) S.T = 40;
   if (o.motor === false) E.pulse.s1 = .2; else if (!E.K1) E.pulse.s2 = .3;
   UI.xray = !!o.xray; applyXray(); UI.explode = 0; $('#rngE').value = 0;
@@ -3499,6 +3870,10 @@ const LESSONS = [
     txt: 'Nenhum solenoide está energizado. As molas mantêm o carretel no centro, que bloqueia P, A e B. A bomba continua mandando óleo, então a pressão sobe até vencer a mola da válvula de alívio. O obturador levanta e toda a vazão volta ao tanque pelo resfriador.',
     obs: ['O manômetro mostra a pressão de ajuste do alívio.', 'Em Instrumentos, compare potência elétrica e calor gerado: quase tudo vira calor.', 'Mexa no parafuso da válvula de alívio e veja a mola e o manômetro.'],
     q: 'Por que esta unidade precisa de resfriador?', a: 'Porque com centro fechado e bomba fixa todo o óleo passa pelo alívio na pressão máxima. A energia que não vira trabalho aquece o óleo.' },
+  { t: 'Por dentro da válvula direcional', setup: () => { lessonBase({ xray: true, view: 'valvula', diag: 'hid' }); S.x = 0; later(3000, () => { E.hold3 = true; }); later(8000, () => { E.hold3 = false; }); later(10000, () => { E.hold4 = true; }); later(14000, () => { E.hold4 = false; }); },
+    txt: 'O corpo da válvula aparece cortado ao meio. No furo central corre o carretel, uma haste de aço com ressaltos. Em volta do furo há cinco canais: T, A, P, B e T. No centro, as molas seguram o carretel e os ressaltos tampam A e B. O simulador vai energizar Y2 e depois Y1: acompanhe o núcleo do solenoide empurrando o pino, a mola do outro lado comprimindo e o óleo achando passagem.',
+    obs: ['No centro, o óleo de P fica preso entre os dois ressaltos: tem pressão, mas não tem para onde ir.', 'Com Y2, o carretel anda 4 mm: abre P para A por um lado do ressalto e B para T pelo outro.', 'Os dois canais T são ligados por uma ponte fundida no corpo, por cima do furo.', 'A bobina energizada fica alaranjada. Só uma de cada vez.'],
+    q: 'Por que o carretel precisa de tão pouco curso para mudar tudo?', a: 'Porque cada ressalto cobre o canal com uma folga pequena de cada lado. Basta deslocar um pouco mais que essa sobreposição para descobrir uma borda do canal e abrir a passagem.' },
   { t: 'Avanço do cilindro', setup: () => { lessonBase({ xray: true, view: 'cil', diag: 'hid' }); S.x = 0; later(1500, () => { E.hold3 = true; }); },
     txt: 'O simulador segura o botão AVANÇA. O relé KA atraca e energiza Y2. O carretel se desloca e liga P com A e B com T. O óleo entra na traseira do cilindro e a haste sai. O óleo do lado da haste é empurrado de volta ao tanque.',
     obs: ['A pressão cai: agora ela é só a que a carga pede (p = F ÷ A).', 'A velocidade é a vazão dividida pela área do êmbolo (v = Q ÷ A).', 'No diagrama, o envelope da válvula desliza para a posição de setas paralelas.'],
@@ -3572,11 +3947,11 @@ on($('#btnQuiz'), 'click', () => {
 /* ---------- modo instalação ---------- */
 const HOPT = { P: [['', 'solta'], ['1', 'bomba → bloco (P)']], R: [['', 'solto'], ['1', 'bloco (T) → resfriador']], A: [['', 'solta'], ['cap', 'traseira do cilindro'], ['rod', 'lado da haste']], B: [['', 'solta'], ['cap', 'traseira do cilindro'], ['rod', 'lado da haste']] };
 const TASKS = [
-  ['oil', 'Abastecer o tanque', '<p>Abra a tampa do bocal (clique nela no 3D), despeje óleo ISO VG 46 até o nível ficar entre MÍN e MÁX no visor e feche a tampa.</p><div class="fillrow"><div class="lvl" title="Nível do tanque, como no visor"><i id="lvlFill"></i><b style="bottom:87.5%">MÁX</b><b style="bottom:58.3%">MÍN</b></div><div class="grp" style="flex:1"><button class="btn" id="tCap">Abrir a tampa</button><button class="btn" id="tPour">Despejar (segure)</button><output id="lvlNum">0,0 L</output></div></div>',
-    () => INST.oilL >= 36 && INST.oilL <= 42.5 && !INST.capOpen, () => `${fmt(INST.oilL, 1)} L · visor ${INST.oilL < 28 ? 'abaixo do MÍN' : INST.oilL > 42.5 ? 'acima do MÁX' : 'entre MÍN e MÁX'} · tampa ${INST.capOpen ? 'aberta' : 'fechada'}`],
+  ['oil', 'Abastecer o tanque', '<p>Abra a tampa do bocal (clique nela no 3D), despeje óleo ISO VG 46 até o nível ficar entre MÍN (28 L) e MÁX (42 L) no visor e feche a tampa. Se passar do MÁX, drene o excesso pelo bujão.</p><div class="fillrow"><div class="lvl" title="Nível do tanque, como no visor"><i id="lvlFill"></i><b style="bottom:87.5%">MÁX</b><b style="bottom:58.3%">MÍN</b></div><div class="grp" style="flex:1"><button class="btn" id="tCap">Abrir a tampa</button><button class="btn" id="tPour">Despejar (segure)</button><button class="btn" id="tDrain">Drenar (segure)</button><output id="lvlNum">0,0 L</output></div></div>',
+    () => INST.oilL >= 28 && INST.oilL <= 42.5 && !INST.capOpen, () => { const o = INST.oilL; return o < 28 ? `${fmt(o, 1)} L: abaixo do MÍN, faltam ${fmt(28 - o, 1)} L` : o > 42.5 ? `${fmt(o, 1)} L: acima do MÁX, drene ${fmt(o - 42, 1)} L` : INST.capOpen ? `${fmt(o, 1)} L: nível certo. Feche a tampa para concluir` : `${fmt(o, 1)} L: nível certo e tampa fechada`; }],
   ['hose', 'Ligar as mangueiras', `<p>No 3D: clique nos tampões vermelhos para tirar, <b>arraste</b> cada mangueira de um ponto ao outro e <b>segure o clique</b> em cada ponta para apertar com a chave. As letras estão gravadas no bloco. A lista abaixo é um atalho: liga, mas não aperta.</p><div class="hs">${['P', 'R', 'A', 'B'].map(k => `<label for="hs${k}">${k === 'R' ? 'Retorno' : 'Mangueira ' + k}</label><select id="hs${k}">${HOPT[k].map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`).join('')}</div>`,
     () => PORT_IDS.every(k => portState(k) && INST.tq[k] >= 1), () => { const n = [INST.hose.P, INST.hose.R, INST.hose.A, INST.hose.B].filter(Boolean).length, t = PORT_IDS.filter(k => portState(k) && INST.tq[k] >= 1).length; return `${n} de 4 mangueiras ligadas · ${t} de 8 conexões apertadas`; }],
-  ['cab', 'Ligar os cabos', '<p>Clique em um borne do painel e depois no dispositivo. Depois <b>segure o clique no borne</b> para apertar o parafuso. O × retira o cabo. As etiquetas Y1, Y2, FC1 e FC2 estão nas peças do 3D.</p><svg id="wires" viewBox="0 0 330 250" role="group" aria-label="Régua de bornes"></svg>',
+  ['cab', 'Ligar os cabos', '<p><b>No 3D:</b> clique em <b>Ir para os bornes</b>. Cada ponto azul é um borne de saída. <b>1.</b> Clique no borne. <b>2.</b> Clique no ponto amarelo do dispositivo (a câmera leva você até ele). <b>3.</b> De volta ao borne, <b>segure o clique</b> até a chave de fenda apertar o parafuso. Dois cliques rápidos retiram o cabo. As etiquetas Y1, Y2, FC1 e FC2 estão nas peças.</p><button class="btn" id="tTerm">Ir para os bornes</button><p class="whint" id="wHint"></p><p style="margin-top:8px">O quadro abaixo faz a mesma ligação em 2D: borne, dispositivo e depois segure no borne.</p><svg id="wires" viewBox="0 0 330 286" role="group" aria-label="Régua de bornes"></svg>',
     () => OUT_IDS.every(o => INST.cab[o] && INST.tb[o] >= 1), () => `${OUT_IDS.filter(o => INST.cab[o]).length} de 7 cabos ligados · ${OUT_IDS.filter(o => INST.cab[o] && INST.tb[o] >= 1).length} de 7 bornes apertados`],
   ['rot', 'Conferir o sentido de giro', '<p>Dê um toque em LIGA e olhe o acoplamento pela janela da lanterna: a marca branca deve seguir a seta GIRO. Se girar ao contrário, desligue e inverta duas fases.</p><button class="btn" id="tRev">Inverter duas fases do motor</button>',
     () => INST.seen.rotOK && !INST.rev, () => S.omega < .3 ? 'motor parado' : INST.rev ? 'girando ao contrário: sem vazão' : 'giro correto'],
@@ -3602,18 +3977,15 @@ for (const k of ['P', 'R', 'A', 'B']) on($('#hs' + k), 'change', e => setHose(k,
 /* abre ou fecha o bocal; ao abrir, a câmera mostra o bocal e o visor de nível juntos */
 function toggleCap() { INST.capOpen = !INST.capOpen; if (INST.capOpen) { flyTo([.5, .74, .98], [.06, .27, .1]); toast('Tampa aberta e funil no bocal. Segure Despejar e acompanhe o visor de nível, à direita do tanque.'); } else { INST.pouring = false; toast('Tampa do bocal fechada.'); } }
 on($('#tCap'), 'click', toggleCap);
-{
-  const b = $('#tPour'), stop = () => { INST.pouring = false; };
-  on(b, 'pointerdown', e => { if (!INST.capOpen) { toast('Abra a tampa do bocal primeiro.'); return; } try { b.setPointerCapture(e.pointerId); } catch (_) {} INST.pouring = true; });
-  on(b, 'pointerup', stop); on(b, 'pointercancel', stop);
-  on(b, 'keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { if (INST.capOpen) INST.pouring = true; else toast('Abra a tampa do bocal primeiro.'); } }); on(b, 'keyup', stop);
+/* botões de segurar: despejar pelo bocal e drenar pelo bujão */
+function holdBtn(id, start, stop) {
+  const b = $(id);
+  on(b, 'pointerdown', e => { if (start() === false) return; try { b.setPointerCapture(e.pointerId); } catch (_) {} });
+  on(b, 'pointerup', stop); on(b, 'pointercancel', stop); on(b, 'lostpointercapture', stop);
+  on(b, 'keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(); } }); on(b, 'keyup', stop);
 }
-on($('#tRev'), 'click', () => { if (S.omega > .05) { toast('Desligue o motor antes de mexer nos cabos.'); return; } INST.rev = !INST.rev; INST.seen.rotOK = false; toast('Fases U e V invertidas na caixa de ligação do motor.'); });
-on($('#tLock'), 'click', () => {
-  if (INST.lock) { INST.lock = false; return; }
-  if (!(S.omega > .9 && S.relOpen > .5 && !S.y3)) { toast('Ligue a bomba e deixe a direcional no centro para ler o manômetro antes de travar.'); return; }
-  INST.lock = true; toast(`Contraporca travada com o alívio em ${S.pSet} bar.`);
-});
+holdBtn('#tPour', () => { if (!INST.capOpen) { toast('Abra a tampa do bocal primeiro.'); return false; } INST.pouring = true; }, () => { INST.pouring = false; });
+holdBtn('#tDrain', () => { if (INST.oilL <= .05) { toast('O tanque já está vazio.'); return false; } if (S.omega > .05) { toast('Desligue a bomba antes de drenar.'); return false; } INST.draining = true; flyTo([.62, .34, .95], [.2, .12, .15]); toast('Bujão de dreno aberto: o óleo desce para a bandeja. Solte para fechar.'); }, () => { INST.draining = false; });
 /* pontos de conexão do 3D: tirar o tampão, arrastar a mangueira, apertar com a chave */
 const PAIR = { pumpOut: ['blkP'], blkP: ['pumpOut'], blkT: ['coolIn'], coolIn: ['blkT'], blkA: ['cylCap', 'cylRod'], blkB: ['cylCap', 'cylRod'], cylCap: ['blkA', 'blkB'], cylRod: ['blkA', 'blkB'] };
 let pdrag = null, lastTap = { id: null, t: 0 };
@@ -3654,38 +4026,81 @@ function portUp() {
   selPort = null;
 }
 /* régua de bornes */
-const WOUT = [['motor', 'FT1 · motor'], ['fan', 'K2 · ventilador'], ['Y1', 'X1 · Y1 recua'], ['Y2', 'X1 · Y2 avança'], ['Y3', 'X1 · Y3 descarga'], ['FC1', 'X1 · FC1 recuado'], ['FC2', 'X1 · FC2 avançado']];
-const WDEV = [['Y2', 'Bobina da frente'], ['motor', 'Motor M1'], ['FC2', 'Sensor fim do curso'], ['Y3', 'Bobina da ventagem'], ['fan', 'Ventilador M2'], ['FC1', 'Sensor início do curso'], ['Y1', 'Bobina de trás']];
+const WOUT = [['motor', 'FT1 · motor'], ['fan', 'K2 · ventilador'], ['Y1', 'X1:7 · Y1 recua'], ['Y2', 'X1:8 · Y2 avança'], ['Y3', 'X1:9 · Y3 descarga'], ['FC1', 'X1:10 · FC1 recuado'], ['FC2', 'X1:11 · FC2 avançado']];
+const WDEV = [['Y2', 'Bobina de trás'], ['motor', 'Motor M1'], ['FC2', 'Sensor do fim'], ['Y3', 'Bobina da ventagem'], ['fan', 'Ventilador M2'], ['FC1', 'Sensor do início'], ['Y1', 'Bobina da frente']];
+const WDN = Object.fromEntries(WDEV);
 const WGRP = { motor: 'm', fan: 'f', Y1: 'y', Y2: 'y', Y3: 'y', FC1: 's', FC2: 's' };
 const WCOL = { motor: '#b0b7bf', fan: '#b0b7bf', Y1: '#ffae1a', Y2: '#ff7a3d', Y3: '#e6d04a', FC1: '#4cc3ff', FC2: '#7d8cff' };
 let selOut = null;
 function cabDev(o) { const v = INST.cab[o]; return v === true ? o : v || null; }
 function renderWires() {
-  const sv = $('#wires'), yO = i => 20 + i * 34, c = INST.cab; let h = '';
-  WOUT.forEach(([o], i) => { const dv = cabDev(o); if (!dv) return; const j = WDEV.findIndex(d => d[0] === dv); h += `<path d="M132 ${yO(i)} C158 ${yO(i)},148 ${yO(j)},174 ${yO(j)}" fill="none" stroke="${WCOL[o]}" stroke-width="3"/>`; });
+  const sv = $('#wires'), yO = i => 22 + i * 40, XO = 142, XD = 186; let h = '';
+  WOUT.forEach(([o], i) => { const dv = cabDev(o); if (!dv) return; const j = WDEV.findIndex(d => d[0] === dv); h += `<path d="M${XO} ${yO(i)} C${XO + 24} ${yO(i)},${XD - 24} ${yO(j)},${XD} ${yO(j)}" fill="none" stroke="${WCOL[o]}" stroke-width="3.5"/>`; });
   WOUT.forEach(([o, t], i) => {
     const con = cabDev(o), tb = INST.tb[o] || 0;
-    h += `<g class="tm ${selOut === o ? 'sel' : ''} ${con ? (tb >= 1 ? 'use' : 'loose') : ''}" data-o="${o}" tabindex="0" role="button" aria-label="Borne ${t}"><text x="118" y="${yO(i) + 4}" text-anchor="end">${t}</text><circle cx="132" cy="${yO(i)}" r="8"/>${con ? `<line x1="127" y1="${yO(i)}" x2="137" y2="${yO(i)}" stroke="#111" stroke-width="2.2" transform="rotate(${(tb * 540).toFixed(0)} 132 ${yO(i)})"/>` : ''}</g>`;
-    if (con) { const j = WDEV.findIndex(d => d[0] === con); h += `<g class="rm" data-x="${o}" role="button" aria-label="Retirar o cabo de ${t}"><circle cx="153" cy="${(yO(i) + yO(j)) / 2}" r="7" fill="#161b21" stroke="#8d9aa7"/><text x="153" y="${(yO(i) + yO(j)) / 2 + 4}" text-anchor="middle">×</text></g>`; }
+    h += `<g class="tm ${selOut === o ? 'sel' : ''} ${con ? (tb >= 1 ? 'use' : 'loose') : ''}" data-o="${o}" tabindex="0" role="button" aria-label="Borne ${t}"><rect x="0" y="${yO(i) - 18}" width="${XO + 14}" height="36" fill="transparent"/><text x="${XO - 15}" y="${yO(i) + 4}" text-anchor="end">${t}</text><circle cx="${XO}" cy="${yO(i)}" r="10"/>${con ? `<line x1="${XO - 6}" y1="${yO(i)}" x2="${XO + 6}" y2="${yO(i)}" stroke="#111" stroke-width="2.6" transform="rotate(${(tb * 540).toFixed(0)} ${XO} ${yO(i)})"/>` : ''}</g>`;
+    if (con) { const j = WDEV.findIndex(d => d[0] === con), ym = (yO(i) + yO(j)) / 2; h += `<g class="rm" data-x="${o}" role="button" aria-label="Retirar o cabo de ${t}"><circle cx="${(XO + XD) / 2}" cy="${ym}" r="8.5" fill="#161b21" stroke="#8d9aa7"/><text x="${(XO + XD) / 2}" y="${ym + 4.5}" text-anchor="middle">×</text></g>`; }
   });
-  WDEV.forEach(([dv, t], j) => { const used = WOUT.some(([o]) => cabDev(o) === dv); h += `<g class="tm ${used ? 'use' : ''}" data-d="${dv}" tabindex="0" role="button" aria-label="${t}"><circle cx="174" cy="${yO(j)}" r="7"/><text x="186" y="${yO(j) + 4}">${t}</text></g>`; });
+  WDEV.forEach(([dv, t], j) => { const used = WOUT.some(([o]) => cabDev(o) === dv), cand = selOut && WGRP[dv] === WGRP[selOut]; h += `<g class="tm ${used ? 'use' : ''} ${cand ? 'cand' : ''}" data-d="${dv}" tabindex="0" role="button" aria-label="${t}"><rect x="${XD - 13}" y="${yO(j) - 18}" width="${330 - XD + 13}" height="36" fill="transparent"/><circle cx="${XD}" cy="${yO(j)}" r="9.5"/><text x="${XD + 15}" y="${yO(j) + 4}">${t}</text></g>`; });
   sv.innerHTML = h;
+  // o que falta fazer agora, em uma linha
+  const loose = OUT_IDS.find(o => INST.cab[o] && INST.tb[o] < 1), free = OUT_IDS.find(o => !INST.cab[o]);
+  $('#wHint').textContent = selOut ? `Borne ${TNAME[selOut]} escolhido. Agora clique no dispositivo: ponto amarelo no 3D ou a lista da direita.`
+    : loose ? `Cabo de ${TNAME[loose]} frouxo (laranja). Segure o clique nesse borne por 1 segundo para apertar.`
+    : free ? 'Próximo passo: clique em um borne azul para pegar a ponta do cabo.' : 'Todos os cabos ligados e apertados.';
+}
+/* câmera da ligação: aproxima do borne, mostra os dispositivos possíveis e volta para o aperto */
+let wireSeq = 0;
+const afterWire = (ms, fn) => { const k = ++wireSeq; setTimeout(() => { if (k === wireSeq) fn(); }, ms); };
+function goTerm(o) { UI.door = true; const p = TPOS[o]; flyTo([p[0] + .012, p[1] + .03, p[2] + .17], p); }
+function goTerms() { UI.door = true; flyTo([PN.x - .035, PN.y + .01, PN.zc + .43], [PN.x - .035, PN.y - .005, PN.zc]); }
+function goDev(d) { const p = DEVPT[d]; flyTo([p[0] + .15, p[1] + .16, p[2] + .25], p); }
+function goField(o) {
+  const c = OUTS.filter(d => WGRP[d] === WGRP[o]).map(d => V3(...DEVPT[d])), mid = c.reduce((a, v) => a.add(v), V3()).multiplyScalar(1 / c.length);
+  const r = Math.max(...c.map(v => v.distanceTo(mid))), p = mid.clone().addScaledVector(V3(.42, .5, .76).normalize(), r * 2.5 + .36);
+  flyTo([p.x, p.y, p.z], [mid.x, mid.y, mid.z]);
 }
 function wireClick(g) {
-  if (S.omega > .05 && (g.dataset.o === 'motor' || g.dataset.d === 'motor')) { toast('Desligue o motor antes de mexer no cabo de força.'); return; }
+  if (S.omega > .05 && (g.dataset.o === 'motor' || g.dataset.d === 'motor' || g.dataset.x === 'motor')) { toast('Desligue o motor antes de mexer no cabo de força.'); return; }
   const c = INST.cab;
-  if (g.dataset.x) { const o = g.dataset.x; c[o] = (o === 'motor' || o === 'fan') ? false : null; INST.tb[o] = 0; selOut = null; toast('Cabo retirado.'); }
-  else if (g.dataset.o) { const o = g.dataset.o; if (cabDev(o)) { if (INST.tb[o] < 1) toast('Segure o clique no borne para apertar o parafuso.'); } else selOut = selOut === o ? null : o; }
+  if (g.dataset.x) { const o = g.dataset.x; c[o] = (o === 'motor' || o === 'fan') ? false : null; INST.tb[o] = 0; selOut = null; toast(`Cabo retirado de ${TNAME[o]}.`); }
+  else if (g.dataset.o) {
+    const o = g.dataset.o;
+    if (cabDev(o)) { if (INST.tb[o] < 1) toast('Cabo no borne, mas frouxo. Segure o clique no borne para apertar o parafuso.'); else toast('Esse borne já está ligado e apertado. O × (ou dois cliques rápidos no 3D) retira o cabo.'); }
+    else if (selOut === o) { selOut = null; toast('Borne solto.'); }
+    else { selOut = o; goTerm(o); toast(`Borne ${TNAME[o]}. Agora clique no dispositivo que ele alimenta.`); afterWire(1500, () => { if (selOut === o) goField(o); }); }
+  }
   else if (selOut) {
-    const dv = g.dataset.d;
-    if (WGRP[dv] !== WGRP[selOut]) { toast('Esse cabo não é para esse dispositivo.'); }
-    else { for (const [o] of WOUT) if (cabDev(o) === dv) { c[o] = (o === 'motor' || o === 'fan') ? false : null; INST.tb[o] = 0; } c[selOut] = (selOut === 'motor' || selOut === 'fan') ? true : dv; INST.tb[selOut] = INST.mode ? 0 : 1; selOut = null; toast('Cabo no borne. Segure o clique no borne para apertar.'); }
-  } else toast('Clique primeiro em um borne do painel, à esquerda.');
+    const dv = g.dataset.d, o = selOut;
+    if (WGRP[dv] !== WGRP[o]) { toast('Esse cabo não é para esse dispositivo.'); }
+    else {
+      for (const [k] of WOUT) if (cabDev(k) === dv) { c[k] = (k === 'motor' || k === 'fan') ? false : null; INST.tb[k] = 0; }
+      c[o] = (o === 'motor' || o === 'fan') ? true : dv; INST.tb[o] = INST.mode ? 0 : 1; selOut = null;
+      goDev(dv); toast(`Cabo ligado em: ${WDN[dv]}. Falta apertar o borne.`);
+      afterWire(1700, () => { if (cabDev(o) && INST.tb[o] < 1) { goTerm(o); toast(`Agora segure o clique no borne ${TNAME[o]} até a chave de fenda apertar.`); } });
+    }
+  } else toast('Clique primeiro em um borne (ponto azul no painel ou coluna da esquerda).');
   resetTests(); renderWires(); syncInstall3D();
 }
+/* clique nos pontos do 3D */
+let lastTapT = { id: null, t: 0 };
+function termDown(o) {
+  if (cabDev(o)) {
+    const now = performance.now();
+    if (lastTapT.id === o && now - lastTapT.t < 450) { lastTapT.id = null; wireClick({ dataset: { x: o } }); return; }
+    lastTapT = { id: o, t: now };
+    if (INST.tb[o] < 1) { wireSeq++; UI.hold = { type: 'tb', id: o }; return; }
+  }
+  wireClick({ dataset: { o } });
+}
+function devDown(d) { wireClick({ dataset: { d } }); }
 on($('#wires'), 'click', e => { const g = e.target.closest('.tm,.rm'); if (g) wireClick(g); });
-on($('#wires'), 'pointerdown', e => { const g = e.target.closest('.tm[data-o]'); if (g && cabDev(g.dataset.o) && INST.tb[g.dataset.o] < 1) UI.hold = { type: 'tb', id: g.dataset.o }; });
+on($('#wires'), 'pointerdown', e => { const g = e.target.closest('.tm[data-o]'); if (g && cabDev(g.dataset.o) && INST.tb[g.dataset.o] < 1) { wireSeq++; UI.hold = { type: 'tb', id: g.dataset.o }; goTerm(g.dataset.o); } });
+on($('#tTerm'), 'click', () => { goTerms(); { const r = $('#stage').getBoundingClientRect(); if (r.bottom < 220 || r.top > innerHeight - 220) $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); }   // no celular o 3D fica acima da aba: leva a tela até ele
+  toast('Porta aberta. Os pontos azuis são os bornes de saída: FT1 (motor), K2 (ventilador) e X1:7 a X1:11.'); });
 on(window, 'pointerup', () => { if (UI.hold && UI.hold.type === 'tb') UI.hold = null; });
+on(window, 'pointercancel', () => { if (UI.hold && UI.hold.type === 'tb') UI.hold = null; });
+on($('#wires'), 'contextmenu', e => e.preventDefault());
 on($('#wires'), 'keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const g = e.target.closest('.tm'); if (g) { e.preventDefault(); wireClick(g); } } });
 on($('#btnInst'), 'click', () => { instStart(); UI.hidden = null; buildFaults(); selPort = selOut = null; instDone = false; syncInstall3D(); syncHoseUI(); renderWires(); setView('geral'); toast('Instalação iniciada: a unidade está sem óleo, sem mangueiras e sem cabos.'); });
 on($('#btnReady'), 'click', () => { simReset(); syncInstall3D(); syncHoseUI(); renderWires(); toast('Unidade pronta: tudo ligado e calibrado.'); });
@@ -3719,6 +4134,169 @@ bindRange(['#rngFT', '#rngFT2'], () => E.ftSet, v => { E.ftSet = v; }, v => fmt(
 buildFaults(); renderLesson(); renderWires(); syncHoseUI(); syncPar();
 
 /* ============================================================
+   6b. CLP POR MODBUS TCP: troca de E/S com o servidor do simulador, aba CLP e mesa de teste
+   A unidade é o mestre: o servidor do simulador conecta no CLP do aluno, escreve as entradas e lê as saídas.
+   ============================================================ */
+const MODE_LBL = ['Painel', 'Paralelo', 'CLP'];
+const MB = { srv: null, force: 0, busy: false, fails: 0, next: 0, can: location.protocol === 'http:', blink: false, form: false };
+const mbClient = () => !!(MB.srv && MB.srv.conectado);
+function mbApply() { E.plc = mbClient() ? MB.srv.saidas : MB.force; }
+async function mbExchange() {
+  if (!MB.can || MB.busy || performance.now() < MB.next) return;
+  MB.busy = true;
+  try {
+    const r = await fetch('api/clp', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ di: plcInputs(), ir: plcRegs(), modo: E.mode }) });
+    if (r.status === 404) MB.can = false;                            // página servida por outro programa: não há Modbus aqui
+    if (!r.ok) throw 0;
+    MB.srv = await r.json(); MB.fails = 0;
+  } catch (_) { if (++MB.fails >= 3) { MB.srv = null; MB.next = performance.now() + 4000; } }
+  MB.busy = false; mbApply();
+}
+async function mbPost(acao, corpo) {
+  try {
+    const r = await fetch('api/clp/' + acao, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo || {}) }), j = await r.json();
+    if (!r.ok) { toast(j.erro || 'Não deu certo.'); return false; }
+    MB.srv = j; MB.form = false; mbApply(); plcUI(true); return true;
+  } catch (_) { toast('O servidor do simulador não respondeu.'); return false; }
+}
+/* sinaleiro H4: aceso = CLP conectado e no comando; piscando = S7 pede o CLP e não há CLP conectado */
+function plcLamp() { return E.q0 && E.mode > 0 && (mbClient() ? true : MB.blink); }
+
+/* frente do CLP A1 no painel 3D: bornes, etiqueta e LEDs (redesenha só quando algo muda) */
+let plcKey = '';
+function plcFace() {
+  const s = MB.srv, cl = mbClient(), di = plcInputs(), com = cl && MB.blink, err = E.q0 && E.mode > 0 && !cl;
+  const addr = cl ? `${s.alvo.host} : ${s.alvo.port}` : 'SEM CLP';
+  const key = [E.q0, di & 0xFFFF, E.plc, com, err, addr].join('|'); if (key === plcKey) return; plcKey = key;
+  const x = CTL.plcCv.getContext('2d'), T = (t, px, py, sz, col = '#fff', al = 'center') => { x.fillStyle = col; x.font = `700 ${sz}px Arial, sans-serif`; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(t, px, py); };
+  const led = (px, py, onn, col, r = 9) => { x.beginPath(); x.arc(px, py, r, 0, 7); x.fillStyle = onn ? col : '#15181c'; x.fill(); x.strokeStyle = '#6b737c'; x.lineWidth = 1.5; x.stroke(); if (onn) { x.beginPath(); x.arc(px - r * .3, py - r * .3, r * .3, 0, 7); x.fillStyle = 'rgba(255,255,255,.7)'; x.fill(); } };
+  x.fillStyle = '#2f343b'; x.fillRect(0, 0, 480, 500);
+  for (const [y0, names] of [[0, ['L+', 'M', 'I0', 'I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7']], [430, ['Q0', 'Q1', 'Q2', 'Q3', 'Q4', 'M', '', '', '', '']]]) {
+    x.fillStyle = '#c9cdd2'; x.fillRect(0, y0, 480, 70);
+    names.forEach((n, i) => { if (!n) return; const px = 37.5 + i * 45; x.fillStyle = '#8f969d'; x.beginPath(); x.arc(px, y0 + (y0 ? 44 : 26), 13, 0, 7); x.fill(); x.strokeStyle = '#3b4046'; x.lineWidth = 2.5; x.stroke(); x.beginPath(); x.moveTo(px - 9, y0 + (y0 ? 44 : 26)); x.lineTo(px + 9, y0 + (y0 ? 44 : 26)); x.stroke(); T(n, px, y0 + (y0 ? 14 : 57), 15, '#111'); });
+  }
+  x.fillStyle = '#c9cdd2'; x.fillRect(380, 440, 80, 50); x.fillStyle = '#111'; x.fillRect(390, 448, 60, 34); T('ETH', 420, 425, 14, '#aab2ba');
+  T('A1', 24, 112, 46, '#fff', 'left'); T('CLP · MODBUS TCP', 110, 100, 22, '#9fd0ff', 'left'); T(addr, 110, 128, 19, '#e8ecf0', 'left');
+  [['PWR', E.q0, '#35e06f'], ['RUN', E.q0, '#35e06f'], ['COM', E.q0 && com, '#ffd21f'], ['ERR', err, '#ff3a2a']].forEach(([n, v, c], i) => { led(50 + i * 108, 178, v, c, 11); T(n, 68 + i * 108, 179, 17, '#cfd6dd', 'left'); });
+  x.strokeStyle = '#59616a'; x.lineWidth = 2; x.strokeRect(14, 210, 452, 96); x.strokeRect(14, 316, 452, 96);
+  T('ENTRADAS  I0.0 a I1.7', 26, 226, 15, '#aab2ba', 'left'); T('SAÍDAS  Q0.0 a Q1.7', 26, 332, 15, '#aab2ba', 'left');
+  for (let i = 0; i < 16; i++) {
+    const px = 44 + (i % 8) * 56, r = i >> 3;
+    led(px, 252 + r * 32, E.q0 && (di >> i & 1), '#35e06f', 8); T(String(i % 8), px + 13, 253 + r * 32, 13, '#8f969d', 'left');
+    led(px, 358 + r * 32, E.q0 && (E.plc >> i & 1), '#ff9a1f', 8); T(String(i % 8), px + 13, 359 + r * 32, 13, '#8f969d', 'left');
+  }
+  CTL.plcTex.needsUpdate = true;
+}
+
+/* ---------- aba CLP ---------- */
+function plcGvlText() {
+  const pad = (s, n) => s + ' '.repeat(Math.max(1, n - s.length)), L = [];
+  L.push('(* GVL_UH - variáveis do CLP para a unidade hidráulica (HUB de simuladores)', '   O CLP é o servidor Modbus TCP ("ModbusTCP Server Device", porta 502, com Discrete Bit Areas marcado).',
+    '   A unidade hidráulica é o mestre: escreve nas entradas do CLP e lê as saídas. Endereços base 0.',
+    '     Coils 0 a 21 (FC15)            -> entradas do CLP (%IX): botões, sensores, proteções e retornos',
+    '     Holding registers 0 a 7 (FC16) -> entradas analógicas (%IW): medidas, inteiro com escala',
+    '     Discrete inputs 0 a 15 (FC02)  <- saídas do CLP (%QX): comandos (0 a 5) e saídas (8 a 12)',
+    '   Ligue cada variável ao bit de mesmo número na aba "I/O Mapping" do Server Device. Uma variável por sinal.',
+    '   Não é obrigatório criar tudo: o que faltar no CLP fica em 0 e a unidade segue funcionando. *)', 'VAR_GLOBAL', '    (* ---------- entradas do CLP: a unidade escreve (Coils, %IX) ---------- *)');
+  for (const [a, n, d] of PLC_DI) L.push(`    ${pad(n, 18)}: BOOL;   (* coil ${a} · ${ioAddr('I', a)}: ${d} *)`);
+  L.push('', '    (* ---------- medidas: a unidade escreve (Holding registers, %IW), inteiro com escala ---------- *)');
+  for (const [a, n, k, u, d] of PLC_IR) L.push(`    ${pad(n, 18)}: UINT;   (* holding ${a}: ${d}, ${k === 1 ? u : u + ' x ' + k} *)`);
+  L.push('', '    (* ---------- saídas do CLP: a unidade lê (Discrete inputs, %QX). 0 a 5 valem com S7 em PARALELO ---------- *)');
+  for (const [a, n, g, d] of PLC_COILS) { if (g === 'clp' && a === 8) L.push('', '    (* ---------- saídas do CLP 8 a 12: valem com S7 em CLP ---------- *)'); L.push(`    ${pad(n, 18)}: BOOL;   (* discrete input ${a} · ${ioAddr('Q', a)}: ${d} *)`); }
+  L.push('END_VAR', '');
+  return L.join('\n');
+}
+{
+  const P = $('#pane-clp'), row = (a, n, d, v, cls = '') => `<tr class="${cls}"><td class="a">${a}</td><td class="n"><b>${n}</b><span>${d}</span></td><td class="v">${v}</td></tr>`;
+  P.innerHTML = `
+    <div class="grp"><h3>Quem comanda (seletora S7)</h3>
+      <div class="seg" id="segMode" role="group" aria-label="Seletora S7">${MODE_LBL.map((n, i) => `<button data-m="${i}" aria-pressed="${i === 0}">${n}</button>`).join('')}</div>
+      <p class="hint" id="modeTxt"></p></div>
+    <div class="grp"><h3>Ligação com o CLP<small>Modbus TCP · a unidade é o mestre, o CLP é o servidor</small></h3>
+      <div class="mbst" id="mbSt"></div>
+      <div class="mbform"><label>IP do CLP<input id="mbHost" inputmode="decimal" autocomplete="off" spellcheck="false"></label><label>Porta<input id="mbPort" inputmode="numeric"></label><label>Unit ID<input id="mbUnit" inputmode="numeric"></label></div>
+      <div class="row"><button class="btn pri" id="mbConn">Conectar</button><button class="btn" id="mbDisc">Desconectar</button></div>
+      <div class="row"><button class="btn" id="mbDemo">Usar o CLP de demonstração</button></div>
+      <p class="hint" id="mbInfo"></p></div>
+    <div class="grp"><h3>Saídas do CLP: a unidade lê<small>Discrete inputs · FC02 · %QX · endereços base 0</small></h3>
+      <table class="mb" id="mbCoils"><tr class="sub"><td colspan="3">Comandos, valem com S7 em PARALELO</td></tr>${PLC_COILS.filter(c => c[2] === 'par').map(([a, n, g, d]) => row(a, n, `${ioAddr('Q', a)} · ${d}`, `<button class="sw" data-c="${a}" aria-label="${n}"></button>`, 'g-par')).join('')}
+      <tr class="sub"><td colspan="3">Saídas, valem com S7 em CLP</td></tr>${PLC_COILS.filter(c => c[2] === 'clp').map(([a, n, g, d]) => row(a, n, `${ioAddr('Q', a)} · ${d}`, `<button class="sw" data-c="${a}" aria-label="${n}"></button>`, 'g-clp')).join('')}</table>
+      <p class="hint" id="forceTxt"></p>
+      <div class="row"><button class="btn" id="mbZero">Zerar a mesa de teste</button></div></div>
+    <div class="grp"><h3>Entradas do CLP: a unidade escreve<small>Coils · FC15 · %IX · endereços base 0</small></h3>
+      <table class="mb" id="mbDI">${PLC_DI.map(([a, n, d]) => row(a, n, `${ioAddr('I', a)} · ${d}`, `<i class="led" data-i="${a}"></i>`)).join('')}</table></div>
+    <div class="grp"><h3>Medidas: a unidade escreve<small>Holding registers · FC16 · %IW · inteiro com escala</small></h3>
+      <table class="mb" id="mbIR">${PLC_IR.map(([a, n, k, u, d]) => row(a, n, `${d} · ${k === 1 ? u : u + ' × ' + k}`, `<span data-r="${a}">0</span>`)).join('')}</table></div>
+    <div class="grp"><h3>No CODESYS</h3>
+      <ol><li>Em <b>Ethernet</b>, adicione <b>ModbusTCP Server Device</b> (o CLP vira o servidor), porta 502.</li>
+        <li>Marque <b>Discrete Bit Areas</b>: <b>Coils</b> 24, <b>Discrete inputs</b> 16 e <b>Holding registers</b> 8.</li>
+        <li>Crie a GVL (botão abaixo) e, na aba <b>I/O Mapping</b>, ligue cada bit à variável de mesmo número.</li>
+        <li>Rode o CLP, informe aqui o IP dele e clique em <b>Conectar</b>. Depois gire S7 para <b>Paralelo</b> ou <b>CLP</b>.</li></ol>
+      <div class="row"><button class="btn" id="mbCopy">Copiar a GVL</button></div>
+      <p class="hint">Não é obrigatório criar todos os endereços: o que faltar no CLP fica em 0. No HUB, a GVL e dois programas de exemplo estão em <b>Arquivos para o CLP</b> do cartão.</p></div>`;
+  on($('#segMode'), 'click', e => { const b = e.target.closest('button[data-m]'); if (b) { setMode(+b.dataset.m); plcUI(true); } });
+  on($('#mbCoils'), 'click', e => {
+    const b = e.target.closest('.sw'); if (!b) return;
+    if (mbClient()) { toast('Com o CLP conectado, quem liga as saídas é o programa dele. Desconecte para usar a mesa de teste.'); return; }
+    MB.force ^= 1 << +b.dataset.c; mbApply(); plcUI(true);
+    const g = PLC_COILS.find(c => c[0] === +b.dataset.c)[2];
+    if ((MB.force >> +b.dataset.c & 1) && E.mode !== (g === 'par' ? 1 : 2)) toast(`Essa saída só vale com S7 em ${g === 'par' ? 'PARALELO' : 'CLP'}.`);
+  });
+  on($('#mbZero'), 'click', () => { MB.force = 0; mbApply(); plcUI(true); });
+  for (const id of ['#mbHost', '#mbPort', '#mbUnit']) on($(id), 'input', () => { MB.form = true; });
+  on($('#mbConn'), 'click', async () => { if (await mbPost('conectar', { host: $('#mbHost').value.trim(), port: +$('#mbPort').value, unitId: +$('#mbUnit').value })) toast('Procurando o CLP…'); });
+  on($('#mbDisc'), 'click', () => mbPost('desconectar'));
+  on($('#mbDemo'), 'click', async () => { if (await mbPost('demo')) { if (E.mode !== 2) setMode(2); toast('CLP de demonstração ligado, com S7 em CLP. Aperte LIGA na porta: quem faz o selo agora é o programa.'); } });
+  on($('#mbCopy'), 'click', async () => { try { await navigator.clipboard.writeText(plcGvlText()); toast('GVL copiada. Cole numa Lista de Variáveis Globais do CODESYS com o nome GVL_UH.'); } catch (_) { toast('Não consegui copiar daqui. Pegue o arquivo GVL_UH.st em Arquivos para o CLP, no cartão do HUB.'); } });
+}
+const MODE_TXT = ['Só os botões da porta comandam. O CLP recebe todas as entradas e medidas, mas as saídas dele são ignoradas.',
+  'O CLP comanda junto com os botões: as saídas 0 a 5 dele ficam em paralelo com S2, S3, S4, S5 e S6 (e em série com S1). A lógica de relés continua valendo: selo de K1, intertravamento e proteções.',
+  'O CLP comanda direto pelas saídas 8 a 12. Os botões da porta viram entradas do CLP: selo, intertravamento, ciclo e proteções de nível e temperatura ficam por conta do programa. Emergência S0 e relé térmico FT1 continuam cortando K1 por fios.'];
+let plcUIKey = '';
+function plcUI(force) {
+  // porta 2D
+  const b7 = $('#bS7'); b7.classList.toggle('m0', E.mode === 0); b7.classList.toggle('m1', E.mode === 1); b7.classList.toggle('m2', E.mode === 2);
+  $('#s7Txt').textContent = MODE_LBL[E.mode]; $('#lH4').classList.toggle('on', !!plcLamp());
+  if ($('#pane-clp').hidden) return;
+  const s = MB.srv, cl = mbClient(), di = plcInputs(), ir = plcRegs();
+  const key = [E.mode, E.plc, MB.force, di, ir.join(','), MB.can, MB.fails >= 3, s ? [s.conectado, s.tentando, s.erro, s.demo, s.porSegundo, s.alvo.host, s.alvo.port, s.alvo.unitId, (s.avisos || []).length].join(',') : 'x'].join('|');
+  if (!force && key === plcUIKey) return; plcUIKey = key;
+  for (const b of $$('#segMode button')) b.setAttribute('aria-pressed', +b.dataset.m === E.mode);
+  $('#modeTxt').textContent = MODE_TXT[E.mode];
+  const st = $('#mbSt'); let cls = '', txt;
+  if (!s) { cls = 'warn'; txt = !MB.can ? 'Esta tela está sem o servidor do simulador (aberta como arquivo ou pela web): não há Modbus. A mesa de teste abaixo faz o papel do CLP. Para ligar um CLP de verdade, abra a unidade pelo HUB.' : MB.fails >= 3 ? 'O servidor do simulador não responde. Inicie a unidade de novo pelo HUB.' : 'Procurando o servidor do simulador…'; }
+  else if (cl) { cls = 'ok'; txt = `Conectado ao ${s.demo ? 'CLP de demonstração' : 'CLP'} em ${s.alvo.host}:${s.alvo.port}.` + (E.mode ? '' : ' S7 está em PAINEL: o CLP só recebe.'); }
+  else if (s.tentando) { cls = 'bad'; txt = `Tentando conectar em ${s.alvo.host}:${s.alvo.port}… ${s.erro ? s.erro[0].toUpperCase() + s.erro.slice(1) + '.' : ''}`; }
+  else { cls = E.mode ? 'warn' : ''; txt = 'Sem CLP conectado.' + (E.mode ? ' Enquanto isso, a mesa de teste abaixo comanda.' : ''); }
+  st.className = 'mbst ' + cls; st.textContent = txt;
+  const on2 = !!s; for (const id of ['#mbHost', '#mbPort', '#mbUnit', '#mbConn', '#mbDisc', '#mbDemo']) $(id).disabled = !on2;
+  if (s && !MB.form && document.activeElement.parentNode.parentNode !== $('.mbform')) { const a = s.demo ? s.padrao : s.alvo; $('#mbHost').value = a.host; $('#mbPort').value = a.port; $('#mbUnit').value = a.unitId; }
+  if (s) { $('#mbDisc').disabled = !(s.conectado || s.tentando); }
+  $('#mbInfo').textContent = !s ? '' : (cl ? `${s.porSegundo * 2} telegramas por segundo. ` : '') + ((s.avisos || []).length ? s.avisos[s.avisos.length - 1] : cl ? '' : 'O CLP de demonstração roda o programa de exemplo PRG_UH_CLP dentro do simulador, sem CODESYS.');
+  $('#forceTxt').textContent = cl ? 'CLP conectado: as chaves mostram o que o programa dele ligou.' : 'Mesa de teste: sem CLP conectado, clique nas chaves para ligar cada saída daqui.';
+  for (const b of $$('#mbCoils .sw')) b.classList.toggle('on', (E.plc >> +b.dataset.c & 1) === 1);
+  for (const r of $$('#mbCoils tr.g-par')) r.classList.toggle('off', E.mode !== 1);
+  for (const r of $$('#mbCoils tr.g-clp')) r.classList.toggle('off', E.mode !== 2);
+  for (const l of $$('#mbDI .led')) { const i = +l.dataset.i; l.classList.toggle('on', i === 21 ? !!s : (di >> i & 1) === 1); }
+  for (const e of $$('#mbIR [data-r]')) e.textContent = ir[+e.dataset.r];
+}
+
+/* ---------- relógio próprio: 20 vezes por segundo, mesmo com a aba em segundo plano ---------- */
+let mbT0 = performance.now(), mbN = 0;
+function mbTick() {
+  const now = performance.now(); mbT0 = now; mbN++;
+  MB.blink = (now % 800) < 400;
+  // aba escondida ou desenho lento: a simulação segue por aqui, para o CLP não ficar sem resposta
+  if (!PAUSED && (E.mode > 0 || mbClient()) && (document.hidden || now - last > 90)) { const d = Math.min(.25, Math.max(0, (now - last) / 1000)); last = now; advance(d, d); }
+  mbApply(); mbExchange();
+  if (mbN % 4 === 0 && !document.hidden) plcUI();
+}
+try {
+  const w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},50)'], { type: 'text/javascript' })));
+  w.onmessage = mbTick; w.onerror = () => { w.terminate(); setInterval(mbTick, 50); };
+} catch (_) { setInterval(mbTick, 50); }
+
+/* ============================================================
    7. ANIMAÇÃO, CÂMERA, SELEÇÃO E LAÇO PRINCIPAL
    ============================================================ */
 const stage = $('#stage');
@@ -3727,18 +4305,19 @@ const stage = $('#stage');
 const VIEWS = {
   geral: { p: [-1.0, 1.15, 2.3], t: [.34, .42, -.12] }, frente: { p: [.35, .62, 2.9], t: [.35, .45, -.1] }, topo: { p: [.35, 3.3, .35], t: [.35, .2, -.1] },
   tanque: { p: [-.75, .5, 1.05], t: [-.02, .18, 0] }, bomba: { p: [-.02, .68, .72], t: [.06, .36, 0] }, blocos: { p: [.74, .76, .62], t: [.23, .4, .03] },
+  valvula: { p: [.5, .53, -.035], t: [.215, .452, -.06] },
   cil: { p: [1.05, .85, 1.2], t: [.85, .33, -.06] }, painel: { p: [.3, 1.12, .8], t: [-.28, .9, -.45] },
 };
 let camT = null;
 function flyTo(p, t) { camT = { p0: camera.position.clone(), t0: controls.target.clone(), p1: V3(...p), t1: V3(...t), k: 0 }; }
-function setView(v) { const o = VIEWS[v]; if (o) flyTo(o.p, o.t); }
+function setView(v) { const o = VIEWS[v]; if (!o) return; if (v === 'valvula' && !UI.xray) { UI.xray = true; applyXray(); } flyTo(o.p, o.t); }
 function focusComp(id) {
   const gs = COMP[id]; if (!gs) return;
   const bx = new THREE.Box3(); for (const { g } of gs) bx.expandByObject(g);
   const c = bx.getCenter(V3()), r = bx.getSize(V3()).length() / 2, p = c.clone().addScaledVector(V3(-.45, .5, .75).normalize(), r * 2.3 + .28);
   flyTo([p.x, Math.max(p.y, .25), p.z], [c.x, c.y, c.z]);
 }
-controls.addEventListener('start', () => { camT = null; });
+controls.addEventListener('start', () => { camT = null; wireSeq++; });
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
   renderer.setSize(w, h, false); camera.aspect = w / h; stage.classList.toggle('narrow', w < 560);
@@ -3758,22 +4337,35 @@ for (const id in ANCH) {
 }
 const _v = V3();
 function updateLabels() {
-  const w = stage.clientWidth, h = stage.clientHeight;
+  const w = stage.clientWidth, h = stage.clientHeight, closeV = UI.xray && VC.dist < .66;   // perto do corte da válvula, os números dos componentes saem da frente
   for (const L of LBL) {
-    if (!UI.labels) { L.el.style.display = 'none'; continue; }
+    if (!UI.labels || closeV) { L.el.style.display = 'none'; continue; }
     L.o.getWorldPosition(_v); _v.project(camera);
     if (_v.z > 1 || Math.abs(_v.x) > 1.02 || Math.abs(_v.y) > 1.02) { L.el.style.display = 'none'; continue; }
     L.el.style.display = ''; L.el.style.transform = `translate(-50%,-50%) translate(${((_v.x + 1) / 2 * w).toFixed(1)}px,${((1 - _v.y) / 2 * h).toFixed(1)}px)`;
     L.el.classList.toggle('sel', UI.sel === L.id);
   }
   // etiqueta do nível ao lado do visor enquanto o bocal está aberto
-  const lt = $('#lvlTag'), show = INST.mode && INST.capOpen;
+  const lt = $('#lvlTag'), show = INST.mode && (INST.capOpen || INST.draining);
   lt.style.display = show ? '' : 'none';
   if (show) {
     ANCH.level.getWorldPosition(_v); _v.project(camera);
     lt.style.transform = `translate(-50%,-100%) translate(${((_v.x + 1) / 2 * w).toFixed(1)}px,${((1 - _v.y) / 2 * h - 8).toFixed(1)}px)`;
-    const o = INST.oilL; lt.textContent = `Visor de nível: ${fmt(o, 1)} L · ${o < 28 ? 'abaixo do MÍN' : o > 42.5 ? 'acima do MÁX' : o >= 36 ? 'no ponto' : 'acima do MÍN'}`;
-    lt.className = 'lvltag ' + (o > 42.5 ? 'bad' : o >= 36 ? 'ok' : '');
+    const o = INST.oilL; lt.textContent = `Visor de nível: ${fmt(o, 1)} L · ${o < 28 ? 'abaixo do MÍN' : o > 42.5 ? 'acima do MÁX: drene o excesso' : 'entre MÍN e MÁX'}`;
+    lt.className = 'lvltag ' + (o > 42.5 ? 'bad' : o >= 28 ? 'ok' : '');
+  }
+  // válvula em corte: o que o carretel está fazendo e as letras das vias
+  const vt = $('#dcvTag'), near = UI.xray && UI.explode < .02 && VC.dist < 1.1, place = (el, o, dy, tr, lim) => { o.getWorldPosition(_v); _v.project(camera); let x = (_v.x + 1) / 2 * w, y = (1 - _v.y) / 2 * h + dy; if (lim) { x = clamp(x, Math.min(250, w / 2), Math.max(w - 250, w / 2)); y = clamp(y, 96, h - 150); } el.style.transform = `translate(-50%,${tr}) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; };
+  vt.style.display = near ? '' : 'none';
+  if (near) {
+    place(vt, VC.top, -6, '-100%', true); const sp = S.spool;
+    vt.textContent = Math.abs(sp) < .3 ? `Carretel no centro: P, A e B bloqueados${S.Qrel > 1 ? ' · a bomba descarrega pelo alívio' : ''}` : sp > 0 ? 'Y2 empurra o carretel: P → A (avança) · B → T' : 'Y1 empurra o carretel: P → B (recua) · A → T';
+    vt.className = 'lvltag' + (Math.abs(sp) < .3 ? '' : ' ok');
+  }
+  const pp = { P: S.p, A: (FL.A || {}).p || 0, B: (FL.B || {}).p || 0, T: 0 };
+  for (const el of document.querySelectorAll('.vport')) {
+    const k = el.dataset.k, on = near && VC.dist < .66 && UI.labels; el.style.display = on ? '' : 'none';
+    if (on) { place(el, VC.tag[k], 0, '-50%'); el.style.background = pCss(pp[k]); }
   }
 }
 
@@ -3787,14 +4379,17 @@ function pick(e, list) {
 }
 on(canvas, 'pointerdown', e => {
   downAt = [e.clientX, e.clientY];
-  const hit = pick(e, CLICK.filter(m => m.userData.port ? portRoot.visible : true));
+  let hit = pick(e, CLICK.filter(m => m.userData.port ? portRoot.visible : (m.userData.term || m.userData.dev) ? termRoot.visible && m.visible : true));
+  if (!hit && termRoot.visible) {
+    let bd = 30; for (const m of [...Object.values(TERM), ...Object.values(DEVM)]) { if (!m.visible) continue; const [sx, sy] = scrOf(m), d = Math.hypot(sx - e.clientX, sy - e.clientY); if (d < bd) { bd = d; hit = { object: m }; } }
+  }
   if (!hit) return;
   const u = hit.object.userData; controls.enabled = false; document.body.classList.add('grab'); e.preventDefault();
-  if (u.ctl) { held = u.ctl; ctlDown(u.ctl); } else { held = 'port'; portDown(u.port, e); }
+  if (u.ctl) { held = u.ctl; ctlDown(u.ctl); } else if (u.term) { held = 'term'; termDown(u.term); } else if (u.dev) { held = 'term'; devDown(u.dev); } else { held = 'port'; portDown(u.port, e); }
 }, true);
 on(window, 'pointermove', e => { if (held === 'port') portMove(e); });
 on(window, 'pointerup', e => {
-  if (held) { if (held !== 'port') ctlUp(held); else portUp(); held = null; controls.enabled = true; downAt = null; document.body.classList.remove('grab'); return; }
+  if (held) { if (held === 'term') { if (UI.hold && UI.hold.type === 'tb') UI.hold = null; } else if (held !== 'port') ctlUp(held); else portUp(); held = null; controls.enabled = true; downAt = null; document.body.classList.remove('grab'); return; }
   if (!downAt || e.target !== canvas) { downAt = null; return; }
   const d = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null; if (d > 5) return;
   const hit = pick(e, PICK); if (!hit) return;
@@ -3869,7 +4464,7 @@ function updateFlows3D() {
 
 /* ---------- animação das peças ---------- */
 const G1 = 4.508, G2 = 1.052;                    // defasagem para os dentes engrenarem
-let ang = 0, fanAng = 0, ventS = 0, loadShown = -1, mtV = 0, mtA = 0, capK = 0, jugK = 0, hourShown = -1;
+let ang = 0, fanAng = 0, ventS = 0, loadShown = -1, mtV = 0, mtA = 0, capK = 0, jugK = 0, hourShown = -1, drK = 0, drained = 0;
 const lit = (m, v, k = 2.4) => { m.emissiveIntensity = v ? k : 0; };
 const zOff = (m, d) => { if (m.userData.z0 === undefined) m.userData.z0 = m.position.z; m.position.z = m.userData.z0 - d; };
 function animate3D(dt) {
@@ -3883,7 +4478,7 @@ function animate3D(dt) {
   if (S.fanOn) fanAng += 28 * dt; R3.fan.rotation.x = fanAng;
 
   // válvulas, LEDs e manômetro
-  R3.dcvSpool.position.z = -S.spool * .0065;
+  updateValveCut();
   ventS += ((S.y3 ? 1 : 0) - ventS) * Math.min(1, dt * 20); R3.ventSpool.position.z = -ventS * .006;
   const dv = E.dev || {}; lit(R3.ledY1, dv.Y1); lit(R3.ledY2, dv.Y2); lit(R3.ledY3, dv.Y3);
   const sn = E.sens || {}; lit(R3.ledFC1, sn.FC1 && E.q0); lit(R3.ledFC2, sn.FC2 && E.q0);
@@ -3916,7 +4511,7 @@ function animate3D(dt) {
   // painel elétrico
   zOff(CTL.s2, E.s2 || E.pulse.s2 > 0 ? .004 : 0); zOff(CTL.s1, E.s1 || E.pulse.s1 > 0 ? .004 : 0);
   zOff(CTL.s3, E.s3 || E.hold3 ? .004 : 0); zOff(CTL.s4, E.s4 || E.hold4 ? .004 : 0); zOff(CTL.s0, E.s0 ? .007 : 0);
-  CTL.auto.rotation.z = E.auto ? -.62 : .62; CTL.s6.rotation.z = E.s6 ? -.62 : .62;
+  CTL.auto.rotation.z = E.auto ? -.62 : .62; CTL.s6.rotation.z = E.s6 ? -.62 : .62; CTL.s7.rotation.z = [.62, 0, -.62][E.mode]; lit(CTL.H4, plcLamp()); plcFace();
   lit(CTL.H0, E.H0, 1.6); lit(CTL.H1, E.H1); lit(CTL.H2, E.H2); lit(CTL.H3, E.H3); lit(CTL.psu, E.q0, 3);
   CTL.q0.rotation.z = E.q0 ? 0 : Math.PI / 2;
   mtV += ((E.q0 ? 380 : 0) - mtV) * Math.min(1, dt * 9); mtA += (S.I - mtA) * Math.min(1, dt * 7);
@@ -3943,6 +4538,20 @@ function animate3D(dt) {
       m.scale.setScalar(INST.cap[id] ? .55 : con && INST.tq[id] >= 1 ? .55 : pulse * (cand || id === src ? 1.3 : 1));
     }
   }
+  // bornes e dispositivos da ligação dos cabos, e a chave de fenda no aperto
+  termRoot.visible = INST.mode && !apart;
+  if (termRoot.visible) {
+    const pu = .5 + .5 * Math.sin(performance.now() / 150);
+    for (const o of OUTS) {
+      const m = TERM[o], con = cabDev(o), tb = INST.tb[o] || 0; m.visible = UI.doorA > .3;   // os bornes ficam atrás da porta
+      m.material.color.setHex(selOut === o ? 0xffffff : con ? (tb >= 1 ? 0x35c46a : 0xf2a516) : 0x19d3ff);
+      m.scale.setScalar(selOut === o ? 1.2 + .5 * pu : con && tb < 1 ? 1 + .3 * pu : 1); STUB[o].visible = !!con && UI.doorA > .3;
+      const d = DEVM[o]; d.visible = !!selOut && WGRP[o] === WGRP[selOut]; if (d.visible) d.scale.setScalar(1 + .35 * pu);
+    }
+  }
+  const hb = UI.hold && UI.hold.type === 'tb' ? UI.hold.id : null;
+  DRIVER.visible = !!hb && termRoot.visible;
+  if (hb) { const p = TPOS[hb]; DRIVER.position.set(p[0], p[1], p[2] + .002); DRIVER.rotation.set(.5, .42, -(INST.tb[hb] || 0) * 9.4); UI.door = true; }
   const hq = UI.hold && UI.hold.type === 'tq' ? UI.hold.id : null;
   WRENCH.visible = !!hq;
   if (hq) { WRENCH.position.copy(PORTM[hq].position); WRENCH.quaternion.copy(camera.quaternion); WRENCH.rotateZ(.6 + Math.sin(S.time * 10) * .45); }
@@ -3954,9 +4563,13 @@ function animate3D(dt) {
   jugK += ((INST.pouring && INST.capOpen ? 1 : 0) - jugK) * Math.min(1, dt * 5);
   JUG.visible = jugK > .03; STREAM.visible = jugK > .82;
   if (JUG.visible) { const sp = JUG.userData.spout; JUG.position.set(sp.x, sp.y + (1 - jugK) * .04, sp.z); JUG.rotation.z = 1.78 * jugK; }
-  if (STREAM.visible) STREAM.scale.set(1, 1, 1 + .25 * Math.sin(S.time * 23));          // o filete engrossa e afina, como óleo saindo do galão
+  STREAM.material.uniforms.uPhase.value += dt * 5;                                      // o brilho corre para baixo; o filete não balança
+  const dr = JUG.userData; drK += ((INST.draining ? 1 : 0) - drK) * Math.min(1, dt * 6);
+  dr.drain.visible = INST.draining && INST.oilL > .05; dr.drain.material.uniforms.uPhase.value += dt * 5;
+  if (INST.draining) drained += 2.5 * dt; if (!INST.mode) drained = 0;
+  dr.tray.visible = INST.mode && (INST.draining || drained > .05); dr.trayOil.position.y = .005 + Math.min(.02, drained * .0012);
   // com o bocal aberto o tanque fica translúcido para o aluno ver o óleo subir
-  if (!UI.xray) { const want = INST.mode && (INST.capOpen || capK > .05), m = R3.tankMat; if (m.transparent !== want) { m.transparent = want; m.opacity = want ? .3 : 1; m.depthWrite = !want; m.needsUpdate = true; } }
+  if (!UI.xray) { const want = INST.mode && (INST.capOpen || capK > .05 || INST.draining), m = R3.tankMat; if (m.transparent !== want) { m.transparent = want; m.opacity = want ? .3 : 1; m.depthWrite = !want; m.needsUpdate = true; } }
 }
 
 /* ---------- atualização dos painéis ---------- */
@@ -3969,7 +4582,7 @@ function fastUI() {
   HUD.P.textContent = fmt(S.p, 1); HUD.Q.textContent = fmt(S.Qp, 1); HUD.R.textContent = fmt(S.Qrel, 1);
   HUD.X.textContent = fmt(S.x * 1000, 0); HUD.T.textContent = fmt(S.T, 1); HUD.W.textContent = fmt(S.Pel, 2);
   HUD.P.style.color = pCss(S.p);
-  if (INST.mode) { const o = INST.oilL, f = $('#lvlFill'); f.style.height = clamp(o / 48 * 100, 0, 100).toFixed(1) + '%'; f.style.background = o > 42.5 ? '#ff5a4d' : o >= 36 ? '#35c46a' : '#d89a14'; $('#lvlNum').textContent = fmt(o, 1) + ' L'; }
+  if (INST.mode) { const o = INST.oilL, f = $('#lvlFill'); f.style.height = clamp(o / 48 * 100, 0, 100).toFixed(1) + '%'; f.style.background = o > 42.5 ? '#ff5a4d' : o >= 28 ? '#35c46a' : '#d89a14'; $('#lvlNum').textContent = fmt(o, 1) + ' L'; }
   $('#lH0').classList.toggle('on', E.H0); $('#bQ0').classList.toggle('on', E.q0);
   $('#ndV').setAttribute('transform', `rotate(${(-45 + 90 * mtV / 500).toFixed(1)} 30 40)`); $('#ndA').setAttribute('transform', `rotate(${(-45 + 90 * clamp(mtA, 0, 10) / 10).toFixed(1)} 30 40)`);
   $('#lH1').classList.toggle('on', E.H1); $('#lH2').classList.toggle('on', E.H2); $('#lH3').classList.toggle('on', E.H3);
@@ -3993,11 +4606,11 @@ function slowUI() {
 
 /* ---------- laço principal ---------- */
 let PAUSED = false, last = performance.now(), tFast = 0, tSlow = 0;
-function advance(dt) {
+function advance(dt, real = dt) {
   let rem = dt; while (rem > 1e-6) { const h = Math.min(rem, 1 / 240); simStep(h); rem -= h; }
-  if (UI.hold) {                                                   // apertando uma conexão (chave) ou um borne (chave de fenda)
+  if (UI.hold) {                                                   // apertando uma conexão (chave) ou um borne (chave de fenda): conta o tempo do relógio, mesmo em aparelho lento
     const h = UI.hold, o = h.type === 'tq' ? INST.tq : INST.tb, was = o[h.id];
-    o[h.id] = Math.min(1, was + dt / (h.type === 'tq' ? 1.3 : .9));
+    o[h.id] = Math.min(1, was + real / (h.type === 'tq' ? 1.3 : .9));
     if (h.type === 'tb' && (o[h.id] * 12 | 0) !== (was * 12 | 0)) renderWires();
     if (o[h.id] >= 1) { UI.hold = null; E.click = (E.click || 0) + 1; renderWires(); toast(h.type === 'tq' ? 'Conexão apertada com a chave.' : 'Borne apertado.'); }
   }
@@ -4009,8 +4622,8 @@ function advance(dt) {
 }
 function draw() { controls.update(); updateFlows3D(); renderer.render(scene, camera); updateLabels(); }
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
-  advance(dt); updateSound();
+  const real = Math.min(.25, Math.max(0, (now - last) / 1000)); last = Math.max(last, now);   // tempo real mesmo com poucos quadros por segundo: o CLP conta o tempo pelo relógio
+  advance(real, real); updateSound();
   if (now - tFast > 66) { tFast = now; fastUI(); }
   if (now - tSlow > 250) { tSlow = now; slowUI(); }
   draw();

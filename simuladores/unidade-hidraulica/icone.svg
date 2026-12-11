@@ -1,33 +1,131 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Unidade hidráulica com painel de comando: tanque de óleo, motor, bomba, bloco com válvula direcional, manômetro e cilindro">
   <defs>
-    <linearGradient id="tq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f3"/><stop offset="1" stop-color="#aeb6bc"/></linearGradient>
-    <linearGradient id="pn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e3e6e8"/><stop offset="1" stop-color="#b9c0c5"/></linearGradient>
-    <linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f44"/><stop offset="1" stop-color="#141517"/></linearGradient>
+    <linearGradient id="uhTanque" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F3F4"/><stop offset=".55" stop-color="#D3D8DB"/><stop offset="1" stop-color="#A7AFB4"/></linearGradient>
+    <linearGradient id="uhTampa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F8F9"/><stop offset="1" stop-color="#BCC3C7"/></linearGradient>
+    <linearGradient id="uhMotor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E9BE3"/><stop offset=".35" stop-color="#2F6FC2"/><stop offset=".75" stop-color="#1D4F95"/><stop offset="1" stop-color="#143A70"/></linearGradient>
+    <linearGradient id="uhTampaMotor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3F7ACB"/><stop offset="1" stop-color="#112F5C"/></linearGradient>
+    <linearGradient id="uhAco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F5F6"/><stop offset=".45" stop-color="#B8C0C5"/><stop offset="1" stop-color="#7D878D"/></linearGradient>
+    <linearGradient id="uhCromo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E888E"/><stop offset=".35" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#C9D0D4"/><stop offset="1" stop-color="#6F7980"/></linearGradient>
+    <linearGradient id="uhBloco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D873"/><stop offset=".5" stop-color="#E2B33A"/><stop offset="1" stop-color="#B98A1E"/></linearGradient>
+    <linearGradient id="uhValvula" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FA3B2"/><stop offset=".5" stop-color="#5E7385"/><stop offset="1" stop-color="#3F5162"/></linearGradient>
+    <linearGradient id="uhBobina" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4E53"/><stop offset="1" stop-color="#16181B"/></linearGradient>
+    <linearGradient id="uhCamisa" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1D2226"/><stop offset=".28" stop-color="#3E474F"/><stop offset=".45" stop-color="#6E7A84"/><stop offset=".62" stop-color="#3A434A"/><stop offset="1" stop-color="#15191C"/></linearGradient>
+    <linearGradient id="uhCabeca" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9AA4AA"/><stop offset=".4" stop-color="#E9EDEF"/><stop offset="1" stop-color="#848E94"/></linearGradient>
+    <linearGradient id="uhOleo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD15C"/><stop offset="1" stop-color="#E08A00"/></linearGradient>
+    <linearGradient id="uhPainel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9CFD3"/><stop offset=".5" stop-color="#E8ECEE"/><stop offset="1" stop-color="#B5BCC1"/></linearGradient>
+    <radialGradient id="uhVidro" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#F7F3E2"/><stop offset="1" stop-color="#E5DDBE"/></radialGradient>
+    <radialGradient id="uhVerde" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#C9FFC4"/><stop offset=".45" stop-color="#3FE05A"/><stop offset="1" stop-color="#14862A"/></radialGradient>
   </defs>
-  <ellipse cx="160" cy="224" rx="146" ry="10" fill="#000" opacity=".16"/>
-  <!-- painel de comando -->
-  <rect x="14" y="20" width="96" height="124" rx="4" fill="url(#pn)" stroke="#7b848a" stroke-width="1.5"/>
-  <rect x="24" y="30" width="22" height="20" fill="#fbfbf7" stroke="#141518" stroke-width="2"/><path d="M28 46 L38 34" stroke="#111" stroke-width="1.5"/>
-  <rect x="52" y="30" width="22" height="20" fill="#fbfbf7" stroke="#141518" stroke-width="2"/><path d="M63 46 L66 34" stroke="#111" stroke-width="1.5"/>
-  <rect x="82" y="28" width="22" height="24" fill="#f5d21f" stroke="#111"/><rect x="89" y="30" width="8" height="20" rx="3" fill="#c81e1e"/>
-  <circle cx="32" cy="70" r="7" fill="#29d45c" stroke="#8b9197" stroke-width="2"/><circle cx="54" cy="70" r="7" fill="#5a1a14" stroke="#8b9197" stroke-width="2"/><circle cx="76" cy="70" r="7" fill="#6b5412" stroke="#8b9197" stroke-width="2"/>
-  <circle cx="32" cy="98" r="8" fill="#1fa64a" stroke="#d5d9dd" stroke-width="3"/><circle cx="56" cy="98" r="8" fill="#c62828" stroke="#d5d9dd" stroke-width="3"/>
-  <circle cx="88" cy="100" r="13" fill="#f5d21f"/><circle cx="88" cy="100" r="9" fill="#d21f1f"/>
-  <circle cx="32" cy="126" r="7" fill="#17191c" stroke="#d5d9dd" stroke-width="3"/><circle cx="56" cy="126" r="7" fill="#17191c" stroke="#d5d9dd" stroke-width="3"/>
-  <rect x="26" y="144" width="10" height="72" fill="#3a4654"/><rect x="88" y="144" width="10" height="72" fill="#3a4654"/>
+
+  <!-- sombras -->
+  <ellipse cx="130" cy="214" rx="124" ry="8" fill="#000" opacity=".16"/>
+  <ellipse cx="282" cy="214" rx="32" ry="5" fill="#000" opacity=".16"/>
+
+  <!-- painel de comando (atrás do tanque) -->
+  <rect x="26" y="112" width="7" height="30" fill="#3A4654"/><rect x="63" y="112" width="7" height="30" fill="#3A4654"/>
+  <rect x="14" y="16" width="68" height="100" rx="4" fill="url(#uhPainel)" stroke="#7F888E" stroke-width="1.4"/>
+  <rect x="14" y="16" width="68" height="8" rx="3" fill="#2B3036"/>
+  <rect x="20" y="30" width="24" height="20" rx="1.5" fill="#FBFBF7" stroke="#1C1F22" stroke-width="2"/>
+  <path d="M23 47 A12 12 0 0 1 41 47" fill="none" stroke="#9AA1A6" stroke-width="1"/><path d="M32 47 L38 35" stroke="#C62828" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="52" y="30" width="24" height="20" rx="1.5" fill="#FBFBF7" stroke="#1C1F22" stroke-width="2"/>
+  <path d="M55 47 A12 12 0 0 1 73 47" fill="none" stroke="#9AA1A6" stroke-width="1"/><path d="M64 47 L67 35" stroke="#1C1F22" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="26" cy="64" r="9" fill="#3FE05A" opacity=".28"/>
+  <circle cx="26" cy="64" r="5.5" fill="url(#uhVerde)" stroke="#8A9196" stroke-width="1.6"/>
+  <circle cx="44" cy="64" r="5.5" fill="#5A1A14" stroke="#8A9196" stroke-width="1.6"/>
+  <circle cx="62" cy="64" r="5.5" fill="#6E5410" stroke="#8A9196" stroke-width="1.6"/>
+  <circle cx="26" cy="86" r="6.5" fill="#1E9A3C" stroke="#D5D9DD" stroke-width="2.4"/>
+  <circle cx="44" cy="86" r="6.5" fill="#C62828" stroke="#D5D9DD" stroke-width="2.4"/>
+  <circle cx="64" cy="96" r="11" fill="#F5D21F" stroke="#C9A80E" stroke-width="1"/><circle cx="64" cy="96" r="7.5" fill="#D21F1F"/><circle cx="62" cy="94" r="2.5" fill="#FF7A6E" opacity=".7"/>
+  <rect x="21" y="102" width="10" height="9" rx="4" fill="#17191C"/><rect x="25" y="101" width="2.2" height="11" fill="#D5D9DD"/>
+
   <!-- tanque -->
-  <rect x="122" y="150" width="184" height="64" rx="3" fill="url(#tq)" stroke="#7b848a" stroke-width="1.5"/>
-  <rect x="118" y="144" width="192" height="8" rx="2" fill="#dfe2e5" stroke="#7b848a"/>
-  <circle cx="214" cy="184" r="20" fill="#e6dc9a" stroke="#141619" stroke-width="4"/>
-  <rect x="286" y="160" width="8" height="34" fill="#2440c8"/><rect x="288" y="174" width="4" height="18" fill="#d89a14"/>
-  <!-- resfriador, motor, bomba -->
-  <rect x="126" y="96" width="30" height="48" fill="#1f35d8"/><rect x="122" y="98" width="8" height="44" fill="#15171a"/>
-  <rect x="158" y="102" width="52" height="40" rx="12" fill="url(#mt)"/><rect x="172" y="92" width="24" height="12" fill="#e9e2b0"/>
-  <rect x="210" y="110" width="14" height="24" fill="#b4b9bf"/><rect x="224" y="106" width="18" height="34" rx="6" fill="#b9bec4" stroke="#7b848a"/>
-  <!-- blocos e válvulas -->
-  <rect x="252" y="100" width="34" height="44" fill="#e0605a"/><rect x="250" y="84" width="38" height="16" fill="#18a7a7"/><rect x="236" y="86" width="14" height="12" fill="#17191c"/><rect x="288" y="86" width="14" height="12" fill="#17191c"/>
-  <rect x="268" y="120" width="30" height="24" fill="#e8d44d"/>
-  <circle cx="296" cy="70" r="11" fill="#fbfbf7" stroke="#c7cbd0" stroke-width="3"/><path d="M296 70 L302 62" stroke="#111" stroke-width="1.8"/>
-  <path d="M242 122 C246 108 248 104 252 110" fill="none" stroke="#101113" stroke-width="5"/>
-  <path d="M286 110 C306 96 314 120 312 150" fill="none" stroke="#f2a516" stroke-width="4" stroke-dasharray="6 4"/>
+  <rect x="10" y="144" width="232" height="62" rx="4" fill="url(#uhTanque)" stroke="#7B848A" stroke-width="1.4"/>
+  <rect x="6" y="136" width="240" height="11" rx="2.5" fill="url(#uhTampa)" stroke="#7B848A" stroke-width="1.2"/>
+  <g fill="#8A9399"><circle cx="16" cy="141.5" r="1.6"/><circle cx="236" cy="141.5" r="1.6"/><circle cx="126" cy="141.5" r="1.6"/></g>
+  <rect x="18" y="204" width="14" height="8" rx="1.5" fill="#4A535A"/><rect x="220" y="204" width="14" height="8" rx="1.5" fill="#4A535A"/>
+  <!-- bocal de enchimento -->
+  <rect x="42" y="130" width="16" height="8" rx="2" fill="#1F4FA8" stroke="#123465" stroke-width="1"/><rect x="45" y="126" width="10" height="5" rx="1.5" fill="#2F6FC2"/>
+  <!-- tampa de inspeção -->
+  <circle cx="74" cy="176" r="19" fill="#E3E7E9" stroke="#8C959A" stroke-width="2.2"/>
+  <circle cx="74" cy="176" r="13.5" fill="none" stroke="#B6BEC3" stroke-width="1.2"/>
+  <g fill="#7B848A"><circle cx="74" cy="159.5" r="1.6"/><circle cx="74" cy="192.5" r="1.6"/><circle cx="57.5" cy="176" r="1.6"/><circle cx="90.5" cy="176" r="1.6"/></g>
+  <!-- plaqueta -->
+  <rect x="112" y="160" width="40" height="20" rx="2" fill="#F7F8F8" stroke="#9AA2A7"/>
+  <rect x="116" y="164" width="26" height="2.4" fill="#4A535A"/><rect x="116" y="169" width="32" height="1.8" fill="#9AA2A7"/><rect x="116" y="173.500" width="22" height="1.8" fill="#9AA2A7"/>
+  <!-- visor de nível com óleo -->
+  <rect x="208" y="152" width="18" height="46" rx="4" fill="#2A2F34"/>
+  <rect x="212" y="157" width="10" height="36" rx="2.5" fill="#F4F1E6"/>
+  <rect x="212" y="169" width="10" height="24" rx="2.5" fill="url(#uhOleo)"/>
+  <rect x="213.500" y="158" width="2.2" height="34" rx="1" fill="#FFFFFF" opacity=".55"/>
+  <rect x="204" y="161" width="5" height="1.8" fill="#C62828"/><rect x="204" y="187" width="5" height="1.8" fill="#C62828"/>
+
+  <!-- motor elétrico -->
+  <rect x="92" y="132" width="9" height="6" fill="#163E78"/><rect x="138" y="132" width="9" height="6" fill="#163E78"/>
+  <path d="M84 96 h8 v40 h-8 a10 20 0 0 1 0 -40 z" fill="url(#uhTampaMotor)"/>
+  <g stroke="#0E2547" stroke-width="1.3" opacity=".7"><path d="M77 106h13"/><path d="M75 112h15"/><path d="M75 118h15"/><path d="M75 124h15"/><path d="M77 130h13"/></g>
+  <rect x="91" y="95" width="62" height="42" rx="7" fill="url(#uhMotor)"/>
+  <g stroke="#123465" stroke-width="1.6" opacity=".55"><path d="M96 103h52"/><path d="M96 110h52"/><path d="M96 124h52"/><path d="M96 131h52"/></g>
+  <path d="M96 116.500h52" stroke="#8FC0FF" stroke-width="1.4" opacity=".55"/>
+  <rect x="108" y="84" width="26" height="13" rx="2" fill="#2A63B3" stroke="#143A70" stroke-width="1"/>
+  <rect x="112" y="87" width="18" height="2" fill="#8FC0FF" opacity=".6"/>
+  <rect x="118" y="114" width="20" height="10" rx="1" fill="#EEF2F5" opacity=".92"/>
+  <!-- lanterna e bomba -->
+  <path d="M153 100 L167 104 L167 128 L153 132 Z" fill="url(#uhAco)" stroke="#7D878D" stroke-width="1"/>
+  <rect x="167" y="104" width="16" height="25" rx="3" fill="url(#uhAco)" stroke="#6F7980" stroke-width="1.1"/>
+  <circle cx="175" cy="116.500" r="3.4" fill="#6F7980"/>
+  <path d="M172 129 L172 137" stroke="#2A2F34" stroke-width="5"/>
+
+  <!-- manômetro (atrás da válvula) -->
+  <rect x="200" y="62" width="6" height="40" fill="url(#uhCromo)"/>
+  <circle cx="203" cy="46" r="24" fill="url(#uhCromo)"/>
+  <circle cx="203" cy="46" r="20" fill="url(#uhVidro)" stroke="#5F696F" stroke-width="1"/>
+  <path d="M188.900 60.100 A20 20 0 1 1 217.100 60.100" fill="none" stroke="#1C1F22" stroke-width="0" />
+  <g stroke="#1C1F22" stroke-width="1.6" stroke-linecap="round">
+    <path d="M190.300 58.700 L193.200 55.800"/><path d="M185.900 46 L190 46"/><path d="M190.300 33.300 L193.200 36.200"/><path d="M203 28.900 L203 33"/><path d="M215.700 33.300 L212.800 36.200"/><path d="M220.100 46 L216 46"/><path d="M215.700 58.700 L212.800 55.800"/>
+  </g>
+  <path d="M213.900 34.500 A15.500 15.500 0 0 1 217.200 53" fill="none" stroke="#D32F2F" stroke-width="3.2"/>
+  <path d="M203 46 L214.500 38" stroke="#C62828" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+  <path d="M203 46 L211.500 33.500" stroke="#16181A" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="203" cy="46" r="3" fill="#16181A"/>
+  <path d="M190 37 A15 15 0 0 1 199 30" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
+  <rect x="197" y="53" width="12" height="3.400" rx="1" fill="#8A9196" opacity=".7"/>
+
+  <!-- bloco manifold e válvula direcional 4/3 -->
+  <rect x="184" y="112" width="44" height="26" rx="2" fill="url(#uhBloco)" stroke="#8C6A14" stroke-width="1.1"/>
+  <g fill="#8C6A14"><circle cx="190" cy="118" r="1.8"/><circle cx="222" cy="118" r="1.8"/><circle cx="190" cy="132" r="1.8"/><circle cx="222" cy="132" r="1.8"/></g>
+  <rect x="188" y="98" width="36" height="15" rx="2" fill="url(#uhValvula)" stroke="#33424F" stroke-width="1"/>
+  <rect x="192" y="102" width="28" height="2" fill="#B9C8D4" opacity=".6"/>
+  <rect x="168" y="96" width="21" height="19" rx="3" fill="url(#uhBobina)"/>
+  <rect x="223" y="96" width="21" height="19" rx="3" fill="url(#uhBobina)"/>
+  <rect x="169" y="82" width="18" height="15" rx="2" fill="#5A6066" stroke="#2B3036" stroke-width="1"/>
+  <rect x="225" y="82" width="18" height="15" rx="2" fill="#5A6066" stroke="#2B3036" stroke-width="1"/>
+  <circle cx="178" cy="89.500" r="2.6" fill="#6E5C1A"/>
+  <circle cx="234" cy="89.500" r="6.5" fill="#FFD21E" opacity=".35"/><circle cx="234" cy="89.500" r="2.8" fill="#FFE36A"/>
+  <text x="178" y="110" font-family="Arial, Helvetica, sans-serif" font-size="7" font-weight="700" fill="#E6E9EB" text-anchor="middle">Y1</text>
+  <text x="233" y="110" font-family="Arial, Helvetica, sans-serif" font-size="7" font-weight="700" fill="#E6E9EB" text-anchor="middle">Y2</text>
+
+  <!-- cilindro hidráulico vertical -->
+  <rect x="254" y="204" width="56" height="7" rx="2" fill="#4A535A"/>
+  <rect x="277" y="18" width="12" height="54" fill="url(#uhCromo)"/>
+  <rect x="270" y="10" width="26" height="12" rx="3" fill="url(#uhCabeca)" stroke="#6F7980" stroke-width="1"/>
+  <circle cx="283" cy="16" r="3" fill="#4A535A"/>
+  <rect x="263" y="70" width="40" height="18" rx="2" fill="url(#uhCabeca)" stroke="#6F7980" stroke-width="1"/>
+  <rect x="266" y="88" width="34" height="100" fill="url(#uhCamisa)"/>
+  <rect x="263" y="186" width="40" height="19" rx="2" fill="url(#uhCabeca)" stroke="#6F7980" stroke-width="1"/>
+  <g stroke="#B9C1C6" stroke-width="2.2"><path d="M268 88V186"/><path d="M298 88V186"/></g>
+  <g fill="#5A646B"><circle cx="268" cy="74.500" r="2"/><circle cx="298" cy="74.500" r="2"/><circle cx="268" cy="200" r="2"/><circle cx="298" cy="200" r="2"/></g>
+  <rect x="283" y="96" width="3" height="84" fill="#FFFFFF" opacity=".18"/>
+
+  <!-- mangueiras -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M228 128 C250 128 244 196 262 196" stroke="#121417" stroke-width="7.5"/>
+    <path d="M228 120 C252 120 244 80 262 80" stroke="#121417" stroke-width="7.5"/>
+    <path d="M229 126 C249 126 243 194 260 194" stroke="#5A6168" stroke-width="1.6" opacity=".8"/>
+    <path d="M229 118 C251 118 243 78 260 78" stroke="#5A6168" stroke-width="1.6" opacity=".8"/>
+    <path d="M234 128 C248 130 244 190 256 195" stroke="#FFB21E" stroke-width="2" stroke-dasharray="5 4" opacity=".95"/>
+  </g>
+  <g fill="url(#uhCromo)" stroke="#6F7980" stroke-width=".8">
+    <rect x="227" y="123.500" width="9" height="9" rx="1.5"/><rect x="227" y="115.500" width="9" height="9" rx="1.5"/>
+    <rect x="256" y="191.500" width="9" height="9" rx="1.5"/><rect x="256" y="75.500" width="9" height="9" rx="1.5"/>
+  </g>
 </svg>

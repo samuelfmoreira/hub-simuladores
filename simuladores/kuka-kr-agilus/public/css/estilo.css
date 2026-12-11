@@ -1,0 +1,72 @@
+/* Tema dos simuladores do HUB: industrial, escuro na lateral, cena clara. */
+:root { --fundo: #1E2327; --painel: #262C31; --borda: #343B40; --texto: #E6EAE7; --quieto: #9AA4A8; --destaque: #E0661A; --ok: #3FB950; --alerta: #E0A040; --erro: #E5534B; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--fundo); color: var(--texto); font: 15px/1.45 'Barlow', 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+.topo { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
+.marca { display: flex; flex-direction: column; margin-right: auto; line-height: 1.25; } .marca span { color: var(--quieto); font-size: 12px; }
+.chip { padding: 3px 10px; border: 1px solid var(--borda); border-radius: 999px; font-size: 13px; white-space: nowrap; }
+.chip.mono { font: 12.5px ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.chip.ok { border-color: var(--ok); color: var(--ok); } .chip.alerta { border-color: var(--alerta); color: var(--alerta); } .chip.erro { border-color: var(--erro); color: var(--erro); }
+.botao { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--borda); background: var(--painel); color: var(--texto); cursor: pointer; font: inherit; min-height: 34px; }
+.botao:hover { border-color: #55606a; } .botao.destaque { background: var(--destaque); border-color: var(--destaque); color: #fff; font-weight: 600; }
+select.botao { padding-right: 6px; }
+.corpo { flex: 1; display: grid; grid-template-columns: minmax(260px, var(--pad-larg, 46%)) 7px 1fr; min-height: 0; }
+.lado { min-height: 0; min-width: 0; display: flex; flex-direction: column; position: relative; background: radial-gradient(ellipse at 50% 40%, #2b3238, #1b1f23 75%); }
+.pad-caixa { flex: 1; position: relative; overflow: hidden; }
+.cena { position: relative; min-height: 0; min-width: 0; background: #eef0eb; } #cena3d { position: absolute; inset: 0; }
+.vistas { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 62%; }
+.vistas button { padding: 6px 11px; border-radius: 6px; border: 1px solid #c2c6bf; background: rgba(255,255,255,.92); cursor: pointer; font: inherit; font-size: 13.5px; color: #20262b; }
+.vistas button:hover { background: #fff; border-color: #8f9690; }
+.opcoes { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.9); border: 1px solid #c2c6bf; border-radius: 8px; padding: 6px 10px; color: #20262b; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.opcoes label { display: flex; gap: 6px; align-items: center; cursor: pointer; white-space: nowrap; }
+.p3d-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.vistas, .opcoes, .dica-sim { z-index: 2; }
+.rotulo { background: rgba(32,38,43,.88); color: #fff; padding: 2px 7px; border-radius: 4px; font: 12px/1.3 'Barlow', 'Segoe UI', sans-serif; text-align: center; white-space: nowrap; }
+.rotulo b { font-size: 12.5px; } .rotulo span { display: block; font: 11.5px ui-monospace, Consolas, monospace; }
+.rotulo.ponto { background: rgba(224,102,26,.92); padding: 0 5px; font-size: 11px; } .rotulo.on b { color: #7CFC8A; } .rotulo.alarme { background: rgba(190,40,40,.92); }
+.dica-sim { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: min(720px, 88%); background: rgba(30,35,39,.94); color: #fff; border-left: 4px solid var(--destaque); border-radius: 6px; padding: 8px 14px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.dica-sim b { color: #FFB27A; font-weight: 600; }
+/* gaveta lateral (missões, célula, ajuda) */
+.gaveta { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 92%); background: var(--fundo); border-left: 1px solid var(--borda); display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0,0,0,.25); z-index: 5; }
+.gaveta[hidden] { display: none; }
+.gav-topo { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--borda); }
+.gav-corpo { flex: 1; overflow: auto; padding: 12px 14px 30px; }
+.gav-corpo h3 { margin: 16px 0 6px; font-size: 14px; color: #FFB27A; text-transform: uppercase; letter-spacing: .04em; } .gav-corpo h3:first-child { margin-top: 0; }
+.gav-corpo p { margin: 6px 0; color: #cfd5d2; font-size: 14px; } .gav-corpo .quieto { color: var(--quieto); font-size: 13px; }
+.missao { border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; margin: 6px 0; background: var(--painel); }
+.missao.ok { border-color: #2f7d3c; } .missao.fora { opacity: .55; }
+.missao .tit { display: flex; gap: 8px; align-items: baseline; font-weight: 600; } .missao .tit i { font-style: normal; width: 18px; color: var(--quieto); } .missao.ok .tit i { color: var(--ok); }
+.missao p { margin: 4px 0 0 26px; font-size: 13.5px; } .missao details { margin: 4px 0 0 26px; font-size: 13px; color: var(--quieto); } .missao summary { cursor: pointer; }
+.barra { height: 8px; border-radius: 4px; background: #15191C; overflow: hidden; margin: 6px 0 2px; } .barra i { display: block; height: 100%; background: var(--ok); }
+table.es { width: 100%; border-collapse: collapse; table-layout: fixed; } table.es td, table.es th { padding: 4px 6px; border-bottom: 1px solid var(--borda); text-align: left; font-size: 13px; vertical-align: top; }
+table.es th { color: var(--quieto); font-weight: 500; } table.es td:first-child { width: 74px; font: 12.5px ui-monospace, Consolas, monospace; } table.es td:nth-child(2) { width: 30px; }
+.led { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #3a4147; border: 1px solid #555; vertical-align: -1px; } .led.on { background: #38d353; box-shadow: 0 0 6px #38d353; border-color: #8ff7a0; }
+.linha-b { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.botao.verm { border-color: #a33; color: #ff8d86; } .botao.ativo { background: #7a2320; border-color: #c0392b; color: #fff; }
+kbd { background: #15191C; border: 1px solid var(--borda); border-radius: 4px; padding: 0 5px; font: 12px ui-monospace, Consolas, monospace; }
+@media (max-width: 900px) { .corpo { grid-template-columns: 1fr; grid-template-rows: 58% 42%; } .lado { border-bottom: 1px solid var(--borda); } .divisor { display: none; } body.pad-oculto .corpo { grid-template-rows: 1fr; } }
+
+.gav-corpo select { background: #15191C; color: var(--texto); border: 1px solid var(--borda); border-radius: 6px; padding: 5px 6px; font: inherit; max-width: 100%; }
+.gav-corpo a.botao { text-decoration: none; display: inline-flex; align-items: center; }
+.gav-corpo label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+
+/* dica ao passar o mouse nos itens clicáveis da cena 3D */
+.dica3d { position: absolute; z-index: 3; pointer-events: none; background: rgba(22,24,26,.92); color: #fff; font-size: 12px; padding: 5px 9px; border-radius: 6px; border-left: 3px solid #f06a1c; max-width: 260px; }
+
+/* smartPAD encaixado (com divisor arrastável), solto (janela que arrasta e redimensiona) ou oculto */
+.pad-barra { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: #15181b; color: #cfd3d6; font-size: 12px; user-select: none; touch-action: none; flex: none; }
+.pad-barra b { color: #f06a1c; letter-spacing: .3px; } .pad-barra .esp { flex: 1; } .pad-barra .pad-dica { color: #7f8990; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pad-barra button { border: 1px solid #4a535b; background: #262b30; color: #e8eaeb; border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; flex: none; } .pad-barra button:hover { border-color: #f06a1c; }
+.divisor { background: var(--borda); cursor: col-resize; touch-action: none; position: relative; } .divisor::after { content: ''; position: absolute; left: 2px; top: 50%; width: 3px; height: 46px; margin-top: -23px; border-radius: 2px; background: #8a949b; } .divisor:hover, .divisor.arr { background: #f06a1c; }
+.pad-canto { display: none; }
+body.pad-solto .corpo, body.pad-oculto .corpo { grid-template-columns: 1fr; } body.pad-solto .divisor, body.pad-oculto .divisor, body.pad-oculto .lado { display: none; }
+body.pad-solto .lado { position: fixed; z-index: 40; border: 1px solid #59626a; border-radius: 10px; overflow: hidden; box-shadow: 0 16px 44px rgba(0,0,0,.5); }
+body.pad-solto .pad-barra { cursor: move; padding: 6px 8px; }
+body.pad-solto .pad-canto { display: block; position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, #f06a1c 50%); z-index: 5; }
+body.pad-arrastando { user-select: none; } body.pad-arrastando #cena3d, body.pad-arrastando .pad-caixa { pointer-events: none; }
+
+/* o topo cabe em uma linha: nome do cenário limitado e botões das vistas com mais espaço */
+#selCenario { max-width: 215px; } .vistas { max-width: 74%; }
+/* em telas largas o topo fica sempre em uma linha: os indicadores encolhem com reticências em vez de quebrar para a linha de baixo */
+@media (min-width: 1200px) { .topo { flex-wrap: nowrap; } .topo .chip, .topo .botao, .topo .marca { flex: none; } #chipProg, #chipTcp, #chipRede { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } #chipProg { flex-shrink: 6; } #chipRede { flex-shrink: 2; } #selCenario { max-width: 190px; } }

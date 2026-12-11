@@ -24,8 +24,8 @@ const SIMB = {
     if (pil) at = `<path class="piloto" d="M-50 0h-16"/><path class="cheio" d="M-50 0l-8 -5v10Z"/><path class="piloto" d="M50 0h16"/><path class="cheio" d="M50 0l8 -5v10Z"/><text class="num" x="-62" y="-6">14</text><text class="num" x="62" y="-6">12</text>`;
     else at = solen(-72, 0, c.sol14, -1) + manual(-72, 0, c.id, '14') + (duplo ? solen(50, 0, c.sol12, 1) + manual(56, 0, c.id, '12') : mola(50, 0));
     const svg = `<g class="movel">${esq}${dir}${at}</g><path d="M12 -25V-37M38 -25V-37M8 25V37M25 25V37M42 25V37"/><text class="num" x="5" y="-29">4</text><text class="num" x="45" y="-29">2</text><text class="num" x="1" y="35">5</text><text class="num" x="18" y="35">1</text><text class="num" x="49" y="35">3</text>
-      <path class="escape" d="M8 37l-5 8h10Z"/><path class="escape" d="M42 37l-5 8h10Z"/>`;
-    const vias = { 4: [12, -37, 0, -1], 2: [38, -37, 0, -1], 1: [25, 37, 0, 1] };
+      <path class="escape" data-esc="5" d="M8 37l-5 8h10Z"/><path class="escape" data-esc="3" d="M42 37l-5 8h10Z"/>`;
+    const vias = { 4: [12, -37, 0, -1], 2: [38, -37, 0, -1], 1: [25, 37, 0, 1], 5: [8, 37, 0, 1], 3: [42, 37, 0, 1] };          // 3 e 5: escapes. Sem tubo, saem para a atmosfera; com tubo, vão para um silenciador
     if (pil) { vias[14] = [-66, 0, -1, 0]; vias[12] = [66, 0, 1, 0]; }
     return { svg, vias, curso: 50, w: [-80, 80], h: [-40, 50] };
   },
@@ -34,8 +34,8 @@ const SIMB = {
     const dir = `<rect x="0" y="-25" width="40" height="50"/>${seta(20, T, 30, B)}${bloq(10, B, false)}`;
     const esq = `<rect x="-40" y="-25" width="40" height="50"/>${seta(-30, B, -20, T)}${bloq(-10, B, false)}`;
     const at = (botao ? `<g data-acao="botao" data-id="${c.id}" class="botao-pn"><title>Segure para acionar</title><rect class="alvo" x="-66" y="-14" width="26" height="28"/><path d="M-40 0h-14M-54 -9v18"/><path d="M-54 -9a10 10 0 0 0 0 18"/></g>` : solen(-62, 0, c.sol14, -1) + manual(-62, 0, c.id, '14')) + mola(40, 0);
-    const svg = `<g class="movel">${esq}${dir}${at}</g><path d="M20 -25V-37M10 25V37M30 25V37"/><text class="num" x="27" y="-29">2</text><text class="num" x="3" y="35">1</text><text class="num" x="37" y="35">3</text><path class="escape" d="M30 37l-5 8h10Z"/>`;
-    return { svg, vias: { 2: [20, -37, 0, -1], 1: [10, 37, 0, 1] }, curso: 40, w: [-70, 70], h: [-40, 50] };
+    const svg = `<g class="movel">${esq}${dir}${at}</g><path d="M20 -25V-37M10 25V37M30 25V37"/><text class="num" x="27" y="-29">2</text><text class="num" x="3" y="35">1</text><text class="num" x="37" y="35">3</text><path class="escape" data-esc="3" d="M30 37l-5 8h10Z"/>`;
+    return { svg, vias: { 2: [20, -37, 0, -1], 1: [10, 37, 0, 1], 3: [30, 37, 0, 1] }, curso: 40, w: [-70, 70], h: [-40, 50] };
   },
   cil(c) {
     const sa = c.tipo === 'cil_sa', W = sa ? 100 : 150, L = sa ? 55 : 110, x0 = -W / 2, sens = c.sensores || [];
@@ -53,9 +53,10 @@ const SIMB = {
   },
   ou() { return { svg: `<rect x="-26" y="-16" width="52" height="32"/><path d="M-38 0H-14M38 0H14M0 -16V-28"/><path d="M-14 0l8 -7M-14 0l8 7M14 0l-8 -7M14 0l-8 7"/><circle class="bola" cx="-7" cy="0" r="4.5"/><text class="num" x="-34" y="-5">1</text><text class="num" x="34" y="-5">1</text><text class="num" x="7" y="-20">2</text><text class="logico" x="0" y="13">≥1</text>`, vias: { 1: [-38, 0, -1, 0], 11: [38, 0, 1, 0], 2: [0, -28, 0, -1] }, w: [-40, 40], h: [-30, 20] }; },
   e() { return { svg: `<rect x="-26" y="-16" width="52" height="32"/><path d="M-38 0H-26M38 0H26M0 -16V-28M-26 0H-16M26 0H16"/><path d="M-12 -7v14M12 -7v14M-12 0H12"/><text class="num" x="-34" y="-5">1</text><text class="num" x="34" y="-5">1</text><text class="num" x="7" y="-20">2</text><text class="logico" x="0" y="13">&amp;</text>`, vias: { 1: [-38, 0, -1, 0], 11: [38, 0, 1, 0], 2: [0, -28, 0, -1] }, w: [-40, 40], h: [-30, 20] }; },
-  escape() { return { svg: `<rect x="-22" y="-18" width="44" height="36"/><path d="M0 18V30M0 -18V-30M22 0H34"/><path d="M0 18V6M0 -18V-6l10 6h12"/><circle class="bola" cx="0" cy="0" r="4.5"/><path class="escape" d="M34 0l8 -5v10Z"/><text class="num" x="-7" y="28">1</text><text class="num" x="-7" y="-22">2</text><text class="num" x="28" y="-5">3</text>`, vias: { 1: [0, 30, 0, 1], 2: [0, -30, 0, -1] }, w: [-24, 44], h: [-32, 32] }; },
+  escape() { return { svg: `<rect x="-22" y="-18" width="44" height="36"/><path d="M0 18V30M0 -18V-30M22 0H34"/><path d="M0 18V6M0 -18V-6l10 6h12"/><circle class="bola" cx="0" cy="0" r="4.5"/><path class="escape" data-esc="3" d="M34 0l8 -5v10Z"/><text class="num" x="-7" y="28">1</text><text class="num" x="-7" y="-22">2</text><text class="num" x="28" y="-5">3</text>`, vias: { 1: [0, 30, 0, 1], 2: [0, -30, 0, -1], 3: [34, 0, 1, 0] }, w: [-24, 44], h: [-32, 32] }; },
   manometro() { return { svg: `<circle cx="0" cy="0" r="16"/><path class="ponteiro" d="M0 0L-9 -9"/><path d="M0 16V28"/><text class="valor" x="22" y="4"></text>`, vias: { 1: [0, 28, 0, 1] }, w: [-18, 70], h: [-18, 30] }; },
   pressostato() { return { svg: `<rect x="-22" y="-18" width="44" height="36"/><path d="M0 18V30"/><path d="M-14 6h8l10 -8M8 6h6"/><path d="M-4 -12v10" class="piloto"/><text class="num" x="-15" y="-6">p</text><text class="valor" x="28" y="4"></text>`, vias: { 1: [0, 30, 0, 1] }, w: [-24, 80], h: [-20, 32] }; },
+  silenciador() { return { svg: `<path d="M0 -22V-10"/><path d="M-10 -10H10V4H-10Z"/><path d="M-6 4V11M0 4V14M6 4V11"/>`, vias: { 1: [0, -22, 0, -1] }, w: [-14, 34], h: [-24, 16] }; },
   t() { return { svg: `<path d="M-18 0H18M0 0V-18"/><circle class="cheio" cx="0" cy="0" r="3.5"/>`, vias: { a: [-18, 0, -1, 0], b: [18, 0, 1, 0], c: [0, -18, 0, -1] }, w: [-20, 20], h: [-20, 8] }; },
   distribuidor(c) { const ex = !!(c && c.extra), P = ex ? 34 : 120, ini = ex ? -20 : -40, fim = ex ? 7 * P + 20 : 900; let s = `<path class="coletor" d="M${ini} 0H${fim}"/>`, vias = {}; for (let i = 0; i < 8; i++) { const x = i * P; s += `<path d="M${x} 0V-14"/><circle class="cheio" cx="${x}" cy="0" r="3.5"/><text class="num" x="${x + 8}" y="-6">${i + 1}</text>`; vias[i + 1] = [x, -14, 0, -1]; } return { svg: s, vias, w: [ini, fim], h: [-22, 10], semNome: false }; },
   compressor() { return { svg: `<g data-acao="compressor" class="clicavel"><title>Liga ou desliga o compressor</title><circle cx="-60" cy="0" r="15"/><text class="logico" x="-60" y="5">M</text><path d="M-45 -3H-24M-45 3H-24"/><circle cx="0" cy="0" r="24"/><path class="cheio comp-seta" d="M0 -24l-9 14h18Z"/></g><path d="M0 24V40M-8 40H8M-5 44H5"/><path d="M24 0H60"/><rect x="60" y="-16" width="80" height="32" rx="16"/><path d="M140 0H176"/><text class="valor" x="100" y="5" text-anchor="middle"></text><text class="estado" x="0" y="-34"></text>`, vias: {}, w: [-80, 180], h: [-46, 48] }; },
@@ -71,7 +72,7 @@ const POS_PN = { '0P': [110, 800], '0Z': [420, 800], '0D': [600, 720], '1A': [33
   '1V2': [312, 340], '1V3': [372, 340], '2V2': [652, 340], '2V3': [712, 340], '0V3': [850, 340], '1S1': [1130, 600], '1S2': [1380, 600], '0V1': [1180, 250], '0V2': [1350, 250], '0P1': [1130, 120], B3: [1350, 120], T1: [110, 330], T2: [110, 430], T3: [110, 530] };
 
 /** Linha (altura no desenho) onde nasce o símbolo de uma unidade a mais, por tipo. O aluno pode arrastar depois. */
-const LINHA_PN = { cil_da: 150, cil_sa: 150, fluxo: 340, escape: 340, ou: 250, e: 250, v52_sol: 520, v52_sol2: 520, v32_sol: 520, v52_pil: 400, v32_botao: 640, manometro: 60, pressostato: 60, t: 250, distribuidor: 930 };
+const LINHA_PN = { silenciador: 650, cil_da: 150, cil_sa: 150, fluxo: 340, escape: 340, ou: 250, e: 250, v52_sol: 520, v52_sol2: 520, v32_sol: 520, v52_pil: 400, v32_botao: 640, manometro: 60, pressostato: 60, t: 250, distribuidor: 930 };
 
 // =================================================================== símbolos elétricos
 const POS_EL = { yMais: 36, yA1: 110, yA2: 190, yC1: 300, yC2: 380, yZero: 440, yClp: 520 };
@@ -106,10 +107,10 @@ function criarBase(host, largura, altura, dica) {
     } };
   return base;
 }
-export const NOME_CURTO = { cil_da: 'Cilindro de dupla ação', cil_sa: 'Cilindro de simples ação', v52_sol: '5/2 simples solenoide', v52_sol2: '5/2 duplo solenoide', v32_sol: '3/2 solenoide', v52_pil: '5/2 duplo piloto', v32_botao: '3/2 de botão', fluxo: 'Reguladora de fluxo', escape: 'Escape rápido', ou: 'OU (alternadora)', e: 'E (simultaneidade)', manometro: 'Manômetro', pressostato: 'Pressostato', t: 'Conexão T', distribuidor: 'Bloco distribuidor', EST: 'Estação de processo',
-  botao_v: 'Botão verde', botao_r: 'Botão vermelho', chave1: 'Chave seletora', emerg1: 'Emergência', rele1: 'Relé / contator', KT: 'Relé de tempo', lamp_v: 'Sinaleiro verde', lamp_r: 'Sinaleiro vermelho', lamp_a: 'Sinaleiro amarelo', sirene1: 'Sinal sonoro', CLP: 'CLP S7-1200', BOT: 'Módulo de 4 botoeiras', REL: 'Módulo de 3 relés', SIN: 'Módulo de 4 sinais' };
+export const NOME_CURTO = { silenciador: 'Silenciador', cil_da: 'Cilindro de dupla ação', cil_sa: 'Cilindro de simples ação', v52_sol: '5/2 simples solenoide', v52_sol2: '5/2 duplo solenoide', v32_sol: '3/2 solenoide', v52_pil: '5/2 duplo piloto', v32_botao: '3/2 de botão', fluxo: 'Reguladora de fluxo', escape: 'Escape rápido', ou: 'OU (alternadora)', e: 'E (simultaneidade)', manometro: 'Manômetro', pressostato: 'Pressostato', t: 'Conexão T', distribuidor: 'Bloco distribuidor', EST: 'Estação de processo',
+  botao_v: 'Botão verde', botao_r: 'Botão vermelho', chave1: 'Chave seletora', emerg1: 'Emergência', rele1: 'Relé auxiliar', contator: 'Contator WEG CWB9', KT: 'Relé de tempo', lamp_v: 'Sinaleiro verde', lamp_r: 'Sinaleiro vermelho', lamp_a: 'Sinaleiro amarelo', sirene1: 'Sinal sonoro', CLP: 'CLP S7-1200', BOT: 'Módulo de 4 botoeiras', REL: 'Módulo de 3 relés', SIN: 'Módulo de 4 sinais' };
 const ICONE_EL = { botao_v: '<path d="M30 3V12M30 37V28M30 28L21 12M8 20h13M8 13v14"/>', botao_r: '<path d="M30 3V12M30 37V28M30 28L21 12M8 20h13M8 13v14"/>', chave1: '<path d="M30 3V12M30 37V28M30 28L21 12M8 20h13"/><circle cx="8" cy="20" r="4"/>', emerg1: '<path d="M30 3V12M30 37V28M30 28L39 12M30 12h9M8 20h26M8 12a8 8 0 0 0 0 16Z" />',
-  rele1: '<rect x="17" y="12" width="26" height="16"/><path d="M30 3V12M30 28V37"/>', KT: '<rect x="17" y="12" width="26" height="16"/><rect class="cheio" x="17" y="12" width="7" height="16"/><path d="M30 3V12M30 28V37"/>', lamp_v: '<circle cx="30" cy="20" r="11"/><path d="M22 12L38 28M22 28L38 12M30 3V9M30 31V37"/>', lamp_r: '<circle cx="30" cy="20" r="11"/><path d="M22 12L38 28M22 28L38 12M30 3V9M30 31V37"/>', lamp_a: '<circle cx="30" cy="20" r="11"/><path d="M22 12L38 28M22 28L38 12M30 3V9M30 31V37"/>',
+  rele1: '<rect x="17" y="12" width="26" height="16"/><path d="M30 3V12M30 28V37"/>', contator: '<rect x="4" y="12" width="20" height="16"/><path d="M14 3V12M14 28V37M34 3V12M34 37V28M34 28L28 13M44 3V12M44 37V28M44 28L38 13M54 3V12M54 37V28M54 28L48 13M24 20H52" />', KT: '<rect x="17" y="12" width="26" height="16"/><rect class="cheio" x="17" y="12" width="7" height="16"/><path d="M30 3V12M30 28V37"/>', lamp_v: '<circle cx="30" cy="20" r="11"/><path d="M22 12L38 28M22 28L38 12M30 3V9M30 31V37"/>', lamp_r: '<circle cx="30" cy="20" r="11"/><path d="M22 12L38 28M22 28L38 12M30 3V9M30 31V37"/>', lamp_a: '<circle cx="30" cy="20" r="11"/><path d="M22 12L38 28M22 28L38 12M30 3V9M30 31V37"/>',
   sirene1: '<path d="M20 28V12A10 10 0 0 1 20 28ZM30 3V20M30 37V20" transform="translate(4 0)"/>', CLP: '<rect x="6" y="8" width="48" height="24" rx="2"/><path d="M12 8V3M20 8V3M28 8V3M36 8V3M44 8V3M12 32v5M20 32v5M28 32v5M36 32v5"/>', BOT: '<rect x="4" y="8" width="52" height="24"/><circle cx="14" cy="20" r="5"/><circle cx="26" cy="20" r="5"/><circle cx="38" cy="20" r="5"/><circle cx="50" cy="20" r="4"/>', REL: '<rect x="5" y="12" width="14" height="16"/><rect x="23" y="12" width="14" height="16"/><rect x="41" y="12" width="14" height="16"/>', SIN: '<circle cx="12" cy="20" r="6"/><circle cx="27" cy="20" r="6"/><circle cx="42" cy="20" r="6"/><path d="M52 14v12"/>', EST: '<rect x="20" y="4" width="12" height="30"/><path d="M4 30h16M32 30h24M40 6v18M34 24h12"/>' };
 const COR_ICONE = { botao_v: 'verde', lamp_v: 'verde', botao_r: 'vermelho', lamp_r: 'vermelho', emerg1: 'vermelho', lamp_a: 'amarelo' };
 export function miniatura(t) {
@@ -117,7 +118,28 @@ export function miniatura(t) {
   const c = { id: '', tipo: t, nome: '', sol14: '', sol12: '', curso: t === 'cil_sa' ? 0.05 : 0.1, sensores: [], extra: true }, def = (SIMB[TIPO_SIMB[t] || t] || (() => null))(c); if (!def) return '';
   return `<svg class="mini-simb" viewBox="${def.w[0] - 6} ${def.h[0] - 6} ${Math.min(def.w[1], 190) - def.w[0] + 12} ${def.h[1] - def.h[0] + 12}">${def.svg.replace(/data-acao="[^"]*"/g, '').replace(/<title>[^<]*<\/title>/g, '')}</svg>`;
 }
-/** As gavetas da paleta (categorias abertas ou fechadas da aba Biblioteca). */
+/**
+ * Paleta de símbolos do painel do diagrama. Duas seções, Pneumática e Elétrica, cada uma com as suas gavetas. Pegar um símbolo
+ * e arrastar para a folha põe o componente onde for solto (um clique põe no primeiro lugar livre). O arrasto é o mesmo da
+ * aba Biblioteca (api.arrastar), e as gavetas abertas ou fechadas valem para as duas.
+ */
+function paletaDaFolha(B, F, api) {
+  const area = B.svg.parentNode, pal = document.createElement('div'); pal.className = 'dg-pal'; area.insertBefore(pal, B.svg); area.classList.add('com-pal');
+  const mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } return null; };
+  if (mem('ep.pal3') === '0') area.classList.add('pal-fechada'); let lado = mem('ep.pallado') === 'el' ? 'el' : 'pn', ult = null;
+  const desenha = (S) => { ult = S; const rol = pal.scrollTop, fech = gavetas.fechadas(), doLado = (g) => g.tipos.some((t) => (F.tipos[t].plano === 'quadro') === (lado === 'el'));
+    pal.innerHTML = `<button class="pal-fecha" data-pal-x title="Esconder ou mostrar a paleta de símbolos">Símbolos</button><div class="pal-lados"><button data-lado="pn" class="${lado === 'pn' ? 'sel' : ''}" title="Cilindros, válvulas e acessórios de ar">Pneumática</button><button data-lado="el" class="${lado === 'el' ? 'sel' : ''}" title="Botões, chaves, relés, sinaleiros e CLP">Elétrica</button></div><small class="pal-dica">Arraste o símbolo para a folha.</small>` +
+      F.catalogo.filter(doLado).map((g) => { const aberta = !fech.has(g.cat), na = S.montados.filter((i) => g.tipos.includes(F.tipoItem[i])).length;
+        return `<button class="pal-cat gaveta ${aberta ? 'aberta' : ''}" data-gav="${g.cat}" title="Abrir ou fechar esta gaveta">${g.cat.replace('Comando elétrico: ', '')}${na ? `<i>${na}</i>` : ''}</button>` + (aberta ? g.tipos.map((t) => { const n = S.montados.filter((i) => F.tipoItem[i] === t).length, cheio = F.tipos[t].unico && n; return `<button class="pal-item" data-pal="${t}" ${cheio ? 'disabled' : ''} title="${F.tipos[t].nome}">${miniatura(t)}<span>${NOME_CURTO[t] || t}</span>${n ? `<i>${n}</i>` : ''}</button>`; }).join('') : ''); }).join('');
+    pal.scrollTop = rol; };
+  pal.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('[data-pal]'); if (b && !b.disabled) api.arrastar(ev, b.dataset.pal, b); });
+  pal.addEventListener('click', (ev) => { const gv = ev.target.closest('[data-gav]'), ld = ev.target.closest('[data-lado]'); if (gv) return gavetas.trocar(gv.dataset.gav);
+    if (ld) { lado = ld.dataset.lado; mem('ep.pallado', lado); pal.scrollTop = 0; if (ult) desenha(ult); return; }
+    if (ev.target.closest('[data-pal-x]')) { const abre = area.classList.contains('pal-fechada'); area.classList.toggle('pal-fechada', !abre); mem('ep.pal3', abre ? '1' : '0'); } });
+  gavetas.ouvir(() => { if (ult) desenha(ult); });
+  return desenha;
+}
+/** As gavetas das paletas (categorias abertas ou fechadas): valem para a aba Biblioteca e para a paleta do diagrama. */
 let gavFech = null;
 export const gavetas = {
   fechadas() { if (!gavFech) { try { gavFech = new Set(JSON.parse(localStorage.getItem('ep.gav') || '[]')); } catch (e) { gavFech = new Set(); } } return gavFech; },
@@ -133,7 +155,7 @@ function segurar(svg, api) {
 // =================================================================== diagrama pneumático
 function criarDiagramaPneumatico(B, F, api) {
   const svg = B.svg;
-  B.barra.innerHTML = `<select data-a="gab" title="Monta um circuito pronto, com tubos e cabos"><option value="">Montagem pronta (gabarito)…</option>${F.gabaritos.map((g) => `<option value="${g.id}">${g.nome}</option>`).join('')}</select><button class="botao" data-a="limpar">Tirar os tubos</button>`;
+  B.barra.innerHTML = `<select data-a="gab" title="Monta um circuito pronto, com tubos e cabos"><option value="">Montagem pronta (gabarito)…</option>${F.gabaritos.map((g) => `<option value="${g.id}">${g.nome}</option>`).join('')}</select><button class="botao" data-a="branco" title="Tira todos os componentes, pneumáticos e elétricos. Ficam a alimentação de ar e a fonte. Ctrl+Z desfaz.">Folha em branco</button><button class="botao" data-a="limpar">Tirar os tubos</button>`;
   const gLin = cria('g', { class: 'linhas' }, svg), gComp = cria('g', { class: 'comps' }, svg), gVias = cria('g', { class: 'vias' }, svg);
   const comps = {}, vias = {}, FIXOS = new Set(['0P', '0Z', '0D']);
   // tubulação fixa: compressor -> Lubrefil -> distribuidor
@@ -175,7 +197,7 @@ function criarDiagramaPneumatico(B, F, api) {
     for (const [a, b] of S.tubos) { const A = vias[a], B2 = vias[b]; if (!A || !B2) continue; const e = cria('path', { class: 'tubo', d: caminho(A, B2), 'data-lig': `${a}|${b}` }, gLin); e.innerHTML = '<title>Clique para tirar este tubo</title>'; linhas.push({ e, a, b }); }
     const usados = new Set(); S.tubos.forEach(([a, b]) => { usados.add(a.split(':')[0]); usados.add(b.split(':')[0]); });
     for (const id in comps) comps[id].g.classList.toggle('sem-uso', !usados.has(id) && !comps[id].c.fixo && id !== '0D');
-    for (const id in vias) vias[id].e.classList.toggle('ocupada', S.tubos.some((t) => t[0] === id || t[1] === id));
+    const comTubo = new Set(S.tubos.flat()); for (const id in vias) { const oc = comTubo.has(id), v = vias[id]; v.e.classList.toggle('ocupada', oc); if (v.esc === undefined) { v.esc = comps[v.c].g.querySelector(`[data-esc="${id.split(':')[1]}"]`) || null; v.e.classList.toggle('de-escape', !!v.esc); if (v.esc) v.e.querySelector('title').textContent += ' (escape: livre para a atmosfera, ou leve por tubo a um silenciador)'; } if (v.esc) v.esc.style.display = oc ? 'none' : ''; }
     for (const k in vias) vias[k].e.classList.toggle('pend', k === pend);
   }
   function vivo() {
@@ -214,7 +236,7 @@ function criarDiagramaPneumatico(B, F, api) {
   // passar o ponteiro por um símbolo ou por um tubo realça a peça ou o tubo no 3D
   svg.addEventListener('pointerover', (ev) => { const c = ev.target.closest('[data-comp]'), l = ev.target.closest('[data-lig]'); api.sobre(c ? c.dataset.comp : null); api.sobreLig(l ? l.dataset.lig : null); });
   svg.addEventListener('pointerleave', () => { api.sobre(null); api.sobreLig(null); });
-  B.barra.addEventListener('click', (ev) => { if (ev.target.dataset.a === 'limpar') api.limpar('tubos'); });
+  B.barra.addEventListener('click', (ev) => { const a = ev.target.dataset.a; if (a === 'limpar') api.limpar('tubos'); if (a === 'branco') api.enviar({ cmd: 'guardar', tudo: true }); });
   B.barra.querySelector('[data-a="gab"]').addEventListener('change', (ev) => { const id = ev.target.value; ev.target.value = ''; if (id) api.gabarito(id); });
   return {
     atualizar(novo) { S = novo; if (S.rev !== rev) { rev = S.rev; refazer(); } vivo(); },
@@ -233,7 +255,7 @@ function criarDiagramaPneumatico(B, F, api) {
 // =================================================================== diagrama elétrico
 function criarDiagramaEletrico(B, F, api) {
   const Y = POS_EL, svg = B.svg;
-  B.barra.innerHTML = `<button class="botao" data-a="limpar">Tirar os cabos</button><button class="botao" data-a="mm" title="Encoste a ponta vermelha num borne e a preta em outro">Multímetro</button><span class="mm-visor" hidden></span>`;
+  B.barra.innerHTML = `<span class="cores-cabo"></span><button class="botao" data-a="limpar">Tirar os cabos</button><button class="botao" data-a="mm" title="Encoste a ponta vermelha num borne e a preta em outro">Multímetro</button><span class="mm-visor" hidden></span>`;
   const gFix = cria('g', { class: 'fixos' }, svg), gLin = cria('g', { class: 'linhas' }, svg), gComp = cria('g', { class: 'comps el' }, svg), gB = cria('g', { class: 'bornes' }, svg);
   const bornes = {}, vivos = []; let EL = {};
   // cada grupo do desenho (os contatos de um componente, a bobina, um sensor, o CLP) pode ser arrastado: chave -> { els, bs, ret, o }
@@ -283,7 +305,7 @@ function criarDiagramaEletrico(B, F, api) {
     if (temClp) fecha('CLP:b', mClp, [130, 1380, Y.yClp, Y.yClp + 120]);
     // ---- alça de arrastar de cada grupo, posição que o aluno deu e símbolos recém-largados
     for (const k in grupos) { const G = grupos[k], r = G.ret, pg = cria('rect', { class: 'pega-el', x: r[0], y: r[2], width: r[1] - r[0], height: r[3] - r[2], 'data-g': k, 'data-mover': '1', 'data-de': k.split(':')[0] }); pg.innerHTML = '<title>Arraste para mudar de lugar</title>'; gComp.insertBefore(pg, gComp.firstChild); G.els.push(pg);
-      const item = F.donos[k.split(':')[0]], L = largadas[item]; if (L && !L.feito) { L.feito = true; api.enviar({ cmd: 'dmover', id: `e:${k}`, x: Math.round((L.x - (r[0] + r[1]) / 2) / 10) * 10, y: Math.round((L.y - (r[2] + r[3]) / 2) / 10) * 10 }, true); } }
+      const item = F.donos[k.split(':')[0]], L = largadas[item]; if (L) { const i = L.n++; L.feito = true; api.enviar({ cmd: 'dmover', id: `e:${k}`, x: Math.round((L.x + i * L.dx - (r[0] + r[1]) / 2) / 10) * 10, y: Math.round((L.y + i * L.dy - (r[2] + r[3]) / 2) / 10) * 10 }, true); } }
     for (const i in largadas) if (largadas[i].feito) delete largadas[i];
     let H = temClp ? 680 : 480; B.tamanho(W, H);
   }
@@ -306,8 +328,9 @@ function criarDiagramaEletrico(B, F, api) {
   }
   function cabos() {
     linhas.forEach((l) => l.e.remove()); linhas = [];
-    S.fios.forEach(([a, b], i) => { if (!bornes[a] || !bornes[b]) return; const [d, no, pot] = caminho(ponta(a, b), ponta(b, a), i), e = cria('path', { class: 'cabo', d, 'data-lig': `${a}|${b}` }, gLin);
-      if (pot) { const g = cria('g', { class: `pot ${pot[2]}`, transform: `translate(${pot[0]} ${pot[1]})`, 'data-lig': `${a}|${b}` }, gLin); g.innerHTML = `<circle r="5"/><text x="9" y="4">${pot[2] === 'mais' ? '+24 V' : '0 V'}</text><title>Ligado à barra de ${pot[2] === 'mais' ? '+24 V' : '0 V'} (clique para tirar este cabo)</title>`; linhas.push({ e: g, a }); } e.innerHTML = '<title>Clique para tirar este cabo</title>'; linhas.push({ e, a });
+    S.fios.forEach(([a, b], i) => { if (!bornes[a] || !bornes[b]) return; const [d, no, pot] = caminho(ponta(a, b), ponta(b, a), i), cor = S.cores && F.coresCabo[S.cores[`${a}|${b}`]]; if (cor) linhas.push({ e: cria('path', { class: 'capa-cabo', d, stroke: cor[1] }, gLin), a });
+      const e = cria('path', { class: 'cabo', d, 'data-lig': `${a}|${b}` }, gLin);
+      if (pot) { const g = cria('g', { class: `pot ${pot[2]}`, transform: `translate(${pot[0]} ${pot[1]})`, 'data-lig': `${a}|${b}` }, gLin); g.innerHTML = `<circle r="5"/><text x="9" y="4">${pot[2] === 'mais' ? '+24 V' : '0 V'}</text><title>Ligado à barra de ${pot[2] === 'mais' ? '+24 V' : '0 V'} (clique para tirar este cabo)</title>`; linhas.push({ e: g, a }); } e.innerHTML = `<title>Clique para tirar este cabo${cor ? ` (${cor[0].toLowerCase()})` : ''}. Botão direito ou tecla C: pintar com a cor escolhida</title>`; linhas.push({ e, a });
       if (no) linhas.push({ e: cria('circle', { class: 'no', cx: no[0], cy: no[1], r: 3.2 }, gLin), a }); });
   }
   const classe = (v) => (v === 24 ? 'v24' : v === 0 ? 'v0' : v === 12 ? 'v12' : 'nd');
@@ -320,20 +343,28 @@ function criarDiagramaEletrico(B, F, api) {
   }
   // arrastar um grupo do desenho: os bornes e os cabos dele acompanham; ao soltar, o lugar novo vai para o núcleo
   let arr = null, arrastou = false;
-  svg.addEventListener('pointerdown', (ev) => { arrastou = false; const e = ev.target.closest('[data-g]'); if (!e || ev.target.closest('[data-ponto],[data-acao],[data-comp-el]')) return; const k = e.dataset.g, [x, y] = B.pt(ev); arr = { k, o0: grupos[k].o.slice(), x, y, x0: ev.clientX, y0: ev.clientY, andou: false }; });
-  window.addEventListener('pointermove', (ev) => { if (!arr) return; if (!arr.andou && Math.hypot(ev.clientX - arr.x0, ev.clientY - arr.y0) < 5) return; arr.andou = true; const [x, y] = B.pt(ev); mover(arr.k, [Math.round((arr.o0[0] + x - arr.x) / 10) * 10, Math.round((arr.o0[1] + y - arr.y) / 10) * 10]); cabos(); vivo(); });
-  window.addEventListener('pointerup', () => { if (!arr) return; const a = arr; arr = null; if (!a.andou) return; arrastou = true; const o = grupos[a.k].o; api.enviar({ cmd: 'dmover', id: `e:${a.k}`, x: o[0], y: o[1] }); api.marcar(a.k.split(':')[0]); });
+  // Botão de segurar (S1, S2...): um toque curto dá um pulso; segurando parado, fica apertado; se o ponteiro andar, é arrasto e o botão solta.
+  const aperta = (bt, v) => { if (bt.on === v) return; bt.on = v; api.enviar({ cmd: 'botao', id: bt.id, v }); bt.e.classList.toggle('apertado', v); };
+  svg.addEventListener('pointerdown', (ev) => { arrastou = false; if (ev.button > 0 || ev.target.closest('[data-ponto]')) return; const e = ev.target.closest('[data-g]'), b = ev.target.closest('[data-acao="botao"]'); if (!e && !b) return; ev.preventDefault();
+    const k = e ? e.dataset.g : null, [x, y] = B.pt(ev), bt = b ? { id: b.dataset.id, e: b, on: false } : null; arr = { k, o0: k ? grupos[k].o.slice() : [0, 0], x, y, x0: ev.clientX, y0: ev.clientY, andou: false, bt };
+    if (bt) bt.t = setTimeout(() => { if (arr && arr.bt === bt && !arr.andou) aperta(bt, true); }, 170); });
+  window.addEventListener('pointermove', (ev) => { if (!arr || !arr.k) return; if (!arr.andou && Math.hypot(ev.clientX - arr.x0, ev.clientY - arr.y0) < (arr.bt && arr.bt.on ? 14 : 5)) return;
+    if (!arr.andou && arr.bt) { clearTimeout(arr.bt.t); aperta(arr.bt, false); } arr.andou = true; const [x, y] = B.pt(ev); mover(arr.k, [Math.round((arr.o0[0] + x - arr.x) / 10) * 10, Math.round((arr.o0[1] + y - arr.y) / 10) * 10]); cabos(); vivo(); });
+  const fimArr = () => { if (!arr) return; const a = arr; arr = null;
+    if (!a.andou) { if (a.bt) { clearTimeout(a.bt.t); if (a.bt.on) aperta(a.bt, false); else { aperta(a.bt, true); setTimeout(() => aperta(a.bt, false), 260); } } return; }
+    arrastou = true; const o = grupos[a.k].o; api.enviar({ cmd: 'dmover', id: `e:${a.k}`, x: o[0], y: o[1] }); api.marcar(a.k.split(':')[0]); };
+  window.addEventListener('pointerup', fimArr); window.addEventListener('pointercancel', fimArr);
+  svg.addEventListener('contextmenu', (ev) => { const l = ev.target.closest('[data-lig]'); if (l) { ev.preventDefault(); api.pintar(l.dataset.lig); } });
   svg.addEventListener('pointerover', (ev) => { const c = ev.target.closest('[data-de]'), l = ev.target.closest('[data-lig]'); api.sobre(c ? c.dataset.de : null); api.sobreLig(l ? l.dataset.lig : null); });
   svg.addEventListener('pointerleave', () => { api.sobre(null); api.sobreLig(null); });
   svg.addEventListener('click', (ev) => {
     if (arrastou) { arrastou = false; return; }
     const p = ev.target.closest('[data-ponto]'); if (p) return api.ponto(p.dataset.ponto);
     const l = ev.target.closest('[data-lig]'); if (l) { const [a, b] = l.dataset.lig.split('|'); return api.remover({ tipo: 'fio', a, b }); }
-    const ac = ev.target.closest('[data-acao]'); if (ac) { if (ac.dataset.acao === 'fonte') api.enviar({ cmd: 'fonte' }); else if (ac.dataset.acao === 'chave') api.enviar({ cmd: 'chave', id: ac.dataset.id }); return; }
+    const ac = ev.target.closest('[data-acao]'); if (ac) { if (ac.dataset.acao === 'fonte') api.enviar({ cmd: 'fonte' }); else if (ac.dataset.acao === 'chave') api.enviar({ cmd: 'chave', id: ac.dataset.id }); if (ac.dataset.id) api.marcar(ac.dataset.id); return; }
     const kt = ev.target.closest('[data-comp-el]'); if (kt) { api.selecionar(kt.dataset.compEl); return api.ajustar({ cmd: 'tempo', id: kt.dataset.compEl }, ev.clientX, ev.clientY); }
     const de = ev.target.closest('[data-de]'); if (de) api.selecionar(de.dataset.de); else api.marcar(null);
   });
-  segurar(svg, api);
   B.barra.addEventListener('click', (ev) => { const a = ev.target.dataset.a; if (a === 'limpar') api.limpar('fios'); if (a === 'mm') api.multimetro(); });
   return {
     atualizar(novo) { S = novo; if (S.rev !== rev) { rev = S.rev; refazer(); } vivo(); },
@@ -341,7 +372,8 @@ function criarDiagramaEletrico(B, F, api) {
     eco(ids) { svg.querySelectorAll('[data-de]').forEach((e) => e.classList.toggle('eco', ids.has(e.dataset.de))); },
     centroTela(ids) { const a = B.raiz.getBoundingClientRect(); for (const e of svg.querySelectorAll('.pega-el')) { if (!ids.has(e.dataset.de)) continue; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (x > a.left && x < a.right && y > a.top && y < a.bottom) return [x, y]; } return null; },
     /** Um componente recém-criado vai para onde o aluno soltou (o desenho ainda vai ser refeito com ele). */
-    largar(itemId, x, y) { largadas[itemId] = { x, y }; },
+    /** A peça recém-criada nasce aqui: o 1º símbolo dela no ponto dado e os seguintes a cada (dx, dy). */
+    largar(itemId, x, y, dx = 0, dy = 150) { largadas[itemId] = { x, y, dx, dy, n: 0 }; },
     multimetro(on) { modoMM = on; visor.hidden = !on; B.barra.querySelector('[data-a="mm"]').classList.toggle('sel', on); svg.classList.toggle('medindo', on); },
   };
 }
@@ -357,18 +389,20 @@ export function criarFolha(host, F, api) {
   const B = criarBase(host, EX + 1560, 880, 'Via azul + via azul = tubo · borne + borne = cabo · clique no tubo ou no cabo para tirar · arraste os símbolos · role para aproximar');
   const fundo = cria('g', { class: 'folha-fundo' }, B.svg); fundo.innerHTML = `<text x="24" y="34">PNEUMÁTICA</text><text x="${EX + 12}" y="${EY - 22}">COMANDO ELÉTRICO · 24 Vcc</text>`;
   const cP = B.camada('pn', 0, 0), cE = B.camada('el', EX, EY);
-  B.barra.innerHTML = `<b>Diagrama</b><span class="leg"><i class="l-com"></i>ar<i class="l-sem"></i>sem ar<i class="l-24"></i>+24 V<i class="l-0"></i>0 V<i class="l-12"></i>12 V<i class="l-nd"></i>sem tensão</span><span class="esp"></span>
+  B.barra.innerHTML = `<button class="botao so-icone fica" data-a="barra" title="Esconder ou mostrar os botões do diagrama" aria-label="Esconder ou mostrar os botões do diagrama">☰</button><b class="fica">Diagrama</b><span class="leg"><i class="l-com"></i>ar<i class="l-sem"></i>sem ar<i class="l-24"></i>+24 V<i class="l-0"></i>0 V<i class="l-12"></i>12 V<i class="l-nd"></i>sem tensão</span><span class="esp"></span>
     <button class="botao" data-a="excluir" disabled title="Exclui o componente selecionado, com os tubos e os cabos dele">Excluir (Del)</button>`;
   B.barra.append(cP.barra, cE.barra); const ver = document.createElement('span'); ver.className = 'dg-sub dg-ver';
   ver.innerHTML = '<button class="botao" data-a="menos" title="Afastar">−</button><button class="botao" data-a="mais" title="Aproximar">+</button><button class="botao" data-a="enq" title="Mostrar a folha inteira">Tudo</button><button class="botao" data-a="verpn" title="Aproximar na parte pneumática">Pneumática</button><button class="botao" data-a="verel" title="Aproximar no comando elétrico">Elétrica</button>'; B.barra.append(ver);
-  const pn = criarDiagramaPneumatico(cP, F, api), el = criarDiagramaEletrico(cE, F, api);
+  const pn = criarDiagramaPneumatico(cP, F, api), el = criarDiagramaEletrico(cE, F, api), paleta = paletaDaFolha(B, F, api); let chavePal = '';
   B.barra.querySelector('[data-a="excluir"]').addEventListener('click', () => api.excluir());
+  { const lembra = (v) => { try { if (v === undefined) return localStorage.getItem('ep.dgbarra') === '1'; localStorage.setItem('ep.dgbarra', v ? '1' : '0'); } catch (e) { /* sem armazenamento */ } return false; }, bt = B.barra.querySelector('[data-a="barra"]'), por = (v) => { B.barra.classList.toggle('recolhida', v); bt.textContent = v ? '☰ Botões' : '☰'; };
+    bt.addEventListener('click', () => { const v = !B.barra.classList.contains('recolhida'); por(v); lembra(v); }); por(lembra()); }
   const folga = (r) => [r[0] - 30, r[1] - 30, r[2] + 60, r[3] + 60];
   ver.addEventListener('click', (ev) => { const a = ev.target.dataset.a; if (a === 'enq') B.enquadrar(); else if (a === 'verpn') B.ver(folga(cP.regiao())); else if (a === 'verel') B.ver(folga(cE.regiao())); else if (a === 'mais') B.zoom(1 / 1.3); else if (a === 'menos') B.zoom(1.3); });
   B.svg.addEventListener('click', (ev) => { if (ev.target === B.svg) api.marcar(null); });
   return {
     pn, el,
-    atualizar(S) { pn.atualizar(S); el.atualizar(S); },
+    atualizar(S) { pn.atualizar(S); el.atualizar(S); const ch = S.montados.join() + '|' + S.kitRev; if (ch !== chavePal) { chavePal = ch; paleta(S); } },
     pendente(id) { pn.pendente(id); el.pendente(id); },
     eco(ids) { pn.eco(ids); el.eco(ids); },
     centroTela(ids) { return pn.centroTela(ids) || el.centroTela(ids); },
@@ -376,7 +410,7 @@ export function criarFolha(host, F, api) {
     /** Ponto da folha embaixo de um ponto da tela, ou null se estiver fora do desenho. */
     ptTela(cx, cy) { const r = B.svg.getBoundingClientRect(); if (!r.width || cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null; const q = B.pt({ clientX: cx, clientY: cy }); return [Math.round(q[0] / 10) * 10, Math.round(q[1] / 10) * 10]; },
     /** Um componente recém-criado vai para onde o aluno soltou: o símbolo pneumático, se a peça tem um; senão, o símbolo elétrico. */
-    largar(itemId, tipo, x, y) { const T = F.tipos[tipo] || {}; if (T.ar) pn.largar(itemId, x, y); else if (T.el) el.largar(itemId, x - EX, y - EY); },
+    largar(itemId, tipo, x, y) { const T = F.tipos[tipo] || {}; if (T.ar) { pn.largar(itemId, x, y); if (T.el) { if (/^cil/.test(tipo)) el.largar(itemId, x - EX + 30, y - EY + 190, 90, 0); else el.largar(itemId, x - EX + 210, y - EY, 90, 0); } } else if (T.el) el.largar(itemId, x - EX, y - EY, 0, 150); },
     ver: (r) => B.ver(r), enquadrar: () => B.enquadrar(), origemEl: [EX, EY],
   };
 }

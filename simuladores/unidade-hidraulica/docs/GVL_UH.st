@@ -1,0 +1,58 @@
+(* GVL_UH - variáveis do CLP para a unidade hidráulica (HUB de simuladores)
+   O CLP é o servidor Modbus TCP ("ModbusTCP Server Device", porta 502, com Discrete Bit Areas marcado).
+   A unidade hidráulica é o mestre: escreve nas entradas do CLP e lê as saídas. Endereços base 0.
+     Coils 0 a 21 (FC15)            -> entradas do CLP (%IX): botões, sensores, proteções e retornos
+     Holding registers 0 a 7 (FC16) -> entradas analógicas (%IW): medidas, inteiro com escala
+     Discrete inputs 0 a 15 (FC02)  <- saídas do CLP (%QX): comandos (0 a 5) e saídas (8 a 12)
+   Ligue cada variável ao bit de mesmo número na aba "I/O Mapping" do Server Device. Uma variável por sinal.
+   Não é obrigatório criar tudo: o que faltar no CLP fica em 0 e a unidade segue funcionando. *)
+VAR_GLOBAL
+    (* ---------- entradas do CLP: a unidade escreve (Coils, %IX) ---------- *)
+    S0_EMERG_OK       : BOOL;   (* coil 0 · I0.0: 1 = emergência solta (contato NF) *)
+    S1_DESLIGA_NF     : BOOL;   (* coil 1 · I0.1: 1 = botão solto, 0 = apertado (contato NF) *)
+    S2_LIGA           : BOOL;   (* coil 2 · I0.2: Botão LIGA apertado *)
+    S3_AVANCA         : BOOL;   (* coil 3 · I0.3: Botão AVANÇA apertado *)
+    S4_RECUA          : BOOL;   (* coil 4 · I0.4: Botão RECUA apertado *)
+    S5_AUTO           : BOOL;   (* coil 5 · I0.5: Seletora em AUTO *)
+    S6_DESCARGA       : BOOL;   (* coil 6 · I0.6: Seletora de descarga em 1 *)
+    FC1_RECUADO       : BOOL;   (* coil 7 · I0.7: Sensor: haste recuada *)
+    FC2_AVANCADO      : BOOL;   (* coil 8 · I1.0: Sensor: haste avançada *)
+    FT1_OK            : BOOL;   (* coil 9 · I1.1: 1 = relé térmico normal (95-96 fechado) *)
+    LS1_NIVEL_OK      : BOOL;   (* coil 10 · I1.2: 1 = nível de óleo normal *)
+    TS1_VENTILAR      : BOOL;   (* coil 11 · I1.3: 1 = óleo acima de 45 °C: pede o ventilador *)
+    TS2_TEMP_OK       : BOOL;   (* coil 12 · I1.4: 1 = óleo abaixo de 90 °C *)
+    Q1_OK             : BOOL;   (* coil 13 · I1.5: 1 = disjuntor-motor ligado *)
+    K1_BOMBA          : BOOL;   (* coil 14 · I1.6: Retorno: contator da bomba fechado *)
+    K2_VENTILADOR     : BOOL;   (* coil 15 · I1.7: Retorno: contator do ventilador fechado *)
+    Y1_RECUA          : BOOL;   (* coil 16 · I2.0: Retorno: borne de Y1 com tensão *)
+    Y2_AVANCA         : BOOL;   (* coil 17 · I2.1: Retorno: borne de Y2 com tensão *)
+    Y3_DESCARGA       : BOOL;   (* coil 18 · I2.2: Retorno: borne de Y3 com tensão *)
+    S7_PARALELO       : BOOL;   (* coil 19 · I2.3: Seletora S7 em PARALELO *)
+    S7_CLP            : BOOL;   (* coil 20 · I2.4: Seletora S7 em CLP *)
+    SIM_ATIVO         : BOOL;   (* coil 21 · I2.5: 1 = unidade conectada, com a tela aberta e simulando *)
+
+    (* ---------- medidas: a unidade escreve (Holding registers, %IW), inteiro com escala ---------- *)
+    PRESSAO_P         : UINT;   (* holding 0: Pressão na linha P, bar x 10 *)
+    POSICAO_HASTE     : UINT;   (* holding 1: Posição da haste do cilindro, mm *)
+    TEMP_OLEO         : UINT;   (* holding 2: Temperatura do óleo no tanque, °C x 10 *)
+    CORRENTE_MOTOR    : UINT;   (* holding 3: Corrente do motor da bomba, A x 10 *)
+    VAZAO_BOMBA       : UINT;   (* holding 4: Vazão da bomba, L/min x 10 *)
+    NIVEL_TANQUE      : UINT;   (* holding 5: Volume de óleo no tanque, L x 10 *)
+    PRESSAO_A         : UINT;   (* holding 6: Pressão na via A (traseira do cilindro), bar x 10 *)
+    PRESSAO_B         : UINT;   (* holding 7: Pressão na via B (lado da haste), bar x 10 *)
+
+    (* ---------- saídas do CLP: a unidade lê (Discrete inputs, %QX). 0 a 5 valem com S7 em PARALELO ---------- *)
+    CMD_LIGA          : BOOL;   (* discrete input 0 · Q0.0: Liga a bomba. Pulso, em paralelo com S2 (K1 faz o selo) *)
+    CMD_DESLIGA       : BOOL;   (* discrete input 1 · Q0.1: Desliga a bomba. Em série com S1: 1 = desliga *)
+    CMD_AVANCA        : BOOL;   (* discrete input 2 · Q0.2: Avança enquanto estiver em 1, em paralelo com S3 *)
+    CMD_RECUA         : BOOL;   (* discrete input 3 · Q0.3: Recua enquanto estiver em 1, em paralelo com S4 *)
+    CMD_AUTO          : BOOL;   (* discrete input 4 · Q0.4: Ciclo automático, em paralelo com S5 *)
+    CMD_DESCARGA      : BOOL;   (* discrete input 5 · Q0.5: Descarga da bomba (Y3), em paralelo com S6 *)
+
+    (* ---------- saídas do CLP 8 a 12: valem com S7 em CLP ---------- *)
+    Q_K1_BOMBA        : BOOL;   (* discrete input 8 · Q1.0: Bobina do contator K1 (motor da bomba). Sem selo: o programa mantém *)
+    Q_Y1_RECUA        : BOOL;   (* discrete input 9 · Q1.1: Solenoide Y1 da direcional (recuo) *)
+    Q_Y2_AVANCA       : BOOL;   (* discrete input 10 · Q1.2: Solenoide Y2 da direcional (avanço) *)
+    Q_Y3_DESCARGA     : BOOL;   (* discrete input 11 · Q1.3: Solenoide Y3 (ventagem do alívio: bomba em descarga) *)
+    Q_K2_VENTILADOR   : BOOL;   (* discrete input 12 · Q1.4: Contator K2 do ventilador do resfriador *)
+END_VAR

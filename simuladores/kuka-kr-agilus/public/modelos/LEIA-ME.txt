@@ -1,0 +1,10 @@
+Modelo 3D do robô (kr10_r1100_2.bin)
+====================================
+Geometria do KUKA KR 10 R1100-2 convertida das malhas visuais do pacote "kuka_agilus_support" do repositório
+kroshu/kuka_robot_descriptions (https://github.com/kroshu/kuka_robot_descriptions), distribuído sob a licença
+Apache-2.0 (cópia em LICENSE-kuka_robot_descriptions.txt). Alterações feitas: mudança de sistema de coordenadas
+(cada elo no sistema da sua junta, em mm), fusão por cor, normais suavizadas e compactação
+(tools/converter-modelo.py). Na tela o robô é pintado no laranja KUKA (de fábrica o KR AGILUS-2 sai branco).
+
+KUKA, KR AGILUS, smartPAD e smartHMI são marcas da KUKA AG / KUKA Deutschland GmbH. Este é um simulador didático
+independente, sem vínculo com a KUKA, feito para treinamento.

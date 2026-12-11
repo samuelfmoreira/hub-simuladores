@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Robô industrial KUKA KR AGILUS</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/smartpad.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+  <header class="topo">
+    <div class="marca"><b>KUKA KR 10 R1100-2</b><span>KR C4 compact · smartPAD</span></div>
+    <div class="chip" id="chipModo" title="Modo de operação">T1</div>
+    <div class="chip" id="chipDrives" title="Acionamentos">Acionamentos O</div>
+    <div class="chip" id="chipRede" title="Comunicação com o CLP">CLP: aguardando</div>
+    <div class="chip" id="chipProg" title="Programa selecionado">Sem programa</div>
+    <div class="chip mono" id="chipTcp" title="Posição do TCP no Tool/Base ativos e velocidade do TCP">X 0 · Y 0 · Z 0</div>
+    <select id="selCenario" class="botao" title="Cenário da célula"></select>
+    <button class="botao" id="btPad" title="Mostrar ou ocultar o smartPAD (TP)">Ocultar TP</button>
+    <button class="botao destaque" data-gaveta="missoes">Missões</button>
+    <button class="botao" data-gaveta="rede">Rede</button>
+    <button class="botao" data-gaveta="celula">Célula</button>
+    <button class="botao" data-gaveta="ajuda">Ajuda</button>
+  </header>
+  <main class="corpo">
+    <section class="lado" id="lado">
+      <div class="pad-barra" id="padBarra"><b>smartPAD</b><span class="pad-dica" id="padDica">arraste a borda à direita para mudar o tamanho</span><span class="esp"></span><button data-pad="solto" id="btSolto" title="Desprender: o smartPAD vira uma janela que você arrasta e redimensiona">Desprender</button><button data-pad="oculto" title="Ocultar o smartPAD (volta pelo botão no topo)">Ocultar</button></div>
+      <div class="pad-caixa" id="padCaixa"><div class="smartpad" id="smartpad"></div></div>
+      <div class="pad-canto" id="padCanto" title="Arraste para redimensionar"></div>
+    </section>
+    <div class="divisor" id="divisor" title="Arraste para mudar o tamanho do smartPAD"></div>
+    <section class="cena">
+      <div id="cena3d"></div>
+      <div class="vistas" id="vistas">
+        <button data-vista="geral">Visão geral</button><button data-vista="robo">Robô</button><button data-vista="ferramenta">Ferramenta</button><button data-vista="processo">Processo</button><button data-vista="cima">De cima</button><button data-vista="painel">Painel da célula</button>
+      </div>
+      <div class="opcoes">
+        <label><input type="checkbox" id="opPontos" checked> Pontos ensinados</label>
+        <label><input type="checkbox" id="opRastro"> Rastro do TCP</label>
+        <label><input type="checkbox" id="opEixos" checked> Sistemas de coordenadas</label>
+        <label><input type="checkbox" id="opRotulos" checked> Rótulos</label>
+        <label><input type="checkbox" id="opEnvelope"> Envelope de trabalho</label>
+      </div>
+      <div class="dica-sim" id="dicaSim" hidden></div>
+      <aside class="gaveta" id="gaveta" hidden>
+        <div class="gav-topo"><b id="gavTitulo"></b><button class="botao" id="gavFechar">Fechar</button></div>
+        <div class="gav-corpo" id="gavCorpo"></div>
+      </aside>
+    </section>
+  </main>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

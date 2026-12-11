@@ -1035,6 +1035,7 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
       // F00002 — subtensão com drive habilitado
       if (this.enabled && this.vdc < 200) this.raiseFault(2);
       if (this.stoActive() && this.enabled) { this.enabled = false; this.stoLatch = true; this.log('STO acionado: torque removido. Rehabilite após liberar.', 'warn'); }
+      if (this.enabled && this.commDisableLatch) this.enabled = false; // P0662 = 3: a rede caiu com o drive habilitado → desabilita já
       const canEnable = !this.fault && this.powerOK() && !this.stoActive() && !this.commDisableLatch && !(this.stoLatch && !edge);
       if (req && !this.enabled && canEnable) { this.enabled = true; this.stoLatch = false; this.vInt = 0; this.nRefRamped = this.rpmUser(); this.log('Drive habilitado.'); }
 

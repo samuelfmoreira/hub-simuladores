@@ -1,0 +1,77 @@
+{
+  "id": "kuka-kr-agilus",
+  "nome": "Robô industrial KUKA KR AGILUS",
+  "fabricante": "KUKA (simulado)",
+  "tipo": "Robô industrial de 6 eixos com smartPAD",
+  "versao": "1.4.2.1",
+  "descricao": "Robô KUKA KR 10 R1100-2 com o smartPAD e a interface smartHMI: jog, calibração, programação com formulários inline e KRL, modos T1/T2/AUT/AUT EXT. O CLP comanda o robô pelo Automático Externo (EtherNet/IP ou Modbus TCP) e lê os sinais do processo. Cinco cenários de célula, com paletização de caixas por ventosa.",
+  "protocolos": [
+    "EtherNet/IP",
+    "Modbus TCP"
+  ],
+  "papel": "Adapter EtherNet/IP e servidor Modbus TCP (Automático Externo)",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3300,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": true,
+    "ipSugerido": "192.168.100.30",
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": 44818,
+        "uso": "EtherNet/IP explícito"
+      },
+      {
+        "proto": "udp",
+        "porta": 44818,
+        "uso": "ListIdentity"
+      },
+      {
+        "proto": "udp",
+        "porta": 2222,
+        "uso": "I/O cíclico"
+      },
+      {
+        "proto": "tcp",
+        "porta": "{modbus}",
+        "uso": "Modbus TCP"
+      }
+    ],
+    "seSemIp": {
+      "modbus": 5020
+    }
+  },
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": [
+      "docs/0495000C01100100_KUKA_KRC4_SIM.eds",
+      "docs/GVL_ROBO.st",
+      "docs/PRG_ROBO.st"
+    ]
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "laboratorio",
+    "redes-ip",
+    "ethernetip-cip",
+    "arquivo-eds",
+    "modbus-tcp"
+  ],
+  "cor": "#E0661A",
+  "icone": "icone.svg",
+  "ordem": 300,
+  "pacote": "kuka-kr-agilus-sim",
+  "variaveis": {
+    "modbus": 502
+  }
+}

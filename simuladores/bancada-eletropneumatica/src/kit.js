@@ -103,9 +103,9 @@ const CATALOGO = [
   { cat: 'Válvulas direcionais', tipos: ['v52_sol', 'v52_sol2', 'v32_sol', 'v52_pil', 'v32_botao'] },
   { cat: 'Válvulas de fluxo', tipos: ['fluxo', 'escape'] },
   { cat: 'Elementos lógicos', tipos: ['ou', 'e'] },
-  { cat: 'Medição e acessórios', tipos: ['manometro', 'pressostato', 't', 'distribuidor'] },
+  { cat: 'Medição e acessórios', tipos: ['manometro', 'pressostato', 'silenciador', 't', 'distribuidor'] },
   { cat: 'Processo', tipos: ['EST'] },
-  { cat: 'Comando elétrico: peças avulsas', tipos: ['botao_v', 'botao_r', 'chave1', 'emerg1', 'rele1', 'KT', 'lamp_v', 'lamp_r', 'lamp_a', 'sirene1'] },
+  { cat: 'Comando elétrico: peças avulsas', tipos: ['botao_v', 'botao_r', 'chave1', 'emerg1', 'rele1', 'contator', 'KT', 'lamp_v', 'lamp_r', 'lamp_a', 'sirene1'] },
   { cat: 'Comando elétrico: módulos prontos', tipos: ['CLP', 'BOT', 'REL', 'SIN'] },
 ];
 const TIPOS = {
@@ -121,6 +121,7 @@ const TIPOS = {
   ou: { nome: 'Válvula alternadora (elemento OU)', plano: 'placa', ar: true },
   e: { nome: 'Válvula de simultaneidade (elemento E)', plano: 'placa', ar: true },
   manometro: { nome: 'Manômetro avulso 0 a 10 bar', plano: 'placa', ar: true },
+  silenciador: { nome: 'Silenciador de escape, de bronze sinterizado, com engate rápido', plano: 'placa', ar: true },
   pressostato: { nome: 'Pressostato ajustável com contato NA', plano: 'placa', ar: true, el: true },
   t: { nome: 'Conexão T', plano: 'placa', ar: true },
   distribuidor: { nome: 'Bloco distribuidor de 8 saídas, alimentado por tubo em qualquer uma delas', plano: 'placa', ar: true },
@@ -131,7 +132,8 @@ const TIPOS = {
   KT: { nome: 'Relé de tempo (retardo na energização)', plano: 'quadro', el: true },
   botao_v: { nome: 'Botão pulsador verde (1 NA + 1 NF)', plano: 'quadro', el: true }, botao_r: { nome: 'Botão pulsador vermelho (1 NA + 1 NF)', plano: 'quadro', el: true },
   chave1: { nome: 'Chave seletora de 2 posições (1 NA + 1 NF)', plano: 'quadro', el: true }, emerg1: { nome: 'Botão de emergência (1 NF + 1 NA)', plano: 'quadro', el: true },
-  rele1: { nome: 'Relé auxiliar / contator (bobina 24 Vcc, 2 NA + 1 NF)', plano: 'quadro', el: true },
+  rele1: { nome: 'Relé auxiliar (bobina 24 Vcc, 2 NA + 1 NF)', plano: 'quadro', el: true },
+  contator: { nome: 'Contator WEG CWB9-11-30C03 (bobina 24 Vcc, 3 polos + 1 NA + 1 NF) com bloco de contatos auxiliares frontal BFB-22 (2 NA + 2 NF)', plano: 'quadro', el: true },
   lamp_v: { nome: 'Sinaleiro verde', plano: 'quadro', el: true }, lamp_r: { nome: 'Sinaleiro vermelho', plano: 'quadro', el: true }, lamp_a: { nome: 'Sinaleiro amarelo', plano: 'quadro', el: true }, sirene1: { nome: 'Sinal sonoro (buzzer)', plano: 'quadro', el: true },
   SIN: { nome: 'Módulo de sinalização: três sinaleiros e sinal sonoro', plano: 'quadro', el: true },
 };
@@ -151,13 +153,14 @@ function novoId(tipo, usados) {
     case 'v32_botao': return livre((k) => `1S${k}`, 3);
     case 'ou': case 'e': case 'escape': return livre((k) => `0V${k}`, 4);
     case 'manometro': return livre((k) => `0P${k}`, 2);
+    case 'silenciador': return livre((k) => `SL${k}`, 1);
     case 'pressostato': return livre((k) => `B${k}`, 4);
     case 't': return livre((k) => `T${k}`, 4);
     case 'distribuidor': return livre((k) => `0D${k}`, 2);
     case 'KT': return livre((k) => `KT${k}`, 2);
     case 'BOT': case 'REL': case 'SIN': { const [L, n] = tipo === 'BOT' ? ['S', 4] : tipo === 'REL' ? ['K', 3] : ['H', 4]; for (let k = 1; k < 400; k++) if (Array.from({ length: n }, (_, i) => `${L}${k + i}`).every((q) => !usados.has(q)) && !usados.has(`${tipo}-${k}`)) return `${tipo}-${k}`; return null; }   // módulo: o primeiro bloco de números livres
     case 'botao_v': case 'botao_r': case 'chave1': case 'emerg1': return livre((k) => `S${k}`, 4);
-    case 'rele1': return livre((k) => `K${k}`, 4);
+    case 'rele1': case 'contator': return livre((k) => `K${k}`, 4);
     case 'lamp_v': case 'lamp_r': case 'lamp_a': case 'sirene1': return livre((k) => `H${k}`, 5);
     default: return null;
   }
@@ -178,6 +181,7 @@ function gerar(tipo, id) {
     case 'escape': p(id, tipo, T.nome, ['1', '2', '3']); break;
     case 'ou': case 'e': p(id, tipo, T.nome, ['1', '11', '2']); break;
     case 'manometro': p(id, tipo, T.nome, ['1']); break;
+    case 'silenciador': p(id, tipo, T.nome, ['1']); break;
     case 't': p(id, tipo, T.nome, ['a', 'b', 'c']); break;
     case 'distribuidor': p(id, tipo, 'Bloco distribuidor de 8 saídas (alimentado por tubo)', ['1', '2', '3', '4', '5', '6', '7', '8']); break;
     case 'pressostato': p(id, tipo, `${T.nome} (13-14)`, ['1'], { ajuste: 4 }); e(id, 'contato_press', `Contato do pressostato ${id}`, ['13', '14'], { contatos: [['13', '14', 'na']] }); break;
@@ -197,6 +201,9 @@ function gerar(tipo, id) {
     case 'botao_v': case 'botao_r': { const cor = tipo === 'botao_v' ? 'verde' : 'vermelho'; e(id, 'botao', `Botão pulsador ${cor}`, ['13', '14', '21', '22'], { contatos: [['13', '14', 'na'], ['21', '22', 'nf']], cor }); break; }
     case 'chave1': e(id, 'chave', 'Chave seletora de 2 posições com trava', ['13', '14', '21', '22'], { contatos: [['13', '14', 'na'], ['21', '22', 'nf']], trava: true }); break;
     case 'emerg1': e(id, 'emergencia', 'Botão de emergência (cogumelo com trava)', ['11', '12', '23', '24'], { contatos: [['11', '12', 'nf'], ['23', '24', 'na']], trava: true }); break;
+    // Contator WEG CWB9-11-30C03: polos de força 1-2, 3-4, 5-6; auxiliares incorporados 13-14 (NA) e 21-22 (NF); bloco frontal BFB-22 com 53-54 e 83-84 (NA), 61-62 e 71-72 (NF).
+    // Bobina em corrente contínua: 5,8 W em 24 V, cerca de 99 ohms (catálogo CWB, bobinas CC do CWB9 ao CWB38).
+    case 'contator': e(id, 'rele', `Contator ${id}: WEG CWB9-11-30C03 com bloco auxiliar BFB-22 (bobina 24 Vcc)`, ['A1', 'A2', '1', '2', '3', '4', '5', '6', '13', '14', '21', '22', '53', '54', '61', '62', '71', '72', '83', '84'], { carga: ['A1', 'A2'], contatos: [['1', '2', 'na'], ['3', '4', 'na'], ['5', '6', 'na'], ['13', '14', 'na'], ['21', '22', 'nf'], ['53', '54', 'na'], ['61', '62', 'nf'], ['71', '72', 'nf'], ['83', '84', 'na']], ohm: 99, contator: true }); break;
     case 'rele1': e(id, 'rele', `Relé auxiliar ${id} (bobina 24 Vcc)`, ['A1', 'A2', '13', '14', '23', '24', '31', '32'], { carga: ['A1', 'A2'], contatos: [['13', '14', 'na'], ['23', '24', 'na'], ['31', '32', 'nf']], ohm: 480 }); break;
     case 'lamp_v': case 'lamp_r': case 'lamp_a': { const cor = { lamp_v: 'verde', lamp_r: 'vermelho', lamp_a: 'amarelo' }[tipo]; e(id, 'lampada', `Sinaleiro ${cor}`, ['X1', 'X2'], { carga: ['X1', 'X2'], cor, ohm: 1200 }); break; }
     case 'sirene1': e(id, 'sirene', 'Sinal sonoro (buzzer)', ['1', '2'], { carga: ['1', '2'], ohm: 800 }); break;
@@ -229,4 +236,6 @@ function nomePonto(p, vias = VIAS) {
   return `borne ${v} de ${c}`;
 }
 
-module.exports = { PN, EL, PN_ID, EL_ID, VIAS, BORNES, CLP_I, CLP_Q, nomePonto, ARMARIO, MONTAVEIS, POS, ESTACAO, QUADRO, DE_FABRICA, dono, CATALOGO, TIPOS, TIPO_FABRICA, SEMPRE, MODULOS, novoId, gerar, montarKit };
+/** Cores de cabo que o aluno pode escolher (cabos de segurança de 4 mm). Sem cor escolhida, vale a automática: vermelho no +24 V, azul no 0 V, preto no resto. */
+const CORES_CABO = { vermelho: ['Vermelho', '#c9261c'], azul: ['Azul', '#1b55a8'], preto: ['Preto', '#17181a'], verde: ['Verde', '#1f8a3a'], amarelo: ['Amarelo', '#e0b400'], laranja: ['Laranja', '#e8791c'], marrom: ['Marrom', '#6b4226'], cinza: ['Cinza', '#8a8f94'], branco: ['Branco', '#ecece6'], violeta: ['Violeta', '#7a3fa0'] };
+module.exports = { CORES_CABO, PN, EL, PN_ID, EL_ID, VIAS, BORNES, CLP_I, CLP_Q, nomePonto, ARMARIO, MONTAVEIS, POS, ESTACAO, QUADRO, DE_FABRICA, dono, CATALOGO, TIPOS, TIPO_FABRICA, SEMPRE, MODULOS, novoId, gerar, montarKit };

@@ -18,9 +18,10 @@ const F = motor.fixos();
 /** Relê o kit vivo do núcleo (muda quando o aluno acrescenta ou retira uma unidade a mais). */
 function refrescarKit() { Object.assign(F, motor.fixos()); F.rotulo = (i) => (i === 'EST' ? '1A 2A 3A' : F.tipos[F.tipoItem[i]].plano === 'quadro' && F.comps[i] ? F.comps[i].join(' ') : i); F.viasSet = new Set(); F.pn.forEach((c) => c.vias.forEach((v) => F.viasSet.add(`${c.id}:${v}`))); F.bornesSet = new Set(); F.el.forEach((c) => c.bornes.forEach((b) => F.bornesSet.add(`${c.id}:${b}`))); }
 refrescarKit();
+let corCabo = 'auto';
 let S = motor.estado(), pend = null, modo3d = null, mmAtivo = false, proxPonta = 'v', arrumando = false, sobre = null, escolhido = null, ligSobre = null;
 // ---------------------------------------------------------------- desfazer e refazer (Ctrl+Z / Ctrl+Y): fotos da montagem antes de cada mudança
-const ESTRUTURA = new Set(['montar', 'retirar', 'tubo', 'fio', 'limpar', 'guardar', 'gabarito', 'fabrica', 'mover', 'dmover', 'forma']), pilha = [], refeitos = []; let ultFoto = { k: '', t: 0 };
+const ESTRUTURA = new Set(['montar', 'retirar', 'tubo', 'fio', 'cor', 'limpar', 'guardar', 'gabarito', 'fabrica', 'mover', 'dmover', 'forma']), pilha = [], refeitos = []; let ultFoto = { k: '', t: 0 };
 function fotografar(c) { const k = `${c.cmd}:${c.id || c.k || ''}`, t = performance.now(), junta = (c.cmd === 'mover' || c.cmd === 'dmover' || c.cmd === 'forma') && k === ultFoto.k && t - ultFoto.t < 900; ultFoto = { k, t }; if (junta) return;
   pilha.push({ g: motor.foto(), prog: c.cmd === 'gabarito' }); if (pilha.length > 40) pilha.shift(); refeitos.length = 0; }
 function voltar(de, para, texto) { const f = de.pop(); if (!f) return toast(de === pilha ? 'Nada para desfazer.' : 'Nada para refazer.'); para.push({ g: motor.foto(), prog: f.prog }); motor.comando({ cmd: 'restaurar', g: f.g, prog: f.prog }); ultFoto = { k: '', t: 0 }; refrescarKit(); S = motor.estado(); if (escolhido && !S.montados.includes(escolhido) && !F.sempre.includes(escolhido)) escolhido = null; pend = null; toast(texto); refletir(); setTimeout(focar, 80); }
@@ -31,7 +32,7 @@ const compsDe = (item) => new Set([item].concat(F.pn.concat(F.el).filter((c) => 
 
 const api = {
   avisar: (m) => toast(m, 'alerta'),
-  imagemCaiu() { toast('O 3D ficou lento neste computador: a imagem passou para o modo leve. Para voltar, escolha "alta" em Imagem.', 'alerta'); },
+  imagemCaiu() { toast('O 3D ficou lento neste computador: tirei a sombra de contato para aliviar (a resolução continua cheia). Para voltar, escolha "alta" em Imagem.', 'alerta'); },
   /** interno = comando automático (o 3D achando lugar, o diagrama guardando onde o símbolo caiu): não vira um passo do desfazer. */
   enviar(c, interno) {
     if (c.cmd === 'compressor' && c.emerg === 'alternar') c = { cmd: 'compressor', emerg: !S.pn.comp.emerg };
@@ -39,12 +40,18 @@ const api = {
     const r = motor.comando(c); if (antes >= 0 && r.ok === false && pilha.length > antes) pilha.pop(); if (r.msg) toast(r.msg, r.ok === false ? 'erro' : ''); return Promise.resolve(r);
   },
   /** Clique num ponto de ligação (via ou borne), vindo do 3D ou de um diagrama. */
+  /** Ligação feita de uma vez (o 3D, quando o fio é arrastado de um ponto ao outro). */
+  ligar(a, b) { pend = null; if (a !== b) { if (F.viasSet.has(a) !== F.viasSet.has(b)) toast('Tubo liga via pneumática com via pneumática; cabo liga borne com borne.', 'alerta'); else api.enviar(F.viasSet.has(a) ? { cmd: 'tubo', a, b } : { cmd: 'fio', a, b, cor: corCabo }); } refletir(); },
+  /** Cor escolhida para os próximos cabos ('auto' = vermelho no +24 V, azul no 0 V, preto no resto). */
+  corCabo: () => (corCabo === 'auto' ? null : corCabo),
+  /** Pintar um cabo que já existe com a cor escolhida (botão direito no cabo, ou tecla C com o ponteiro em cima). */
+  pintar(k) { const [a, b] = k.split('|'); if (F.viasSet.has(a)) return; api.enviar({ cmd: 'cor', a, b, cor: corCabo }).then((r) => { if (r.ok !== false) toast(corCabo === 'auto' ? 'Cabo de volta à cor automática.' : `Cabo pintado de ${F.coresCabo[corCabo][0].toLowerCase()}.`); }); },
   ponto(id) {
     const via = F.viasSet.has(id);
     if (mmAtivo && !via) { motor.comando({ cmd: 'multimetro', [proxPonta]: id }); proxPonta = proxPonta === 'v' ? 'p' : 'v'; return refletir(); }
     if (!pend) pend = id; else if (pend === id) pend = null;
     else if (F.viasSet.has(pend) !== via) { toast('Tubo liga via pneumática com via pneumática; cabo liga borne com borne.', 'alerta'); pend = id; }
-    else { api.enviar({ cmd: via ? 'tubo' : 'fio', a: pend, b: id }); pend = null; }
+    else { api.enviar(via ? { cmd: 'tubo', a: pend, b: id } : { cmd: 'fio', a: pend, b: id, cor: corCabo }); pend = null; }
     refletir();
   },
   remover(l) { api.enviar({ cmd: l.tipo, a: l.a, b: l.b, tirar: true }); },
@@ -82,7 +89,8 @@ const api = {
   sumiu(id) { if (escolhido === id) { escolhido = null; setTimeout(focar, 0); } },
   montar(id) { api.enviar({ cmd: 'montar', id }); },
   /** Excluir da bancada, sem pergunta: sai a peça com os tubos e os cabos dela. Ctrl+Z traz tudo de volta. */
-  retirar(idOuComp) { const id = F.tipoItem[idOuComp] ? idOuComp : F.donos[idOuComp]; if (!id || F.sempre.includes(id)) return toast('Essa peça é fixa da bancada: não sai.', 'alerta'); if (escolhido === id) escolhido = null; api.enviar({ cmd: 'retirar', id }); focar(); },
+  retirar(idOuComp) { const id = F.tipoItem[idOuComp] ? idOuComp : F.donos[idOuComp]; if (!id || F.sempre.includes(id)) return toast('Essa peça é fixa da bancada: não sai.', 'alerta'); if (escolhido === id) escolhido = null; $('#popAjuste').hidden = true; const modulo = /^(BOT|REL|SIN)$/.test(F.tipoItem[id]) ? compsDe(id) : null;
+    api.enviar({ cmd: 'retirar', id }).then((r) => { if (modulo && r.ok !== false) toast(`Saiu o módulo inteiro (${[...modulo].filter((c) => /^[SKH]\d/.test(c)).join(', ')}): ele é uma peça só. Para peças soltas, use as avulsas da paleta. Ctrl+Z desfaz.`); }); focar(); },
   excluir() { if (ligSobre) { const [a, b] = ligSobre.split('|'); const k = ligSobre; api.sobreLig(null); return api.remover({ tipo: F.viasSet.has(a) ? 'tubo' : 'fio', a, b, k }); } if (!escolhido) return toast('Clique numa peça (ou num símbolo) e aperte Delete.', 'alerta'); api.retirar(escolhido); },
   estudio(id) { const c = F.pn.concat(F.el).find((q) => q.id === id), alvo = estudio.tem(id) ? id : c && estudio.temItem(c.tipo) ? c.tipo : c && c.tipo === 'rele' ? 'rele' : null; if (alvo) estudio.abrir(alvo); else if (c) toast(`${id}: ${c.nome}`); },
   multimetro() { ligarMM(!mmAtivo); },
@@ -92,15 +100,19 @@ const api = {
 function focar() { const i = sobre || escolhido, cs = i ? compsDe(i) : new Set(); p3d.foco(i); p3d.selecionar(escolhido); folha.eco(cs);
   const info = escolhido ? p3d.info(escolhido) : null, b = $('#selItem'); b.hidden = !info; clearTimeout(focar.t); if (escolhido && !info && S.montados.includes(escolhido)) focar.t = setTimeout(focar, 250);   /* a peça acabou de entrar e o 3D ainda não a desenhou: tenta de novo */ $$('[data-a="excluir"]').forEach((e) => { e.disabled = !(info && info.sai); }); if (!info) return;
   const tp = F.tipoItem[escolhido]; $('#selNome').textContent = tp && NOME_CURTO[tp] ? `${F.rotulo(escolhido)} · ${NOME_CURTO[tp]}` : info.nome; b.querySelector('[data-s=girar]').hidden = !info.gira; b.querySelector('[data-s=excluir]').hidden = !info.sai; b.querySelector('[data-s=dentro]').hidden = !info.estudio; b.dataset.estudio = info.estudio || ''; }
+// seletor da cor do cabo: aparece na barra do diagrama e na dica de "Ligar cabos no 3D"; a escolha vale para os dois
+function coresCabo() { for (const e of $$('.cores-cabo')) { e.title = 'Cor dos próximos cabos. Para pintar um cabo que já existe: botão direito nele, ou ponteiro em cima e tecla C.';
+  e.innerHTML = `<small>Cor do cabo</small><button data-cor="auto" class="${corCabo === 'auto' ? 'sel' : ''}" title="Automática: vermelho no +24 V, azul no 0 V, preto no resto">auto</button>` + Object.entries(F.coresCabo).map(([k, v]) => `<button data-cor="${k}" class="${corCabo === k ? 'sel' : ''}" style="background:${v[1]}" title="${v[0]}" aria-label="${v[0]}"></button>`).join(''); } }
+document.addEventListener('click', (ev) => { const b = ev.target.closest('.cores-cabo [data-cor]'); if (!b) return; corCabo = b.dataset.cor; guarda.por('ep.corcabo', corCabo); coresCabo(); });
 function refletir() { folha.pendente(pend); p3d.modo(mmAtivo ? 'mm' : modo3d, pend); const d = $('#dica-ligar');
   d.hidden = !modo3d && !mmAtivo && !arrumando; if (arrumando) d.innerHTML = '<b>Arrumar a bancada.</b> Arraste uma peça para mudar de lugar (ela não atravessa as outras). Puxe as bolinhas dos tubos (azuis) e dos cabos (laranja) para dar a forma que quiser; dois cliques na bolinha voltam ao traçado automático.'; if (mmAtivo) d.innerHTML = `<b>Multímetro.</b> Clique num borne para encostar a ponta <b style="color:#ff6a5e">${proxPonta === 'v' ? 'vermelha' : 'preta'}</b>${proxPonta === 'v' ? '' : ' (COM)'}. Em Ω, desligue a fonte antes.`;
-  else if (modo3d) d.innerHTML = modo3d === 'ar' ? `<b>Tubos no 3D.</b> ${pend ? 'Agora clique na outra conexão.' : 'Clique numa conexão (ponto azul) e depois na outra. Clique num tubo para tirar.'}` : `<b>Cabos no 3D.</b> ${pend ? 'Agora clique no outro borne.' : 'Clique num borne (ponto amarelo) e depois no outro. Clique num cabo para tirar.'}`; }
+  else if (modo3d) d.innerHTML = modo3d === 'ar' ? `<b>Tubos no 3D.</b> ${pend ? 'Agora clique na outra conexão.' : '<b>Arraste</b> de uma conexão (ponto azul) até a outra, ou clique numa e depois na outra. Puxe um tubo pelo meio para dar forma; clique nele para tirar.'}` : `<b>Cabos no 3D.</b> ${pend ? 'Agora clique no outro borne.' : '<b>Arraste</b> de um borne (ponto amarelo) até o outro, ou clique num e depois no outro. Puxe um cabo pelo meio para dar forma; clique nele para tirar.'} <span class="cores-cabo"></span>`; if (modo3d === 'el') coresCabo(); }
 function arrumar(on) { arrumando = on; if (on) { if (mmAtivo) ligarMM(false); modo3d = null; pend = null; $('#btnTubo3d').classList.remove('ativo'); $('#btnCabo3d').classList.remove('ativo'); } $('#btnArrumar').classList.toggle('ativo', on); p3d.arrumar(on); refletir(); }
 function ligarMM(on) { if (on && arrumando) arrumar(false); mmAtivo = on; proxPonta = 'v'; pend = null; if (on) { modo3d = null; motor.comando({ cmd: 'multimetro', modo: S.mm.modo === 'off' ? 'V' : S.mm.modo, v: null, p: null }); } else motor.comando({ cmd: 'multimetro', modo: 'off', v: null, p: null });
   folha.multimetro(on); $('#btnMM3d').classList.toggle('ativo', on); $('#btnTubo3d').classList.remove('ativo'); $('#btnCabo3d').classList.remove('ativo'); $('#mmFlutua').hidden = !on; refletir(); }
 
 const p3d = criarBancada3D($('#cena3d'), F, api);
-const folha = criarFolha($('#doca-folha'), F, api), dgP = folha.pn, dgE = folha.el;
+const folha = criarFolha($('#doca-folha'), F, api), dgP = folha.pn, dgE = folha.el; corCabo = guarda.ler('ep.corcabo', 'auto'); if (corCabo !== 'auto' && !F.coresCabo[corCabo]) corCabo = 'auto'; coresCabo();
 const lad = criarLadder($('#doca-ladder'), F, api);
 const estudio = criarEstudio($('#estudio'), api);
 
@@ -118,6 +130,9 @@ $('#btnTubo3d').addEventListener('click', () => modoLigar('ar')); $('#btnCabo3d'
 $('#mmModo').addEventListener('click', () => api.multimetroModo());
 $('#btnArrumar').addEventListener('click', () => arrumar(!arrumando));
 $('#selItem').addEventListener('click', (ev) => { const a = ev.target.dataset.s; if (!a || !escolhido) return; if (a === 'girar') { if (!p3d.girar(escolhido)) toast('Não dá para girar aqui: bateria em outra peça ou sairia da placa. Afaste primeiro.', 'alerta'); } else if (a === 'dentro') estudio.abrir($('#selItem').dataset.estudio); else if (a === 'excluir') api.excluir(); else { escolhido = null; focar(); } });
+// barras recolhíveis: o botão ☰ esconde os botões e as opções do 3D (e o do diagrama, a barra do diagrama) para sobrar tela
+function barra3d(v) { $('#vistas').classList.toggle('recolhida', v); $('#btnBarra').textContent = v ? '☰ Botões' : '☰'; guarda.por('ep.barra3d', v ? 1 : 0); }
+$('#btnBarra').addEventListener('click', () => barra3d(!$('#vistas').classList.contains('recolhida'))); barra3d(!!guarda.ler('ep.barra3d', 0));
 $('#btnDesfazer').addEventListener('click', desfazer); $('#btnRefazer').addEventListener('click', refazer); $('#btnMais').addEventListener('click', () => { lado(true); aba('componentes'); });
 $('#chkRotulos').addEventListener('change', (ev) => p3d.rotulos(ev.target.checked)); $('#chkPressao').addEventListener('change', (ev) => p3d.pressao(ev.target.checked));
 $('#selImagem').value = preferenciaImagem(); $('#selImagem').addEventListener('change', (ev) => { gravarPreferenciaImagem(ev.target.value); p3d.imagem(ev.target.value); });
@@ -131,6 +146,8 @@ window.addEventListener('keydown', (ev) => { const t = ev.target, k = ev.key.toL
   if ((t && (t.isContentEditable || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !/^(range|checkbox|radio|button)$/.test(t.type)))) || !$('#estudio').hidden || !$('#ajuda').hidden) return;
   if ((ev.key === 'Delete' || ev.key === 'Backspace') && (ligSobre || escolhido)) { ev.preventDefault(); api.excluir(); }
   else if (cmd && k === 'z' && !ev.shiftKey) { ev.preventDefault(); desfazer(); } else if (cmd && (k === 'y' || (k === 'z' && ev.shiftKey))) { ev.preventDefault(); refazer(); }
+  else if (k === 'b' && !cmd) barra3d(!$('#vistas').classList.contains('recolhida'));
+  else if (k === 'c' && !cmd && ligSobre && !F.viasSet.has(ligSobre.split('|')[0])) api.pintar(ligSobre);
   else if (k === 'r' && !cmd && escolhido) { const i = p3d.info(escolhido); if (i && i.gira && !p3d.girar(escolhido)) toast('Não dá para girar aqui: bateria em outra peça ou sairia da placa.', 'alerta'); } });
 
 // ---------------------------------------------------------------- painel dos diagramas solto: janela que se arrasta e se redimensiona

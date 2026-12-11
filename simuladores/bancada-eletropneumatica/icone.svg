@@ -1,66 +1,110 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Bancada didática de eletropneumática: placa perfilada com Lubrefil, botoeiras, CLP, válvula 5/2 com solenoide e cilindro de dupla ação com sensores">
   <defs>
-    <linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f2"/><stop offset=".5" stop-color="#c3c9cd"/><stop offset="1" stop-color="#9aa2a7"/></linearGradient>
-    <linearGradient id="inox" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f9fa"/><stop offset=".45" stop-color="#b9c0c5"/><stop offset="1" stop-color="#7e878d"/></linearGradient>
-    <linearGradient id="placa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dddf"/><stop offset="1" stop-color="#aeb5b9"/></linearGradient>
-    <linearGradient id="clp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b7986"/><stop offset="1" stop-color="#4a5661"/></linearGradient>
-    <linearGradient id="copo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe6f2" stop-opacity=".9"/><stop offset=".5" stop-color="#f4fbff" stop-opacity=".7"/><stop offset="1" stop-color="#a9cfe2" stop-opacity=".9"/></linearGradient>
-    <linearGradient id="preto" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d41"/><stop offset="1" stop-color="#141517"/></linearGradient>
+    <linearGradient id="epPlaca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9ECEE"/><stop offset="1" stop-color="#C3C9CD"/></linearGradient>
+    <linearGradient id="epRanhura" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8E979C"/><stop offset=".5" stop-color="#B1B9BE"/><stop offset="1" stop-color="#F4F6F7"/></linearGradient>
+    <linearGradient id="epAlu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5F7F8"/><stop offset=".45" stop-color="#C6CDD1"/><stop offset="1" stop-color="#8F989E"/></linearGradient>
+    <linearGradient id="epCromo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7E888E"/><stop offset=".35" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#C9D0D4"/><stop offset="1" stop-color="#6F7980"/></linearGradient>
+    <linearGradient id="epTampa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5D656C"/><stop offset="1" stop-color="#2E3439"/></linearGradient>
+    <linearGradient id="epPreto" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4E53"/><stop offset="1" stop-color="#16181B"/></linearGradient>
+    <linearGradient id="epAzul" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FB4F0"/><stop offset="1" stop-color="#0A6FB4"/></linearGradient>
+    <linearGradient id="epCopo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#BFDDEC" stop-opacity=".95"/><stop offset=".45" stop-color="#F6FCFF" stop-opacity=".8"/><stop offset="1" stop-color="#9CC6DB" stop-opacity=".95"/></linearGradient>
+    <linearGradient id="epClp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E7D89"/><stop offset="1" stop-color="#45525D"/></linearGradient>
+    <linearGradient id="epCaixa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F4F2"/><stop offset="1" stop-color="#C9CDCB"/></linearGradient>
+    <radialGradient id="epVidro" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E3E8EA"/></radialGradient>
+    <radialGradient id="epVerde" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#D6FFD0"/><stop offset=".45" stop-color="#46E25F"/><stop offset="1" stop-color="#14862A"/></radialGradient>
   </defs>
-  <ellipse cx="160" cy="222" rx="142" ry="11" fill="#000" opacity=".16"/>
-  <!-- placa perfilada -->
-  <path d="M22 168 L298 168 L312 214 L8 214 Z" fill="url(#placa)" stroke="#7b848a" stroke-width="1.2"/>
-  <g stroke="#6b7378" stroke-width="1.6" opacity=".7"><path d="M19 178H301"/><path d="M16 189H304"/><path d="M12 201H308"/></g>
-  <!-- quadro elétrico com o S7-1200 -->
-  <rect x="26" y="22" width="268" height="78" rx="3" fill="#dfe2e2" stroke="#8d959a" stroke-width="1.2"/>
-  <rect x="26" y="22" width="268" height="9" rx="2" fill="#16191c"/>
-  <rect x="38" y="40" width="72" height="50" rx="3" fill="url(#clp)" stroke="#333c44" stroke-width="1"/>
-  <rect x="38" y="52" width="72" height="1.2" fill="#262d34"/><rect x="38" y="77" width="72" height="1.2" fill="#262d34"/>
-  <text x="74" y="49" font-family="Arial" font-size="6" font-weight="700" fill="#e4e9ed" text-anchor="middle">S7-1200</text>
-  <g fill="#35d04a"><rect x="62" y="57" width="4" height="2.4"/><rect x="69" y="57" width="4" height="2.4"/><rect x="83" y="57" width="4" height="2.4"/><rect x="62" y="70" width="4" height="2.4"/></g>
-  <g fill="#2a323a"><rect x="76" y="57" width="4" height="2.4"/><rect x="90" y="57" width="4" height="2.4"/><rect x="97" y="57" width="4" height="2.4"/><rect x="69" y="70" width="4" height="2.4"/><rect x="76" y="70" width="4" height="2.4"/></g>
-  <circle cx="45" cy="58" r="1.6" fill="#35d04a"/>
-  <!-- botoeiras e sinaleiro -->
-  <circle cx="136" cy="54" r="9" fill="#f0c400"/><circle cx="136" cy="54" r="6.2" fill="#c9261c"/>
-  <circle cx="162" cy="54" r="6.5" fill="#8d959a"/><circle cx="162" cy="54" r="4.8" fill="#1e9a3c"/>
-  <circle cx="186" cy="54" r="6.5" fill="#8d959a"/><circle cx="186" cy="54" r="4.8" fill="#c9261c"/>
-  <circle cx="214" cy="54" r="6.5" fill="#8d959a"/><circle cx="214" cy="54" r="4.8" fill="#7dff6a"/><circle cx="214" cy="54" r="9" fill="#7dff6a" opacity=".25"/>
-  <g fill="#16181a"><circle cx="130" cy="82" r="2.6"/><circle cx="142" cy="82" r="2.6"/><circle cx="162" cy="82" r="2.6"/><circle cx="186" cy="82" r="2.6"/><circle cx="214" cy="82" r="2.6"/></g>
-  <circle cx="246" cy="82" r="2.8" fill="#c9261c"/><circle cx="262" cy="82" r="2.8" fill="#1b55a8"/>
-  <rect x="238" y="42" width="34" height="18" rx="2" fill="#10140f"/><text x="255" y="55" font-family="Consolas, monospace" font-size="9" font-weight="700" fill="#7dff6a" text-anchor="middle">24 V</text>
-  <!-- cabos -->
-  <path d="M246 82 C246 120 236 128 222 132" fill="none" stroke="#c9261c" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M162 82 C162 118 196 112 208 130" fill="none" stroke="#16181a" stroke-width="2.2" stroke-linecap="round"/>
-  <!-- Lubrefil -->
-  <rect x="30" y="118" width="50" height="22" rx="3" fill="url(#alu)" stroke="#70797e"/>
-  <rect x="30" y="121" width="50" height="5" fill="#0a4f8a"/>
-  <rect x="50" y="106" width="12" height="12" rx="2" fill="url(#preto)"/><rect x="49" y="116" width="14" height="2.5" fill="#0091dc"/>
-  <path d="M35 140h16v20a8 8 0 0 1-16 0Z" fill="url(#copo)" stroke="#6f8894"/><path d="M59 140h16v20a8 8 0 0 1-16 0Z" fill="url(#copo)" stroke="#6f8894"/>
-  <rect x="40" y="145" width="6" height="13" fill="#c9a85a"/><rect x="61.5" y="153" width="11" height="12" rx="3" fill="#d9a21b" opacity=".8"/>
-  <circle cx="55" cy="131" r="8.5" fill="#fbfbf8" stroke="#16181a" stroke-width="1.6"/><path d="M55 131l-4.5-4" stroke="#c9261c" stroke-width="1.6" stroke-linecap="round"/>
-  <!-- válvula 5/2 com solenoide -->
-  <rect x="178" y="144" width="62" height="18" rx="2" fill="url(#alu)" stroke="#70797e"/>
-  <rect x="164" y="144" width="14" height="18" rx="2" fill="#5f666c"/><rect x="240" y="144" width="8" height="18" rx="2" fill="#5f666c"/>
-  <rect x="162" y="124" width="18" height="20" rx="2" fill="url(#preto)"/><rect x="160" y="118" width="22" height="8" rx="2" fill="url(#preto)"/><circle cx="171" cy="122" r="1.8" fill="#ffd21e"/>
-  <rect x="182" y="162" width="56" height="7" fill="#b9bfc3" stroke="#7b848a" stroke-width=".8"/>
-  <text x="209" y="156.5" font-family="Arial" font-size="6.5" font-weight="700" fill="#1b2a3a" text-anchor="middle">5/2</text>
-  <g fill="#cfd2d0" stroke="#7b848a" stroke-width=".7"><rect x="193" y="136" width="8" height="8"/><rect x="215" y="136" width="8" height="8"/></g>
-  <g fill="#0091dc"><rect x="193.5" y="132" width="7" height="4"/><rect x="215.500" y="132" width="7" height="4"/></g>
-  <!-- cilindro -->
-  <rect x="122" y="184" width="16" height="22" rx="2" fill="url(#alu)" stroke="#70797e"/>
-  <rect x="138" y="186.500" width="92" height="17" fill="url(#inox)" stroke="#70797e"/>
-  <rect x="230" y="184" width="16" height="22" rx="2" fill="url(#alu)" stroke="#70797e"/><rect x="246" y="188" width="9" height="14" fill="url(#alu)" stroke="#70797e"/>
-  <rect x="255" y="192.300" width="40" height="5.400" fill="url(#inox)" stroke="#70797e" stroke-width=".7"/><rect x="295" y="184" width="5" height="22" rx="1" fill="url(#alu)" stroke="#70797e"/>
-  <text x="184" y="198" font-family="Arial" font-size="6.5" font-weight="700" fill="#1b2a3a" text-anchor="middle">Ø20 × 100</text>
-  <rect x="142" y="180.500" width="20" height="5" rx="1" fill="#16181a"/><circle cx="158" cy="183" r="1.5" fill="#ffd21e"/>
-  <rect x="206" y="180.500" width="20" height="5" rx="1" fill="#16181a"/>
-  <g fill="#cfd2d0" stroke="#7b848a" stroke-width=".7"><rect x="126" y="176" width="8" height="8"/><rect x="234" y="176" width="8" height="8"/></g>
-  <g fill="#0091dc"><rect x="126.500" y="172" width="7" height="4"/><rect x="234.500" y="172" width="7" height="4"/></g>
-  <!-- tubos azuis -->
-  <g fill="none" stroke="#0091dc" stroke-width="3.2" stroke-linecap="round">
-    <path d="M80 129 C120 129 150 100 197 132"/>
-    <path d="M197 132 C196 110 132 130 130 172"/>
-    <path d="M219 132 C222 112 250 140 238 172"/>
+
+  <ellipse cx="160" cy="220" rx="150" ry="9" fill="#000" opacity=".16"/>
+
+  <!-- placa perfilada de alumínio -->
+  <rect x="6" y="14" width="308" height="200" rx="6" fill="url(#epPlaca)" stroke="#8C959A" stroke-width="1.4"/>
+  <g fill="url(#epRanhura)">
+    <rect x="12" y="30" width="296" height="4" rx="2"/><rect x="12" y="58" width="296" height="4" rx="2"/><rect x="12" y="86" width="296" height="4" rx="2"/>
+    <rect x="12" y="114" width="296" height="4" rx="2"/><rect x="12" y="142" width="296" height="4" rx="2"/><rect x="12" y="170" width="296" height="4" rx="2"/><rect x="12" y="198" width="296" height="4" rx="2"/>
   </g>
-  <g fill="none" stroke="#7fd0ff" stroke-width="1" stroke-linecap="round" opacity=".8"><path d="M82 128 C120 127 150 99 196 130"/><path d="M196 130 C194 110 131 130 129 170"/><path d="M220 130 C223 113 250 140 237 170"/></g>
+
+  <!-- Lubrefil: válvula de fechamento, filtro-regulador com manômetro e lubrificador -->
+  <rect x="20" y="52" width="80" height="20" rx="3" fill="url(#epAlu)" stroke="#6F797F" stroke-width="1.1"/>
+  <rect x="20" y="55" width="80" height="4" fill="#0A6FB4"/>
+  <rect x="22" y="38" width="16" height="15" rx="3" fill="url(#epAzul)" stroke="#075A93" stroke-width="1"/>
+  <rect x="66" y="36" width="14" height="17" rx="2" fill="url(#epPreto)"/><rect x="64" y="50" width="18" height="3.400" fill="#0A6FB4"/>
+  <path d="M40 72h18v32a9 9 0 0 1-18 0Z" fill="url(#epCopo)" stroke="#6F8894" stroke-width="1.1"/>
+  <path d="M41 98h16v6a8 8 0 0 1-16 0Z" fill="#C9A85A" opacity=".75"/>
+  <path d="M64 72h18v32a9 9 0 0 1-18 0Z" fill="url(#epCopo)" stroke="#6F8894" stroke-width="1.1"/>
+  <path d="M65 90h16v14a8 8 0 0 1-16 0Z" fill="#E0A21B" opacity=".75"/>
+  <rect x="46" y="75" width="2.200" height="24" rx="1" fill="#FFFFFF" opacity=".7"/><rect x="70" y="75" width="2.200" height="24" rx="1" fill="#FFFFFF" opacity=".7"/>
+  <rect x="46" y="112" width="6" height="6" rx="1" fill="#2E3439"/>
+  <circle cx="49" cy="40" r="14" fill="url(#epCromo)"/>
+  <circle cx="49" cy="40" r="11" fill="url(#epVidro)" stroke="#5F696F" stroke-width=".8"/>
+  <g stroke="#1C1F22" stroke-width="1.3" stroke-linecap="round"><path d="M41.200 47.800 L43.300 45.700"/><path d="M38 40 L41 40"/><path d="M41.200 32.200 L43.300 34.300"/><path d="M49 29 L49 32"/><path d="M56.800 32.200 L54.700 34.300"/><path d="M60 40 L57 40"/></g>
+  <path d="M55.500 32 A10 10 0 0 1 58.600 43" fill="none" stroke="#2E9E48" stroke-width="2.6"/>
+  <path d="M49 40 L56 33.500" stroke="#C62828" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="49" cy="40" r="2.2" fill="#16181A"/>
+  <rect x="100" y="57" width="10" height="10" rx="1.5" fill="url(#epAzul)"/>
+
+  <!-- botoeiras -->
+  <rect x="120" y="24" width="66" height="44" rx="4" fill="url(#epCaixa)" stroke="#8A9196" stroke-width="1.2"/>
+  <circle cx="136" cy="42" r="9" fill="#F0C400"/><circle cx="136" cy="42" r="6.200" fill="#C9261C"/><circle cx="134.500" cy="40.500" r="2" fill="#FF8A7E" opacity=".7"/>
+  <circle cx="158" cy="38" r="6.200" fill="#9AA1A6"/><circle cx="158" cy="38" r="4.600" fill="#1E9A3C"/>
+  <circle cx="174" cy="38" r="6.200" fill="#9AA1A6"/><circle cx="174" cy="38" r="4.600" fill="#C9261C"/>
+  <circle cx="166" cy="56" r="8" fill="#46E25F" opacity=".25"/><circle cx="166" cy="56" r="5" fill="url(#epVerde)" stroke="#8A9196" stroke-width="1.3"/>
+  <rect x="129" y="57" width="14" height="4" rx="1" fill="#2E3439" opacity=".55"/>
+
+  <!-- CLP -->
+  <rect x="200" y="20" width="104" height="58" rx="3" fill="url(#epClp)" stroke="#2F3A43" stroke-width="1.1"/>
+  <rect x="200" y="20" width="104" height="10" rx="2" fill="#2D353C"/>
+  <rect x="200" y="68" width="104" height="10" rx="2" fill="#2D353C"/>
+  <g fill="#8C969D"><rect x="205" y="23" width="6" height="4" rx="1"/><rect x="214" y="23" width="6" height="4" rx="1"/><rect x="223" y="23" width="6" height="4" rx="1"/><rect x="232" y="23" width="6" height="4" rx="1"/><rect x="241" y="23" width="6" height="4" rx="1"/><rect x="250" y="23" width="6" height="4" rx="1"/><rect x="259" y="23" width="6" height="4" rx="1"/><rect x="268" y="23" width="6" height="4" rx="1"/>
+    <rect x="205" y="71" width="6" height="4" rx="1"/><rect x="214" y="71" width="6" height="4" rx="1"/><rect x="223" y="71" width="6" height="4" rx="1"/><rect x="232" y="71" width="6" height="4" rx="1"/><rect x="241" y="71" width="6" height="4" rx="1"/><rect x="250" y="71" width="6" height="4" rx="1"/></g>
+  <rect x="208" y="35" width="30" height="28" rx="2" fill="#3A4650"/>
+  <g fill="#3FE05A"><circle cx="214" cy="41" r="2"/></g><g fill="#5C6A75"><circle cx="214" cy="49" r="2"/><circle cx="214" cy="57" r="2"/></g>
+  <rect x="220" y="39" width="14" height="3" rx="1" fill="#8EA0AD"/><rect x="220" y="47" width="14" height="3" rx="1" fill="#8EA0AD"/><rect x="220" y="55" width="14" height="3" rx="1" fill="#8EA0AD"/>
+  <g fill="#3FE05A"><rect x="246" y="38" width="5" height="3" rx=".8"/><rect x="254" y="38" width="5" height="3" rx=".8"/><rect x="270" y="38" width="5" height="3" rx=".8"/><rect x="246" y="56" width="5" height="3" rx=".8"/><rect x="262" y="56" width="5" height="3" rx=".8"/></g>
+  <g fill="#2A323A"><rect x="262" y="38" width="5" height="3" rx=".8"/><rect x="278" y="38" width="5" height="3" rx=".8"/><rect x="286" y="38" width="5" height="3" rx=".8"/><rect x="254" y="56" width="5" height="3" rx=".8"/><rect x="270" y="56" width="5" height="3" rx=".8"/><rect x="278" y="56" width="5" height="3" rx=".8"/></g>
+  <rect x="246" y="46" width="48" height="5" rx="1" fill="#55636E"/>
+
+  <!-- fios elétricos -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M226 76 C226 92 176 86 170 100" stroke="#D32F2F" stroke-width="2.6"/>
+    <path d="M238 76 C238 96 182 92 178 100" stroke="#1B55A8" stroke-width="2.6"/>
+    <path d="M160 32 C160 14 196 14 208 22" stroke="#16181A" stroke-width="2"/>
+  </g>
+
+  <!-- válvula 5/2 simples solenoide -->
+  <rect x="186" y="104" width="78" height="26" rx="2" fill="url(#epAlu)" stroke="#6F797F" stroke-width="1.1"/>
+  <rect x="190" y="108" width="70" height="2" fill="#FFFFFF" opacity=".6"/>
+  <rect x="264" y="106" width="12" height="22" rx="2" fill="#5F666C"/>
+  <rect x="160" y="100" width="28" height="32" rx="3" fill="url(#epPreto)"/>
+  <rect x="162" y="90" width="24" height="12" rx="2" fill="#5A6066" stroke="#2B3036" stroke-width="1"/>
+  <circle cx="174" cy="96" r="7" fill="#FFD21E" opacity=".35"/><circle cx="174" cy="96" r="3" fill="#FFE36A"/>
+  <circle cx="174" cy="118" r="3.2" fill="#0A6FB4"/>
+  <text x="225" y="124" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1B2A3A" text-anchor="middle">5/2</text>
+  <g fill="url(#epAzul)"><rect x="196" y="130" width="10" height="7" rx="1.5"/><rect x="244" y="130" width="10" height="7" rx="1.5"/><rect x="220" y="97" width="10" height="7" rx="1.5"/></g>
+
+  <!-- cilindro de dupla ação -->
+  <rect x="22" y="154" width="24" height="38" rx="3" fill="url(#epTampa)"/>
+  <rect x="46" y="158" width="184" height="30" fill="url(#epAlu)" stroke="#6F797F" stroke-width="1"/>
+  <g stroke="#8F989E" stroke-width="1.4"><path d="M46 166H230"/><path d="M46 180H230"/></g>
+  <rect x="50" y="160" width="176" height="3" fill="#FFFFFF" opacity=".6"/>
+  <rect x="230" y="154" width="24" height="38" rx="3" fill="url(#epTampa)"/>
+  <rect x="254" y="166" width="46" height="14" fill="url(#epCromo)" stroke="#6F7980" stroke-width=".8"/>
+  <rect x="268" y="164" width="9" height="18" rx="1.5" fill="#5A646B"/>
+  <rect x="298" y="160" width="10" height="26" rx="2" fill="url(#epAlu)" stroke="#6F797F" stroke-width="1"/>
+  <g fill="#9AA3A8"><circle cx="28" cy="159" r="1.6"/><circle cx="40" cy="159" r="1.6"/><circle cx="28" cy="187" r="1.6"/><circle cx="40" cy="187" r="1.6"/><circle cx="236" cy="159" r="1.6"/><circle cx="248" cy="159" r="1.6"/><circle cx="236" cy="187" r="1.6"/><circle cx="248" cy="187" r="1.6"/></g>
+  <g fill="url(#epAzul)"><rect x="29" y="146" width="10" height="8" rx="1.5"/><rect x="237" y="146" width="10" height="8" rx="1.5"/></g>
+  <!-- sensores magnéticos -->
+  <rect x="60" y="182" width="22" height="7" rx="2" fill="#17191C"/><circle cx="78" cy="185.500" r="2" fill="#4A4E53"/>
+  <rect x="194" y="182" width="22" height="7" rx="2" fill="#17191C"/>
+  <circle cx="212" cy="185.500" r="5" fill="#FFD21E" opacity=".35"/><circle cx="212" cy="185.500" r="2.2" fill="#FFE36A"/>
+  <path d="M60 186 C52 186 50 200 40 204" fill="none" stroke="#2E3439" stroke-width="2"/>
+  <path d="M216 186 C226 188 224 202 236 204" fill="none" stroke="#2E3439" stroke-width="2"/>
+
+  <!-- tubos azuis de poliuretano -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M110 62 C170 62 224 70 225 97" stroke="#0A86D0" stroke-width="4.4"/>
+    <path d="M201 137 C201 150 60 132 34 146" stroke="#0A86D0" stroke-width="4.4"/>
+    <path d="M249 137 C249 144 244 142 242 146" stroke="#0A86D0" stroke-width="4.4"/>
+    <path d="M110 61 C170 61 223 69 224 95" stroke="#9EDCFF" stroke-width="1.2" opacity=".8"/>
+    <path d="M200 136 C200 148 62 130 36 144" stroke="#9EDCFF" stroke-width="1.2" opacity=".8"/>
+  </g>
 </svg>

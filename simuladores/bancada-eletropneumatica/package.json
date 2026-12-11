@@ -1,6 +1,6 @@
 {
   "name": "sim-bancada-eletropneumatica",
-  "version": "1.6.0.1",
+  "version": "1.8.1.1",
   "description": "Bancada de eletropneumática - simulador do HUB de simuladores",
   "main": "server.js",
   "private": true,

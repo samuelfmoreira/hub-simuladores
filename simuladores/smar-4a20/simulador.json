@@ -1,0 +1,47 @@
+{
+  "id": "smar-4a20",
+  "nome": "Instrumentação 4–20 mA Smar (LD301 · TT301 · FY301)",
+  "fabricante": "Didática · Smar linha 301",
+  "tipo": "Instrumentação analógica",
+  "versao": "1.3.0.1",
+  "descricao": "Skid de aquecimento TQ-101 em 3D com transmissores Smar de nível, vazão e temperatura e dois posicionadores de válvula. O aluno opera a chave magnética (Z e S) como no instrumento, mede a malha com o multímetro, escala o 4–20 mA no CLP, trata as falhas NAMUR NE43 e fecha as malhas de nível e temperatura. Tem aula guiada, missões, Raio-X e CLP de teste interno.",
+  "protocolos": [
+    "Modbus TCP"
+  ],
+  "papel": "Cliente Modbus TCP: o CLP do aluno é o servidor",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3470,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": false,
+    "portas": [],
+    "descricaoIp": "cliente: não ocupa IP; conecta no IP do CLP (porta 502)"
+  },
+  "variaveis": {},
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": [
+      "docs/GVL_SIM.st",
+      "docs/PRG_TQ101.st"
+    ]
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "laboratorio",
+    "diagnostico",
+    "modbus-tcp"
+  ],
+  "cor": "#1D5FAE",
+  "icone": "icone.svg",
+  "ordem": 540,
+  "pacote": "sim-smar-4a20"
+}

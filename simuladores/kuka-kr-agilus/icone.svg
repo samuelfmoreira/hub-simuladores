@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Robô industrial KUKA KR AGILUS com garra de ventosas e smartPAD">
+  <defs>
+    <linearGradient id="lj" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB270"/><stop offset=".42" stop-color="#F66F12"/><stop offset="1" stop-color="#B94705"/></linearGradient>
+    <linearGradient id="ljv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFAE68"/><stop offset=".5" stop-color="#F36A0E"/><stop offset="1" stop-color="#BE4A06"/></linearGradient>
+    <linearGradient id="ljh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF9E52"/><stop offset=".55" stop-color="#EF650C"/><stop offset="1" stop-color="#B54404"/></linearGradient>
+    <radialGradient id="ljr" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#FFC08A"/><stop offset=".45" stop-color="#F56D10"/><stop offset="1" stop-color="#B04104"/></radialGradient>
+    <linearGradient id="pt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#565D64"/><stop offset=".5" stop-color="#2B3035"/><stop offset="1" stop-color="#14171A"/></linearGradient>
+    <linearGradient id="ptv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4C535A"/><stop offset=".35" stop-color="#2E3338"/><stop offset="1" stop-color="#121416"/></linearGradient>
+    <linearGradient id="al" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2F4F5"/><stop offset=".5" stop-color="#B9C0C6"/><stop offset="1" stop-color="#7E878F"/></linearGradient>
+    <linearGradient id="cx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E2B98A"/><stop offset="1" stop-color="#B98350"/></linearGradient>
+    <linearGradient id="cxl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A9743F"/><stop offset="1" stop-color="#8E5D2F"/></linearGradient>
+    <linearGradient id="pad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#E3E6E4"/><stop offset="1" stop-color="#B4BAB7"/></linearGradient>
+    <linearGradient id="grip" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2A2E32"/><stop offset=".5" stop-color="#4A5056"/><stop offset="1" stop-color="#23272A"/></linearGradient>
+    <linearGradient id="tela" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F7F9"/><stop offset="1" stop-color="#D3DAE0"/></linearGradient>
+    <radialGradient id="emg" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FF8A7A"/><stop offset=".5" stop-color="#E3211B"/><stop offset="1" stop-color="#9C0E0A"/></radialGradient>
+    <radialGradient id="mouse" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#6A727A"/><stop offset="1" stop-color="#15181B"/></radialGradient>
+    <radialGradient id="piso" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".26"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  </defs>
+
+  <!-- piso: sombras -->
+  <ellipse cx="104" cy="216" rx="98" ry="12" fill="url(#piso)"/>
+  <ellipse cx="252" cy="226" rx="66" ry="8" fill="url(#piso)"/>
+
+  <!-- cabo do smartPAD até o controlador -->
+  <path d="M46 204 C28 236 150 240 206 214" fill="none" stroke="#1A1D20" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M46 204 C28 236 150 240 206 214" fill="none" stroke="#5A6168" stroke-width="1" stroke-linecap="round" opacity=".6" transform="translate(0 -1.2)"/>
+
+  <!-- pedestal e base preta com a caixa de conexões -->
+  <rect x="50" y="204" width="104" height="10" rx="2.5" fill="#101214"/>
+  <rect x="34" y="180" width="34" height="27" rx="5" fill="url(#pt)"/>
+  <circle cx="45" cy="190" r="3.2" fill="#0C0D0F" stroke="#69717A" stroke-width="1"/><circle cx="56" cy="190" r="3.2" fill="#0C0D0F" stroke="#69717A" stroke-width="1"/>
+  <rect x="40" y="198" width="22" height="3" rx="1.5" fill="#F0640F"/>
+  <path d="M60 206 L64 172 Q66 160 80 160 L124 160 Q138 160 140 172 L144 206 Z" fill="url(#ptv)"/>
+  <path d="M66 172 Q68 163 80 163 L100 163" fill="none" stroke="#8A939B" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+  <rect x="62" y="194" width="80" height="3" fill="#000" opacity=".35"/>
+  <circle cx="70" cy="201" r="2" fill="#7B848C"/><circle cx="134" cy="201" r="2" fill="#7B848C"/>
+
+  <!-- coluna giratória (A1) -->
+  <path d="M68 162 L70 140 Q74 112 102 108 Q132 112 134 140 L136 162 Z" fill="url(#lj)" stroke="#9E3D04" stroke-width="1"/>
+  <path d="M74 138 Q78 118 100 113" fill="none" stroke="#FFD9B5" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+  <rect x="68" y="158" width="68" height="5" rx="1" fill="#8F3703" opacity=".55"/>
+
+  <!-- braço de ligação (A2 -> A3) -->
+  <path d="M84 136 Q78 128 82 116 L96 44 Q100 28 116 30 Q132 34 132 50 L124 132 Q122 146 108 148 Q92 148 84 136 Z" fill="url(#ljh)" stroke="#9E3D04" stroke-width="1"/>
+  <path d="M96 118 L106 54" fill="none" stroke="#FFD2A8" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <path d="M112 128 L120 60" fill="none" stroke="#8F3703" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+  <!-- junta A2 -->
+  <circle cx="104" cy="128" r="22" fill="url(#ljr)" stroke="#9E3D04" stroke-width="1"/>
+  <circle cx="104" cy="128" r="13.5" fill="none" stroke="#8F3703" stroke-width="1.3" opacity=".6"/>
+  <circle cx="104" cy="128" r="7.5" fill="url(#pt)"/>
+  <circle cx="102" cy="126" r="2.2" fill="#9098A0" opacity=".8"/>
+
+  <!-- antebraço (A3 -> punho) -->
+  <path d="M104 26 Q112 16 126 18 L214 34 Q228 38 228 52 Q226 66 212 68 L128 78 Q110 78 102 62 Q96 42 104 26 Z" fill="url(#ljv)" stroke="#9E3D04" stroke-width="1"/>
+  <path d="M124 24 L208 39" fill="none" stroke="#FFDDBE" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+  <path d="M132 73 L208 64" fill="none" stroke="#8F3703" stroke-width="1.2" stroke-linecap="round" opacity=".45"/>
+  <text x="146" y="57.5" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="15" letter-spacing=".6" fill="#16181A" transform="rotate(4 146 57)">KUKA</text>
+  <!-- junta A3 -->
+  <circle cx="118" cy="48" r="24" fill="url(#ljr)" stroke="#9E3D04" stroke-width="1"/>
+  <circle cx="118" cy="48" r="15" fill="none" stroke="#8F3703" stroke-width="1.3" opacity=".6"/>
+  <circle cx="118" cy="48" r="8" fill="url(#pt)"/>
+  <circle cx="116" cy="46" r="2.3" fill="#9098A0" opacity=".8"/>
+
+  <!-- punho (A5) apontando para baixo e flange -->
+  <path d="M206 40 Q222 34 234 44 Q244 54 240 68 L236 80 L212 80 L208 66 Q200 52 206 40 Z" fill="url(#lj)" stroke="#9E3D04" stroke-width="1"/>
+  <circle cx="224" cy="54" r="9" fill="none" stroke="#8F3703" stroke-width="1.2" opacity=".55"/>
+  <circle cx="224" cy="54" r="4.5" fill="url(#pt)"/>
+  <rect x="210" y="79" width="28" height="8" rx="2" fill="url(#pt)"/>
+  <rect x="216" y="87" width="16" height="6" fill="#3A4046"/>
+
+  <!-- caixa de papelão presa pelo vácuo -->
+  <path d="M184 112 L264 112 L264 150 L184 150 Z" fill="url(#cx)" stroke="#8A5A2B" stroke-width="1"/>
+  <path d="M264 112 L274 106 L274 143 L264 150 Z" fill="url(#cxl)" stroke="#7A4E25" stroke-width="1"/>
+  <path d="M184 112 L194 106 L274 106 L264 112 Z" fill="#EBCBA2" stroke="#8A5A2B" stroke-width="1"/>
+  <rect x="217" y="112" width="14" height="38" fill="#D9C3A0" opacity=".9"/>
+  <path d="M224 106 L231 106 L231 112 L217 112 Z" fill="#E6D4B6" opacity=".9"/>
+  <g stroke="#7A4E25" stroke-width="1.4" stroke-linecap="round" fill="none"><path d="M193 141 v-8 M190.500 136 l2.500 -3 l2.500 3"/><path d="M201 141 v-8 M198.500 136 l2.500 -3 l2.500 3"/></g>
+  <rect x="240" y="134" width="16" height="9" rx="1" fill="#FFFFFF" opacity=".75"/>
+  <path d="M242 137 h12 M242 140 h8" stroke="#5B4630" stroke-width="1"/>
+
+  <!-- garra de ventosas -->
+  <rect x="190" y="93" width="68" height="7" rx="2" fill="url(#al)" stroke="#6B747C" stroke-width=".8"/>
+  <path d="M258 96 C272 92 272 70 244 62" fill="none" stroke="#1F6FD0" stroke-width="2.2" stroke-linecap="round"/>
+  <g fill="#23272B">
+    <path d="M198 100 h10 v2.600 h-10z M195.500 102.600 h15 v2.600 h-15z M198 105.200 h10 v2.200 h-10z M194 107.400 h18 v3.200 q-9 1.600 -18 0z"/>
+    <path d="M240 100 h10 v2.600 h-10z M237.500 102.600 h15 v2.600 h-15z M240 105.200 h10 v2.200 h-10z M236 107.400 h18 v3.200 q-9 1.600 -18 0z"/>
+  </g>
+
+  <!-- smartPAD -->
+  <g transform="rotate(-5 252 190)">
+    <path d="M196 170 Q196 158 208 156 L296 156 Q308 158 308 170 L308 212 Q308 224 296 226 L208 226 Q196 224 196 212 Z" fill="url(#pad)" stroke="#8D9591" stroke-width="1.2"/>
+    <path d="M196 174 Q188 176 188 191 Q188 206 196 208 Z" fill="url(#grip)"/>
+    <path d="M308 174 Q316 176 316 191 Q316 206 308 208 Z" fill="url(#grip)"/>
+    <path d="M204 160 Q210 158 222 158" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+    <text x="214" y="164.500" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="6.500" letter-spacing=".5" fill="#F0640F">KUKA</text>
+    <!-- tela smartHMI -->
+    <rect x="210" y="167" width="62" height="52" rx="3" fill="#15181B"/>
+    <rect x="213" y="170" width="56" height="46" rx="1.500" fill="url(#tela)"/>
+    <rect x="213" y="170" width="56" height="8" fill="#3C434A"/>
+    <rect x="214.500" y="171.500" width="7" height="5" rx="1" fill="#F0640F"/>
+    <rect x="238" y="171.500" width="5" height="5" rx="1" fill="#2FB84C"/><rect x="244.500" y="171.500" width="5" height="5" rx="1" fill="#9AA2A9"/><rect x="251" y="171.500" width="5" height="5" rx="1" fill="#F2C230"/><rect x="258" y="171.500" width="9" height="5" rx="1" fill="#E8ECEF"/>
+    <rect x="215" y="181" width="52" height="5" fill="#FFFFFF" opacity=".75"/>
+    <rect x="217" y="182.500" width="26" height="2" rx="1" fill="#7B858E"/>
+    <rect x="215" y="188" width="52" height="5.500" fill="#2F6FD6"/>
+    <rect x="221" y="189.800" width="30" height="2" rx="1" fill="#FFFFFF"/>
+    <path d="M215.500 188.800 l3.800 2 l-3.800 2z" fill="#F7C515"/>
+    <rect x="217" y="196.500" width="34" height="2" rx="1" fill="#7B858E"/>
+    <rect x="217" y="201" width="22" height="2" rx="1" fill="#7B858E"/>
+    <rect x="217" y="205.500" width="30" height="2" rx="1" fill="#7B858E"/>
+    <g fill="#FFFFFF" stroke="#9AA3AA" stroke-width=".5"><rect x="214" y="210" width="12.500" height="5" rx="1"/><rect x="227.800" y="210" width="12.500" height="5" rx="1"/><rect x="241.600" y="210" width="12.500" height="5" rx="1"/><rect x="255.400" y="210" width="12.500" height="5" rx="1"/></g>
+    <!-- teclas da esquerda: STOP e Start -->
+    <rect x="199.500" y="181" width="8" height="8" rx="1.800" fill="#FFFFFF" stroke="#9AA3AA" stroke-width=".7"/><rect x="201.700" y="183.200" width="3.600" height="3.600" fill="#D8231D"/>
+    <rect x="199.500" y="193" width="8" height="8" rx="1.800" fill="#FFFFFF" stroke="#9AA3AA" stroke-width=".7"/><path d="M202 195 l4 2 l-4 2z" fill="#22A244"/>
+    <!-- lado direito: emergência, Space Mouse e teclas de jog -->
+    <circle cx="292" cy="170" r="9.500" fill="#F7C515" stroke="#B48C0A" stroke-width=".8"/>
+    <circle cx="292" cy="170" r="6.800" fill="url(#emg)"/>
+    <circle cx="279" cy="165" r="3.600" fill="#3A4046" stroke="#15181B" stroke-width=".8"/><rect x="278.300" y="161.800" width="1.400" height="4" fill="#E8ECEF"/>
+    <circle cx="295" cy="192" r="8.500" fill="url(#mouse)"/>
+    <circle cx="295" cy="192" r="4.200" fill="#2A2E32" stroke="#757D85" stroke-width=".7"/>
+    <g fill="#FFFFFF" stroke="#9AA3AA" stroke-width=".6">
+      <rect x="275" y="182" width="5.500" height="5" rx="1"/><rect x="281.500" y="182" width="5.500" height="5" rx="1"/>
+      <rect x="275" y="189" width="5.500" height="5" rx="1"/><rect x="281.500" y="189" width="5.500" height="5" rx="1"/>
+      <rect x="275" y="196" width="5.500" height="5" rx="1"/><rect x="281.500" y="196" width="5.500" height="5" rx="1"/>
+      <rect x="275" y="203" width="5.500" height="5" rx="1"/><rect x="281.500" y="203" width="5.500" height="5" rx="1"/>
+      <rect x="275" y="210" width="5.500" height="5" rx="1"/><rect x="281.500" y="210" width="5.500" height="5" rx="1"/>
+    </g>
+    <rect x="291" y="206" width="9" height="9" rx="2" fill="#FFFFFF" stroke="#9AA3AA" stroke-width=".7"/>
+    <path d="M293.500 212.500 l2 -4 l2 4" fill="none" stroke="#F0640F" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

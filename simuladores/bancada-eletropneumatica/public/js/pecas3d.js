@@ -45,6 +45,11 @@ export function criarPecas(K) {
     const e = new THREE.Group(); e.position.set(x, y, z); pai.add(e); if (eixo === 'z') e.rotation.x = sent * Math.PI / 2; else if (eixo === 'x') e.rotation.z = -sent * Math.PI / 2;
     cil(0.0058, 0.004, m.latao, 0, 0.002, 0, 'y', e, 6); cil(0.0048, 0.014, m.bronze, 0, 0.011, 0, 'y', e, 18); malha(new THREE.SphereGeometry(0.0048, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m.bronze, 0, 0.018, 0, e);
   }
+  /**
+   * Escape de válvula: vem com o silenciador de bronze; se o aluno ligar um tubo nessa via (para levar o escape a um silenciador
+   * avulso, por exemplo), o silenciador dá lugar a um engate rápido. A bancada troca um pelo outro (g.userData.escapes).
+   */
+  function escapeTrocavel(g, via, pai, x, y, z, eixo, sent) { const a = pai.children.length; silenciador(pai, x, y, z, eixo, sent); qs(pai, x, y, z, eixo, sent); const sil = pai.children[a], eng = pai.children[a + 1]; eng.visible = false; (g.userData.escapes = g.userData.escapes || {})[via] = { sil, eng }; }
   /** Borne de segurança de 4 mm. */
   function borne(pai, x, y, z, cor, eixo = 'z') {
     const mt = cor === 'vermelho' ? m.vermelho : cor === 'azul' ? M(0x1b55a8, { roughness: 0.4 }) : m.preto, e = new THREE.Group(); e.position.set(x, y, z); pai.add(e); if (eixo === 'y') e.rotation.x = -Math.PI / 2;
@@ -133,7 +138,7 @@ export function criarPecas(K) {
       if (botao) return;
       const faixa = (y, h, z, d) => { let xa = -CL / 2 - 0.004; for (const [, x] of baixo.concat([[null, CL / 2 + 0.007]])) { const xb = x - 0.003; if (xb > xa) caixa(xb - xa, h, d, m.cinzaCl, (xa + xb) / 2, y, z, p); xa = x + 0.003; } };
       faixa(0.011, 0.01, 0, 0.011); caixa(CL + 0.008, 0.006, 0.04, m.cinzaCl, 0, 0.003, 0.004, p); caixa(CL + 0.008, 0.01, 0.0105, m.cinzaCl, 0, 0.011, -0.0108, p); caixa(CL + 0.008, 0.01, 0.013, m.cinzaCl, 0, 0.011, 0.0175, p);
-      for (const [n, x] of baixo) { if (n === '1') qs(p, x, 0.011, 0.024, 'z', 1); else silenciador(p, x, 0.011, 0.024, 'z', 1); }
+      for (const [n, x] of baixo) { if (n === '1') qs(p, x, 0.011, 0.024, 'z', 1); else escapeTrocavel(g, n, p, x, 0.011, 0.024, 'z', 1); }
       for (const s of [-1, 1]) cil(0.0028, 0.0015, m.aco, s * (CL / 2 - 0.002), 0.0062, 0.018, 'y', p, 6);
     }, 'Leva a alimentação (via 1) e os escapes (vias 3 e 5) com silenciadores de bronze sinterizado.');
     if (!botao) baixo.forEach(([n, x]) => { ponto(n, x, 0.011, 0.039, 0, 0, 1); });
@@ -161,7 +166,7 @@ export function criarPecas(K) {
     else if (botao) {
       tampa(1, 'Tampa e mola de retorno', 'A mola devolve o carretel quando o botão é solto.', true);
       const b = parte('Botão de acionamento', [-0.06, 0, 0], (p) => { caixaR(0.008, H * 0.8, D * 0.9, 0.001, m.cinza, -CL / 2 - 0.004, H / 2, 0, p); cil(0.004, 0.012, m.aco, -CL / 2 - 0.012, H / 2, 0, 'x', p, 12); const c = cil(0.015, 0.008, o.cor === 'vermelho' ? m.vermelho : m.verde, -CL / 2 - 0.02, H / 2, 0, 'x', p, 28); c.userData.acao = { cmd: 'botao', id: o.id, segura: true }; }, 'Acionamento muscular: apertando, o carretel desce e liga a via 1 na via 2.');
-      g.userData.botao = b; baixo.forEach(([n, x]) => { ponto(n, x, -0.015, 0, 0, -1, 0); }); parte('Engates de alimentação e escape', [0, -0.08, 0], (p) => { for (const [n, x] of baixo) { if (n === '1') qs(p, x, 0, 0, 'y', -1); else silenciador(p, x, 0, 0, 'y', -1); } });
+      g.userData.botao = b; baixo.forEach(([n, x]) => { ponto(n, x, -0.015, 0, 0, -1, 0); }); parte('Engates de alimentação e escape', [0, -0.08, 0], (p) => { for (const [n, x] of baixo) { if (n === '1') qs(p, x, 0, 0, 'y', -1); else escapeTrocavel(g, n, p, x, 0, 0, 'y', -1); } });
       g.userData.pontos['3'] = undefined; delete g.userData.pontos['3'];
     }
     const curso = 0.012;
@@ -204,9 +209,18 @@ export function criarPecas(K) {
       else if (t === 'e') { cil(0.0012, 0.012, m.inox, 0, 0, 0, 'x', movel, 10); for (const s of [-1, 1]) cil(0.0036, 0.002, m.latao, s * 0.006, 0, 0, 'x', movel, 16); }
       else { cil(0.0038, 0.002, M(0xd8b24a, { roughness: 0.6 }), 0, 0, 0, 'x', movel, 18); }
     }, t === 'ou' ? 'A esfera é empurrada pelo lado que tem pressão e fecha o outro lado: qualquer uma das entradas chega à saída.' : t === 'e' ? 'Com pressão num lado só, o êmbolo fecha esse lado. Só quando chegam os dois sinais um deles passa para a saída.' : 'Com pressão na via 1 a vedação fecha o escape e alimenta o cilindro. Quando a via 1 descarrega, a vedação vira e o ar do cilindro sai direto pela via 3, sem voltar até a válvula.');
-    parte('Engates', [0, 0.05, 0], (p) => { if (t === 'escape') { qs(p, -0.015, 0.012, 0, 'x', -1); qs(p, 0, 0.022, 0); silenciador(p, 0.015, 0.012, 0, 'x', 1); } else { qs(p, -0.015, 0.012, 0, 'x', -1); qs(p, 0.015, 0.012, 0, 'x', 1); qs(p, 0, 0.022, 0); } });
+    parte('Engates', [0, 0.05, 0], (p) => { if (t === 'escape') { qs(p, -0.015, 0.012, 0, 'x', -1); qs(p, 0, 0.022, 0); escapeTrocavel(g, '3', p, 0.015, 0.012, 0, 'x', 1); } else { qs(p, -0.015, 0.012, 0, 'x', -1); qs(p, 0.015, 0.012, 0, 'x', 1); qs(p, 0, 0.022, 0); } });
     if (t === 'escape') { ponto('1', -0.03, 0.012, 0, -1, 0, 0); ponto('2', 0, 0.037, 0); ponto('3', 0.034, 0.012, 0, 1, 0, 0); } else { ponto('1', -0.03, 0.012, 0, -1, 0, 0); ponto('11', 0.03, 0.012, 0, 1, 0, 0); ponto('2', 0, 0.037, 0); }
     g.userData.anima = (pos) => { movel.position.x = pos * 0.005; }; g.userData.eixoCorte = 'z'; return g;
+  }
+  /** Silenciador avulso: engate rápido de um lado, corpo sextavado de latão e o cartucho de bronze sinterizado do outro, num suporte de placa. */
+  function silenciadorAvulso() {
+    const { g, parte, ponto } = montagem(K);
+    parte('Suporte', [0, -0.03, 0], (p) => { caixaR(0.016, 0.004, 0.016, 0.0015, m.cinzaCl, 0, 0.002, 0, p); caixa(0.008, 0.008, 0.008, m.cinza, 0, 0.008, 0, p); }, 'Suporte de encaixe na placa perfilada.');
+    parte('Engate rápido', [-0.03, 0, 0], (p) => { qs(p, -0.006, 0.014, 0, 'x', -1); }, 'Engate rápido para tubo de 4 mm: é por aqui que chega o ar de escape.');
+    parte('Corpo', [0, 0.02, 0], (p) => { cil(0.0068, 0.012, m.latao, 0, 0.014, 0, 'x', p, 6); }, 'Corpo sextavado de latão.');
+    parte('Cartucho de bronze sinterizado', [0.03, 0, 0], (p) => { silenciador(p, 0.006, 0.014, 0, 'x', 1); }, 'Bronze poroso: o ar sai por milhares de poros em vez de um furo só, e o estalo do escape vira um chiado baixo. Também segura a sujeira.');
+    ponto('1', -0.02, 0.014, 0, -1, 0, 0); return g;
   }
   function conexaoT() {
     const { g, parte, ponto } = montagem(K);
@@ -416,7 +430,7 @@ export function criarPecas(K) {
         c.font = `${5.5 * k}px Arial`; [['OK', '#48d17a'], ['ALERTA', '#ffc93c'], ['FALHA', '#ff5a4d']].forEach(([t, cor], i) => { c.fillStyle = '#e9ecee'; c.fillText(t, 146 * k, (32 + i * 16) * k); });
         const tecla = (x, y, t, l = 20) => { c.fillStyle = '#4a5056'; c.beginPath(); c.roundRect((x - l / 2) * k, (y - 8) * k, l * k, 16 * k, 3 * k); c.fill(); c.fillStyle = '#e9ecee'; c.textAlign = 'center'; c.font = `700 ${8 * k}px Arial`; c.fillText(t, x * k, (y + 0.5) * k); };
         tecla(122, 110, '◄'); tecla(146, 96, '▲'); tecla(146, 124, '▼'); tecla(170, 110, '►'); tecla(146, 110, '↵'); tecla(102, 124, 'ESC', 22); tecla(90, 102, 'RESET', 30); tecla(74, 124, 'CARGA', 30); c.font = `${5.5 * k}px Arial`; c.fillStyle = '#e9ecee'; c.fillText('LIGA', 20 * k, 96 * k); c.fillText('DESLIGA', 42 * k, 96 * k, 22 * k); }), 0.2, 0.145, U, V, Z + 0.0004, p);
-      const tela = document.createElement('canvas'); tela.width = 480; tela.height = 320; pz.tela = tela; pz.telaTex = new THREE.CanvasTexture(tela); pz.telaTex.colorSpace = THREE.SRGBColorSpace; pz.telaTex.anisotropy = 8;
+      const tela = document.createElement('canvas'); tela.width = 480; tela.height = 320; pz.tela = tela; pz.telaTex = new THREE.CanvasTexture(tela); pz.telaTex.colorSpace = THREE.SRGBColorSpace; pz.telaTex.anisotropy = 16;
       malha(new THREE.PlaneGeometry(0.09, 0.06), new THREE.MeshBasicMaterial({ map: pz.telaTex }), U - 0.028, V + 0.0195, Z + 0.0008, p, false);
       pz.leds = [[0x48d17a, 0.04], [0xffc93c, 0.024], [0xff5a4d, 0.008]].map(([cor, dv]) => led(cor, 0.0035, U + 0.036, V + dv + 0.0005, Z + 0.001, p));
       pz.liga = cil(0.0095, 0.006, m.verde, U - 0.08, V - 0.04, Z + 0.003, 'z', p, 24); pz.liga.userData.acao = { cmd: 'compressor', v: true }; pz.desl = cil(0.0095, 0.006, m.vermelho, U - 0.056, V - 0.04, Z + 0.003, 'z', p, 24); pz.desl.userData.acao = { cmd: 'compressor', v: false };
@@ -460,5 +474,5 @@ export function criarPecas(K) {
     g.userData.anima = (s) => man.userData.anima(s.tanque); g.userData.grande = true; return g;
   }
 
-  return { m, cilindro, valvula, fluxo, logica, conexaoT, manometro, pressostato, distribuidor, lubrefil, compressor, reservatorio, qs, silenciador, borne, mola, impresso, etiqueta, anel, tornoX };
+  return { m, cilindro, valvula, fluxo, logica, conexaoT, silenciadorAvulso, manometro, pressostato, distribuidor, lubrefil, compressor, reservatorio, qs, silenciador, borne, mola, impresso, etiqueta, anel, tornoX };
 }

@@ -114,6 +114,40 @@ async def main():
             await levar('3M1:b', 1150, 500); await levar(f'{sb}:c', 1330, 400)
             await cmd({'cmd': 'tubo', 'a': '0D:1', 'b': '3V1:1'}, {'cmd': 'tubo', 'a': '3V1:2', 'b': '3A:A'}, {'cmd': 'fio', 'a': 'G1:+', 'b': f'{sb}:13'}, {'cmd': 'fio', 'a': f'{sb}:14', 'b': '3M1:1'}, {'cmd': 'fio', 'a': '3M1:2', 'b': 'G1:-'}); await pg.wait_for_timeout(700)
             await pg.wait_for_timeout(6000); await js("__ep.folha.ver([690, 50, 800, 730])"); await cmd({'cmd': 'botao', 'id': sb, 'v': True}); await pg.wait_for_timeout(1300); await foto('folha-perto', False); await cmd({'cmd': 'botao', 'id': sb, 'v': False}); await js("__ep.folha.enquadrar()")
+        # ---- 1.7.0: paleta do painel na seção Elétrica, silenciador no escape e o fio sendo puxado no 3D
+        if quer('paleta-eletrica', 'silenciador', 'fio-3d'):
+            await cmd({'cmd': 'guardar', 'tudo': True}, {'cmd': 'montar', 'tipo': 'cil_sa'}, {'cmd': 'montar', 'id': '3V1'}, {'cmd': 'montar', 'tipo': 'silenciador'}, {'cmd': 'montar', 'tipo': 'botao_v'}, {'cmd': 'montar', 'tipo': 'rele1'}); await tela('max', True, 'junto', 'componentes'); await pg.wait_for_timeout(700)
+            st = await js("(() => { const s = __ep.motor.estado(), de = (t) => s.montados.find((i) => s.extras[i] === t); return { cil: de('cil_sa'), sil: de('silenciador'), bot: de('botao_v'), rel: de('rele1') }; })()")
+            async def levar(g, x, y):
+                c = await js("(g) => { const r = document.querySelector(`#doca-folha .pega-el[data-g=\"${g}\"]`).getBoundingClientRect(); return __ep.folha.ptTela(r.left + r.width / 2, r.top + r.height / 2); }", g)
+                await cmd({'cmd': 'dmover', 'id': 'e:' + g, 'x': round((x - c[0]) / 10) * 10, 'y': round((y - c[1]) / 10) * 10})
+            await cmd({'cmd': 'dmover', 'id': st['cil'], 'x': 955, 'y': 170}, {'cmd': 'dmover', 'id': '3V1', 'x': 955, 'y': 470}, {'cmd': 'dmover', 'id': st['sil'], 'x': 1040, 'y': 620})
+            await levar('3M1:b', 1160, 450); await levar(st['bot'] + ':c', 1320, 330); await levar(st['rel'] + ':c', 1520, 330); await levar(st['rel'] + ':b', 1520, 500)
+            await cmd({'cmd': 'tubo', 'a': '0D:1', 'b': '3V1:1'}, {'cmd': 'tubo', 'a': '3V1:2', 'b': st['cil'] + ':A'}, {'cmd': 'tubo', 'a': '3V1:3', 'b': st['sil'] + ':1'}, {'cmd': 'fio', 'a': 'G1:+', 'b': st['bot'] + ':13'}, {'cmd': 'fio', 'a': st['bot'] + ':14', 'b': '3M1:1', 'cor': 'verde'}, {'cmd': 'fio', 'a': '3M1:2', 'b': 'G1:-'}, {'cmd': 'fio', 'a': st['bot'] + ':21', 'b': st['rel'] + ':A1', 'cor': 'amarelo'})
+            await js("document.querySelector('#doca-folha [data-lado=el]').click(); __ep.folha.ver([700, 60, 960, 720])"); await pg.wait_for_timeout(6000); await foto('paleta-eletrica', False)
+            await js("document.querySelector('#doca-folha [data-lado=pn]').click(); __ep.folha.ver([820, 380, 420, 320])"); await pg.wait_for_timeout(500); await foto('silenciador', False); await js("__ep.folha.enquadrar()")
+            if quer('fio-3d'):
+                await tela('min', False); await js("document.querySelector('#btnCabo3d').click()"); await pg.wait_for_timeout(400); await js("__ep.p3d.foto('eletrica')"); await pg.wait_for_timeout(500)
+                T = lambda i: js("(i) => { const ps = typeof __ep.p3d.pontos === 'function' ? __ep.p3d.pontos() : __ep.p3d.pontos, P = ps[i]; return __ep.p3d.naTela(P.p.clone().addScaledVector(P.d, 0.004)); }", i)
+                a = await T(st['rel'] + ':A1'); c = await T(st['bot'] + ':14'); await pg.mouse.move(a[0], a[1]); await pg.mouse.down()
+                for i in range(1, 9): await pg.mouse.move(a[0] + (c[0] - a[0]) * i / 9 * 0.8, a[1] + (c[1] - a[1]) * i / 9 * 0.8 + 6 * i); await pg.wait_for_timeout(40)
+                await foto('fio-3d', 'eletrica'); await pg.mouse.move(40, 300); await pg.mouse.up(); await js("document.querySelector('#btnCabo3d').click()")
+        # ---- 1.8.0: contator WEG CWB9 com bloco frontal BFB-22, de perto, com um circuito ligado
+        if quer('contator'):
+            await cmd({'cmd': 'guardar', 'tudo': True}, {'cmd': 'montar', 'tipo': 'contator'}, {'cmd': 'montar', 'tipo': 'botao_v'}, {'cmd': 'montar', 'tipo': 'lamp_v'}); await tela('min', False); await js("__ep.api.escolherFixo(null); __ep.p3d.foto('eletrica')"); await pg.wait_for_timeout(700); await js("__ep.p3d.foto('eletrica')"); await pg.wait_for_timeout(400)
+            st = await js("(() => { const s = __ep.motor.estado(), de = (t) => s.montados.find((i) => s.extras[i] === t); return { k: de('contator'), s: de('botao_v'), h: de('lamp_v') }; })()"); k, sb, h = st['k'], st['s'], st['h']
+            await cmd({'cmd': 'fio', 'a': 'G1:+', 'b': f'{sb}:13'}, {'cmd': 'fio', 'a': f'{sb}:14', 'b': f'{k}:A1', 'cor': 'amarelo'}, {'cmd': 'fio', 'a': f'{k}:A2', 'b': 'G1:-'}, {'cmd': 'fio', 'a': 'G1:+', 'b': f'{k}:53'}, {'cmd': 'fio', 'a': f'{k}:54', 'b': f'{h}:X1', 'cor': 'verde'}, {'cmd': 'fio', 'a': f'{h}:X2', 'b': 'G1:-'}, {'cmd': 'fonte', 'v': True}, {'cmd': 'botao', 'id': sb, 'v': True}); await pg.wait_for_timeout(600)
+            cam = await js("(k) => { const c = __ep.p3d.centroItem(k); return [[c.x + 0.2, c.y + 0.09, c.z + 0.5], [c.x + 0.02, c.y - 0.01, c.z + 0.04]]; }", k)
+            for _ in range(6): await js("(v) => __ep.p3d.foto(v)", cam); await pg.wait_for_timeout(120)
+            await foto('contator', cam); await cmd({'cmd': 'botao', 'id': sb, 'v': False})
+        # ---- a cena inteira, de longe
+        if quer('de-longe'):
+            await cmd({'cmd': 'gabarito', 'id': (await js("__ep.motor.fixos().gabaritos.map((g) => g.id)"))[3]}); await tela('min', True); await pg.wait_for_timeout(6500)
+            await foto('de-longe', [[-1.0, 2.5, 5.6], [-1.0, 0.85, -0.1]], '#cena3d'); await foto('de-longe', [[-1.0, 2.5, 5.6], [-1.0, 0.85, -0.1]], '#cena3d'); await tela('meio', True)
+        # ---- barras recolhidas (☰)
+        if quer('barra-recolhida'):
+            await cmd({'cmd': 'gabarito', 'id': (await js("__ep.motor.fixos().gabaritos.map((g) => g.id)"))[3]}); await tela('meio', True, 'junto', 'componentes'); await js("document.querySelector('#btnBarra').click(); document.querySelector('#doca-folha [data-a=barra]').click()"); await pg.wait_for_timeout(6500)
+            await foto('barra-recolhida', 'bancada'); await js("document.querySelector('#btnBarra').click(); document.querySelector('#doca-folha [data-a=barra]').click()")
         # ---- cilindro de simples ação avulso, de perto
         if quer('cil-simples'):
             await cmd({'cmd': 'guardar'}, {'cmd': 'montar', 'tipo': 'cil_sa'}); await tela('min', False); await js("__ep.api.escolherFixo(null); __ep.p3d.foto('bancada')"); await pg.wait_for_timeout(600)

@@ -12,7 +12,7 @@ const { PN } = require('./kit');
 
 const ATM = 1.0;
 // C das 5/2: 2,9 NL/(s·bar), o valor C da folha de dados da Festo VUVS-L20 (vazão nominal 700 l/min). Os demais são proporcionais ao tamanho de cada peça.
-const C_VALV = 2.9, C_32 = 2.0, C_BOTAO = 1.6, C_FLUXO = 2.4, C_CIL = 1.6, C_REG = 12, C_ESC = 6, C_LOG = 2.0, C_ABERTO = 4;
+const C_VALV = 2.9, C_32 = 2.0, C_BOTAO = 1.6, C_FLUXO = 2.4, C_CIL = 1.6, C_REG = 12, C_ESC = 6, C_LOG = 2.0, C_ABERTO = 4, C_SIL = 3.2;
 const V_TANQUE = 200, V_REDE = 0.5, V_NO = 0.008, V_MORTO = 0.004;
 const FAD = 0.85 * 1000 / 60;             // R5.5i a 7,5 bar: 0,85 m³/min = 14,2 NL/s (dado de catálogo)
 // Dados da VUVS-L20 (servopilotada, piloto interno): a monoestável pede 2,5 bar na via 1 para comutar e a biestável 1,5 bar.
@@ -22,7 +22,7 @@ const T_LIGA = 0.014, T_DESLIGA = 0.021, T_REVERSAO = 0.010;
 
 const ehValvula = (c) => /^v[35]2/.test(c.tipo), ehCilindro = (c) => /^cil/.test(c.tipo);
 const VALVULAS = PN.filter(ehValvula), CILINDROS = PN.filter(ehCilindro);       // as de fábrica (o kit vivo fica em cada Pneumatica)
-const ESCAPES = { v52_sol: ['3', '5'], v52_sol2: ['3', '5'], v52_pil: ['3', '5'], v32_sol: ['3'], v32_botao: ['3'], escape: ['3'] };
+const ESCAPES = { v52_sol: ['3', '5'], v52_sol2: ['3', '5'], v52_pil: ['3', '5'], v32_sol: ['3'], v32_botao: ['3'], escape: ['3'], silenciador: ['atm'] };
 
 class Pneumatica {
   /** lista = componentes pneumáticos do kit vivo (os de fábrica mais os que o aluno acrescentou). */
@@ -134,6 +134,7 @@ class Pneumatica {
         case 'escape': if (P[q('1')] >= P[q('2')] - 0.03) lv('1', '2', C_VALV); else lv('2', '3', C_ESC); break;
         case 'cil_da': liga(q('A'), this.camara[id].A, C_CIL, null); liga(q('B'), this.camara[id].B, C_CIL, null); break;
         case 'cil_sa': liga(q('A'), this.camara[id].A, C_CIL, null); break;
+        case 'silenciador': liga(q('1'), 0, C_SIL, [`${id}:1`, `${id}:atm`]); break;          // o ar que chega pelo tubo sai para a atmosfera pelo bronze poroso: conta como escape, não como vazamento
         default: break;
       }
     }

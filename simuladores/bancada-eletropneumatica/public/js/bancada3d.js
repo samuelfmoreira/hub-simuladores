@@ -29,6 +29,27 @@ export function criarBancada3D(host, F, api) {
   const raiz = new THREE.Group(); cena.add(raiz);
   const K = criarKit(raiz), PC = criarPecas(K), EL = criarEletrica(K, PC), { M, malha, caixa, caixaR, cil, tubo, perfil, plaqueta, textura, mat } = K, m = PC.m;
   K.ambiente(renderer, cena);
+  // ------------------------------------------------------------------ desempenho e nitidez da cena inteira
+  /** Junta num desenho só as malhas paradas que usam o mesmo material (perfis, pés, gavetas): a placa de vídeo recebe poucas dezenas de pedidos em vez de centenas. */
+  function fundir(objs, pai) {
+    pai.updateWorldMatrix(true, true); const inv = pai.matrixWorld.clone().invert(), lotes = new Map(), mx = new THREE.Matrix4();
+    const limpo = (o, topo) => { for (let q = o; q; q = q.parent) { if (Object.keys(q.userData).length || !q.visible) return false; if (q === topo) return true; } return false; };
+    for (const topo of objs) topo.traverse((o) => { if (!o.isMesh || Array.isArray(o.material) || o.isInstancedMesh || !limpo(o, topo) || o.renderOrder || o.matrixWorld.determinant() < 0) return; const a = o.geometry.attributes; if (!a.position || !a.normal) return;
+      const k = `${o.material.uuid}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}`; if (!lotes.has(k)) lotes.set(k, []); lotes.get(k).push(o); });
+    for (const lista of lotes.values()) { if (lista.length < 2) continue; let n = 0; const partes = lista.map((o) => { let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(mx.multiplyMatrices(inv, o.matrixWorld)); n += g.attributes.position.count; return g; });
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let i = 0;
+      for (const g of partes) { const c = g.attributes.position.count; pos.set(g.attributes.position.array.subarray(0, c * 3), i * 3); nor.set(g.attributes.normal.array.subarray(0, c * 3), i * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array.subarray(0, c * 2), i * 2); i += c; g.dispose(); }
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      const junto = new THREE.Mesh(G, lista[0].material); junto.castShadow = lista[0].castShadow; junto.receiveShadow = lista[0].receiveShadow; pai.add(junto); for (const o of lista) o.removeFromParent(); }
+  }
+  /** Peça miúda (menos de 18 mm) não faz sombra própria: a sombra dela é menor que um ponto do mapa de sombras, só custa desenho. */
+  const jaVistas = new WeakSet();
+  function miudas(obj) { obj.updateWorldMatrix(true, true); obj.traverse((o) => { if (!o.isMesh || jaVistas.has(o)) return; jaVistas.add(o); if (!o.castShadow) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const e = o.matrixWorld.elements; if (g.boundingSphere.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])) < 0.009) o.castShadow = false; }); }
+  /** Tubo ou cabo fino visto de longe: o desenho nunca fica com menos de ~1,2 ponto de largura na tela, para não virar linha pontilhada. */
+  const uPonto = { value: 0.001 };
+  function fino(mt, r) { if (mt.userData.fino) { mt.userData.fino.value = r; return mt; } const uR = mt.userData.fino = { value: r };
+    mt.onBeforeCompile = (sh) => { sh.uniforms.uPontoF = uPonto; sh.uniforms.uRaioF = uR; sh.vertexShader = 'uniform float uPontoF;\nuniform float uRaioF;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float dF = -( modelViewMatrix * vec4( transformed, 1.0 ) ).z; transformed += normalize( objectNormal ) * max( 0.0, dF * uPontoF * 0.6 - uRaioF ); }'); };
+    mt.customProgramCacheKey = () => 'fino'; return mt; }
   cena.add(new THREE.HemisphereLight(0xffffff, 0x8a8f8a, 0.55));
   const sol = new THREE.DirectionalLight(0xffffff, 2.1); sol.position.set(1.6, 4.2, 3.0); sol.target.position.set(-0.6, 0.6, 0); sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); Object.assign(sol.shadow.camera, { left: -3.8, right: 2.2, top: 2.6, bottom: -1.6, near: 0.5, far: 12 }); sol.shadow.bias = -0.00012; sol.shadow.normalBias = 0.004; cena.add(sol, sol.target);
   const luz2 = new THREE.DirectionalLight(0xdfe8ff, 0.5); luz2.position.set(-3, 2.5, 2); cena.add(luz2);
@@ -92,6 +113,7 @@ export function criarBancada3D(host, F, api) {
   let modo = null, pendente = null, arrumando = false, selecionado = null;
 
   // ------------------------------------------------------------------ carrinho, placa perfilada e quadro elétrico
+  const antesCenario = new Set(raiz.children);
   { const texPlaca = textura((g, W, H) => { g.fillStyle = '#d3d6d7'; g.fillRect(0, 0, W, H); for (let i = 0; i < 300; i++) { const v = K.rnd() > 0.5 ? 255 : 0; g.fillStyle = `rgba(${v},${v},${v},0.03)`; g.fillRect(0, K.rnd() * H, W, 1); } g.fillStyle = '#4f555a'; g.fillRect(0, H * 0.43, W, H * 0.14); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(0, H * 0.4, W, H * 0.03); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(0, H * 0.57, W, H * 0.03); }, 16, 128, [1, 14.4]);
     const tampo = malha(new THREE.BoxGeometry(1.56, 0.03, 0.72), [mat.alu, mat.alu, M(0xffffff, { map: texPlaca, metalness: 0.55, roughness: 0.45 }), mat.alu, mat.alu, mat.alu], 0, Y0 - 0.015, 0, raiz); tampo.receiveShadow = true;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { perfil(0.04, 0.04, Y0 - 0.13, 'y', sx * 0.76, 0.1 + (Y0 - 0.13) / 2, sz * 0.34, raiz); cil(0.04, 0.03, m.borr, sx * 0.76, 0.045, sz * 0.34, 'z', raiz, 20); caixa(0.05, 0.05, 0.05, m.cinza, sx * 0.76, 0.085, sz * 0.34, raiz); }
@@ -107,19 +129,25 @@ export function criarBancada3D(host, F, api) {
 
   const novo = () => new THREE.Group();
   // suporte lateral com os cabos de reserva (fora do quadro, para não disputar lugar com os módulos)
-  { caixaR(0.34, 0.03, 0.03, 0.004, m.cinza, 0.95, 1.5, -0.33, raiz); caixa(0.03, 0.03, 0.03, m.cinza, 0.785, 1.5, -0.33, raiz); for (let i = 0; i < 8; i++) { const x = 0.815 + i * 0.038, cor = i % 3 === 0 ? m.vermelho : i % 3 === 1 ? M(0x1b55a8, { roughness: 0.45 }) : m.preto; caixa(0.004, 0.02, 0.03, m.aco, x - 0.012, 1.5, -0.305, raiz); cil(0.0042, 0.03, cor, x, 1.49, -0.31, 'y', raiz, 10); tubo([[x, 1.475, -0.31], [x, 1.38, -0.308], [x + 0.004, 1.3 - (i % 4) * 0.02, -0.305], [x + 0.01, 1.38, -0.3], [x + 0.012, 1.475, -0.298]], 0.0019, cor, raiz, 6); cil(0.0042, 0.03, cor, x + 0.012, 1.49, -0.298, 'y', raiz, 10); } }
+  { caixaR(0.34, 0.03, 0.03, 0.004, m.cinza, 0.95, 1.5, -0.33, raiz); caixa(0.03, 0.03, 0.03, m.cinza, 0.785, 1.5, -0.33, raiz); const cores3 = [fino(m.vermelho.clone(), 0.0019), fino(M(0x1b55a8, { roughness: 0.45 }), 0.0019), fino(m.preto.clone(), 0.0019)]; for (let i = 0; i < 8; i++) { const x = 0.815 + i * 0.038, cor = cores3[i % 3]; caixa(0.004, 0.02, 0.03, m.aco, x - 0.012, 1.5, -0.305, raiz); cil(0.0042, 0.03, cor, x, 1.49, -0.31, 'y', raiz, 10); tubo([[x, 1.475, -0.31], [x, 1.38, -0.308], [x + 0.004, 1.3 - (i % 4) * 0.02, -0.305], [x + 0.01, 1.38, -0.3], [x + 0.012, 1.475, -0.298]], 0.0019, cor, raiz, 6); cil(0.0042, 0.03, cor, x + 0.012, 1.49, -0.298, 'y', raiz, 10); } }
+  fundir(raiz.children.filter((c) => !antesCenario.has(c)), raiz);
 
   // ------------------------------------------------------------------ compressor e reservatório (no piso, fixos)
   const comp = fixa(PC.compressor(), '0P', -2.55, 0, -0.2), tanque = fixa(PC.reservatorio(), 'TQ', -1.55, 0, -0.2, false);
   anim.push((S, dt) => { comp.userData.anima(S.pn, dt); tanque.userData.anima(S.pn); });
+  { comp.updateWorldMatrix(true, true); const inv = comp.matrixWorld.clone().invert(), cx = new THREE.Box3();
+    for (const p of comp.userData.partes) { cx.makeEmpty(); p.traverse((o) => { if (o.isMesh) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); cx.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))); } });
+      let toca = false; p.traverse((o) => { if (o.userData.acao) toca = true; }); if (!toca && !cx.isEmpty() && cx.min.x > -0.46 && cx.max.x < 0.46 && cx.min.z > -0.325 && cx.max.z < 0.325 && cx.min.y > 0.09 && cx.max.y < 1.16) { p.visible = false; p.userData.dentro = true; } }
+    const escuro = new THREE.Mesh(new THREE.BoxGeometry(0.89, 1.072, 0.62), new THREE.MeshBasicMaterial({ color: 0x0b0c0d })); escuro.position.set(0, 0.627, 0); escuro.castShadow = true; comp.add(escuro); }     // por trás das frestas das portas continua escuro
   { const aco = M(0x7d868b, { metalness: 0.8, roughness: 0.4 }), a = pontos['0P:saida'].p, b = pontos['TQ:entrada'].p; tubo([[a.x, a.y, a.z], [a.x + 0.1, a.y, a.z], [a.x + 0.2, (a.y + b.y) / 2, (a.z + b.z) / 2], [b.x - 0.1, b.y, b.z], [b.x, b.y, b.z]], 0.013, aco, raiz, 10); }
 
   // ------------------------------------------------------------------ fábrica de itens: a peça 3D de cada tipo, criada quando entra na bancada
   const def = (id) => F.pn.find((c) => c.id === id) || {}, sopros = {};
   const NOME_MOD = { G1: 'Fonte 24 Vcc', CLP: 'CLP S7-1200', BOT: 'Módulo de botoeiras', REL: 'Módulo de relés', KT: 'Módulo do relé de tempo', SIN: 'Módulo de sinalização' };
   const texto = (it, f) => it.anim.push((S) => { const e = tags[it.tagSel] && tags[it.tagSel].element.lastChild, tx = f(S); if (e && e.textContent !== tx) e.textContent = tx; });
+  const tipoDe = (id) => (id === 'G1' || id === '0Z' || id === '0D' || id === 'MM' ? id : F.tipoItem[id]);
   function criarItem(id) {
-    const tipo = id === 'G1' || id === '0Z' || id === '0D' || id === 'MM' ? id : F.tipoItem[id], h = novo(), c = def(id), nome = c.nome || (F.tipos[tipo] && F.tipos[tipo].nome) || id; let it, p;
+    const tipo = tipoDe(id), h = novo(), c = def(id), nome = c.nome || (F.tipos[tipo] && F.tipos[tipo].nome) || id; let it, p;
     switch (tipo) {
       case '0Z': p = PC.lubrefil(); h.add(p); it = item(id, h, [[p, id, id]], { nome: 'Lubrefil', estudio: 'lubrefil' }); it.anim.push((S) => p.userData.anima(S.pn)); texto(it, (S) => ` ${fmt(S.pn.rede)} bar${S.pn.registro ? '' : ' · fechado'}`); break;
       case '0D': p = PC.distribuidor(); h.add(p); it = item(id, h, [[p, id, id]], { nome: 'Bloco distribuidor', estudio: 'distribuidor' }); break;
@@ -137,6 +165,7 @@ export function criarBancada3D(host, F, api) {
         it = item(id, h, [[p, id, id]], { nome, estudio: 'manometro' }); it.anim.push((S) => p.userData.anima(S.pn.vias[`${id}:1`] || 0)); texto(it, (S) => ` ${fmt(S.pn.vias[`${id}:1`] || 0)} bar`); break;
       case 'pressostato': p = PC.pressostato(id); h.add(p); it = item(id, h, [[p, id, id]], { nome }); texto(it, (S) => { const b = S.pn.pressos[id]; return b ? ` ${fmt(b.ajuste)} bar${b.on ? ' ●' : ''}` : ''; }); break;
       case 't': p = PC.conexaoT(); h.add(p); it = item(id, h, [[p, id, id]], { nome: 'Conexão T' }); break;
+      case 'silenciador': p = PC.silenciadorAvulso(); h.add(p); it = item(id, h, [[p, id, id]], { nome: 'Silenciador' }); break;
       case 'cil_da': case 'cil_sa': {                 // cilindro avulso, em dois suportes, com a caixa de bornes dos sensores
         const sens = c.sensores || []; p = PC.cilindro({ curso: c.curso, simples: tipo === 'cil_sa', sensores: sens }); p.position.set(-(c.curso + 0.07) / 2, 0.03, 0); h.add(p);
         for (const d of [0.012, c.curso + 0.055]) caixaR(0.008, 0.034, 0.05, 0.002, m.cinzaCl, p.position.x + d, 0.017, 0, h); caixaR(c.curso + 0.09, 0.004, 0.05, 0.002, m.cinzaCl, 0, 0.002, 0, h);
@@ -147,13 +176,13 @@ export function criarBancada3D(host, F, api) {
       case 'EST': it = criarEstacao(); break;
       case 'G1': p = EL.fonte(); h.add(p); it = item(id, h, [[p, 'G1', 'G1']], { plano: 'quadro', nome: NOME_MOD.G1 }); it.anim.push((S, dt, t) => p.userData.anima(S, dt, t)); break;
       case 'CLP': p = EL.clp(); h.add(p); it = item(id, h, [[p, 'CLP', 'CLP']], { plano: 'quadro', nome: NOME_MOD.CLP, estudio: 'clp' }); it.anim.push((S, dt, t) => p.userData.anima(S, dt, t)); break;
-      case 'BOT': case 'REL': case 'KT': case 'SIN': case 'botao_v': case 'botao_r': case 'chave1': case 'emerg1': case 'rele1': case 'lamp_v': case 'lamp_r': case 'lamp_a': case 'sirene1': { const ids = F.comps[id], cs = ids.map((i) => F.el.find((q) => q.id === i)), fam = cs[0].tipo;
-        p = fam === 'rele' ? EL.reles(ids) : fam === 'temporizador' ? EL.tempo(ids[0]) : fam === 'lampada' || fam === 'sirene' ? EL.sinais(cs.map((q) => ({ id: q.id, tipo: q.tipo, cor: q.cor }))) : EL.botoeiras(cs.map((q) => ({ id: q.id, tipo: q.tipo, cor: q.cor }))); h.add(p);
-        it = item(id, h, [[p, null, null]], { plano: 'quadro', nome: ids.length > 1 ? `${NOME_MOD[tipo]} (${ids[0]} a ${ids[ids.length - 1]})` : cs[0].nome, tag: tipo === 'KT', rotulo: ids[0], estudio: fam === 'rele' ? 'rele' : null }); for (const q of ids) pecas[q] = pecas[q] || p; it.anim.push((S, dt, t) => p.userData.anima(S, dt, t));
+      case 'BOT': case 'REL': case 'KT': case 'SIN': case 'botao_v': case 'botao_r': case 'chave1': case 'emerg1': case 'rele1': case 'contator': case 'lamp_v': case 'lamp_r': case 'lamp_a': case 'sirene1': { const ids = F.comps[id], cs = ids.map((i) => F.el.find((q) => q.id === i)), fam = cs[0].tipo;
+        p = tipo === 'contator' ? EL.contator(ids[0]) : fam === 'rele' ? EL.reles(ids) : fam === 'temporizador' ? EL.tempo(ids[0]) : fam === 'lampada' || fam === 'sirene' ? EL.sinais(cs.map((q) => ({ id: q.id, tipo: q.tipo, cor: q.cor }))) : EL.botoeiras(cs.map((q) => ({ id: q.id, tipo: q.tipo, cor: q.cor }))); h.add(p);
+        it = item(id, h, [[p, null, null]], { plano: 'quadro', nome: ids.length > 1 ? `${NOME_MOD[tipo]} (${ids[0]} a ${ids[ids.length - 1]})` : cs[0].nome, tag: tipo === 'KT', rotulo: ids[0], estudio: tipo === 'contator' ? 'contator' : fam === 'rele' ? 'rele' : null }); for (const q of ids) pecas[q] = pecas[q] || p; it.anim.push((S, dt, t) => p.userData.anima(S, dt, t));
         if (tipo === 'KT') texto(it, (S) => (S.el.kts[ids[0]] ? ` ${fmt(S.el.kts[ids[0]].ajuste)} s` : '')); break; }
       default: return null;
     }
-    return it;
+    if (it) it.tipo = tipo; return it;
   }
   const mm = EL.multimetro();
 
@@ -244,9 +273,9 @@ export function criarBancada3D(host, F, api) {
     switch (t) {
       case 'cil_da': return PC.cilindro({ curso: 0.1, sensores: ['B1', 'B2'] }); case 'cil_sa': return PC.cilindro({ curso: 0.05, simples: true });
       case 'v52_sol': return PC.valvula({ id: '', tipo: t, sol: ['M1'] }); case 'v52_sol2': return PC.valvula({ id: '', tipo: t, sol: ['M1', 'M2'] }); case 'v32_sol': return PC.valvula({ id: '', tipo: t, sol: ['M1'] }); case 'v52_pil': return PC.valvula({ id: '', tipo: t, sol: [] }); case 'v32_botao': return PC.valvula({ id: '', tipo: t, cor: 'verde' });
-      case 'fluxo': return PC.fluxo({ id: '' }); case 'escape': case 'ou': case 'e': return PC.logica({ tipo: t }); case 'manometro': return PC.manometro(); case 'pressostato': return PC.pressostato('B'); case 't': return PC.conexaoT(); case 'distribuidor': return PC.distribuidor();
+      case 'fluxo': return PC.fluxo({ id: '' }); case 'escape': case 'ou': case 'e': return PC.logica({ tipo: t }); case 'manometro': return PC.manometro(); case 'pressostato': return PC.pressostato('B'); case 't': return PC.conexaoT(); case 'silenciador': return PC.silenciadorAvulso(); case 'distribuidor': return PC.distribuidor();
       case 'botao_v': return EL.botoeiras([{ id: 'S', tipo: 'botao', cor: 'verde' }]); case 'botao_r': return EL.botoeiras([{ id: 'S', tipo: 'botao', cor: 'vermelho' }]); case 'chave1': return EL.botoeiras([{ id: 'S', tipo: 'chave' }]); case 'emerg1': return EL.botoeiras([{ id: 'S', tipo: 'emergencia' }]);
-      case 'rele1': return EL.reles(['K']); case 'KT': return EL.tempo('KT'); case 'lamp_v': return EL.sinais([{ id: 'H', tipo: 'lampada', cor: 'verde' }]); case 'lamp_r': return EL.sinais([{ id: 'H', tipo: 'lampada', cor: 'vermelho' }]); case 'lamp_a': return EL.sinais([{ id: 'H', tipo: 'lampada', cor: 'amarelo' }]); case 'sirene1': return EL.sinais([{ id: 'H', tipo: 'sirene' }]);
+      case 'rele1': return EL.reles(['K']); case 'contator': return EL.contator('K'); case 'KT': return EL.tempo('KT'); case 'lamp_v': return EL.sinais([{ id: 'H', tipo: 'lampada', cor: 'verde' }]); case 'lamp_r': return EL.sinais([{ id: 'H', tipo: 'lampada', cor: 'vermelho' }]); case 'lamp_a': return EL.sinais([{ id: 'H', tipo: 'lampada', cor: 'amarelo' }]); case 'sirene1': return EL.sinais([{ id: 'H', tipo: 'sirene' }]);
       case 'CLP': return EL.clp(); case 'BOT': return EL.botoeiras([{ id: 'S0', tipo: 'emergencia' }, { id: 'S1', tipo: 'botao', cor: 'verde' }, { id: 'S2', tipo: 'botao', cor: 'vermelho' }, { id: 'S3', tipo: 'chave' }]); case 'REL': return EL.reles(['K1', 'K2', 'K3']);
       case 'SIN': return EL.sinais([{ id: 'H1', tipo: 'lampada', cor: 'verde' }, { id: 'H2', tipo: 'lampada', cor: 'vermelho' }, { id: 'H3', tipo: 'lampada', cor: 'amarelo' }, { id: 'H4', tipo: 'sirene' }]);
       default: return null;
@@ -267,22 +296,23 @@ export function criarBancada3D(host, F, api) {
     g.putImageData(im, 0, 0); if (!copia) o.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); if (sobra) desfazer('EST'); return (minis[tipo] = cv.toDataURL('image/png'));
   }
   miniatura.pronta = (t) => minis[t] || null;
-  function sincronizar() {
+  let nSinc = 0;
+  function sincronizar() { nSinc++;
     const na = new Set(S.montados); for (const id of ['G1', '0Z', '0D', 'MM']) na.add(id);
-    for (const id in itens) if (!na.has(id)) desfazer(id);
+    for (const id in itens) if (!na.has(id) || (itens[id].tipo !== undefined && itens[id].tipo !== tipoDe(id))) desfazer(id);     // saiu da bancada, ou o mesmo nome agora é de outro tipo de peça (abrir montagem, desfazer)
     const chegando = [];
     for (const id of na) { let it = itens[id]; if (!it) { it = criarItem(id); if (!it) continue; } if (S.pos[id]) { it.vaga = null; it.h.visible = true; posicionar(it, posDe(id)); } else chegando.push(it); }
     // quem chegou sem lugar definido (pelo armário ou pelo diagrama): o 3D acha o primeiro lugar livre e avisa o núcleo
     for (const it of chegando) { if (!it.vaga) { it.h.visible = false; const dz = desejos[it.id]; delete desejos[it.id]; let v = null; if (dz) { mira({ clientX: dz[0], clientY: dz[1] }); const q = noPlano(it); if (q) v = pertoDe(it, q[0], q[1]); } if (!v) v = vagaPara(it);
       if (!v) { api.avisar(`Não achei lugar livre para ${it.nome}. Afaste ou exclua alguma peça e tente de novo.`); api.enviar({ cmd: 'retirar', id: it.id }, true); continue; } it.vaga = [v[0], v[1], 0]; api.enviar({ cmd: 'mover', id: it.id, x: v[0], z: v[1] }, true); } it.h.visible = true; posicionar(it, it.vaga); }
     for (const id in marcas) { const pt = pontos[id]; if (pt) marcas[id].position.copy(pt.p).addScaledVector(pt.d, 0.004); }
-    refazerLigacoes(); atualizarPontas(S, true); aplicarModo(); R.sombra();
+    refazerLigacoes(); atualizarPontas(S, true); aplicarModo(); miudas(raiz); R.sombra();
   }
 
   // ------------------------------------------------------------------ tubos e cabos: traçado automático + a forma que o aluno deu
   const gTubos = novo(), gCabos = novo(), gFixos = novo(), gAlcas = novo(); raiz.add(gTubos, gCabos, gFixos, gAlcas);
   let verPressao = true; const tubosVivos = [];
-  const COR_CABO = { vermelho: 0xc9261c, azul: 0x1b55a8, preto: 0x17181a }, geoAlca = new THREE.SphereGeometry(0.0055, 12, 8);
+  const COR_CABO = Object.fromEntries(Object.entries(F.coresCabo).map(([k, v]) => [k, parseInt(v[1].slice(1), 16)])), geoAlca = new THREE.SphereGeometry(0.0055, 12, 8);
   const matAlcaT = new THREE.MeshBasicMaterial({ color: 0x00c2ff, depthTest: false, transparent: true, opacity: 0.95 }), matAlcaC = new THREE.MeshBasicMaterial({ color: 0xff8a1e, depthTest: false, transparent: true, opacity: 0.95 });
   const formaDe = (k) => (arrasto && arrasto.tipo === 'alca' && arrasto.k === k ? arrasto.d : S.formas[k]);
   /** Os dois pontos do meio de um tubo ou cabo: o traçado automático (base) mais o desvio que o aluno deu puxando as alças. */
@@ -293,15 +323,16 @@ export function criarBancada3D(host, F, api) {
     for (const g of [gTubos, gCabos, gFixos, gAlcas]) { g.traverse((o) => { if (o.geometry && o.geometry !== geoAlca) o.geometry.dispose(); }); g.clear(); } tubosVivos.length = 0;
     // mangueira do reservatório ao Lubrefil e tubo do Lubrefil ao distribuidor: acompanham as duas peças
     { const c = pontos['TQ:saida'].p, e = pontos['0Z:entrada'], s = pontos['0Z:saida'], d0 = pontos['0D:entrada'], e1 = e.p.clone().addScaledVector(e.d, 0.06);
-      tubo([c.toArray(), [c.x + 0.1, c.y - 0.05, c.z], [c.x + 0.2, 0.05, c.z + 0.05], [-0.95, 0.03, -0.1], [-0.86, 0.06, -0.3], [-0.83, 0.5, -0.37], [-0.83, Y0 + 0.1, -0.36], [(e1.x - 0.83) / 2, Math.max(e1.y, Y0 + 0.12), (e1.z - 0.36) / 2], e1.toArray(), e.p.toArray()], 0.0075, M(0x16191c, { roughness: 0.7 }), gFixos, 10);
+      const mg = meios('TQ:saida|0Z:entrada', 'tubo', [new THREE.Vector3(-0.95, 0.03, -0.1), new THREE.Vector3((e1.x - 0.83) / 2, Math.max(e1.y, Y0 + 0.12), (e1.z - 0.36) / 2)]);
+      tubo([c.toArray(), [c.x + 0.1, c.y - 0.05, c.z], [c.x + 0.2, 0.05, c.z + 0.05], mg[0].toArray(), [-0.86, 0.06, -0.3], [-0.83, 0.5, -0.37], [-0.83, Y0 + 0.1, -0.36], mg[1].toArray(), e1.toArray(), e.p.toArray()], 0.0075, fino(M(0x16191c, { roughness: 0.7 }), 0.0075), gFixos, 10).userData.kf = 'TQ:saida|0Z:entrada';
       const s1 = s.p.clone().addScaledVector(s.d, 0.05), d1 = d0.p.clone().addScaledVector(d0.d, 0.05), mm2 = meios('0Z:saida|0D:entrada', 'tubo', terco(s1, d1, 0.015 + s1.distanceTo(d1) * 0.08));
-      tubo([s.p.toArray(), s1.toArray(), mm2[0].toArray(), mm2[1].toArray(), d1.toArray(), d0.p.toArray()], 0.004, M(AZUL_FESTO, { roughness: 0.35 }), gFixos, 8); }
+      tubo([s.p.toArray(), s1.toArray(), mm2[0].toArray(), mm2[1].toArray(), d1.toArray(), d0.p.toArray()], 0.004, fino(M(AZUL_FESTO, { roughness: 0.35 }), 0.004), gFixos, 8).userData.kf = '0Z:saida|0D:entrada'; }
     S.tubos.forEach((t, i) => { const A = pontos[t[0]], B = pontos[t[1]]; if (!A || !B || !A.on || !B.on) return; const k = `${t[0]}|${t[1]}`;
       const a1 = A.p.clone().addScaledVector(A.d, 0.045), b1 = B.p.clone().addScaledVector(B.d, 0.045), d = a1.distanceTo(b1), ms = meios(k, 'tubo', terco(a1, b1, 0.01 + d * 0.09 + (i % 4) * 0.007, ((i % 3) - 1) * 0.008));
-      const mt = new THREE.MeshPhysicalMaterial({ color: AZUL_FESTO, roughness: 0.25, transparent: true, opacity: 0.92, clearcoat: 0.6 }), pts = [A.p.toArray(), a1.toArray(), ms[0].toArray(), ms[1].toArray(), b1.toArray(), B.p.toArray()], o = tubo(pts, 0.003, mt, gTubos, 8); o.userData.lig = { tipo: 'tubo', a: t[0], b: t[1] }; Object.assign(o.userData, { k, pts, r: 0.003 }); tubosVivos.push({ mt, via: t[0] }); });
+      const mt = fino(new THREE.MeshPhysicalMaterial({ color: AZUL_FESTO, roughness: 0.25, transparent: true, opacity: 0.92, clearcoat: 0.6 }), 0.003), pts = [A.p.toArray(), a1.toArray(), ms[0].toArray(), ms[1].toArray(), b1.toArray(), B.p.toArray()], o = tubo(pts, 0.003, mt, gTubos, 8); o.userData.lig = { tipo: 'tubo', a: t[0], b: t[1] }; Object.assign(o.userData, { k, pts, r: 0.003 }); tubosVivos.push({ mt, via: t[0] }); });
     const conta = {};
     S.fios.forEach((f, i) => { const A = pontos[f[0]], B = pontos[f[1]]; if (!A || !B || !A.on || !B.on) return; const k = `${f[0]}|${f[1]}`;
-      const ca = EL.COR_BORNE(f[0]), cb = EL.COR_BORNE(f[1]), nome = ca === 'vermelho' || cb === 'vermelho' ? 'vermelho' : ca === 'azul' || cb === 'azul' ? 'azul' : 'preto', mt = M(COR_CABO[nome], { roughness: 0.5 });
+      const ca = EL.COR_BORNE(f[0]), cb = EL.COR_BORNE(f[1]), nome = (S.cores && COR_CABO[S.cores[k]] !== undefined && S.cores[k]) || (ca === 'vermelho' || cb === 'vermelho' ? 'vermelho' : ca === 'azul' || cb === 'azul' ? 'azul' : 'preto'), mt = fino(M(COR_CABO[nome], { roughness: 0.5 }), 0.0019);
       const pts = [f[0], f[1]].map((id, q) => { const P = q ? B : A, n = conta[id] = (conta[id] || 0) + 1, vagas = P.alt ? P.alt.length : 1, b0 = (P.alt ? P.alt[(n - 1) % vagas] : P.p).clone().addScaledVector(P.d, Math.floor((n - 1) / vagas) * 0.016), topo = b0.clone().addScaledVector(P.d, 0.03);
         const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.03, 12), mt); pl.position.copy(b0).addScaledVector(P.d, 0.015); pl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), P.d); pl.castShadow = true; pl.userData.lig = { tipo: 'fio', a: f[0], b: f[1] }; gCabos.add(pl); return { topo, d: P.d }; });
       const a = pts[0].topo, b = pts[1].topo, a1 = a.clone().addScaledVector(pts[0].d, 0.03), b1 = b.clone().addScaledVector(pts[1].d, 0.03), d = a.distanceTo(b), qa = a.z < -0.25, qb = b.z < -0.25; let base;
@@ -311,20 +342,23 @@ export function criarBancada3D(host, F, api) {
       const ms = meios(k, 'fio', base), cam = [a.toArray(), a1.toArray(), ms[0].toArray(), ms[1].toArray(), b1.toArray(), b.toArray()], o = tubo(cam, 0.0019, mt, gCabos, 6); o.userData.lig = { tipo: 'fio', a: f[0], b: f[1] }; Object.assign(o.userData, { k, pts: cam, r: 0.0019 }); });
     gAlcas.visible = arrumando; realcarLig();
   }
+  // escape de válvula com tubo ligado: sai o silenciador embutido e aparece o engate rápido
+  { let revEsc = -1; anim.push((S) => { if (S.rev === revEsc) return; revEsc = S.rev; const com = new Set(S.tubos.flat()); for (const id in pecas) { const e = pecas[id] && pecas[id].userData && pecas[id].userData.escapes; if (!e) continue; for (const n in e) { const t = com.has(`${id}:${n}`); e[n].sil.visible = !t; e[n].eng.visible = t; } } }); }
   const corSem = new THREE.Color(0x8fc4ea), corCom = new THREE.Color(0x0a3fb8), corTubo = new THREE.Color(AZUL_FESTO);
   anim.push((S) => { for (const t of tubosVivos) { if (!verPressao) { t.mt.color.copy(corTubo); continue; } const p = Math.max(0, Math.min(1, (S.pn.vias[t.via] || 0) / 6)); t.mt.color.copy(corSem).lerp(corCom, p); } });
 
   // ------------------------------------------------------------------ realce cruzado com os diagramas: a peça e o tubo ou cabo em foco
   const gFoco = novo(), gLigFoco = novo(); raiz.add(gFoco, gLigFoco); gFoco.visible = false;
-  const matFoco = new THREE.MeshBasicMaterial({ color: 0x00c2ff, transparent: true, opacity: 0.14, depthWrite: false }), matBorda = new THREE.LineBasicMaterial({ color: 0x00c2ff, transparent: true, depthTest: false }), matLigFoco = new THREE.MeshBasicMaterial({ color: 0x00e1ff, transparent: true, opacity: 0.55, depthWrite: false });
+  const matFoco = new THREE.MeshBasicMaterial({ color: 0x00c2ff, transparent: true, opacity: 0.13, depthWrite: false }), matBorda = new THREE.LineBasicMaterial({ color: 0x00c2ff, transparent: true, opacity: 0.9, depthTest: false }), matLigFoco = new THREE.MeshBasicMaterial({ color: 0x00e1ff, transparent: true, opacity: 0.55, depthWrite: false });
   { const g = new THREE.BoxGeometry(1, 1, 1), c = new THREE.Mesh(g, matFoco), b = new THREE.LineSegments(new THREE.EdgesGeometry(g), matBorda); c.renderOrder = 12; b.renderOrder = 13; c.userData.alca = b.userData.alca = { nada: true }; gFoco.add(c, b); }
   let foco = null, ligFoco = null, sobAgora = { i: null, l: null };
-  anim.push((S, dt, t) => { const it = foco && itens[foco]; gFoco.visible = !!(it && it.box && !it.box.isEmpty()); if (!gFoco.visible) return; it.box.getCenter(gFoco.position); it.box.getSize(gFoco.scale).addScalar(0.014); matFoco.opacity = 0.11 + 0.07 * Math.sin(t * 5); matBorda.opacity = 0.75 + 0.25 * Math.sin(t * 5); });
+  anim.push((S, dt, t) => { const it = foco && itens[foco]; gFoco.visible = !!(it && it.box && !it.box.isEmpty()); if (!gFoco.visible) return; it.box.getCenter(gFoco.position); it.box.getSize(gFoco.scale).addScalar(0.014); });       // realce firme: nada de pulsar (com o ponteiro parado em cima de um botão da bancada, a peça ficava piscando)
   function realcarLig() { gLigFoco.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); gLigFoco.clear(); if (!ligFoco) return; for (const g of [gTubos, gCabos, gFixos]) for (const o of g.children) if (o.userData.k === ligFoco && o.userData.pts) tubo(o.userData.pts, o.userData.r * 2.6, matLigFoco, gLigFoco, 8).userData.alca = { nada: true }; }
 
   // ------------------------------------------------------------------ modo de ligação e de arrumação
   raiz.add(gMarc); gMarc.visible = false;
-  function aplicarModo() { gMarc.visible = !!modo; rot.domElement.classList.toggle('ligando', !!modo); for (const id in marcas) { const o = marcas[id], via = ehVia(id), pt = pontos[id]; o.visible = !!(pt && pt.on) && (modo === 'ar' ? via : (modo === 'el' || modo === 'mm') ? !via : false); o.material = id === pendente ? matSel : via ? matAr : matEl; }
+  const quente = (id) => id === pendente || (!!arrasto && arrasto.tipo === 'fio' && (id === arrasto.de || id === arrasto.para));
+  function aplicarModo() { gMarc.visible = !!modo; rot.domElement.classList.toggle('ligando', !!modo); for (const id in marcas) { const o = marcas[id], via = ehVia(id), pt = pontos[id]; o.visible = !!(pt && pt.on) && (modo === 'ar' ? via : (modo === 'el' || modo === 'mm') ? !via : false); o.material = quente(id) ? matSel : via ? matAr : matEl; }
     gAlcas.visible = arrumando; for (const id in tags) if (tags[id]) tags[id].element.classList.toggle('sel', !!selecionado && itens[selecionado] && itens[selecionado].tagSel === id); }
 
   // ------------------------------------------------------------------ rótulo vivo do compressor (os das peças da bancada ficam em cada item)
@@ -340,11 +374,11 @@ export function criarBancada3D(host, F, api) {
   function perto(lista, r, limite) { let melhor = null, dm = limite; for (const o of lista) { o.getWorldPosition(tmp); const v = tmp.project(camera); if (v.z > 1) continue; const d = Math.hypot((v.x - mouse.x) * r.width / 2, (v.y - mouse.y) * r.height / 2); if (d < dm) { dm = d; melhor = o; } } return melhor; }
   function alvo(ev) { const r = mira(ev);
     if (modo) { const ms = Object.values(marcas).filter((o) => o.visible), h = raio.intersectObjects(ms, false); if (h.length) return { ponto: h[0].object.userData.ponto }; const p = perto(ms, r, 22); if (p) return { ponto: p.userData.ponto };
-      const l = raio.intersectObjects([gTubos, gCabos], true); if (l.length && l[0].object.userData.lig) return { lig: l[0].object.userData.lig }; return null; }
+      const l = raio.intersectObjects([gTubos, gCabos, gFixos], true); if (l.length && l[0].object.userData.lig) return { lig: l[0].object.userData.lig, k: l[0].object.userData.k, pt: l[0].point.clone() }; if (l.length && l[0].object.userData.kf) return { k: l[0].object.userData.kf, pt: l[0].point.clone(), fixo: true }; return null; }
     if (arrumando) { const a = perto(gAlcas.children, r, 16); if (a) return { alca: a }; }
     for (const x of raio.intersectObjects(raiz.children, true)) { const o = x.object; if (!o.visible || !o.isMesh || o.userData.alca || o.userData.ponto) continue; if (o.material && !Array.isArray(o.material) && o.material.opacity < 0.5) continue;
       if (arrumando) { if (o.userData.lig) continue; const it = itemDe(o); return it ? { item: it } : null; }
-      const sob = itemDe(o); if (o.userData.acao) return { acao: o.userData.acao, obj: o, sob }; if (o.userData.lig) return { ligSob: o.userData.k }; return sob ? { sob } : null; }
+      const sob = itemDe(o); if (o.userData.acao) return { acao: o.userData.acao, obj: o, sob }; if (o.userData.lig) return { ligSob: o.userData.k, k: o.userData.k, pt: x.point.clone() }; if (o.userData.kf) return { k: o.userData.kf, pt: x.point.clone(), fixo: true }; return sob ? { sob } : null; }
     return null; }
   /** Dá para pôr o item ali? Fica dentro da placa (ou do quadro) e não atravessa outra peça; só pode sair de cima de uma em que já estava. */
   function livre(it, x, z, r, atual) {
@@ -355,30 +389,47 @@ export function criarBancada3D(host, F, api) {
   const planoQuadro = new THREE.Plane(new THREE.Vector3(0, 0, 1), -(QUADRO.z + 0.03));
   /** Onde o ponteiro está no plano do item: [x, z] na placa ou [x, altura] no quadro. */
   function noPlano(it) { if (it.plano === 'quadro') return raio.ray.intersectPlane(planoQuadro, tmp) ? [tmp.x, tmp.y] : null; return raio.ray.intersectPlane(planoPlaca, tmp) ? [tmp.x, tmp.z] : null; }
+  // ---- ligar arrastando, como na bancada do CFW500: aperta num ponto, puxa o fio (ele acompanha o ponteiro, com barriga) e solta em cima do outro ponto
+  const gElast = novo(); raiz.add(gElast); const matElA = new THREE.MeshBasicMaterial({ color: 0x00a2ff, depthTest: false, transparent: true, opacity: 0.92 }), matElC = new THREE.MeshBasicMaterial({ color: 0xff8a1e, depthTest: false, transparent: true, opacity: 0.92 });
+  const semElastico = () => { gElast.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); gElast.clear(); };
+  function elastico(ev, r) { const a = arrasto, P = pontos[a.de]; if (!P || Math.hypot(ev.clientX - baixou[0], ev.clientY - baixou[1]) < 6) return;
+    const cands = Object.values(marcas).filter((o) => o.visible && o.userData.ponto !== a.de), h = raio.intersectObjects(cands, false), m2 = h.length ? h[0].object : perto(cands, r, 26), para = m2 ? m2.userData.ponto : null, Q = para && pontos[para];
+    let fim; if (Q) fim = Q.p.clone(); else { camera.getWorldDirection(tmp); planoAlca.setFromNormalAndCoplanarPoint(tmp.clone().negate(), P.p); fim = raio.ray.intersectPlane(planoAlca, new THREE.Vector3()); if (!fim) return; }
+    const mudou = para !== a.para || !a.mexeu; a.para = para; a.mexeu = true; if (mudou) aplicarModo();
+    const s1 = P.p.clone().addScaledVector(P.d, 0.03), f1 = Q ? Q.p.clone().addScaledVector(Q.d, 0.03) : fim, d = s1.distanceTo(f1), meio = s1.clone().lerp(f1, 0.5); meio.y -= Math.min(0.1, d * 0.2);
+    const pts = [P.p, s1, meio, f1]; if (Q) pts.push(fim); semElastico(); if (!a.via) { const cn = api.corCabo && api.corCabo(); matElC.color.set(cn && COR_CABO[cn] !== undefined ? COR_CABO[cn] : 0xff8a1e); } const o = tubo(pts.map((v) => v.toArray()), a.via ? 0.003 : 0.0019, a.via ? matElA : matElC, gElast, 6); o.castShadow = false; o.renderOrder = 12; }
+  /** Pegar um tubo ou cabo pelo corpo: o ponto de forma mais perto de onde pegou passa a acompanhar o ponteiro. */
+  function puxar(k, pt) { const as = gAlcas.children.filter((q) => q.userData.alca.k === k); if (!as.length) return false; as.sort((x, y) => x.position.distanceToSquared(pt) - y.position.distanceToSquared(pt)); const al = as[0], u = al.userData.alca;
+    camera.getWorldDirection(tmp); planoAlca.setFromNormalAndCoplanarPoint(tmp.clone().negate(), pt); arrasto = { tipo: 'alca', k: u.k, n: u.n, base: u.base, d: (S.formas[u.k] || [0, 0, 0, 0, 0, 0]).slice(), off: al.position.clone().sub(pt) }; controles.enabled = false; return true; }
   renderer.domElement.addEventListener('pointermove', (ev) => {
+    if (arrasto && arrasto.tipo === 'fio') { elastico(ev, mira(ev)); return; }
     if (arrasto && !arrasto.solto) { mira(ev);
       if (arrasto.tipo === 'item') { const it = itens[arrasto.id], q = noPlano(it); if (!q) return; const nx = Math.round((q[0] - arrasto.dx) * 200) / 200, nz = it.soX ? arrasto.z : Math.round((q[1] - arrasto.dz) * 200) / 200, r = S.pos[arrasto.id][2], at = [arrasto.x, arrasto.z, r];
         if (livre(it, nx, nz, r, at)) { arrasto.x = nx; arrasto.z = nz; } else if (livre(it, nx, arrasto.z, r, at)) arrasto.x = nx; else if (livre(it, arrasto.x, nz, r, at)) arrasto.z = nz; else return; arrasto.mexeu = true; sujo = true; }
-      else { if (!raio.ray.intersectPlane(planoAlca, tmp)) return; const n = arrasto.n * 3, d = arrasto.d = arrasto.d.slice(); d[n] = tmp.x - arrasto.base.x; d[n + 1] = tmp.y - arrasto.base.y; d[n + 2] = tmp.z - arrasto.base.z; arrasto.mexeu = true; sujo = true; }
+      else { if (!raio.ray.intersectPlane(planoAlca, tmp)) return; if (arrasto.off) { if (!arrasto.mexeu && Math.hypot(ev.clientX - baixou[0], ev.clientY - baixou[1]) < 6) return; tmp.add(arrasto.off); } const n = arrasto.n * 3, d = arrasto.d = arrasto.d.slice(); d[n] = tmp.x - arrasto.base.x; d[n + 1] = tmp.y - arrasto.base.y; d[n + 2] = tmp.z - arrasto.base.z; arrasto.mexeu = true; sujo = true; renderer.domElement.style.cursor = 'grabbing'; }
       return; }
-    if (ev.buttons) return; const a = alvo(ev); renderer.domElement.style.cursor = !a ? '' : a.item || a.alca ? 'grab' : a.ligSob ? '' : 'pointer';
+    if (ev.buttons) return; const a = alvo(ev); renderer.domElement.style.cursor = !a ? '' : a.item || a.alca || a.ligSob || a.fixo ? 'grab' : a.ponto ? 'crosshair' : 'pointer';
     const s = a && (a.sob || a.item) ? (a.sob || a.item).id : null, l = a && a.ligSob ? a.ligSob : null; if (s !== sobAgora.i || l !== sobAgora.l) { sobAgora = { i: s, l }; if (api.sobre) api.sobre(s); if (api.sobreLig) api.sobreLig(l); } });
   renderer.domElement.addEventListener('pointerleave', () => { if (sobAgora.i || sobAgora.l) { sobAgora = { i: null, l: null }; if (api.sobre) api.sobre(null); if (api.sobreLig) api.sobreLig(null); } });
   renderer.domElement.addEventListener('pointerdown', (ev) => { baixou = [ev.clientX, ev.clientY]; if (arrasto) return; const a = alvo(ev); if (!a) return;
+    if (a.ponto && modo !== 'mm') { arrasto = { tipo: 'fio', de: a.ponto, para: null, via: ehVia(a.ponto), mexeu: false }; controles.enabled = false; return; }
+    if (a.k && a.pt && modo !== 'mm' && puxar(a.k, a.pt)) return;
     if (a.acao && a.acao.segura) { segurando = a.acao; controles.enabled = false; api.enviar({ cmd: a.acao.cmd, id: a.acao.id, lado: a.acao.lado, v: true }); }
     else if (a.item) { const it = a.item, p = S.pos[it.id], q = noPlano(it) || [p[0], p[1]]; arrasto = { tipo: 'item', id: it.id, x: p[0], z: p[1], dx: q[0] - p[0], dz: q[1] - p[1] }; controles.enabled = false; api.escolherFixo(it.id); renderer.domElement.style.cursor = 'grabbing'; }
     else if (a.alca) { const u = a.alca.userData.alca; camera.getWorldDirection(tmp); planoAlca.setFromNormalAndCoplanarPoint(tmp.clone().negate(), a.alca.position); arrasto = { tipo: 'alca', k: u.k, n: u.n, base: u.base, d: (S.formas[u.k] || [0, 0, 0, 0, 0, 0]).slice() }; controles.enabled = false; } });
   window.addEventListener('pointerup', () => {
+    if (arrasto && arrasto.tipo === 'fio') { const a = arrasto; arrasto = null; controles.enabled = true; semElastico(); aplicarModo(); if (a.mexeu && a.para) api.ligar(a.de, a.para); else if (a.mexeu) api.avisar(a.via ? 'Solte o tubo em cima de outra conexão (ponto azul).' : 'Solte o cabo em cima de outro borne (ponto amarelo).'); return; }
     if (segurando) { api.enviar({ cmd: segurando.cmd, id: segurando.id, lado: segurando.lado, v: false }); segurando = null; controles.enabled = true; }
     if (arrasto && !arrasto.solto) { const a = arrasto; controles.enabled = true; renderer.domElement.style.cursor = ''; if (!a.mexeu) { arrasto = null; return; }
       a.solto = t;                                     // fica na posição solta até o núcleo confirmar (a revisão muda)
       if (a.tipo === 'item') api.enviar({ cmd: 'mover', id: a.id, x: a.x, z: a.z }); else api.enviar({ cmd: 'forma', k: a.k, d: a.d }); } });
-  let sujo = false;
+  let sujo = false, assSombra = '', tMovSombra = 0;
   renderer.domElement.addEventListener('click', (ev) => { if (baixou && Math.hypot(ev.clientX - baixou[0], ev.clientY - baixou[1]) > 5) return; const a = alvo(ev); if (!a) { api.escolherFixo(null); return; }
     if (a.ponto) return api.ponto(a.ponto); if (a.lig) return api.remover(a.lig); if (a.item || a.alca || a.ligSob) return;
     if (!a.acao) { if (a.sob && api.escolher) api.escolher(a.sob.id); return; }
     const c = a.acao; if (c.segura) return; if (c.ajuste) return api.ajustar(c, ev.clientX, ev.clientY);
     if (c.cmd === 'emergComp') return api.enviar({ cmd: 'compressor', emerg: 'alternar' }); if (c.cmd === 'multimetroModo') return api.multimetroModo(); api.enviar(Object.assign({}, c)); });
+  renderer.domElement.addEventListener('contextmenu', (ev) => { const a = alvo(ev), l = a && (a.lig ? (a.lig.tipo === 'fio' ? a.k : null) : a.ligSob); if (l && !ehVia(l.split('|')[0]) && api.pintar) { ev.preventDefault(); api.pintar(l); } });
   renderer.domElement.addEventListener('dblclick', (ev) => { if (modo) return; mira(ev);
     if (arrumando) { const a = perto(gAlcas.children, renderer.domElement.getBoundingClientRect(), 16); if (a) api.enviar({ cmd: 'forma', k: a.userData.alca.k, d: null }); return; }
     for (const x of raio.intersectObjects(raiz.children, true)) { if (!x.object.visible || !x.object.isMesh) continue; if (x.object.userData.comp) return api.estudio(x.object.userData.comp); if (x.object.material && !Array.isArray(x.object.material) && x.object.material.opacity < 0.5) continue; return; } });
@@ -391,15 +442,31 @@ export function criarBancada3D(host, F, api) {
   new ResizeObserver(tamanho).observe(host); tamanho();
   function passo(dt) {
     if (voo) { voo.k = Math.min(1, voo.k + dt / 0.7); const e = voo.k * voo.k * (3 - 2 * voo.k); camera.position.lerpVectors(voo.p0, voo.p1, e); controles.target.lerpVectors(voo.t0, voo.t1, e); if (voo.k >= 1) voo = null; }
+    controles.dampingFactor = Math.min(0.5, 1 - Math.pow(0.91, dt * 60));     // a câmera "assenta" no mesmo tempo num computador rápido ou lento
     controles.update();
-    if (modo || arrumando) { const k = (2 * Math.tan(camera.fov * Math.PI / 360) / h), esc = (o, px, raioGeo, f = 1) => o.scale.setScalar(Math.max(1, camera.position.distanceTo(o.position) * k * px / raioGeo) * f); if (modo) for (const id in marcas) { const o = marcas[id]; if (o.visible) esc(o, 6.5, 0.0045, id === pendente ? 1.6 : 1); } if (arrumando) for (const o of gAlcas.children) esc(o, 7, 0.0055); }
+    if (modo || arrumando) { const k = (2 * Math.tan(camera.fov * Math.PI / 360) / h), esc = (o, px, raioGeo, f = 1) => o.scale.setScalar(Math.max(1, camera.position.distanceTo(o.position) * k * px / raioGeo) * f); if (modo) for (const id in marcas) { const o = marcas[id]; if (o.visible) esc(o, 6.5, 0.0045, quente(id) ? 1.6 : 1); } if (arrumando) for (const o of gAlcas.children) esc(o, 7, 0.0055); }
     if (S) {
       if (arrasto && arrasto.solto && t - arrasto.solto > 0.6) { arrasto = null; rev = -1; }
       if (S.rev !== rev) { rev = S.rev; if (arrasto && arrasto.solto) arrasto = null; sincronizar(); sujo = false; }
       else if (sujo && arrasto) { sujo = false; if (arrasto.tipo === 'item') { const it = itens[arrasto.id]; posicionar(it, posDe(arrasto.id)); for (const id in marcas) { const pt = pontos[id]; if (pt) marcas[id].position.copy(pt.p).addScaledVector(pt.d, 0.004); } } refazerLigacoes(); atualizarPontas(S, true); R.sombra(); }
-      for (const f of anim) f(S, dt, t); for (const id in itens) for (const f of itens[id].anim) f(S, dt, t); atualizarPontas(S); R.sombra();
+      for (const f of anim) f(S, dt, t); for (const id in itens) for (const f of itens[id].anim) f(S, dt, t); atualizarPontas(S);
+      // sombras: só são refeitas quando alguma coisa que faz sombra mudou de lugar (e por mais meio segundo, para os movimentos suaves terminarem)
+      { const pn = S.pn, c = pn.cil; let a = `${S.rev}|${pn.registro}|${pn.comp.emerg}`; for (const id in c) a += '|' + c[id].x; a += JSON.stringify(S.proc) + JSON.stringify(S.el.acion) + JSON.stringify(pn.botao) + JSON.stringify(pn.manual) + JSON.stringify(S.el.rele) + (S.mm ? JSON.stringify(S.mm) : '');
+        if (a !== assSombra) { assSombra = a; tMovSombra = t; } if (t - tMovSombra < 0.6 || arrasto) R.sombra(); }
     }
+    nitidez();
     R.desenhar(); rot.render(cena, camera);
+  }
+  /** Ajustes que dependem da distância da câmera: plano de corte próximo, largura mínima dos tubos e tamanho dos nomes. */
+  const CAIXA = new THREE.Box3(new THREE.Vector3(-3.2, 0, -0.97), new THREE.Vector3(1.35, 2.1, 0.85)), vRot = new THREE.Vector3();
+  function nitidez() {
+    // quanto mais longe a câmera está de tudo, mais longe pode começar o campo de visão: a profundidade fica muito mais precisa
+    // (sem isso, de longe, as etiquetas e as chapas "brigam" e a sombra de contato granula)
+    const perto = Math.max(0.02, Math.min(0.5, CAIXA.distanceToPoint(camera.position) * 0.3)); if (Math.abs(perto - camera.near) > camera.near * 0.06) { camera.near = perto; camera.updateProjectionMatrix(); }
+    uPonto.value = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, h);
+    // nomes das peças: de longe diminuem, perdem o valor e por fim somem, em vez de cobrirem a bancada
+    for (const o of rotulos) { const e = o.element; if (!e.classList.contains('tag')) continue; const d = o.getWorldPosition(vRot).distanceTo(camera.position), z = d < 2.6 ? 1 : d > 6 ? 0.72 : Math.round((1 - (d - 2.6) / 3.4 * 0.28) * 25) / 25, f = d > 7.2 ? 2 : d > 4.4 ? 1 : 0;
+      if (o.userData.z !== z) { o.userData.z = z; e.style.fontSize = z === 1 ? '' : `${(11 * z).toFixed(1)}px`; } if (o.userData.f !== f) { o.userData.f = f; e.classList.toggle('longe', f === 1); e.classList.toggle('some', f === 2); } }
   }
   function quadro() { requestAnimationFrame(quadro); const agora = performance.now(), dt = Math.min(0.1, (agora - antes) / 1000); antes = agora; t += dt; if (!w || pausado || host.offsetParent === null) return; passo(dt); }
   requestAnimationFrame(quadro);
@@ -423,6 +490,8 @@ export function criarBancada3D(host, F, api) {
     naTela(v3) { const v = v3.clone().project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
     /** Um quadro só, com a câmera já no lugar (vista pelo nome, foco numa peça ou [posição, alvo]). O laço fica parado. */
     foto(v) { pausado = true; voo = null; if (v) { let c = typeof v === 'string' ? VISTAS[v] : v; if (!c && pecas[v]) { const b = new THREE.Box3().setFromObject(pecas[v]), ce = b.getCenter(new THREE.Vector3()), r = Math.max(0.12, b.getSize(new THREE.Vector3()).length()); c = [ce.clone().add(new THREE.Vector3(r * 0.5, r * 0.9, r * 1.5)).toArray(), ce.toArray()]; } camera.position.set(...c[0]); controles.target.set(...c[1]); } tamanho(); for (let i = 0; i < 3; i++) passo(0.02); },
+    medida() { const i = renderer.info; i.autoReset = false; i.reset(); renderer.shadowMap.needsUpdate = true; R.desenhar(true); const r = { chamadas: i.render.calls, triangulos: i.render.triangles, geometrias: i.memory.geometries, texturas: i.memory.textures, escala: R.escala(), alta: R.alta() }; i.autoReset = true; let m = 0, v = 0, cs = 0; cena.traverse((o) => { if (o.isMesh) { m++; if (o.castShadow) cs++; } }); r.malhas = m; r.fazemSombra = cs; return r; },
+    cena: () => cena, camera: () => camera, ritmo: () => R.ritmo(), escala: () => R.escala(), sombras: () => R.sombras(), custo: () => ({ prog: renderer.info.programs.length, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, sinc: nSinc }), pontosTela: () => [renderer.domElement.width, renderer.domElement.height, renderer.getPixelRatio()],
     peca: (id) => pecas[id],
     /** Para a tela: dados da peça escolhida, miniatura 3D de um tipo, e "quero esta peça perto deste ponto da tela". */
     info: (id) => infoDe(id), selecionar(id) { selecionar(id); }, miniatura, desejar(id, cx, cy) { desejos[id] = [cx, cy]; },

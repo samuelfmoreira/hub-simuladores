@@ -2,41 +2,64 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.49.0
+- **Novo simulador: Robô industrial KUKA KR AGILUS** (1.4.2.1, tela na porta 3300, IP sugerido 192.168.100.30). Robô KUKA KR 10 R1100-2 de 6 eixos com o **smartPAD** e a tela smartHMI, numa célula 3D com gradil, porta e coluna de comando.
+  - O aluno liga os acionamentos, move no **jog** (Axes, World, Base, Tool), calibra ferramenta (XYZ 4 pontos) e base (3 pontos), programa com **formulários inline** e linhas de **KRL** e roda em T1, T2, AUT e AUT EXT.
+  - **Cinco cenários:** bancada de treinamento (contorno com cola), pick & place com esteira, paletização, paletização de caixas com garra de ventosas (com troca de palete e cortina de luz) e alimentação de máquina. Tem missões e exemplos prontos.
+  - Com o CLP: **Automático Externo** por **EtherNet/IP** (o robô é adapter; 4 bytes do CLP, 8 bytes para o CLP) ou **Modbus TCP** (o robô é servidor na 502), com os mesmos sinais. O cartão entrega o EDS, a GVL_ROBO.st e o PRG_ROBO.st. Sem o CODESYS, o botão Rede tem um **CLP virtual**.
+  - Ajustes do HUB: nome do cartão, **ícone** novo e a tela sem o gancho de teste.
+  - O assistente do HUB conhece o guia e tem uma ficha de "para que serve" do robô.
+- **Servomotor WEG SCA06 1.3.3.** Com **P0662 = 3**, se a comunicação com o CLP cair com o drive habilitado, o drive agora **desabilita na hora** e o disco para por inércia. Na 1.3.2 o motor continuava girando até o CLP voltar.
+
+## 1.48.0
+- **Novo simulador: Instrumentação 4–20 mA Smar (LD301 · TT301 · FY301)** (1.3.0.1, tela na porta 3470). Skid de aquecimento TQ-101 em 3D, dentro de um galpão, com transmissores de nível, vazão e temperatura e dois posicionadores de válvula.
+  - O aluno parametriza os instrumentos pela **chave magnética** (orifícios Z e S sob a plaqueta), mede a malha com o **multímetro**, escala o 4–20 mA no CLP, trata as falhas **NAMUR NE43** e fecha as malhas de nível e de temperatura.
+  - Aula guiada, missões de comissionamento, falhas para diagnóstico, Raio-X e o motor de indução em vista explodida.
+  - Conversa com o CLP do aluno por **Modbus TCP** (o simulador é cliente; o CLP, servidor na 502). Tem **CLP de teste interno** e os arquivos GVL_SIM.st e PRG_TQ101.st no cartão.
+  - Ajustes do HUB: criar os endereços no CLP é opcional também **em parte** (o simulador troca só os endereços que existem) e o **ícone** do cartão foi redesenhado.
+  - O assistente do HUB conhece o guia e tem uma ficha de "para que serve" de cada instrumento.
+
+## 1.47.7
+- **Unidade hidráulica com painel de comando 1.3.1.1.** O painel ganhou um **CLP (A1)** e a unidade passou a conversar com o **CLP do aluno por Modbus TCP** (a unidade é o mestre; o CLP, servidor na 502, padrão 192.168.100.10).
+  - Seletora **S7** na porta: **Painel** (o CLP só lê), **Paralelo** (o CLP comanda junto com os botões) ou **CLP** (o CLP comanda bomba, solenoides e ventilador e faz selo, intertravamento e proteções no programa). Sinaleiro azul **H4** "CLP em comando".
+  - Aba **CLP** na tela: IP, porta e Unit ID, a lista de entradas, saídas e medidas, uma mesa de teste e o botão **Usar o CLP de demonstração** (CLP interno em 127.0.0.201:502 com o programa de exemplo).
+  - **Arquivos para o CLP** no cartão: GVL_UH.st, PRG_UH_CLP.st e PRG_UH_Paralelo.st. Criar todos os endereços no CLP é opcional.
+  - Ícone do HUB reaplicado; o assistente conhece o CLP A1 e a seletora S7.
+
+## 1.47.6
+- **Bancada didática de eletropneumática 1.8.1.1.** A imagem do 3D fica sempre na resolução cheia da tela, parada ou girando a câmera. Em *Imagem* automática, se o computador ficar abaixo de uns 24 quadros por segundo, só a sombra de contato é desligada, uma vez, com aviso na tela. Nome e ícone do HUB reaplicados.
+
+## 1.47.5
+- **Unidade hidráulica com painel de comando 1.2.4.1.**
+  - **Válvula em corte**: com o Raio-X, a direcional abre cortada ao meio (carretel, os cinco canais T-A-P-B-T, molas, núcleo e bobina, que fica alaranjada energizada), com o óleo colorido pela pressão e o caminho P → A / B → T no avanço e P → B / A → T no recuo. Há uma vista própria, "Válvula em corte (Raio-X)", e a aula ganhou um passo sobre ela (agora são onze).
+  - **Ligar os cabos** no modo Instalar ficou guiado: o botão "Ir para os bornes" abre a porta e aproxima a câmera, a câmera vai até o dispositivo e a chave de fenda aperta o parafuso. Dois cliques rápidos retiram o cabo.
+  - Ícone do HUB reaplicado. O guia ganhou duas fotos.
+
 ## 1.47.4
-- **Unidade hidráulica com painel de comando 1.2.2**: abastecimento do tanque mais real e com o nível à vista.
-  - Ao abrir o bocal, a tampa fica deitada sobre o tanque e entra um funil. O galão gira em torno do bico e o filete de óleo cai em arco no centro do funil.
-  - O tanque fica translúcido enquanto o bocal está aberto, para ver o óleo subir, e a câmera mostra o bocal e o visor de nível juntos.
-  - Uma etiqueta ao lado do visor mostra os litros e se o nível está abaixo do MÍN, no ponto ou acima do MÁX. A tarefa 1 ganhou uma régua de nível com as marcas MÍN e MÁX.
+- **Bancada didática de eletropneumática 1.8.0.1.**
+  - Paleta **Símbolos** ao lado da folha, com as seções Pneumática e Elétrica: os símbolos elétricos agora se arrastam, selecionam e excluem como os pneumáticos. **Folha em branco** tira tudo para começar do zero.
+  - Peças novas: **contator WEG CWB9** com bloco auxiliar BFB-22, **relé auxiliar avulso** (K4, K5...) e **silenciador** de escape avulso (as válvulas já vêm com silenciador de bronze nas vias 3 e 5).
+  - **Cor do cabo**: auto ou dez cores, para os cabos do diagrama e do 3D.
+  - Dá para ligar cabos e tubos puxando o fio direto no 3D, e o botão ☰ (tecla B) recolhe os botões para ganhar espaço.
+  - Reaplicados os ajustes do HUB: nome "Bancada didática de eletropneumática" e o ícone desenhado no HUB. O assistente conhece as peças novas.
 
 ## 1.47.3
-- **Unidade hidráulica com painel de comando 1.2.1**: botão **Ocultar painéis** na barra do 3D (ou tecla **P**), que esconde de uma vez o painel de comando e os diagramas para o 3D ocupar a tela toda. O mesmo botão traz os dois de volta.
+- **Unidade hidráulica com painel de comando 1.2.3.1.** Abastecimento: o MÍN do visor agora é 28 L (o MÁX continua 42 L) e, se passar do MÁX, o botão **Drenar** abre o bujão e o excesso desce para a bandeja. Ícone novo, desenhado no HUB: painel de comando, tanque com visor de óleo, motor, bomba, bloco com a válvula direcional (Y1 e Y2), manômetro e cilindro com as mangueiras.
+- **Bancada didática de eletropneumática 1.6.0.2.** Ícone novo, desenhado no HUB: placa perfilada com Lubrefil e manômetro, botoeiras, CLP, válvula 5/2 com solenoide e cilindro de dupla ação com sensores, ligados por tubos azuis.
 
 ## 1.47.2
-- **Unidade hidráulica com painel de comando 1.2.0**: painel elétrico mais fiel.
-  - Fiação com curva de verdade, saindo de cada borne e entrando na canaleta, com anilhas e parafusos em relevo. Cabo de força mais grosso que o de comando.
-  - Etiquetas amarelas de identificação (-Q1, -K1/-FT1, -K2, -F3, -G1, -KA, -KR, -X1), tampas nas canaletas e batentes nos trilhos.
-  - Luminária interna que acende ao abrir a porta, com o fim de curso da porta.
-  - Cordoalha de aterramento entre a porta e o armário, abraçadeiras no chicote e o cabo de força da chave geral passando pela dobradiça.
-  - Horímetro da bomba na porta (P3) e venezianas de ventilação nas laterais.
+- **Unidade hidráulica com painel de comando 1.2.2.** Abastecer o tanque (modo Instalar) ficou visual: ao abrir a tampa do bocal entram o funil e o galão, o tanque fica translúcido e a câmera mostra o bocal e o visor juntos; o nível aparece numa etiqueta ao lado do visor e na régua da tarefa. O guia ganhou a foto do abastecimento.
 
 ## 1.47.1
-- **Unidade hidráulica com painel de comando 1.1.0**: a instalação do zero ficou com a mão no 3D.
-  - A unidade chega com **tampões vermelhos** nas conexões: clique para tirar.
-  - **Arraste a mangueira** de um ponto ao outro: ela acompanha o cursor e encaixa na conexão compatível.
-  - Mangueira ligada fica só rosqueada à mão. **Segure o clique** em cada ponta para apertar com a chave de boca. Ponta frouxa vaza conforme a pressão.
-  - Abastecimento: abrir a tampa do bocal, segurar **Despejar** e parar entre MÍN e MÁX no visor, fechar a tampa.
-  - Régua de bornes: depois de ligar o cabo, segure o clique no borne para apertar o parafuso. Borne solto dá mau contato; no cabo do motor dá falta de fase e o relé térmico desarma.
-  - Ocorrências novas: conexão frouxa, borne solto, tanque acima do MÁX e bomba ligada com o bocal aberto.
+- **Unidade hidráulica com painel de comando 1.2.1.** Novo botão **Ocultar painéis** na barra do 3D (ou a tecla **P**): esconde as duas laterais de uma vez e o 3D ocupa a tela toda; o mesmo botão traz as duas de volta. O guia explica.
 
 ## 1.47.0
-- **Novo simulador: Unidade hidráulica com painel de comando** (1.0.0, tela na porta 3430). Unidade hidráulica de potência em 3D, modelada a partir do desenho CAD: tanque, motor, bomba de engrenagens, válvula de alívio com ventagem, direcional 4/3, resfriador a ar e cilindro com carga.
-  - O comando é por um painel elétrico real: chave geral, voltímetro e amperímetro, sinaleiros, botoeiras e emergência na porta; disjuntor-motor, contator com relé térmico, relés de avanço e recuo intertravados, fonte 24 Vcc, régua de bornes, canaletas e fiação por cores na placa de montagem. Os botões podem ser clicados na porta do 3D e a porta abre.
-  - Três diagramas vivos (hidráulico ISO 1219, comando 24 Vcc e força 380 V), com multímetro no diagrama de comando e sequência de eventos dos relés.
-  - Modo **Instalar**: abastecer o óleo, ligar mangueiras e cabos, conferir o sentido de giro, calibrar a válvula de alívio e o relé térmico. Cada erro tem a consequência da oficina (vazamento, giro invertido, haste ao contrário, relé térmico desarmando).
-  - Aula guiada em 10 passos, seis falhas com desafio de diagnóstico, cálculos ao vivo, raio-X e vista explodida.
-  - Sem rede e sem dependências: abre também com dois cliques, sem internet. O assistente do HUB já conhece o guia e os componentes.
+- **Novo simulador: Unidade hidráulica com painel de comando** (1.2.0, tela na porta 3430, sem rede). Unidade hidráulica em 3D (tanque, motor, bomba de engrenagens, válvula de alívio com ventagem, direcional 4/3 de centro fechado, resfriador e cilindro com carga) comandada por um painel elétrico: chave geral, disjuntor-motor, contator com relé térmico, relés de avanço e recuo intertravados, fonte 24 Vcc, botoeiras, sinaleiros, voltímetro e amperímetro.
+  - Três diagramas vivos (hidráulico ISO 1219, comando e força), multímetro, raio-X e vista explodida.
+  - Modo Instalar: abastecer o óleo, ligar mangueiras e cabos, conferir o sentido de giro, calibrar o alívio e o relé térmico, com a consequência de cada erro.
+  - Aula guiada em 10 passos, seis falhas para diagnóstico e aba de cálculos.
+  - O assistente do HUB conhece o guia e tem uma ficha de "para que serve" de cada componente.
 
-## 1.46.0
 - **Novo simulador: Bancada didática de eletropneumática** (1.6.0.1, tela na porta 3420). Bancada em 3D com compressor de parafuso e reservatório, Lubrefil, válvulas 5/2 e 3/2 (solenoide, duplo solenoide, duplo piloto e de botão), válvulas de fluxo, alternadora, simultaneidade e escape rápido, cilindros com sensores magnéticos e um processo de alimentar, carimbar e expulsar peças.
   - O aluno põe os tubos e os cabos no diagrama (folha única, como no FluidSIM) ou direto no 3D, monta o comando com botoeiras, relés e relé de tempo, mede com o multímetro e depois passa o comando para um S7-1200 virtual programado em Ladder.
   - 7 montagens prontas com aviso de erro de ligação, missões, trajeto-tempo e cada peça em vista explodida e em corte.

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Instrumentação 4 a 20 mA: transmissor azul com visor em 12,00 mA e chave magnética no orifício Z, tanque de aquecimento com nível e serpentina, válvula de controle com posicionador e a escala da malha de 4 a 20 mA">
+  <defs>
+    <radialGradient id="smAzul" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="#69A9F2"/><stop offset=".45" stop-color="#2468C4"/><stop offset="1" stop-color="#0F326A"/></radialGradient>
+    <linearGradient id="smAzulV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4F93E6"/><stop offset="1" stop-color="#143F82"/></linearGradient>
+    <linearGradient id="smInox" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7F8A94"/><stop offset=".3" stop-color="#F4F7F9"/><stop offset=".55" stop-color="#C5CDD3"/><stop offset="1" stop-color="#6E7982"/></linearGradient>
+    <linearGradient id="smInoxV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F7F9"/><stop offset=".5" stop-color="#BCC5CC"/><stop offset="1" stop-color="#77828B"/></linearGradient>
+    <linearGradient id="smTanque" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8F9AA4"/><stop offset=".22" stop-color="#EEF2F5"/><stop offset=".5" stop-color="#CBD3D9"/><stop offset=".85" stop-color="#9AA5AE"/><stop offset="1" stop-color="#6E7982"/></linearGradient>
+    <linearGradient id="smAgua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FD0FF"/><stop offset="1" stop-color="#1668BE"/></linearGradient>
+    <linearGradient id="smLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D3DDB7"/><stop offset="1" stop-color="#A9B78C"/></linearGradient>
+    <linearGradient id="smVerde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4CC46A"/><stop offset="1" stop-color="#17783A"/></linearGradient>
+    <linearGradient id="smEscala" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C62828"/><stop offset=".07" stop-color="#E69A1B"/><stop offset=".14" stop-color="#1FA24A"/><stop offset=".86" stop-color="#27C05A"/><stop offset=".93" stop-color="#E69A1B"/><stop offset="1" stop-color="#C62828"/></linearGradient>
+    <linearGradient id="smLaranja" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFB347"/><stop offset="1" stop-color="#E06A00"/></linearGradient>
+    <radialGradient id="smAtuador" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#D99A0B"/></radialGradient>
+    <clipPath id="smDentro"><rect x="24" y="76" width="68" height="112" rx="9"/></clipPath>
+  </defs>
+
+  <ellipse cx="160" cy="222" rx="142" ry="9" fill="#000" opacity=".18"/>
+
+  <!-- tubulação verde de entrada e válvula de controle com atuador e posicionador -->
+  <path d="M2 48H58V70" fill="none" stroke="#0F5F2C" stroke-width="11" stroke-linejoin="round"/>
+  <path d="M2 48H58V70" fill="none" stroke="url(#smVerde)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M4 45.500H54" stroke="#A9F0BC" stroke-width="1.500" opacity=".7"/>
+  <rect x="12" y="40" width="5" height="16" rx="1" fill="url(#smInoxV)"/><rect x="43" y="40" width="5" height="16" rx="1" fill="url(#smInoxV)"/>
+  <path d="M17 42h26v12H17z" fill="#8C97A0"/><ellipse cx="30" cy="48" rx="10" ry="8.500" fill="url(#smInox)" stroke="#5E6972" stroke-width="1"/>
+  <rect x="27.500" y="24" width="5" height="17" fill="url(#smInox)"/>
+  <path d="M22 26V38M38 26V38" stroke="#5E6972" stroke-width="2.200"/>
+  <ellipse cx="30" cy="20" rx="19" ry="8" fill="url(#smAtuador)" stroke="#9A6C05" stroke-width="1.100"/>
+  <path d="M11 20h38" stroke="#9A6C05" stroke-width="1.200"/><ellipse cx="30" cy="12.500" rx="5" ry="3" fill="#E9B325" stroke="#9A6C05" stroke-width="1"/>
+  <rect x="39" y="27" width="13" height="12" rx="2.500" fill="url(#smAzulV)" stroke="#0F326A" stroke-width="1"/><circle cx="45.500" cy="33" r="3.200" fill="#0B1118"/><circle cx="45.500" cy="33" r="2" fill="#C3CFA6"/>
+
+  <!-- tanque de aquecimento com nível e serpentina de vapor -->
+  <rect x="30" y="188" width="7" height="24" fill="#5E6972"/><rect x="79" y="188" width="7" height="24" fill="#5E6972"/>
+  <rect x="25" y="210" width="17" height="4" rx="1" fill="#4A545C"/><rect x="74" y="210" width="17" height="4" rx="1" fill="#4A545C"/>
+  <path d="M20 80a38 16 0 0 1 76 0z" fill="url(#smTanque)" stroke="#5E6972" stroke-width="1.200"/>
+  <rect x="20" y="78" width="76" height="114" rx="10" fill="url(#smTanque)" stroke="#5E6972" stroke-width="1.200"/>
+  <rect x="24" y="76" width="68" height="112" rx="9" fill="#EAF2F8"/>
+  <g clip-path="url(#smDentro)">
+    <rect x="24" y="122" width="68" height="70" fill="url(#smAgua)"/>
+    <path d="M24 122q9-5 17 0t17 0 17 0 17 0v6H24z" fill="#B9E8FF" opacity=".9"/>
+    <path d="M32 140q26 9 52 0M32 154q26 9 52 0M32 168q26 9 52 0" fill="none" stroke="#9C4A00" stroke-width="6.500" stroke-linecap="round"/>
+    <path d="M32 140q26 9 52 0M32 154q26 9 52 0M32 168q26 9 52 0" fill="none" stroke="url(#smLaranja)" stroke-width="4.500" stroke-linecap="round"/>
+    <g fill="#FFFFFF" opacity=".75"><circle cx="44" cy="133" r="2"/><circle cx="70" cy="147" r="1.600"/><circle cx="56" cy="130" r="1.300"/><circle cx="76" cy="161" r="1.800"/></g>
+    <rect x="28" y="80" width="6" height="104" rx="3" fill="#FFFFFF" opacity=".55"/>
+  </g>
+  <rect x="24" y="76" width="68" height="112" rx="9" fill="none" stroke="#5E6972" stroke-width="1.200"/>
+  <rect x="16" y="98" width="84" height="6" rx="3" fill="url(#smInoxV)" stroke="#6E7982" stroke-width=".8"/>
+  <rect x="16" y="160" width="84" height="6" rx="3" fill="url(#smInoxV)" stroke="#6E7982" stroke-width=".8"/>
+  <rect x="50" y="64" width="16" height="8" rx="1.500" fill="url(#smInoxV)" stroke="#5E6972" stroke-width="1"/>
+
+  <!-- tomada de pressão do tanque até o transmissor -->
+  <path d="M96 180H132C146 180 150 192 176 192" fill="none" stroke="#5E6972" stroke-width="6" stroke-linecap="round"/>
+  <path d="M96 180H132C146 180 150 192 176 192" fill="none" stroke="#DCE3E8" stroke-width="3.200" stroke-linecap="round"/>
+  <rect x="96" y="174" width="9" height="12" rx="1.500" fill="url(#smInoxV)" stroke="#5E6972" stroke-width=".9"/>
+  <rect x="168" y="186" width="9" height="12" rx="1.500" fill="url(#smInoxV)" stroke="#5E6972" stroke-width=".9"/>
+
+  <!-- cabo da malha 4–20 mA -->
+  <path d="M130 104C110 104 112 150 122 170S124 216.500 151 216.500" fill="none" stroke="#15181B" stroke-width="5" stroke-linecap="round"/>
+  <path d="M130 103C111 103 113 150 123 169" fill="none" stroke="#5B6268" stroke-width="1.200" stroke-linecap="round" opacity=".8"/>
+
+  <!-- transmissor: sensor com flanges -->
+  <rect x="203" y="164" width="24" height="18" fill="url(#smInox)"/>
+  <rect x="178" y="178" width="74" height="28" rx="4" fill="url(#smInoxV)" stroke="#5E6972" stroke-width="1.200"/>
+  <rect x="210" y="178" width="10" height="28" fill="#8C97A0"/>
+  <g fill="#3C454C"><circle cx="190" cy="186" r="3.400"/><circle cx="190" cy="198" r="3.400"/><circle cx="240" cy="186" r="3.400"/><circle cx="240" cy="198" r="3.400"/></g>
+  <g fill="#AEB7BE"><circle cx="189" cy="185" r="1.200"/><circle cx="189" cy="197" r="1.200"/><circle cx="239" cy="185" r="1.200"/><circle cx="239" cy="197" r="1.200"/></g>
+
+  <!-- transmissor: carcaça azul -->
+  <rect x="134" y="88" width="22" height="32" rx="5" fill="url(#smAzulV)" stroke="#0F326A" stroke-width="1"/>
+  <rect x="272" y="88" width="22" height="32" rx="5" fill="url(#smAzulV)" stroke="#0F326A" stroke-width="1"/>
+  <rect x="124" y="95" width="13" height="18" rx="3" fill="url(#smInoxV)" stroke="#5E6972" stroke-width="1"/>
+  <path d="M128 95v18M132 95v18" stroke="#7F8A94" stroke-width="1"/>
+  <path d="M294 96l8 4v8l-8 4z" fill="url(#smInoxV)" stroke="#5E6972" stroke-width="1"/>
+  <g fill="#1B4E9E">
+    <g transform="rotate(30 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g><g transform="rotate(60 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g>
+    <g transform="rotate(120 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g><g transform="rotate(150 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g>
+    <g transform="rotate(210 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g><g transform="rotate(240 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g>
+    <g transform="rotate(300 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g><g transform="rotate(330 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g>
+  </g>
+  <circle cx="214" cy="104" r="66" fill="url(#smAzul)" stroke="#0C2A59" stroke-width="1.400"/>
+  <circle cx="214" cy="104" r="59" fill="none" stroke="#8CC0FF" stroke-width="1.200" opacity=".45"/>
+  <circle cx="214" cy="104" r="53" fill="#0A0F15" stroke="#0C2A59" stroke-width="2"/>
+  <circle cx="214" cy="104" r="49" fill="#121A23"/>
+
+  <!-- visor -->
+  <rect x="171" y="72" width="86" height="62" rx="7" fill="url(#smLcd)" stroke="#070A0E" stroke-width="2"/>
+  <text x="214" y="113" font-family="'DejaVu Sans Mono', Consolas, 'Courier New', monospace" font-size="25" font-weight="700" fill="#10160F" text-anchor="middle" textLength="74" lengthAdjust="spacingAndGlyphs">12.00</text>
+  <text x="251" y="128.500" font-family="'DejaVu Sans Mono', Consolas, 'Courier New', monospace" font-size="11" font-weight="700" fill="#10160F" text-anchor="end">mA</text>
+  <g fill="#10160F"><rect x="178" y="120" width="5" height="8" rx="1"/><rect x="185" y="120" width="5" height="8" rx="1"/><rect x="192" y="120" width="5" height="8" rx="1"/><rect x="199" y="120" width="5" height="8" rx="1"/><rect x="206" y="120" width="5" height="8" rx="1"/></g>
+  <g fill="#10160F" opacity=".16"><rect x="213" y="120" width="5" height="8" rx="1"/><rect x="220" y="120" width="5" height="8" rx="1"/></g>
+  <text x="177" y="83" font-family="Arial, Helvetica, sans-serif" font-size="6.500" font-weight="700" fill="#10160F" opacity=".75">LIT-101</text>
+  <path d="M172 96A50 50 0 0 1 206 56" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".2"/>
+  <path d="M176 82A44 44 0 0 1 194 63" fill="none" stroke="#FFFFFF" stroke-width="2.200" stroke-linecap="round" opacity=".55"/>
+
+  <!-- plaqueta com os orifícios Z e S e a chave magnética -->
+  <rect x="184" y="30" width="60" height="18" rx="3.500" fill="url(#smInoxV)" stroke="#5E6972" stroke-width="1.200"/>
+  <circle cx="198" cy="39" r="5" fill="#0A0F15"/><circle cx="230" cy="39" r="5" fill="#0A0F15"/><circle cx="230" cy="39" r="2.200" fill="#2A323A"/>
+  <text x="214" y="43" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700" fill="#39434B" text-anchor="middle">Z · S</text>
+  <g transform="rotate(-16 198 39)">
+    <rect x="195.500" y="14" width="5" height="26" rx="1.500" fill="url(#smInox)" stroke="#5E6972" stroke-width=".8"/>
+    <rect x="191" y="1" width="14" height="17" rx="4" fill="url(#smLaranja)" stroke="#A54E00" stroke-width="1"/>
+    <rect x="194" y="4" width="2.400" height="11" rx="1.200" fill="#FFE0AE" opacity=".8"/>
+  </g>
+
+  <!-- escala da malha: 4 a 20 mA, com as faixas NAMUR nas pontas -->
+  <rect x="150" y="212" width="140" height="9" rx="4.500" fill="url(#smEscala)" stroke="#0C3D1D" stroke-width="1"/>
+  <g stroke="#FFFFFF" stroke-width="1.200" opacity=".7"><path d="M185 213v7"/><path d="M255 213v7"/></g>
+  <rect x="217" y="208" width="6" height="17" rx="2.500" fill="#FFFFFF" stroke="#1B2A3A" stroke-width="1.300"/>
+  <text x="156" y="208" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#1D5FAE">4</text>
+  <text x="290" y="208" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#1D5FAE" text-anchor="end">20</text>
+</svg>

@@ -1,5 +1,5 @@
 <!-- simuladores: sca06 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sca06 1.3.2 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sca06 1.3.3 -->
 # Parâmetros do servo WEG SCA06
 
 Parâmetros do servoconversor WEG SCA06 + ECO5 (firmware V2.1X). Na rede o valor vai inteiro, sem casas decimais. [SIM] = valor escolhido pelo simulador: confira no manual.
