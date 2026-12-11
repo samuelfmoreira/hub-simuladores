@@ -1,0 +1,41 @@
+{
+  "id": "unidade-hidraulica",
+  "nome": "Unidade hidráulica com painel de comando",
+  "fabricante": "Didática · válvulas NG6 · comando por relés",
+  "tipo": "Hidráulica industrial e comandos elétricos",
+  "versao": "1.2.1",
+  "descricao": "Unidade hidráulica de potência em 3D (tanque, motor, bomba de engrenagens, válvula de alívio com ventagem, direcional 4/3, resfriador e cilindro com carga) comandada por um painel elétrico real: chave geral, disjuntor-motor, contator com relé térmico, relés de avanço e recuo com intertravamento, fonte 24 Vcc, botoeiras, sinaleiros, voltímetro e amperímetro. Três diagramas vivos (hidráulico ISO 1219, comando e força) com multímetro, raio-X e vista explodida. No modo Instalar o aluno abastece o óleo, liga mangueiras e cabos, confere o sentido de giro, calibra o alívio e o relé térmico; cada erro tem a consequência da oficina. Aula guiada em 10 passos e desafio de diagnóstico de falhas.",
+  "protocolos": [],
+  "papel": "Sem rede: o comando é feito por relés, no painel da tela",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3430,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": false,
+    "portas": [],
+    "descricaoIp": "sem rede: comando por relés na tela"
+  },
+  "variaveis": {},
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": []
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "laboratorio",
+    "diagnostico"
+  ],
+  "cor": "#F2A516",
+  "icone": "icone.svg",
+  "ordem": 520,
+  "pacote": "sim-unidade-hidraulica"
+}

@@ -2,6 +2,34 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.47.3
+- **Unidade hidráulica com painel de comando 1.2.1**: botão **Ocultar painéis** na barra do 3D (ou tecla **P**), que esconde de uma vez o painel de comando e os diagramas para o 3D ocupar a tela toda. O mesmo botão traz os dois de volta.
+
+## 1.47.2
+- **Unidade hidráulica com painel de comando 1.2.0**: painel elétrico mais fiel.
+  - Fiação com curva de verdade, saindo de cada borne e entrando na canaleta, com anilhas e parafusos em relevo. Cabo de força mais grosso que o de comando.
+  - Etiquetas amarelas de identificação (-Q1, -K1/-FT1, -K2, -F3, -G1, -KA, -KR, -X1), tampas nas canaletas e batentes nos trilhos.
+  - Luminária interna que acende ao abrir a porta, com o fim de curso da porta.
+  - Cordoalha de aterramento entre a porta e o armário, abraçadeiras no chicote e o cabo de força da chave geral passando pela dobradiça.
+  - Horímetro da bomba na porta (P3) e venezianas de ventilação nas laterais.
+
+## 1.47.1
+- **Unidade hidráulica com painel de comando 1.1.0**: a instalação do zero ficou com a mão no 3D.
+  - A unidade chega com **tampões vermelhos** nas conexões: clique para tirar.
+  - **Arraste a mangueira** de um ponto ao outro: ela acompanha o cursor e encaixa na conexão compatível.
+  - Mangueira ligada fica só rosqueada à mão. **Segure o clique** em cada ponta para apertar com a chave de boca. Ponta frouxa vaza conforme a pressão.
+  - Abastecimento: abrir a tampa do bocal, segurar **Despejar** e parar entre MÍN e MÁX no visor, fechar a tampa.
+  - Régua de bornes: depois de ligar o cabo, segure o clique no borne para apertar o parafuso. Borne solto dá mau contato; no cabo do motor dá falta de fase e o relé térmico desarma.
+  - Ocorrências novas: conexão frouxa, borne solto, tanque acima do MÁX e bomba ligada com o bocal aberto.
+
+## 1.47.0
+- **Novo simulador: Unidade hidráulica com painel de comando** (1.0.0, tela na porta 3430). Unidade hidráulica de potência em 3D, modelada a partir do desenho CAD: tanque, motor, bomba de engrenagens, válvula de alívio com ventagem, direcional 4/3, resfriador a ar e cilindro com carga.
+  - O comando é por um painel elétrico real: chave geral, voltímetro e amperímetro, sinaleiros, botoeiras e emergência na porta; disjuntor-motor, contator com relé térmico, relés de avanço e recuo intertravados, fonte 24 Vcc, régua de bornes, canaletas e fiação por cores na placa de montagem. Os botões podem ser clicados na porta do 3D e a porta abre.
+  - Três diagramas vivos (hidráulico ISO 1219, comando 24 Vcc e força 380 V), com multímetro no diagrama de comando e sequência de eventos dos relés.
+  - Modo **Instalar**: abastecer o óleo, ligar mangueiras e cabos, conferir o sentido de giro, calibrar a válvula de alívio e o relé térmico. Cada erro tem a consequência da oficina (vazamento, giro invertido, haste ao contrário, relé térmico desarmando).
+  - Aula guiada em 10 passos, seis falhas com desafio de diagnóstico, cálculos ao vivo, raio-X e vista explodida.
+  - Sem rede e sem dependências: abre também com dois cliques, sem internet. O assistente do HUB já conhece o guia e os componentes.
+
 ## 1.46.0
 - **Novo simulador: Bancada didática de eletropneumática** (1.6.0.1, tela na porta 3420). Bancada em 3D com compressor de parafuso e reservatório, Lubrefil, válvulas 5/2 e 3/2 (solenoide, duplo solenoide, duplo piloto e de botão), válvulas de fluxo, alternadora, simultaneidade e escape rápido, cilindros com sensores magnéticos e um processo de alimentar, carimbar e expulsar peças.
   - O aluno põe os tubos e os cabos no diagrama (folha única, como no FluidSIM) ou direto no 3D, monta o comando com botoeiras, relés e relé de tempo, mede com o multímetro e depois passa o comando para um S7-1200 virtual programado em Ladder.

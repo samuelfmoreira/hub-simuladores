@@ -123,6 +123,7 @@ Todo cartão tem o botão **Restaurar original**, que volta o simulador ao estad
 | — | Sistema de Incêndio + Soft SSW-05: cliente Modbus TCP, não ocupa IP (conecta no CLP) |
 | — | Bancada didática WEG CFW500 e Bancada didática Soft-Starter SSW05: sem CLP e sem rede, não ocupam IP |
 | — | Estação de bombeamento TQ-01: cliente OPC UA, não ocupa IP (conecta no CLP, porta 4840) |
+| — | Unidade hidráulica com painel de comando: sem CLP e sem rede, não ocupa IP |
 
 ## Publicar e atualizar
 
@@ -155,6 +156,8 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Bancada didática Soft-Starter SSW05 | 3400 | — |
 | Bancada de sensores industriais | 3360 | — |
 | Sensor de temperatura PT100 TR66 | 3410 | 127.0.0.200 (CLP virtual do Ajuste rápido; reserva: 127.0.0.1:5502) |
+| Bancada didática de eletropneumática | 3420 | — (CLP virtual na tela) |
+| Unidade hidráulica com painel de comando | 3430 | — (sem CLP: comando por relés na tela) |
 | Inversor CFW500 | 8080 | — |
 | Remoto TBEN-L | 8081 | — |
 
