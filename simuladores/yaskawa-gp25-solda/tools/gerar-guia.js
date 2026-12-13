@@ -1,0 +1,391 @@
+'use strict';
+// Gera o GUIA.md a partir das MESMAS tabelas que o simulador usa (robô, sinais, E/S, cordões, missões, jobs de fábrica).
+// Rode: node tools/gerar-guia.js      (as figuras em guia/ são prints do próprio simulador)
+const fs = require('fs'), path = require('path');
+const K = require('../src/cinematica'), { Nucleo } = require('../src/nucleo'), C = require('../src/celula'), { MISSOES } = require('../src/missoes'), I = require('../src/inform'), MR = require('../src/mapa-rede');
+const st = (f) => fs.readFileSync(path.join(__dirname, '..', 'docs', f), 'utf8').replace(/\r/g, '');
+const n = new Nucleo({ log() {} }), R = K.ROBO, S = C.SOLDA, CAR = C.CAR;
+const tab = (cab, linhas) => `| ${cab.join(' | ')} |\n|${cab.map(() => '---').join('|')}|\n${linhas.map((l) => `| ${l.join(' | ')} |`).join('\n')}`;
+const listagem = (nome) => '```\n' + n.jobs[nome].linhas.map((l, i) => `${String(i).padStart(4, '0')} ${I.textoLinha(l)}`).join('\n') + '\n```';
+const nbC = ['Ctrl_Robo', 'Num_Job', 'Clp_Bits'], nbR = ['Estado1', 'Estado2', 'Rob_Bits', 'Processo1', 'Processo2'];
+let trilha = '', miss = '';
+for (const m of MISSOES) { if (m.trilha !== trilha) { trilha = m.trilha; miss += `\n**${trilha}**\n\n`; } miss += `- **${m.titulo}.** ${m.texto}\n`; }
+const zero = K.direta([0, 0, 0, 0, 0, 0]).p.map((v) => Math.round(v));
+// tempo de uma carroceria na demonstração, medido no próprio núcleo
+const tDemo = (() => { const d = new Nucleo({ log() {} }); d.comando({ tipo: 'show', on: true }); let t = 0, t1 = 0; while (d.cel.prontas < 2 && t < 800) { d.passo(0.002); t += 0.002; if (!t1 && d.cel.prontas === 1) t1 = t; } return Math.round(t - t1); })();   // de uma saída até a outra, com a linha já em regime
+
+const md = `# Robô Yaskawa MOTOMAN GP25 · solda MIG/MAG de carroceria
+
+Um robô industrial Yaskawa de 6 eixos com o *programming pendant* do controlador YRC1000, soldando a carroceria de um sedã em uma linha de skids. Serve para treinar operação, jog, ensino de passos, a linguagem INFORM, solda a arco e o comando do robô por um CLP (CODESYS) em modo REMOTE, por EtherNet/IP ou Modbus TCP.
+
+![A tela do simulador: pendant à esquerda, célula em 3D à direita](guia/tela.jpg)
+
+## 1. O que é e para quem é
+
+| Parte da tela | O que é |
+|---|---|
+| Esquerda | o **programming pendant** (PP) do YRC1000, com as teclas e a tela do aparelho |
+| Direita | a **célula em 3D**: robô R1, carroceria, linha de skids, gradil, cortinas de luz, coluna de comando |
+| Barra de cima | estado ao vivo (modo, servo, CLP, job, arco, posição do TCP) e os botões **Missões**, **Rede**, **Célula** e **Ajuda** |
+| Alto da cena | as vistas prontas da câmera e o botão verde **▶ Demonstração** |
+
+A tela do pendant está em inglês, como no aparelho. As explicações ao redor estão em português, e a faixa "Simulador:" traduz o que aconteceu e diz o que fazer.
+
+### Dois jeitos de usar: treinamento e demonstração
+
+**Treinamento (o jeito real).** Você opera o pendant, ensina e programa os jobs, programa o CLP no CODESYS e liga os dois pela rede. É o caminho das Partes 1 a 3 e da seção 10 deste guia, e é o que as Missões conferem.
+
+**Demonstração (um clique).** Serve para mostrar a estação funcionando sem programar nada:
+
+1. Clique no botão verde **▶ Demonstração**, no alto da cena 3D.
+2. O simulador prepara a célula sozinho: destrava as emergências, fecha a porta, confirma a proteção, põe a chave em **REMOTE** e liga o **CLP virtual** com Num_Job = 1, repetindo o ciclo.
+3. A estação solda uma carroceria atrás da outra: a carroceria entra, é grampeada, recebe os 5 cordões, a tocha é limpa e a carroceria sai. Cada uma leva cerca de ${Math.floor(tDemo / 60)} min ${tDemo % 60} s.
+4. A faixa **Demonstração**, no canto de baixo da cena, diz a etapa e conta as carrocerias prontas e aprovadas. Com **Câmera automática** marcada, a câmera acompanha cada etapa. Se você mexer na câmera, ela desmarca sozinha.
+5. Para terminar, clique em **■ Sair da demonstração**.
+
+![A demonstração rodando: o CLP virtual no comando, o robô soldando e a faixa de estado embaixo](guia/demo.jpg)
+
+${tab(['Pergunta', 'Resposta'], [
+  ['O que acontece com os meus jobs?', 'Ficam guardados. A demonstração roda com os jobs, a ferramenta e as condições de solda de fábrica. Ao sair, os seus voltam como estavam.'],
+  ['Alguma coisa é gravada?', 'Não. Durante a demonstração nada vai para a pasta data/ e nenhuma missão é marcada.'],
+  ['Como fica a estação ao sair?', 'Recomeça do início: robô na posição de trabalho, linha na posição inicial, contadores zerados e chave em TEACH.'],
+  ['Posso mexer durante a demonstração?', 'Pode apertar a emergência, abrir a porta, cruzar a cortina de luz, apertar HOLD e simular falta de gás ou de arame, para ver a reação. O botão **Normalizar e continuar** desfaz tudo, e o CLP virtual religa o servo e continua o job de onde parou.'],
+  ['O que fica travado?', 'A chave de modo, o jog, a edição de jobs e o CLP virtual da gaveta Rede. Para usar, saia da demonstração.'],
+  ['E se o meu CLP estiver conectado?', 'Com um CLP de verdade escrevendo no robô a demonstração não entra: ponha o CLP em STOP. Se ele aparecer no meio, os sinais dele são ignorados até você sair.'],
+])}
+
+**Leia isto antes de dar aula com ele.** O que foi conferido e o que é aproximação:
+
+- **Conferido com a documentação da Yaskawa e o modelo público do robô:** cotas e limites dos eixos do GP25, velocidades máximas, sistema de coordenadas ROBOT, modos TEACH / PLAY / REMOTE, SERVO ON READY + enable switch de 3 posições, coordenadas JOINT / XYZ / TOOL / USER, FWD / BWD / TEST START, ciclo STEP / 1 CYCLE / AUTO, instruções INFORM usadas, formato do arquivo .JBI, alarmes 4315, 4416 e 4414.
+- **Aproximado:** a posição exata das teclas e o desenho das telas do pendant (não tive foto do aparelho: foi montado pela folha de teclas do manual), os textos das mensagens em inglês, as velocidades do jog manual, os pulsos por grau de cada eixo, as senhas dos modos de segurança, o modelo de qualidade da solda e o alarme 4489.
+- **Não existe no robô real:** Modbus TCP no YRC1000 (está aqui porque é o protocolo que os alunos já usam no CODESYS, com o mesmo mapa do EtherNet/IP) e a ligação pronta dos sinais da rede aos sinais específicos (no controlador real isso é feito no ladder de E/S concorrente).
+- **Não simulado:** weaving, sensor de arco, variáveis de posição (P), eixos externos, ladder concorrente, unidade de segurança funcional (FSU).
+
+A segurança da célula é didática. Ela mostra os conceitos (gradil, porta com trava, cortina de luz com muting, emergência, reset), mas **não substitui** a análise de risco e as normas (NR-12, ISO 10218-2, ISO 13855, ISO 13857) de uma célula de verdade.
+
+## 2. O robô: Yaskawa ${R.modelo}
+
+![O robô R1 sobre o pedestal, com a tocha e o alimentador de arame](guia/robo.jpg)
+
+O desenho 3D é a geometria CAD do próprio GP25 (pacote público \`motoman_gp25_support\`, licença BSD-3-Clause), pintado no azul da Yaskawa.
+
+${tab(['Dado', 'Valor'], [['Carga', `${R.cargaNominal} kg`], ['Alcance (ponto P, centro do punho)', `${R.alcance} mm`], ['Controlador', R.controlador], ['Eixos', 'S (giro da base), L (braço inferior), U (braço superior), R (giro do antebraço), B (dobra do punho), T (giro da flange)']])}
+
+${tab(['Eixo', 'Faixa', 'Velocidade máxima'], R.nomes.map((nm, i) => [nm, `${R.lim[i][0]}° a +${R.lim[i][1]}°`, `${R.vmax[i]} °/s`]))}
+
+**Sistema ROBOT:** a origem fica no cruzamento do eixo S com o eixo L, **${R.h0} mm acima da base**. X aponta para a frente, Y para a esquerda, Z para cima. Com todos os eixos em 0° a flange fica em X ${zero[0]}, Y ${zero[1]}, Z ${zero[2]} mm. A tela CURRENT POSITION mostra X, Y, Z em mm e Rx, Ry, Rz em graus, ou os **pulsos** de cada eixo.
+
+O robô está sobre um pedestal de 600 mm. A ferramenta **TOOL 00** é a tocha MIG/MAG: o TCP é a ponta do arame, e o eixo Z da ferramenta aponta na direção em que o arame sai.
+
+## 3. A célula e o processo
+
+![A célula vista de dentro do gradil](guia/celula.jpg)
+
+É a estação 40 de uma linha de armação. A carroceria chega em chapa nua (*body-in-white*) sobre um **skid**, vinda da estação anterior, já ponteada. Aqui dois robôs completam cinco juntas com cordões MIG/MAG. **O R1 é o robô do aluno.** O R2, do outro lado da linha, repete espelhado o que o R1 faz na lateral oposta: é só visual, não tem pendant nem programa próprio.
+
+### A carroceria
+
+![A lateral da carroceria: colunas, vãos das portas, pontos de solda e grampos na soleira](guia/carro-lado.jpg)
+
+É um **sedã de três volumes e quatro portas nas proporções do Volkswagen Jetta GLI** (geração 7: 4.747 × 1.799 × 1.455 mm, entre-eixos de ${CAR.entreEixos} mm). É desenho próprio feito a partir dessas cotas públicas: não é o CAD da Volkswagen e as formas são aproximadas. A carroceria nua (sem para-choques, portas, capô e tampa) tem ${CAR.comp} mm de comprimento.
+
+O que dá para ver nela: laterais externa e interna com o flange dos vãos das portas, colunas A, B e C, longarina do teto, teto com vincos e arcos, assoalho estampado com túnel, degrau do banco traseiro e poço do estepe, anteparo do banco e prateleira traseira, canaletas do porta-malas, painel traseiro, painel corta-fogo, torres de suspensão, longarinas e travessa do para-choque. Os reforços em cinza escuro são de aço estampado a quente; os pontos escuros em fila são os pontos de solda das estações anteriores.
+
+![Traseira: vão do porta-malas, prateleira e coluna C](guia/carro-tras.jpg)
+
+![Frente: torres de suspensão, longarinas e painel frontal](guia/carro-frente.jpg)
+
+**A mesma geometria vale para a física:** o contorno da lateral, os vãos das portas e a caixa de roda que você vê são os que o simulador usa para detectar colisão. A tocha entra pelo vão da porta sem bater, e bate na coluna B.
+
+### Os cinco cordões
+
+${tab(['Cordão', 'Onde', 'Comprimento', 'Movimento'], C.CORDOES.map((c) => [c.id, c.nome, `${Math.round(c.len)} mm`, c.tipo === 'arco' ? 'circular (MOVC)' : 'reto (MOVL)']))}
+
+![Arco aberto no cordão C1, na coluna C](guia/arco.jpg)
+
+![Cordão C3: a tocha chega por cima, na junta do teto com a lateral](guia/teto.jpg)
+
+### Sequência da estação
+
+1. O job pede a carroceria (**OT#(6)**). A linha traz o skid até o batente; o sensor B1 liga **IN#(1)**.
+2. O job fecha os grampos (**OT#(1)**) e espera **IN#(2)**.
+3. O robô solda C1 a C5. Entre um cordão e outro ele passa por um ponto afastado 250 mm da chapa.
+4. Limpeza da tocha (**OT#(3)**): fresa do bocal, antirrespingo e corte do arame. Leva ${C.LIMPEZA.tempo} s; no fim liga **IN#(4)**.
+5. Abre os grampos, espera **IN#(3)** e libera a saída (**OT#(2)**). A carroceria segue e a próxima fica na fila.
+
+O ciclo completo do job de fábrica leva **cerca de 156 s** e termina com a mensagem "Carroceria 1 APROVADA: 5 cordões conformes".
+
+### Entradas e saídas do robô com a estação
+
+${tab(['Sinal', 'Nome', 'O que é'], C.ENTRADAS.map((e) => [`IN#(${e.n})`, e.nome, e.pt]))}
+
+${tab(['Sinal', 'Nome', 'O que faz'], C.SAIDAS.map((e) => [`OT#(${e.n})`, e.nome, e.pt]))}
+
+IN#(17) a IN#(32) e OT#(17) a OT#(24) são os sinais trocados com o CLP (seção 10).
+
+### Segurança da célula
+
+![Visão de cima: gradil, cortinas de luz na entrada e na saída da linha](guia/cima.jpg)
+
+- **Gradil** de 2,2 m em volta dos dois robôs, com anteparo contra a luz do arco.
+- **Porta** com trava, ao lado da coluna de comando. Clique nela para abrir e fechar.
+- **Cortinas de luz** na entrada e na saída da linha, por onde a carroceria passa. Elas só fazem **muting** enquanto a carroceria atravessa o feixe; o robô fica parado nesse tempo. Clicar na cortina simula uma pessoa atravessando: sem muting, o servo desliga.
+- **Coluna de comando** de 2 m, do lado de fora: emergência, RESET PROTEÇÃO (azul), PARTIDA (verde), sinaleiros e coluna luminosa.
+- Em **PLAY e REMOTE** o servo só liga com a porta fechada, as cortinas livres e o RESET PROTEÇÃO feito. Em **TEACH** a porta pode ficar aberta: a segurança é o enable switch na mão e a velocidade limitada a 250 mm/s.
+
+![A coluna de comando, na altura do operador](guia/painel.jpg)
+
+### Em volta do robô
+
+Cada robô tem o seu conjunto, fora do gradil: controlador YRC1000, fonte de solda MIG/MAG de 350 A, barrica de arame ER70S-6 de 1,0 mm com conduíte até o alimentador, descida da rede de gás (Ar + CO₂) com regulador e fluxômetro, cabo do robô em passa-cabos e cabo obra até o transportador. Dentro: estação de limpeza da tocha, pino de referência para calibrar o TCP, quatro grampos pneumáticos por lado, batente e sensor do skid, coifas de exaustão.
+
+![O lado do R2, que espelha o R1](guia/r2.jpg)
+
+## 4. O pendant
+
+![O programming pendant](guia/pendant.jpg)
+
+| Parte | Para que serve |
+|---|---|
+| Chave **REMOTE / PLAY / TEACH** | escolhe o modo (clique no nome) |
+| **START** (verde) e **HOLD** (branco) | parte e pausa o job em PLAY |
+| Cogumelo vermelho | emergência do pendant: clique para apertar e para destravar |
+| **SERVO ON READY** | arma a potência dos servos |
+| **Enable switch** (faixa abaixo do aparelho) | Solto, **Meio** (servo ligado em TEACH) ou Apertado (pânico: desliga). No aparelho real fica atrás, na mão esquerda |
+| **COORD** | troca JOINT → XYZ → TOOL → USER |
+| Teclas de eixo | X− X+ … (S− S+ … em JOINT). Segure para mover |
+| **FAST / SLOW / HIGH SPEED** | velocidade manual: INCH, LOW, MED, HIGH |
+| **MOTION TYPE** | escolhe MOVJ, MOVL ou MOVC para o próximo passo |
+| **INSERT, MODIFY, DELETE, ENTER** | editar o job |
+| **FWD / BWD** | conferir o job passo a passo, para a frente e para trás |
+| **INTERLOCK + TEST START** | rodar o job seguido em TEACH |
+| **INFORM LIST** | lista de instruções para inserir |
+| **8 / 5 / 9 / 6** | ARCON, GAS/ARCOF, avanço e recuo do arame (aplicação de arco) |
+| **WELD ON/OFF** | habilita o arco durante a conferência em TEACH |
+
+**Teclas que no robô se apertam juntas:** com o mouse não dá para apertar duas teclas. Por isso **SHIFT** e **INTERLOCK** ficam travadas (contorno laranja) até a próxima tecla. Exemplo: clique em INTERLOCK e depois segure TEST START.
+
+**Tela pequena?** O aparelho real tem tela de 5,7". Use **Ampliar tela** (ou dois cliques na tela) para abrir a tela em uma janela grande, que dá para arrastar e redimensionar. **Desprender** solta o aparelho inteiro sobre a célula, e **Ocultar** esconde.
+
+![Tela do pendant ampliada em janela](guia/ampliada.jpg)
+
+![Pendant solto sobre a célula](guia/solto.jpg)
+
+### Menus da tela
+
+![MAIN MENU](guia/menu.jpg)
+
+${tab(['MAIN MENU', 'Submenus'], [['JOB', 'JOB, SELECT JOB, CREATE NEW JOB, MASTER JOB, CYCLE'], ['ARC WELDING', 'ARC START COND., ARC END COND., ARC WELD DIAG.'], ['VARIABLE', 'BYTE, INTEGER, DOUBLE, REAL'], ['IN/OUT', 'GENERAL PURPOSE INPUT, GENERAL PURPOSE OUTPUT, SPECIFIC OUTPUT'], ['ROBOT', 'CURRENT POSITION, TOOL, USER COORDINATE'], ['SYSTEM INFO', 'VERSION, ALARM HISTORY, SECURITY']])}
+
+No alto da tela ficam os menus **JOB, EDIT, DISPLAY, UTILITY** e a linha de estado (grupo, coordenada, velocidade manual, ferramenta, modo de segurança, ciclo, estado, modo).
+
+**Modos de segurança (SYSTEM INFO ▸ SECURITY):** OPERATION só opera, EDITING edita jobs, MANAGEMENT muda dados do sistema. O simulador começa em EDITING. As senhas usadas aqui são 16 zeros (EDITING) e 16 noves (MANAGEMENT).
+
+## 5. Parte 1: ligar e mover (TEACH)
+
+1. Chave em **TEACH**.
+2. Aperte **SERVO ON READY**: a lâmpada SERVO ON pisca.
+3. Na faixa abaixo do pendant, clique em **Meio**: a lâmpada fica acesa. O servo está ligado.
+4. **COORD** escolhe o sistema. Segure uma tecla de eixo.
+
+${tab(['Coordenada', 'O que cada tecla faz'], [['JOINT', 'cada tecla move um eixo só: S, L, U, R, B, T'], ['XYZ', 'X, Y, Z movem o TCP em linha reta no sistema ROBOT; as teclas de giro giram em torno do TCP'], ['TOOL', 'igual, mas nos eixos da ferramenta: Z+ avança na direção do arame'], ['USER', 'nos eixos da coordenada de usuário ativa (UF#1 = CARROCERIA)']])}
+
+${tab(['Velocidade manual', 'JOINT', 'Cartesiano'], [['INCH', '0,02° por toque', '0,1 mm por toque'], ['LOW', '3 % da máxima do eixo', '18 mm/s'], ['MED', '10 %', '70 mm/s'], ['HIGH', '25 %', '180 mm/s']])}
+
+Em TEACH o TCP nunca passa de 250 mm/s. No limite de um eixo aparece "Pulse limit" e o movimento para.
+
+**Confira:** em MED, segurar S+ por 1 s gira o eixo S cerca de 19°; segurar X+ por 1 s em XYZ anda cerca de 70 mm.
+
+## 6. Parte 2: rodar um job pronto
+
+Jobs de fábrica:
+
+${tab(['Job', 'O que faz'], Object.values(n.jobs).map((j) => [j.nome, j.coment]))}
+
+**Conferir em TEACH**
+
+1. **JOB ▸ SELECT JOB**, escolha CORDAO-SOLEIRA.
+2. Servo ligado. Segure **FWD**: o robô vai até o próximo passo e para. Solte e segure de novo para o seguinte. **BWD** volta.
+3. Para rodar seguido: clique em **INTERLOCK** e segure **TEST START**. O arco **não** abre, a menos que WELD ON/OFF esteja aceso.
+
+**Rodar em PLAY**
+
+1. Feche a porta (clique nela) e aperte o botão azul **RESET PROTEÇÃO** na coluna de comando.
+2. Chave em **PLAY**. **SERVO ON READY**: o servo liga direto.
+3. **JOB ▸ CYCLE** escolhe STEP (uma linha por START), 1 CYCLE (o job uma vez) ou AUTO (repete).
+4. Botão verde **START**. **HOLD** pausa; solte o HOLD e aperte START para continuar.
+
+![Job rodando em PLAY](guia/play.jpg)
+
+Listagem do job mais simples, CORDAO-SOLEIRA:
+
+${listagem('CORDAO-SOLEIRA')}
+
+## 7. Parte 3: ensinar e programar (INFORM)
+
+1. **JOB ▸ CREATE NEW JOB**, digite o nome.
+2. Em TEACH, com o servo ligado, leve o robô ao ponto.
+3. **MOTION TYPE** escolhe MOVJ, MOVL ou MOVC. Toque na velocidade da linha de edição para mudar.
+4. **ENTER** grava o passo depois da linha do cursor. No meio do job: **INSERT** e depois ENTER.
+5. **MODIFY + ENTER** regrava a posição do passo. **DELETE + ENTER** apaga a linha.
+6. **INFORM LIST** abre as outras instruções.
+
+![INFORM LIST aberta](guia/inform.jpg)
+
+${tab(['Instrução', 'Exemplo', 'O que faz'], [['MOVJ', 'MOVJ VJ=50.00', 'movimento por eixo; VJ em % (0,78 a 100)'], ['MOVL', 'MOVL V=60', 'linha reta; V em cm/min (66 a 9000 na tabela de play)'], ['MOVC', 'MOVC V=60', 'arco de círculo; precisa de 3 passos MOVC seguidos'], ['DOUT', 'DOUT OT#(1) ON', 'liga ou desliga uma saída'], ['PULSE', 'PULSE OT#(3) T=0.50', 'pulso em uma saída'], ['DIN', 'DIN B001 IG#(3)', 'lê uma entrada ou um grupo de 8 entradas para uma variável'], ['WAIT', 'WAIT IN#(2)=ON T=5.0', 'espera a condição (com tempo limite opcional)'], ['TIMER', 'TIMER T=1.00', 'espera um tempo'], ['JUMP / *rótulo', 'JUMP *SOLDA IF IN#(1)=ON', 'desvio, com condição opcional'], ['CALL / RET', 'CALL JOB:LIMPA-TOCHA', 'chama outro job e volta'], ['PAUSE', 'PAUSE IF IN#(5)=OFF', 'para o job'], ['SET, INC, DEC, ADD, SUB', 'INC B000', 'contas com variáveis B, I, D, R'], ['ARCON', 'ARCON AC=110 AVP=100', 'abre o arco: corrente em A, tensão em % da sinérgica'], ['ARCON ASF#', 'ARCON ASF#(1)', 'abre o arco com o arquivo de condições de início'], ['ARCOF', 'ARCOF', 'fecha o arco'], ['ARCSET', 'ARCSET AC=120', 'muda corrente ou tensão com o arco aberto']])}
+
+Passos de movimento não são digitados: são **ensinados** com o robô no lugar, como no controlador. **DISPLAY ▸ EX. MEMORY** mostra o job no formato de arquivo **.JBI**, com as posições em pulsos.
+
+### Soldar um cordão
+
+1. Ensine um passo de aproximação (MOVJ), a 100 mm ou mais da chapa.
+2. Ensine o **início do cordão** (MOVL): ponta do arame encostada na junta, tocha inclinada para a junta.
+3. **INFORM LIST ▸ DEVICE ▸ ARCON**.
+4. Ensine o **fim do cordão** com MOVL e a velocidade de solda (60 cm/min é um bom começo para 110 A).
+5. **ARCOF**. Ensine um passo de afastamento.
+
+### O que o simulador avalia em cada ponto do cordão
+
+${tab(['Critério', 'Faixa boa', 'Fora da faixa'], [['Posição do arame na junta', `desvio até ${String(S.desvio).replace('.', ',')} mm`, 'cordão fora da junta'], ['Ângulo da tocha com a normal da junta', `até ${S.angulo}°`, 'falta de fusão de um lado'], ['Calor: corrente ÷ velocidade', `${String(S.hMin).replace('.', ',')} a ${String(S.hMax).replace('.', ',')} A por cm/min`, 'abaixo: cordão frio; acima: furo na chapa'], ['Robô parado com o arco aberto', 'menos de 0,8 s', 'furo'], ['Gás de proteção', 'presente', 'poros'], ['Grampos', 'fechados', 'carroceria solta: cordão reprovado'], ['Bocal', 'respingo abaixo de 100 %', 'com o bocal entupido de respingo o gás não protege a poça: poros. Faça a limpeza da tocha']])}
+
+O rótulo de cada junta mostra a porcentagem conforme. Na chapa, o cordão aparece como o metal de verdade: escamas cinza sobrepostas, a auréola azulada da zona afetada pelo calor e respingos colados em volta. A forma conta o que aconteceu: cordão frio sai estreito e alto, o furo vira uma cratera escura, o ângulo errado deixa o cordão largo e chato, e a falta de gás enche de poros. Para pintar cada trecho pela causa do defeito, marque **Cores de diagnóstico da solda** na lista de opções da cena.
+
+**Efeitos da solda:** clarão azulado do arco com a poça alaranjada, fagulhas que saem para fora da junta, caem, quicam no piso e esfriam, fumos subindo, e a **brasa**: o metal recém-depositado sai quase branco e passa por laranja e vermelho até apagar em cerca de 5 s. A opção **Som do arco** liga o chiado com estalos. O clarão e o brilho dependem da opção **Alta qualidade**.
+
+![O cordão logo depois de soldado: a ponta ainda em brasa, a zona afetada pelo calor e os respingos](guia/brasa.jpg) A carroceria é **APROVADA** quando os cinco cordões estão conformes.
+
+![Os cordões prontos na lateral](guia/cordoes.jpg)
+
+**ARC WELDING ▸ ARC START COND.** guarda as condições de início (ASF#(1) = 115 A de fábrica); **ARC END COND.** as de fim; **ARC WELD DIAG.** mostra corrente, tensão, arco, gás e comprimento do arame ao vivo.
+
+![Arquivo de condições de início do arco](guia/tela-asf.jpg)
+
+## 8. Ferramenta e coordenada de usuário
+
+- **ROBOT ▸ TOOL**: dados da ferramenta. A calibração por **5 pontos** usa o pino de referência da célula: encoste a ponta do arame no pino com cinco orientações diferentes.
+- **ROBOT ▸ USER COORDINATE**: calibração por **3 pontos** (ORG, XX, XY). UF#1 = CARROCERIA já vem de fábrica.
+
+![Dados da ferramenta](guia/tela-tool.jpg)
+
+## 9. Alarmes e mensagens
+
+${tab(['Número', 'Texto', 'Quando acontece aqui', 'O que fazer'], [['4315', 'COLLISION DETECT', 'tocha ou braço encostou em algo', 'RESET, ligue o servo em TEACH e saia com o jog'], ['4416', 'PULSE LIMIT (MIN./MAX.)', 'um passo ou a trajetória passa do limite de um eixo, ou o ponto está fora do alcance', 'regrave o passo'], ['4414', 'EXCESSIVE SEGMENT', 'MOVL ou MOVC passa perto de uma singularidade e um eixo teria de girar rápido demais', 'mude a orientação ou use MOVJ no trecho'], ['4489', 'DEFECTIVE TAUGHT POINT(CIRC)', 'os 3 pontos do MOVC estão em linha ou repetidos', 'regrave os passos do arco']])}
+
+Falta de gás, fim de arame ou arco que não abre **não** geram alarme: o robô entra em HOLD com a mensagem "Arc shortage" e os sinais Gas_Shortage, Wire_Shortage e Arc_Shortage vão para o CLP. Resolva a causa (botão **Célula**), dê RESET e START: o arco reabre no ponto em que parou.
+
+## 10. O CLP comanda o robô: modo REMOTE
+
+![Botão Rede: estado da comunicação, sinais ao vivo e o CLP virtual](guia/rede.jpg)
+
+### Quem é quem na rede
+
+| Equipamento | IP (rede SIM-HUB) | Papel |
+|---|---|---|
+| CLP CODESYS Control Win | 192.168.100.10 | scanner EtherNet/IP ou cliente Modbus TCP |
+| Robô (este simulador) | o IP do cartão no HUB (sugerido 192.168.100.31) | adapter EtherNet/IP (TCP/UDP 44818, UDP 2222) e servidor Modbus TCP (502) |
+
+Os dois protocolos usam **os mesmos sinais**. Use um de cada vez.
+
+### Mapa de dados: CLP → robô (${MR.BYTES_CLP} bytes, assembly 150)
+
+${tab(['Variável', 'EtherNet/IP', 'Modbus', 'No robô', 'Significado'], MR.DO_CLP.map((t) => [t.n, t.bits ? `byte ${t.bit >> 3}` : `${nbC[t.bit >> 3]}.${t.bit & 7}`, t.bits ? 'holding register 0' : `coil ${t.bit}`, t.sys || `IN#(${9 + t.bit})`, t.pt]))}
+
+### Mapa de dados: robô → CLP (${MR.BYTES_ROBO} bytes, assembly 100)
+
+${tab(['Variável', 'EtherNet/IP', 'Modbus', 'No robô', 'Significado'], MR.DO_ROBO.map((t) => [t.n, t.bits === 16 ? `bytes ${t.bit >> 3} e ${(t.bit >> 3) + 1} (INT)` : t.bits ? `byte ${t.bit >> 3}` : `${nbR[t.bit >> 3]}.${t.bit & 7}`, t.bits ? `input register ${t.n === 'Num_Job_Atual' ? 0 : 1}` : `discrete input ${t.bit}`, t.sys || (t.cel ? `IN#(${t.cel})` : t.bit >= 16 && t.bit < 24 ? `OT#(${t.bit + 1})` : 'simulador'), t.pt]))}
+
+### Só no Modbus: input registers
+
+${tab(['Registrador', 'Variável', 'Significado'], MR.MB_IR.map((t) => [t.end, t.n, t.pt]))}
+
+Endereços base 0. Uma variável por sinal, sem vetores.
+
+### A sequência que o CLP tem de fazer
+
+1. No pendant: chave em **REMOTE**. O robô responde **Remote_Sel = 1**. Porta fechada e RESET PROTEÇÃO feito (**Protecao_Ok = 1**).
+2. Se **Alarm_Occur = 1**: pulso em **Alarm_Reset**.
+3. Pulso em **Ext_Servo_On** até **Servo_On = 1**.
+4. Pulso em **Call_Master_Job** até **Top_Master_Job = 1**.
+5. Escreva o número em **Num_Job** e dê um pulso em **Ext_Start**. **Running** vai a 1.
+6. O job mestre lê o número com \`DIN B001 IG#(3)\` e chama o job: 1 = SOLDA-CARROCERIA, 2 = LIMPA-TOCHA, 3 = CORDAO-SOLEIRA.
+7. Quando **Running** volta a 0, o job terminou. Volte ao passo 4 para o próximo.
+8. Para pausar: **Ext_Hold = 1**. Para continuar: Ext_Hold = 0 e pulso em Ext_Start.
+
+Job mestre de fábrica (MASTER):
+
+${listagem('MASTER')}
+
+**Estado seguro:** se o cabo cair, o CLP for para STOP (EtherNet/IP) ou o cliente Modbus ficar 2 s sem falar, todos os sinais do CLP vão a zero e o robô para. A faixa "Simulador:" avisa.
+
+**Sem CLP?** No botão **Rede**, ligue o **CLP virtual**: ele faz essa mesma sequência sozinho, para você ver os sinais mudando. Uma diferença: se o job parar no meio por emergência ou porta aberta, o CLP virtual continua de onde parou, e o PRG_ROBO deste guia volta ao início do job mestre. Para ver tudo funcionando com um clique, use o botão **▶ Demonstração** (seção 1).
+
+### CODESYS com EtherNet/IP
+
+1. **File ▸ New Project ▸ Standard project**, device **CODESYS Control Win V3 x64**.
+2. **Device ▸ Add Device ▸ Ethernet Adapter ▸ Ethernet**. Interface **SIM-HUB (192.168.100.10)**; desmarque "Adjust operating system settings".
+3. **Ethernet ▸ Add Device ▸ EtherNet/IP Scanner**.
+4. **Tools ▸ Device Repository ▸ Install**: o EDS do cartão (no HUB: Arquivos para o CLP; na tela: Rede ▸ Baixar EDS).
+5. **EtherNet_IP_Scanner ▸ Add Device ▸ YRC1000 SIM**. Aba General: o **IP do robô**.
+6. Aba **Connections**: Exclusive Owner, O→T ${MR.BYTES_CLP} bytes, T→O ${MR.BYTES_ROBO} bytes, **RPI 20 ms**, T→O Point to Point.
+7. Crie a **GVL_ROBO** (arquivo pronto, abaixo) e, na aba **EtherNet/IP I/O Mapping**, abra cada byte e ligue bit a bit: Ctrl_Robo.0 → Ext_Servo_On, Estado1.0 → Running, e assim por diante. O comentário de cada variável diz o bit.
+8. Crie o **PRG_ROBO** (abaixo) numa tarefa de 20 ms. Login, Start.
+
+### CODESYS com Modbus TCP
+
+1. Passos 1 e 2 iguais.
+2. **Ethernet ▸ Add Device ▸ Modbus TCP Master** e, nele, **Modbus TCP Slave** com o IP do robô, porta 502.
+3. Canais: **Read Discrete Inputs (02)**, offset 0, 40 bits; **Read Input Registers (04)**, offset 0, ${MR.MB_IR.length} registradores; **Write Multiple Coils (15)**, offset 0, 24 bits; **Write Single Register (06)**, offset 0 (Num_Job). Ciclo de 50 ms.
+4. Mapeie cada bit na variável de mesmo nome da GVL_ROBO.
+
+O YRC1000 de verdade não tem Modbus TCP de fábrica; a rede dele com o CLP é EtherNet/IP, PROFINET, EtherCAT ou CC-Link. O EDS deste simulador também **não** é o EDS oficial da Yaskawa.
+
+### GVL_ROBO
+
+\`\`\`
+${st('GVL_ROBO.st').trim()}
+\`\`\`
+
+### PRG_ROBO (texto estruturado)
+
+\`\`\`
+${st('PRG_ROBO.st').trim()}
+\`\`\`
+
+${tab(['Bloco', 'O que faz', 'Por que é assim'], [['Ext_Hold, Proibir_Solda, Num_Job', 'copia os comandos do operador para o robô a cada ciclo', 'são sinais de nível: valem enquanto estiverem em 1'], ['Tempo e Pisca', 'mede o tempo dentro do passo e gera 300 ms ligado / 300 ms desligado', 'o robô reage à borda de subida; um pulso de 300 ms é 15 vezes o RPI de 20 ms, então nunca se perde'], ['Passo 0', 'espera Remote_Sel', 'fora de REMOTE o robô ignora o CLP'], ['Passos 1 e 2', 'apaga alarmes e liga o servo', 'o servo não liga com alarme ativo'], ['Passo 3', 'chama o job mestre', 'garante que a execução começa da primeira linha'], ['Passo 4', 'parte quando há Cmd_Partir novo', 'Feito impede repetir o mesmo pedido'], ['Passo 5', 'acompanha a execução', 'Hold_Status separa "pausado" de "terminou"; ao soltar o HOLD ele manda Ext_Start de novo'], ['Qualquer passo', 'volta ao passo 1 se o servo cair ou houver alarme', 'emergência, porta, colisão ou falha de arco: recomeça pela ordem certa']])}
+
+### Testar
+
+${tab(['Ação', 'Resultado esperado'], [['Chave em REMOTE, CLP em RUN, Cmd_Partir = 0', 'Servo_On = 1, Top_Master_Job = 1, robô parado'], ['Num_Programa = 2, Cmd_Partir = 1', 'LIMPA-TOCHA roda uma vez (cerca de 10 s); Num_Job_Atual = 2 enquanto Running = 1'], ['Num_Programa = 3 com a carroceria na estação', 'CORDAO-SOLEIRA: Arc_On = 1 durante o cordão'], ['Num_Programa = 1, Cmd_Partir = 0 → 1', 'ciclo completo: cerca de 156 s; Contador_Carrocerias sobe para 1'], ['Cmd_Parar = 1 no meio do job', 'Hold_Status = 1, robô para; Cmd_Parar = 0 e ele continua de onde parou'], ['Cmd_Sem_Arco = 1', 'o job roda sem abrir o arco (Arc_On fica em 0)'], ['Tirar o CLP de RUN no meio do job', 'o robô para; a tela avisa que a comunicação caiu'], ['Abrir a porta da célula', 'Servo_On = 0, Protecao_Ok = 0; o PRG_ROBO volta ao passo 1 e espera']])}
+
+Esses resultados foram conferidos pela rede no teste automático (\`tools/teste-rede.js\`), com a mesma lógica do PRG_ROBO. **Não foi testado com o CODESYS real nem dentro do HUB.**
+
+## 11. Problemas comuns
+
+${tab(['Sintoma', 'Causa provável', 'Solução'], [['As teclas de eixo não movem', 'servo desligado ou enable switch solto', 'SERVO ON READY e clique em Meio'], ['SERVO ON READY não liga em PLAY', 'porta aberta, cortina interrompida ou falta o RESET PROTEÇÃO', 'feche a porta e aperte o botão azul da coluna'], ['START não parte', 'chave fora de PLAY, HOLD apertado, alarme ativo ou servo desligado', 'veja a linha de mensagem e a faixa "Simulador:"'], ['O arco não abre em TEACH', 'é assim: em TEACH o arco só abre com WELD ON/OFF aceso', 'acenda WELD ON/OFF ou rode em PLAY'], ['"Arc shortage" logo no ARCON', 'sem carroceria na estação, ponta do arame longe da chapa, sem gás ou sem arame', 'confira IN#(1), o stick-out e o botão Célula'], ['Cordão reprovado com a trajetória certa', 'grampos abertos ou velocidade errada para a corrente', 'DOUT OT#(1) ON e WAIT IN#(2)=ON antes de soldar; mantenha 1,2 a 3,0 A por cm/min'], ['Alarme 4315 ao aproximar', 'a tocha encostou na chapa, no grampo ou na estação de limpeza', 'RESET, servo em TEACH e saia com o jog'], ['Não consigo editar', 'modo OPERATION', 'SYSTEM INFO ▸ SECURITY ▸ EDITING'], ['Em REMOTE nada acontece', 'CLP sem a sequência, ou proteção aberta', 'veja os sinais no botão Rede; confira Protecao_Ok e Alarm_Occur'], ['O CLP conecta mas o robô ignora', 'chave fora de REMOTE', 'chave do pendant em REMOTE (Remote_Sel = 1)'], ['EtherNet/IP conecta e cai', 'tamanhos errados na conexão, ou robô e CLP no mesmo IP', `O→T ${MR.BYTES_CLP} bytes, T→O ${MR.BYTES_ROBO} bytes; cada um no seu IP da SIM-HUB`], ['A cena ficou lenta', 'computador sem placa de vídeo dedicada', 'desmarque "Alta qualidade" na lista de opções da cena']])}
+
+## 12. Missões
+
+O botão **Missões** traz ${MISSOES.length} exercícios em sequência. Cada um é marcado sozinho quando você consegue.
+
+![Missões](guia/missoes.jpg)
+${miss}
+## 13. Instalar e rodar fora do HUB
+
+1. Descompacte a pasta.
+2. Dê dois cliques em **INSTALAR.bat** (instala o Node.js se faltar e cria o atalho).
+3. Dê dois cliques em **INICIAR_SIMULADOR.bat**. O navegador abre em \`http://localhost:3310\`.
+
+Não precisa de internet: tudo o que a tela usa vai junto. Os jobs que você cria ficam na pasta \`data/\`; no HUB, "Restaurar original" apaga essa pasta e volta aos jobs de fábrica.
+
+## 14. Fontes
+
+- Yaskawa, *YRC1000 Operator's Manual* e *YRC1000 Instructions* (folha de teclas do programming pendant, modos, jog, ensino, INFORM, sinais específicos de E/S).
+- Yaskawa, *YRC1000 Operator's Manual for Arc Welding* (ARCON, ARCOF, arquivos de condição, teclas da aplicação de arco).
+- Yaskawa, ficha técnica do MOTOMAN GP25 (carga, alcance, faixas e velocidades dos eixos).
+- ros-industrial/motoman, pacote \`motoman_gp25_support\` (BSD-3-Clause): cotas das juntas, limites e geometria 3D.
+- Cotas do Volkswagen Jetta GLI (geração 7): comprimento 4.747 mm, largura 1.799 mm, altura 1.455 mm, entre-eixos 2.681 mm (auto-data.net).
+
+Yaskawa, MOTOMAN e YRC1000 são marcas da Yaskawa Electric Corporation. Volkswagen e Jetta são marcas da Volkswagen AG. Simulador didático independente, sem vínculo com os fabricantes.
+`;
+fs.writeFileSync(path.join(__dirname, '..', 'GUIA.md'), md);
+console.log('GUIA.md gerado:', md.length, 'caracteres;', (md.match(/!\[/g) || []).length, 'figuras');

@@ -67,6 +67,10 @@ Para que serve: se o cabo cair, o CLP for para STOP ou o cliente Modbus ficar 2 
 
 Para que serve: testar o Automático Externo sem o CODESYS. Em Rede ▸ Ligar o CLP virtual, ele faz a sequência de sinais por dentro e dá para ver cada sinal acendendo.
 
+## Botão Demonstração: o robô roda o processo sozinho
+
+Para que serve: mostrar o processo funcionando com um clique, sem montar o Ladder nem programar o robô. Toque em **▶ Demonstração** no topo da tela e escolha o processo (a Paletização de caixas vem em primeiro). Um CLP virtual põe o robô em AUT EXT e faz a sequência que o Ladder do aluno faria ($DRIVES_ON, $CONF_MESS, $EXT_START, PGNO e $PGNO_VALID), com uma cópia intacta do exemplo de fábrica (por exemplo demo_palete_caixas, que não aparece no Navegador). O ciclo se repete sozinho; na paletização de caixas o palete cheio é trocado. Os programas, ferramentas, bases e missões do aluno não são tocados, e o CLP real é ignorado enquanto a demonstração roda. Emergência, porta e cortina de luz continuam valendo: com a emergência pressionada ou a porta aberta a demonstração nem começa. Para encerrar: Encerrar ou gire a chave do smartPAD. Dá para mudar o POV durante a demonstração para explicar um movimento devagar.
+
 ## Os cinco cenários
 
 Para que serve cada um: **Bancada de treinamento** (bico aplicador, placa inclinada e pino de referência: jog, calibração e contorno com cola). **Pick & place com esteira** (cubos da esteira para 4 ninhos, garra em $OUT[1], sensor B1 em $IN[1]). **Paletização** (12 caixas pequenas em 2 camadas, com laços FOR). **Paletização de caixas com ventosa** (caixas de papelão de 400 × 300 × 220 mm, vácuo em $OUT[9], vacuostato em $IN[13], 3 camadas de 2 × 2, troca de palete com cortina de luz em muting). **Alimentação de máquina** (porta automática, morsa e ciclo de usinagem de 5 s).

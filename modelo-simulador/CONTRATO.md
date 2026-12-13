@@ -121,6 +121,7 @@ Todo cartão tem o botão **Restaurar original**, que volta o simulador ao estad
 | 192.168.100.26 | Robô colaborativo UR5e (Modbus TCP na 502 + EtherNet/IP) |
 | 192.168.100.27 | Célula do UR5e: Modbus TCP na 502 das esteiras, máquina e sensores (IP adicional do mesmo simulador) |
 | 192.168.100.30 | Robô industrial KUKA KR AGILUS (EtherNet/IP + Modbus TCP na 502) |
+| 192.168.100.31 | Robô Yaskawa GP25 · solda MAG (EtherNet/IP + Modbus TCP na 502) |
 | — | Sistema de Incêndio + Soft SSW-05: cliente Modbus TCP, não ocupa IP (conecta no CLP) |
 | — | Bancada didática WEG CFW500 e Bancada didática Soft-Starter SSW05: sem CLP e sem rede, não ocupam IP |
 | — | Estação de bombeamento TQ-01: cliente OPC UA, não ocupa IP (conecta no CLP, porta 4840) |
@@ -162,6 +163,7 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Unidade hidráulica com painel de comando | 3430 | 127.0.0.201 (CLP de demonstração; reserva 127.0.0.1:5503 a 5512) |
 | Instrumentação 4–20 mA Smar | 3470 | 127.0.0.2 (CLP de teste interno; reserva 127.0.0.1:5020) |
 | Robô industrial KUKA KR AGILUS | 3300 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .30; sem a rede virtual, 5020) |
+| Robô Yaskawa GP25 · solda MAG | 3310 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .31; sem a rede virtual, 5020) |
 
 Simulador novo: porta de tela livre nesta tabela (de preferência entre 3401 e 3999) e, se tiver CLP de teste Modbus,
 um bloco de loopback livre que não cruze com os de cima (ex.: 127.0.0.201 a .229), sempre na porta 502. Ao adicionar um simulador cuja porta de tela já é de

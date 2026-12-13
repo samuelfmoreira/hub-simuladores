@@ -1,0 +1,77 @@
+{
+  "id": "yaskawa-gp25-solda",
+  "nome": "Robô Yaskawa GP25 · solda MAG",
+  "fabricante": "Yaskawa Motoman (simulado)",
+  "tipo": "Robô industrial de 6 eixos",
+  "versao": "1.1.0.1",
+  "descricao": "Robô Yaskawa MOTOMAN GP25 com o programming pendant do YRC1000 soldando por MIG/MAG a carroceria de um sedã numa linha de skids: jog, ensino de passos, INFORM (MOVJ/MOVL/MOVC, ARCON/ARCOF), TEACH/PLAY/REMOTE, calibração de ferramenta e avaliação de cada cordão. O CLP comanda o robô em REMOTE (EtherNet/IP ou Modbus TCP) e lê os sinais do processo. O botão Demonstração roda a estação sozinha, com o CLP virtual, soldando uma carroceria atrás da outra.",
+  "protocolos": [
+    "EtherNet/IP",
+    "Modbus TCP"
+  ],
+  "papel": "Adapter EtherNet/IP e servidor Modbus TCP (modo REMOTE)",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3310,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": true,
+    "ipSugerido": "192.168.100.31",
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": 44818,
+        "uso": "EtherNet/IP explícito"
+      },
+      {
+        "proto": "udp",
+        "porta": 44818,
+        "uso": "ListIdentity"
+      },
+      {
+        "proto": "udp",
+        "porta": 2222,
+        "uso": "I/O cíclico"
+      },
+      {
+        "proto": "tcp",
+        "porta": "{modbus}",
+        "uso": "Modbus TCP"
+      }
+    ],
+    "seSemIp": {
+      "modbus": 5020
+    }
+  },
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": [
+      "docs/002C000C10250100_YRC1000_SIM.eds",
+      "docs/GVL_ROBO.st",
+      "docs/PRG_ROBO.st"
+    ]
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "laboratorio",
+    "redes-ip",
+    "ethernetip-cip",
+    "arquivo-eds",
+    "modbus-tcp"
+  ],
+  "cor": "#0A5FB4",
+  "icone": "icone.svg",
+  "ordem": 310,
+  "pacote": "yaskawa-gp25-solda-sim",
+  "variaveis": {
+    "modbus": 502
+  }
+}

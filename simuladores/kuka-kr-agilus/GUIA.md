@@ -11,7 +11,23 @@ Um robô industrial KUKA de 6 eixos com o terminal de programação smartPAD, pa
 | **smartPAD** (esquerda) | O terminal de programação, com as teclas físicas e a tela smartHMI. Tudo o que se faz no robô real se faz por ele. |
 | **Faixa abaixo do smartPAD** | A parte de trás do aparelho: o botão de habilitação de 3 posições e o Start verde. |
 | **Célula 3D** (direita) | O robô, a ferramenta, as peças, a cerca com porta e a coluna de comando. Arraste para girar, role para aproximar. |
-| **Topo** | Modo, acionamentos, quem comanda (CLP), programa e linha, posição e velocidade do TCP, cenário, e os botões Missões, Rede, Célula e Ajuda. |
+| **Topo** | Modo, acionamentos, quem comanda (CLP), programa e linha, posição e velocidade do TCP, o botão **▶ Demonstração**, o cenário, e os botões Missões, Rede, Célula e Ajuda. |
+
+### Demonstração (um clique)
+
+Para mostrar o processo funcionando sem montar o Ladder nem programar o robô, toque em **▶ Demonstração** no topo e escolha o processo. A **Paletização de caixas** vem em primeiro.
+
+| O que acontece | Detalhe |
+|---|---|
+| Quem comanda | Um **CLP virtual** põe o robô em **AUT EXT** e faz a sequência que o Ladder do aluno faria: $DRIVES_ON, $CONF_MESS, $EXT_START, PGNO e $PGNO_VALID. Acompanhe os sinais em **Rede**. |
+| Programa | Uma cópia intacta do exemplo de fábrica (por exemplo *demo_palete_caixas*). Ela não aparece no Navegador. |
+| Ferramenta e base | As de fábrica, emprestadas só durante a demonstração. |
+| Repetição | O ciclo se repete sozinho. Na paletização de caixas o CLP virtual troca o palete cheio (cortina de luz em muting) e recomeça no vazio; nos outros cenários ele repõe as peças. |
+| O que não é tocado | O CLP real (os telegramas dele são ignorados enquanto a demonstração roda), os programas, ferramentas e bases do aluno, e as missões (a demonstração não conta missão). |
+| Segurança | Emergência, porta e cortina de luz continuam valendo. Com a emergência pressionada ou a porta aberta, a demonstração nem começa. |
+| Para encerrar | Toque em **Encerrar** ou gire a chave do smartPAD. O robô volta ao modo anterior com tudo o que é do aluno. |
+
+Dá para mudar o override (POV) no smartPAD durante a demonstração, para explicar um movimento devagar.
 
 A tela do smartPAD está em inglês, como no manual da KUKA usado de referência. As explicações ao redor estão em português, e as mensagens que começam com **Simulador:** são dicas do simulador, não mensagens do robô.
 
@@ -538,7 +554,7 @@ A ferramenta é o **Tool 3 (Ventosa)**: quadro de alumínio com 4 ventosas de fo
 
 ![Esteira de roletes, batente com o sensor B1 e a garra de ventosas](guia/caixas-esteira.jpg)
 
-O **meio palete de 800 × 600 mm** fica sobre o transportador de paletes, na **Base 3 (PaleteCx)**, com a origem no canto do palete. São 3 camadas de 2 × 2 caixas: centro da primeira caixa em X 200, Y 150; passo de 400 mm em X, 300 mm em Y e 220 mm em Z. Na esteira o lado de 400 mm vem no sentido do transporte, então a garra gira 90° entre a coleta (A 90) e o palete (A 0). O exemplo **ex_palete_caixas** começa pelas posições mais longe do robô e aproxima 300 mm acima da camada, para a caixa carregada passar por cima das vizinhas.
+O **meio palete de 800 × 600 mm** fica sobre o transportador de paletes, na **Base 3 (PaleteCx)**, com a origem no canto do palete. São 3 camadas de 2 × 2 caixas: centro da primeira caixa em X 200, Y 150; passo de 400 mm em X, 300 mm em Y e 220 mm em Z. Na esteira o lado de 400 mm vem no sentido do transporte, então a garra gira 90° entre a coleta (A 90) e o palete (A 0). O exemplo **ex_palete_caixas** começa pelas posições mais longe do robô. Depois de erguer a caixa, o PTP vai sempre para a **altura segura** (300 mm acima da 3ª camada) e só então desce em LIN até a camada. Se a aproximação fosse 300 mm acima de cada camada, o PTP diagonal da 1ª camada faria a caixa carregada mergulhar sobre o batente e bater na caixa seguinte da esteira quando o robô anda mais devagar (override baixo). A 100 % isso passa despercebido porque a caixa seguinte ainda não chegou: um bom exemplo de programa que "funciona" só por sorte de tempo.
 
 **Troca de palete:** com o palete cheio e o robô parado em HOME, clique no palete na cena 3D (ou use o botão **Trocar o palete** em Célula). O transportador leva o palete para fora pela passagem do gradil e traz um vazio. `$IN[14]` (palete no lugar) fica desligado enquanto o palete anda. A troca é recusada com o robô em movimento, sobre o palete ou com caixa na garra.
 

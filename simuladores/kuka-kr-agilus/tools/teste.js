@@ -116,4 +116,37 @@ console.log('\nCortina de luz da saída de paletes (proteção da passagem, com 
   c(n, { tipo: 'start', on: true }); c(n, { tipo: 'start', on: false }); rodar(n, 1.0); ok(!n.protOk && n.msgs.some((m) => m.num === 207), 'programa sem a espera move o robô com a cortina em muting: parada de proteção, KSS00207'); }
 { const n = exec('caixas', 'ex_palete_caixas', 'AUT', 6).n; ok(n.mov ? c(n, { tipo: 'celula', acao: 'trocarPalete' }).ok === false : true, 'com o robô em movimento a troca de palete é recusada'); }
 
+console.log('\nDemonstração de um clique (CLP virtual + programa de fábrica intacto)');
+{ const n = new Nucleo(); c(n, { tipo: 'cenario', id: 'pickplace' });
+  // o aluno mexeu: alterou o exemplo de caixas, recalibrou a Tool 3 e está em T1
+  c(n, { tipo: 'tool.set', n: 3, nome: 'MinhaVentosa', x: 0, y: 0, z: 250, a: 0, b: 0, c: 0 }); n.progs.ex_palete_caixas.linhas.splice(5, 0, { t: 'krl', txt: 'HALT' }); n.progs.ex_palete_caixas.fabrica = false;
+  const toolAluno = JSON.stringify(n.tools[3]), progAluno = JSON.stringify(n.progs.ex_palete_caixas), missoes = JSON.stringify(n.missoesOk);
+  c(n, { tipo: 'emerg', on: true }); ok(c(n, { tipo: 'demonstracao', on: true, cen: 'caixas' }).ok === false && !n.demonst, 'demonstração recusada com a emergência pressionada (não passa por cima da segurança)'); c(n, { tipo: 'emerg', on: false }); c(n, { tipo: 'msgTodas' });
+  ok(c(n, { tipo: 'demonstracao', on: true, cen: 'caixas' }).ok && n.modo === 'EXT' && n.cel.id === 'caixas' && n.tools[3].z === 190, 'um clique: cenário de caixas, AUT EXT, Tool 3 de fábrica (a do aluno fica guardada)');
+  ok(!n.retrato().progs.some((p) => p.nome.startsWith('demo_')), 'o programa da demonstração não aparece no Navegador');
+  // um CLP real mandando zeros não derruba a demonstração
+  let fezCaixa = false; for (let i = 0; i < 200; i++) { n.redeEscrever('modbus', new Uint8Array(4)); rodar(n, 0.5); if (n.cel.avaliar().noPaleteCx >= 1) { fezCaixa = true; break; } }
+  ok(fezCaixa && n.rede.fonte === 'demo' && n.sel && n.sel.nome === 'demo_palete_caixas', 'CLP virtual liga, dá o Ext_Start, pede o nº 5 e o robô paletiza; o CLP real é ignorado');
+  let trocou = false, voltou = false, tMax = 0; const t0 = n.t;
+  while (n.t - t0 < 900) { rodar(n, 0.5); if (n.cel.pal.fase) trocou = true; if (trocou && !n.cel.pal.fase && n.cel.avaliar().noPaleteCx >= 1) { voltou = true; break; } if (n.temAck() || !n.protOk) break; }
+  const a = n.cel.avaliar();
+  ok(trocou && voltou && a.paletes === 1, `12 caixas, troca de palete pela cortina (muting) e recomeça no palete vazio (${(n.t - t0).toFixed(0)} s)`);
+  ok(n.nCol === 0 && n.protOk && !n.msgs.some((m) => m.num === 207) && (a.quedas || 0) === 0, 'sem colisão, sem queda de caixa, sem parada de proteção');
+  rodar(n, 1); ok(JSON.stringify(n.missoesOk) === missoes, 'missões do aluno não contam com a demonstração');
+  const g = n.paraGravar(); ok(g.tools[3] && g.tools[3].nome === 'MinhaVentosa' && !g.progs.some((p) => p.nome.startsWith('demo_')), 'o que se grava em data/ continua sendo do aluno (Tool 3 dele, sem programa de demonstração)');
+  ok(c(n, { tipo: 'demonstracao', on: false }).ok && n.modo === 'T1' && JSON.stringify(n.tools[3]) === toolAluno && JSON.stringify(n.progs.ex_palete_caixas) === progAluno && !n.progs.demo_palete_caixas && !n.rede.fonte, 'Encerrar: volta a T1 com a Tool, a Base e os programas do aluno');
+  rodar(n, 0.5); n.redeEscrever('modbus', new Uint8Array(4)); ok(n.rede.fonte === 'modbus', 'depois de encerrar, o CLP real volta a comandar'); }
+for (const [cen, chave, alvo] of [['pickplace', 'nosNinhos', 4], ['paletizacao', 'noPalete', 12], ['maquina', 'naSaida', 3], ['treinamento', 'cobertura', 0.99]]) {
+  const n = new Nucleo(); c(n, { tipo: 'demonstracao', on: true, cen }); let cheio = false, repos = false;
+  for (let t = 0; t < 700; t += 0.5) { rodar(n, 0.5); const v = n.cel.avaliar()[chave] || 0; if (v >= alvo) cheio = true; if (cheio && n.demonst.fins >= 1 && n.demonst.feitos >= 1 && n.sel) { repos = true; break; } if (n.temAck() || !n.protOk) break; }
+  ok(cheio && repos && n.nCol === 0, `demonstração ${cen}: completa o ciclo, repõe as peças e recomeça sozinha`); }
+{ const n = new Nucleo(); c(n, { tipo: 'demonstracao', on: true, cen: 'caixas' }); rodar(n, 10); const r = c(n, { tipo: 'chave', on: true }); ok(!(r && r.ok === false) && !n.demonst && !n.demo && n.sel === null && n.modo === 'T1', 'girar a chave do smartPAD no meio do ciclo encerra a demonstração (programa parado, volta ao modo anterior)');
+  c(n, { tipo: 'modo', m: 'AUT' }); c(n, { tipo: 'chave', on: false }); rodar(n, 0.1); ok(n.modo === 'AUT', 'e a troca de modo segue normal'); }
+
+{ let bateu = 0; for (const atraso of [0.8, 1.1, 1.4]) { const n = new Nucleo(); c(n, { tipo: 'demonstracao', on: true, cen: 'caixas' }); c(n, { tipo: 'pov', v: 30 }); let t = 0, arm = true, tD = -1, tS = -1;
+    while (t < 60 && !n.temAck()) { for (let i = 0; i < 5; i++) n.passo(0.002); t += 0.01; const v = n.cel.vent.kpa; if (arm && v > 5) { arm = false; tD = t + atraso; } if (v < 1) arm = true;
+      if (tD > 0 && t >= tD) { c(n, { tipo: 'pov', v: 1 }); tD = -1; tS = t + 4; } if (tS > 0 && t >= tS) { c(n, { tipo: 'pov', v: 30 }); tS = -1; } }
+    if (n.nCol) bateu++; }
+  ok(!bateu, 'exemplo de caixas: baixar o override para 1 % no meio do PTP não faz a caixa carregada bater na caixa seguinte do batente (aproximação na altura segura)'); }
+
 console.log(`\n${falhas} falha(s)`); process.exit(falhas ? 1 : 0);

@@ -27,11 +27,30 @@ $('#selCenario').onchange = (e) => cmd({ tipo: 'cenario', id: e.target.value });
 document.querySelectorAll('[data-gaveta]').forEach((b) => b.onclick = () => { gaveta = gaveta === b.dataset.gaveta ? null : b.dataset.gaveta; desGaveta(true); });
 $('#gavFechar').onclick = () => { gaveta = null; desGaveta(true); };
 
+// ---------------------------------------------------------------- demonstração de um clique (CLP virtual + programa de fábrica)
+const DEMOS = [['caixas', 'Paletização de caixas (ventosa)', '12 caixas em 3 camadas; palete cheio sai pela cortina de luz (muting) e entra um vazio'],
+  ['paletizacao', 'Paletização com garra', '12 peças em 3 camadas de 2 × 2'], ['pickplace', 'Pick & place com esteira', 'esteira → gabarito de 4 ninhos'],
+  ['maquina', 'Alimentação de máquina', 'carga e descarga da morsa com intertravamento da porta'], ['treinamento', 'Contorno com cola', 'trajetória LIN/CIRC na bancada de treinamento']];
+function menuDemo(abrir) {
+  const m = $('#demoMenu'); m.hidden = !abrir; if (!abrir) return;
+  $('#demoLista').innerHTML = DEMOS.map(([id, t, d], i) => `<button class="op ${i ? '' : 'prim'}" data-demo="${id}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('');
+  const r = $('#btDemo').getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px';
+  m.querySelectorAll('[data-demo]').forEach((b) => b.onclick = async () => { menuDemo(false); const res = await cmd({ tipo: 'demonstracao', on: true, cen: b.dataset.demo }); if (res && res.ok === false && res.erro) dica(res.erro); else cena.vista('processo'); });
+}
+$('#btDemo').onclick = (e) => { e.stopPropagation(); if (L && L.demonst) cmd({ tipo: 'demonstracao', on: false }); else menuDemo($('#demoMenu').hidden); };
+$('#demoFim').onclick = () => cmd({ tipo: 'demonstracao', on: false });
+document.addEventListener('click', (e) => { if (!$('#demoMenu').hidden && !e.target.closest('#demoMenu')) menuDemo(false); });
+function faixaDemo() {
+  const d = L && L.demonst, b = $('#btDemo'); b.textContent = d ? '■ Encerrar demonstração' : '▶ Demonstração'; b.classList.toggle('ligada', !!d); $('#demoFaixa').hidden = !d; if (!d) return;
+  const nome = (DEMOS.find((x) => x[0] === d.cen) || [0, d.cen])[1].replace(/ \(.*\)$/, '');
+  $('#demoTxt').textContent = `${d.trocando ? 'trocando o palete' : `ciclos: ${d.ciclos}`} · ${nome} · CLP virtual (AUT EXT)`; $('#demoTxt').title = `Programa ${d.prog} (cópia do exemplo de fábrica). O CLP real e os programas do aluno não são usados.`;
+}
+
 // ---------------------------------------------------------------- estado ao vivo
 const ev = new EventSource('api/eventos');
 ev.addEventListener('r', (m) => { R = JSON.parse(m.data); pad.rapido(R); cena.rapido(R); topo(); if (gaveta === 'celula') ledsCelula(); if (gaveta === 'rede') ledsRede(); });
 ev.addEventListener('l', (m) => {
-  const antes = L; L = JSON.parse(m.data); pad.lento(L); cena.lento(L);
+  const antes = L; L = JSON.parse(m.data); pad.lento(L); cena.lento(L); faixaDemo();
   const sel = $('#selCenario'); if (!antes) sel.innerHTML = L.cenario.lista.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join(''); sel.value = L.cenario.id;
   const d = L.dicas[L.dicas.length - 1]; if (d && d.t > ultDica) { if (antes) dica(d.txt); ultDica = d.t; }
   desGaveta(false);

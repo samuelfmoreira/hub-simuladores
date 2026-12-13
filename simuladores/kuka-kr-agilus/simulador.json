@@ -3,8 +3,8 @@
   "nome": "Robô industrial KUKA KR AGILUS",
   "fabricante": "KUKA (simulado)",
   "tipo": "Robô industrial de 6 eixos com smartPAD",
-  "versao": "1.4.2.1",
-  "descricao": "Robô KUKA KR 10 R1100-2 com o smartPAD e a interface smartHMI: jog, calibração, programação com formulários inline e KRL, modos T1/T2/AUT/AUT EXT. O CLP comanda o robô pelo Automático Externo (EtherNet/IP ou Modbus TCP) e lê os sinais do processo. Cinco cenários de célula, com paletização de caixas por ventosa.",
+  "versao": "1.5.0.1",
+  "descricao": "Robô KUKA KR 10 R1100-2 com o smartPAD e a interface smartHMI: jog, calibração, programação com formulários inline e KRL, modos T1/T2/AUT/AUT EXT. O CLP comanda o robô pelo Automático Externo (EtherNet/IP ou Modbus TCP) e lê os sinais do processo. Cinco cenários de célula, com paletização de caixas por ventosa. Botão Demonstração: um CLP virtual roda o processo sozinho, sem CLP real e sem programar.",
   "protocolos": [
     "EtherNet/IP",
     "Modbus TCP"

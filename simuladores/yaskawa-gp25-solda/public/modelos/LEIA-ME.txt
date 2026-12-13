@@ -1,0 +1,16 @@
+Modelo 3D do robô (gp25.bin)
+============================
+Geometria do Yaskawa MOTOMAN GP25 convertida das malhas visuais (DAE) do pacote "motoman_gp25_support" do repositório
+ros-industrial/motoman (https://github.com/ros-industrial/motoman), versão 0.3.5, autor Eric Marcil, mantenedores
+Eric Marcil (Yaskawa Motoman) e G.A. vd. Hoorn (TU Delft Robotics Institute). O package.xml do pacote declara a licença
+BSD-3-Clause (texto em LICENSE-motoman_gp25_support.txt). Alterações feitas: conversão de DAE para um binário compacto
+(posições em 16 bits, normais em 8 bits), separação por elo e por cor (tools/converter-modelo.py). As cotas da
+cinemática (505 / 150 / 760 / 200 / 795 / 100 mm) e os limites dos eixos vêm do URDF do mesmo pacote e conferem com o
+catálogo do GP25.
+
+Carroceria, célula, tocha, pendant e demais equipamentos: desenho próprio do simulador.
+A carroceria é um sedã genérico nas proporções públicas do VW Jetta GLI (comprimento, largura, altura, entre-eixos);
+não usa CAD nem logotipo da Volkswagen.
+
+Yaskawa, MOTOMAN e YRC1000 são marcas da Yaskawa Electric Corporation. Volkswagen e Jetta são marcas da Volkswagen AG.
+Este é um simulador didático independente, sem vínculo com essas empresas, feito para treinamento.

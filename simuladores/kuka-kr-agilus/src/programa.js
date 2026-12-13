@@ -115,7 +115,8 @@ function fabrica(nu) {
       k('FOR cz = 0 TO 2'), k('FOR cy = 0 TO 1'), k('FOR cx = 0 TO 1'),
       { t: 'coment', txt: 'pega a caixa no batente da esteira' }, wf(1), P('P1', 100, 3, 0, true), L('P2', 0.5, 3, 0), out(9, true), wf(13), L('P1', 1, 3, 0, true),
       { t: 'coment', txt: 'P3 = 1a caixa do palete (Base 3); o resto e conta' }, k('$BASE = BASE_DATA[3]'),
-      k('alvo = XP3'), k('alvo.X = alvo.X - 400 * cx'), k('alvo.Y = alvo.Y - 300 * cy'), k('alvo.Z = alvo.Z + 220 * cz + 300'), k('PTP alvo C_PTP'), k('alvo.Z = alvo.Z - 300'), k('LIN alvo'),
+      k('alvo = XP3'), k('alvo.X = alvo.X - 400 * cx'), k('alvo.Y = alvo.Y - 300 * cy'),
+      { t: 'coment', txt: 'aproxima na altura segura (300 acima da 3a camada): o PTP nao desce sobre a esteira' }, k('alvo.Z = XP3.Z + 740'), k('PTP alvo C_PTP'), k('alvo.Z = XP3.Z + 220 * cz'), k('LIN alvo'),
       { t: 'coment', txt: 'solta: corta o vacuo e da o sopro' }, out(9, false), { t: 'pulse', n: 10, est: true, cont: false, tempo: 0.2 }, wf(13, true), k('LIN_REL {Z 300}'),
       k('ENDFOR'), k('ENDFOR'), k('ENDFOR'), out(2, false), HOME, k(''), { t: 'end' }] });
 

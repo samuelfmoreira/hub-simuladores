@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Robô Yaskawa GP25 soldando uma carroceria com arco MAG, com o pendant do YRC1000">
+  <defs>
+    <clipPath id="quadro"><rect x="6" y="10" width="308" height="220" rx="18"/></clipPath>
+    <linearGradient id="noite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#071226"/><stop offset=".62" stop-color="#0F2444"/><stop offset="1" stop-color="#16335C"/></linearGradient>
+    <linearGradient id="piso" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22344D"/><stop offset="1" stop-color="#0E1A2C"/></linearGradient>
+    <radialGradient id="clarao" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".1" stop-color="#EAF7FF" stop-opacity=".98"/><stop offset=".24" stop-color="#8FD2FF" stop-opacity=".55"/><stop offset=".55" stop-color="#3E8DF5" stop-opacity=".16"/><stop offset="1" stop-color="#2C6FE0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#9AD8FF" stop-opacity=".5"/><stop offset=".5" stop-color="#3D86F0" stop-opacity=".16"/><stop offset="1" stop-color="#3D86F0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pisoLuz" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#9FD6FF" stop-opacity=".55"/><stop offset="1" stop-color="#9FD6FF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="chapa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F8FB"/><stop offset=".45" stop-color="#C3CDD6"/><stop offset="1" stop-color="#7D8A97"/></linearGradient>
+    <linearGradient id="chapaLuz" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".3" stop-color="#DDEEFF" stop-opacity=".85"/><stop offset="1" stop-color="#DDEEFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="vao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A1424"/><stop offset="1" stop-color="#1B2A40"/></linearGradient>
+    <linearGradient id="azul" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AA8FF"/><stop offset=".4" stop-color="#1A6FE0"/><stop offset="1" stop-color="#0A3F96"/></linearGradient>
+    <linearGradient id="azulBraco" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0C4BAB"/><stop offset=".5" stop-color="#1B72E4"/><stop offset="1" stop-color="#6DB6FF"/></linearGradient>
+    <linearGradient id="azulAnte" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E82EE"/><stop offset=".55" stop-color="#1663D2"/><stop offset="1" stop-color="#9FD3FF"/></linearGradient>
+    <radialGradient id="azulJunta" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#7EC0FF"/><stop offset=".5" stop-color="#1D74E6"/><stop offset="1" stop-color="#093A8C"/></radialGradient>
+    <linearGradient id="grafite" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#59626D"/><stop offset=".5" stop-color="#2A3038"/><stop offset="1" stop-color="#11151A"/></linearGradient>
+    <linearGradient id="cobre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8A4B1E"/><stop offset=".5" stop-color="#F0A45C"/><stop offset="1" stop-color="#FFE9C8"/></linearGradient>
+    <linearGradient id="brasa" gradientUnits="userSpaceOnUse" x1="184" y1="102" x2="166" y2="125"><stop offset="0" stop-color="#6E7780"/><stop offset=".35" stop-color="#A3301A"/><stop offset=".65" stop-color="#FF6A1F"/><stop offset=".88" stop-color="#FFD34D"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+    <linearGradient id="skid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A3D"/><stop offset="1" stop-color="#C85A0A"/></linearGradient>
+    <linearGradient id="tp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#DDE2E6"/><stop offset="1" stop-color="#A9B2BA"/></linearGradient>
+    <radialGradient id="emerg" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FF9484"/><stop offset=".5" stop-color="#E5241D"/><stop offset="1" stop-color="#98100B"/></radialGradient>
+    <linearGradient id="fagulha" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#FFD95A"/><stop offset="1" stop-color="#FF6A00" stop-opacity="0"/></linearGradient>
+    <pattern id="tela" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 H7 M0 0 V7" stroke="#F2C230" stroke-width=".6" opacity=".34"/></pattern>
+  </defs>
+
+  <g clip-path="url(#quadro)">
+    <!-- galpão à noite: o arco é a luz da cena -->
+    <rect x="6" y="10" width="308" height="220" fill="url(#noite)"/>
+    <!-- gradil com tela e cortina de luz ao fundo -->
+    <rect x="20" y="52" width="284" height="130" fill="url(#tela)"/>
+    <g fill="#E3B520" opacity=".55"><rect x="20" y="46" width="4" height="140"/><rect x="114" y="46" width="4" height="140"/><rect x="208" y="46" width="4" height="140"/><rect x="300" y="46" width="4" height="140"/><rect x="20" y="46" width="284" height="3"/></g>
+    <g stroke="#FF3B30" stroke-width="1" opacity=".42"><path d="M214 150 H300 M214 158 H300 M214 166 H300"/></g>
+    <!-- coifa de exaustão dos fumos -->
+    <path d="M168 10 H190 V30 H168 Z" fill="#1C2C45" stroke="#31466A" stroke-width=".8"/>
+    <path d="M142 46 L160 29 H198 L216 46 Z" fill="#22344F" stroke="#3A5380" stroke-width=".9"/>
+    <path d="M142 46 H216 V50 H142 Z" fill="#2B4063" stroke="#3A5380" stroke-width=".8"/>
+    <path d="M161 31 H197" stroke="#5C7BB0" stroke-width="1" opacity=".7"/>
+    <!-- piso com a faixa de segurança -->
+    <path d="M6 184 H314 V230 H6 Z" fill="url(#piso)"/>
+    <path d="M6 222 H314" stroke="#E3B520" stroke-width="3" stroke-dasharray="14 8" opacity=".55"/>
+    <!-- luz do arco no fundo e no piso -->
+    <circle cx="166" cy="125" r="104" fill="url(#halo)"/>
+    <ellipse cx="168" cy="207" rx="74" ry="9" fill="url(#pisoLuz)"/>
+
+    <!-- linha de skids: roletes e skid laranja -->
+    <rect x="118" y="199" width="196" height="5" fill="#0D1520"/>
+    <g fill="#8D99A6" stroke="#2A3440" stroke-width=".8"><circle cx="134" cy="201.500" r="4.200"/><circle cx="160" cy="201.500" r="4.200"/><circle cx="186" cy="201.500" r="4.200"/><circle cx="212" cy="201.500" r="4.200"/><circle cx="238" cy="201.500" r="4.200"/><circle cx="264" cy="201.500" r="4.200"/><circle cx="290" cy="201.500" r="4.200"/></g>
+    <rect x="124" y="190" width="188" height="7.500" rx="2" fill="url(#skid)" stroke="#8A3D05" stroke-width=".8"/>
+    <rect x="194" y="176" width="9" height="15" fill="#D06A14"/><rect x="236" y="176" width="9" height="15" fill="#D06A14"/>
+    <rect x="124" y="190.800" width="188" height="1.600" fill="#FFD2A1" opacity=".7"/>
+
+    <!-- carroceria em chapa nua (body-in-white) -->
+    <path d="M130 176 L130 143 Q130 134 140 133 L160 131 L184 102 Q188 97 196 97 L234 97 Q242 97 246 102 L264 130 L296 136 Q305 138 305 148 L305 176 L287 176 A18.500 18.500 0 0 0 250 176 L181 176 A18.500 18.500 0 0 0 144 176 Z" fill="url(#chapa)" stroke="#55616E" stroke-width="1.200" stroke-linejoin="round"/>
+    <!-- vãos das portas -->
+    <path d="M171 133 L189.500 106 L213 106 L213 169 L186 169 Q183 152 171 141 Z" fill="url(#vao)" stroke="#55616E" stroke-width=".9"/>
+    <path d="M219 106 L236.500 106 L254.500 133 L254.500 169 L219 169 Z" fill="url(#vao)" stroke="#55616E" stroke-width=".9"/>
+    <path d="M176 152 H213 M219 152 H254" stroke="#3B4B60" stroke-width="2.400"/>
+    <path d="M196 169 v-14 M236 169 v-14" stroke="#33425A" stroke-width="3"/>
+    <!-- vincos, caixas de roda e pontos de solda -->
+    <path d="M132 146 L158 143 M266 141 L303 147" fill="none" stroke="#6B7785" stroke-width="1" stroke-linecap="round"/>
+    <path d="M141 176 A21.500 21.500 0 0 1 184 176 M247 176 A21.500 21.500 0 0 1 290 176" fill="none" stroke="#EEF3F7" stroke-width="1.600" opacity=".9"/>
+    <g fill="#4C5866"><circle cx="190" cy="173" r=".9"/><circle cx="198" cy="173" r=".9"/><circle cx="206" cy="173" r=".9"/><circle cx="224" cy="173" r=".9"/><circle cx="232" cy="173" r=".9"/><circle cx="240" cy="173" r=".9"/><circle cx="216" cy="114" r=".9"/><circle cx="216" cy="124" r=".9"/><circle cx="216" cy="134" r=".9"/><circle cx="216" cy="144" r=".9"/><circle cx="216" cy="160" r=".9"/></g>
+    <circle cx="293" cy="150" r="4.200" fill="#1B2A40" stroke="#55616E" stroke-width=".8"/>
+    <circle cx="137" cy="152" r="3" fill="#1B2A40" stroke="#55616E" stroke-width=".8"/>
+    <path d="M190 100.500 H238" stroke="#FFFFFF" stroke-width="1.600" stroke-linecap="round" opacity=".85"/>
+    <!-- a chapa do lado do arco fica clara -->
+    <path d="M130 176 L130 143 Q130 134 140 133 L160 131 L184 102 Q188 97 196 97 L204 97 L171 141 Q183 152 186 169 L181 176 A18.500 18.500 0 0 0 144 176 Z" fill="url(#chapaLuz)" opacity=".5"/>
+
+    <!-- pedestal e base do robô R1 -->
+    <rect x="52" y="172" width="52" height="35" rx="2" fill="url(#grafite)"/>
+    <rect x="48" y="204" width="60" height="5" rx="1.500" fill="#0A0D11"/>
+    <rect x="52" y="172" width="52" height="2" fill="#8C98A5" opacity=".6"/>
+    <rect x="80" y="188" width="18" height="10" rx="1.500" fill="#F2C230"/>
+    <text x="89" y="196" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="8" fill="#1A1D21">R1</text>
+    <path d="M58 172 L61 158 Q63 152 70 152 L88 152 Q95 152 97 158 L100 172 Z" fill="url(#azul)" stroke="#072F73" stroke-width="1"/>
+    <path d="M66 154 Q64 136 80 134 Q96 136 94 154 Z" fill="url(#azul)" stroke="#072F73" stroke-width="1"/>
+
+    <!-- braço inferior (L) -->
+    <path d="M69 138 L81 70 Q84 60 94 62 Q104 65 103 76 L92 143 Q89 153 79 151 Q68 148 69 138 Z" fill="url(#azulBraco)" stroke="#072F73" stroke-width="1"/>
+    <path d="M97 132 L101 80" stroke="#CFE9FF" stroke-width="2.200" stroke-linecap="round" opacity=".9"/>
+    <text font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="11" fill="#FFFFFF" transform="translate(89.500 127) rotate(-80)">GP25</text>
+    <circle cx="80" cy="140" r="14" fill="url(#azulJunta)" stroke="#072F73" stroke-width="1"/>
+    <circle cx="80" cy="140" r="6" fill="url(#grafite)"/><circle cx="78.400" cy="138.400" r="1.700" fill="#A7B2BD" opacity=".85"/>
+
+    <!-- alimentador de arame e conduíte até a tocha -->
+    <path d="M122 64 C148 30 176 62 152 92" fill="none" stroke="#05070A" stroke-width="5" stroke-linecap="round"/>
+    <path d="M122 64 C148 30 176 62 152 92" fill="none" stroke="#5B6672" stroke-width="1.200" stroke-linecap="round" opacity=".7" transform="translate(-.8 -1.200)"/>
+    <g transform="rotate(18 108 58)"><rect x="92" y="49" width="32" height="15" rx="2.500" fill="url(#grafite)" stroke="#05070A" stroke-width=".8"/><rect x="95" y="52" width="9" height="9" rx="1" fill="#1D74E6"/><circle cx="116" cy="56.500" r="3.800" fill="#0B0E12" stroke="#8C98A5" stroke-width=".8"/></g>
+
+    <!-- antebraço (U) até o punho -->
+    <path d="M86 66 Q88 56 99 58 L148 80 Q157 84 154 93 Q150 101 141 99 L92 88 Q82 84 86 66 Z" fill="url(#azulAnte)" stroke="#072F73" stroke-width="1"/>
+    <path d="M100 62 L146 83" stroke="#8CC6FF" stroke-width="1.600" stroke-linecap="round" opacity=".8"/>
+    <circle cx="93" cy="74" r="13.500" fill="url(#azulJunta)" stroke="#072F73" stroke-width="1"/>
+    <circle cx="93" cy="74" r="5.800" fill="url(#grafite)"/><circle cx="91.400" cy="72.400" r="1.700" fill="#A7B2BD" opacity=".85"/>
+    <circle cx="148" cy="90" r="8.500" fill="url(#azulJunta)" stroke="#072F73" stroke-width="1"/>
+    <circle cx="148" cy="90" r="3.400" fill="url(#grafite)"/>
+
+    <!-- tocha MIG/MAG: suporte, pescoço e bocal de cobre -->
+    <path d="M147 95 L155 91 L163 108 L155 112 Z" fill="url(#grafite)" stroke="#05070A" stroke-width=".8"/>
+    <path d="M156 106 L162.500 103 L167 116 L161.500 118.500 Z" fill="#E8C23A" stroke="#7A6210" stroke-width=".6"/>
+    <path d="M161 115 L166.500 112.500 L168.500 120.500 L164.800 122.300 Z" fill="url(#cobre)" stroke="#6B3A14" stroke-width=".6"/>
+    <path d="M166 121 L166 125" stroke="#FFFFFF" stroke-width="1" stroke-linecap="round"/>
+
+    <!-- fumos subindo do arco -->
+    <g fill="none" stroke="#DCEBFA" stroke-linecap="round" opacity=".3"><path d="M170 112 C180 98 164 88 176 72 C184 62 172 56 179 48" stroke-width="5"/><path d="M176 108 C190 96 180 82 192 70" stroke-width="3.200"/></g>
+
+    <!-- o arco: clarão, raios e núcleo -->
+    <circle cx="166" cy="125" r="46" fill="url(#clarao)"/>
+    <g stroke="#FFFFFF" stroke-linecap="round" opacity=".95">
+      <path d="M166 125 L134 113" stroke-width="1.300"/><path d="M166 125 L202 111" stroke-width="1.300"/><path d="M166 125 L140 150" stroke-width="1.100"/><path d="M166 125 L196 148" stroke-width="1.100"/>
+      <path d="M166 125 L158 92" stroke-width=".9" opacity=".7"/><path d="M166 125 L186 96" stroke-width=".9" opacity=".7"/><path d="M166 125 L122 130" stroke-width=".9" opacity=".7"/><path d="M166 125 L212 130" stroke-width=".9" opacity=".7"/>
+    </g>
+    <path d="M184 102 L166 125" stroke="#2A1710" stroke-width="5.600" stroke-linecap="round" opacity=".5"/>
+    <path d="M184 102 L166 125" stroke="url(#brasa)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M184 102 L166 125" stroke="#2B1A12" stroke-width="4" stroke-dasharray=".7 2.300" opacity=".4"/>
+    <path d="M166 104 L169.500 121.500 L187 125 L169.500 128.500 L166 146 L162.500 128.500 L145 125 L162.500 121.500 Z" fill="#FFFFFF"/>
+    <circle cx="166" cy="125" r="6.500" fill="#FFFFFF"/>
+
+    <!-- fagulhas: saem da junta, caem e quicam no piso -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M163 128 C150 126 138 140 132 168" stroke="url(#fagulha)" stroke-width="2.400"/>
+      <path d="M164 130 C156 138 150 156 150 184" stroke="url(#fagulha)" stroke-width="2.100"/>
+      <path d="M168 130 C172 142 172 160 168 190" stroke="url(#fagulha)" stroke-width="2"/>
+      <path d="M169 128 C184 130 196 146 200 176" stroke="url(#fagulha)" stroke-width="2.300"/>
+      <path d="M162 126 C142 118 124 128 114 152" stroke="url(#fagulha)" stroke-width="1.900"/>
+      <path d="M170 127 C192 120 210 134 218 160" stroke="url(#fagulha)" stroke-width="1.800"/>
+      <path d="M165 131 C160 146 160 166 162 198" stroke="url(#fagulha)" stroke-width="1.600"/>
+      <path d="M168 129 C180 138 186 158 186 190" stroke="url(#fagulha)" stroke-width="1.700"/>
+      <path d="M163 127 C146 132 136 150 126 190" stroke="url(#fagulha)" stroke-width="1.500"/>
+    </g>
+    <g fill="none" stroke="#FFB02E" stroke-width="1.500" stroke-linecap="round" opacity=".95"><path d="M132 206 q5 -11 11 0"/><path d="M150 206 q4 -8 8 0"/><path d="M196 206 q5 -10 10 0"/><path d="M112 206 q3 -6 7 0"/></g>
+    <g fill="#FFE27A"><circle cx="131" cy="171" r="1.500"/><circle cx="150" cy="187" r="1.300"/><circle cx="168" cy="193" r="1.200"/><circle cx="200" cy="179" r="1.500"/><circle cx="113" cy="155" r="1.200"/><circle cx="218" cy="163" r="1.200"/><circle cx="143" cy="206" r="1.200"/><circle cx="206" cy="206" r="1.200"/><circle cx="184" cy="150" r="1"/><circle cx="146" cy="142" r="1"/><circle cx="178" cy="168" r=".9"/><circle cx="158" cy="164" r=".9"/></g>
+
+    <!-- pendant do YRC1000, com o cabo -->
+    <path d="M40 226 C52 236 74 222 70 207" fill="none" stroke="#05070A" stroke-width="3.200" stroke-linecap="round"/>
+    <g transform="rotate(-7 34 190)">
+      <rect x="12" y="150" width="46" height="74" rx="7" fill="url(#tp)" stroke="#6F7982" stroke-width="1"/>
+      <path d="M12 157 Q12 150 19 150 L51 150 Q58 150 58 157 L58 168 L12 168 Z" fill="#2B3138"/>
+      <circle cx="21" cy="159" r="3.400" fill="#C9D0D6" stroke="#0E1114" stroke-width=".8"/><path d="M21 159 l-2.200 -2.200" stroke="#0E1114" stroke-width="1.100" stroke-linecap="round"/>
+      <circle cx="31" cy="159" r="3.400" fill="#22B14C" stroke="#0C5E24" stroke-width=".6"/>
+      <circle cx="40" cy="159" r="3" fill="#F4F6F7" stroke="#8C959D" stroke-width=".6"/>
+      <circle cx="50.500" cy="159" r="5.600" fill="#F2C230"/><circle cx="50.500" cy="159" r="4" fill="url(#emerg)"/>
+      <rect x="16" y="171" width="38" height="25" rx="2" fill="#0E1319"/>
+      <rect x="18" y="173" width="34" height="21" rx="1" fill="#EEF4FA"/>
+      <rect x="18" y="173" width="34" height="4.500" fill="#1763C9"/>
+      <rect x="24" y="179.500" width="26" height="2.400" fill="#1763C9" opacity=".28"/>
+      <path d="M20 180.700 h2 M24.500 180.700 h20 M20 184.700 h2 M24.500 184.700 h16 M20 188.500 h2 M24.500 188.500 h22 M20 191.800 h2 M24.500 191.800 h12" stroke="#3B4754" stroke-width="1.100" stroke-linecap="round"/>
+      <circle cx="35" cy="204" r="4.600" fill="#FFFFFF" stroke="#8C959D" stroke-width=".7"/>
+      <path d="M35 201.300 l1.500 1.900 h-3z M35 206.700 l1.500 -1.900 h-3z" fill="#3B4754"/>
+      <g fill="#FFFFFF" stroke="#8C959D" stroke-width=".5">
+        <rect x="16" y="200" width="6" height="4" rx=".8"/><rect x="23" y="200" width="6" height="4" rx=".8"/><rect x="41" y="200" width="6" height="4" rx=".8"/><rect x="48" y="200" width="6" height="4" rx=".8"/>
+        <rect x="16" y="205.500" width="6" height="4" rx=".8"/><rect x="23" y="205.500" width="6" height="4" rx=".8"/><rect x="41" y="205.500" width="6" height="4" rx=".8"/><rect x="48" y="205.500" width="6" height="4" rx=".8"/>
+        <rect x="16" y="212" width="6" height="4" rx=".8"/><rect x="23" y="212" width="6" height="4" rx=".8"/><rect x="30" y="212" width="6" height="4" rx=".8"/><rect x="37" y="212" width="6" height="4" rx=".8"/><rect x="44" y="212" width="4" height="4" rx=".8"/>
+        <rect x="16" y="217.500" width="6" height="4" rx=".8"/><rect x="23" y="217.500" width="6" height="4" rx=".8"/><rect x="30" y="217.500" width="6" height="4" rx=".8"/><rect x="37" y="217.500" width="6" height="4" rx=".8"/>
+      </g>
+      <rect x="44" y="217.500" width="10" height="4" rx=".8" fill="#1D74E6"/>
+      <rect x="49" y="212" width="5" height="4" rx=".8" fill="#3A424B"/>
+    </g>
+  </g>
+  <rect x="6.750" y="10.750" width="306.500" height="218.500" rx="17.250" fill="none" stroke="#2E5AA0" stroke-width="1.500" opacity=".7"/>
+</svg>

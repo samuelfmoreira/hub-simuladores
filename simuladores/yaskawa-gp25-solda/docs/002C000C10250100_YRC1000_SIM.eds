@@ -1,0 +1,160 @@
+$ EDS do SIMULADOR do robo Yaskawa MOTOMAN GP25 / YRC1000 (NAO e o EDS oficial da Yaskawa) - gerado por tools/gera-eds.js
+[File]
+        DescText = "Simulador didatico: robo Yaskawa MOTOMAN GP25 / YRC1000, comando em modo REMOTE por EtherNet/IP";
+        CreateDate = 12-13-2026;
+        CreateTime = 12:00:00;
+        ModDate = 12-13-2026;
+        ModTime = 12:00:00;
+        Revision = 1.0;
+
+[Device]
+        VendCode = 44;
+        VendName = "Simulador HUB (YRC1000 SIM)";
+        ProdType = 12;
+        ProdTypeStr = "Communications Adapter";
+        ProdCode = 4133;
+        MajRev = 1;
+        MinRev = 1;
+        ProdName = "YRC1000 SIM (simulador)";
+        Catalog = "YRC1000-SIM-EIP";
+
+[Device Classification]
+        Class1 = EtherNetIP;
+
+[Params]
+        Param1 =
+                0,,,0x0000,0xC6,1,
+                "Ctrl_Robo","","Bits 0..5: Ext_Servo_On, Ext_Start, Ext_Hold, Alarm_Reset, Call_Master_Job, Proibir_Solda",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param2 =
+                0,,,0x0000,0xC6,1,
+                "Num_Job","","Numero do job (1..255), lido pelo job mestre em IG#(3)",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param3 =
+                0,,,0x0000,0xC6,1,
+                "Clp_Bits","","Bits livres Clp_Bit1..8 = IN#(25) a IN#(32)",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param4 =
+                0,,,0x0000,0xC6,1,
+                "Reserva_Clp","","Reservado (alinhamento)",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param5 =
+                0,,,0x0000,0xC6,1,
+                "Estado1","","Running, Servo_On, Top_Master_Job, Alarm_Occur, Remote_Sel, Play_Sel, Teach_Sel, Work_Home",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param6 =
+                0,,,0x0000,0xC6,1,
+                "Estado2","","Hold_Status, Estop_Ok, Protecao_Ok, Arc_On, Gas_Shortage, Wire_Shortage, Arc_Shortage, Rob_Parado",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param7 =
+                0,,,0x0000,0xC6,1,
+                "Rob_Bits","","Bits livres Rob_Bit1..8 = OT#(17) a OT#(24)",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param8 =
+                0,,,0x0000,0xC6,1,
+                "Processo1","","Carroceria_Na_Estacao, Grampos_Fechados, Grampos_Abertos, Limpeza_Concluida, Botao_Partida, Protecao_Fechada, Gas_Ok, Arame_Ok",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param9 =
+                0,,,0x0000,0xC6,1,
+                "Processo2","","Bit 0: Transportador_Parado",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param10 =
+                0,,,0x0000,0xC6,1,
+                "Num_Job_Atual","","Job em execucao",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param11 =
+                0,,,0x0000,0xC3,2,
+                "Contador_Carrocerias","","Carrocerias que sairam da estacao",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param12 =
+                0,,,0x0000,0xC8,4,
+                "RPI","","Requested Packet Interval (us)",
+                1000,3200000,20000,
+                ,,,,
+                ,,,,
+                0;
+
+[Assembly]
+        Object_Name = "Assembly Object";
+        Object_Class_Code = 0x04;
+        Number_Of_Static_Instances = 2;
+        Assem100 =
+                "Robo -> CLP: estado, bits livres, processo, job e contador (T->O)",
+                "",
+                8,
+                0x0000,
+                ,,
+                8,Param5,
+                8,Param6,
+                8,Param7,
+                8,Param8,
+                8,Param9,
+                8,Param10,
+                16,Param11;
+        Assem150 =
+                "CLP -> robo: comando em REMOTE, numero do job e bits livres (O->T)",
+                "",
+                4,
+                0x0001,
+                ,,
+                8,Param1,
+                8,Param2,
+                8,Param3,
+                8,Param4;
+
+[Connection Manager]
+        Revision = 1;
+        Object_Name = "Connection Manager Object";
+        Object_Class_Code = 0x06;
+        MaxInst = 1;
+        Number_Of_Static_Instances = 1;
+        Max_Number_Of_Dynamic_Instances = 0;
+        Connection1 =
+                0x84010002,
+                0x44640405,
+                Param12,4,Assem150,
+                Param12,8,Assem100,
+                ,,
+                0,,
+                "Exclusive Owner (8 bytes de entrada, 4 de saida)",
+                "",
+                "20 04 24 01 2C 96 2C 64";
+
+[Capacity]
+        MaxIOConnections = 1;
+        MaxMsgConnections = 6;
+        TSpec1 = TxRx, 8, 1000;
+        TSpec2 = TxRx, 4, 1000;

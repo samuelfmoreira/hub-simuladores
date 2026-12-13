@@ -220,18 +220,54 @@ export function criarCena(host, api) {
     const tipo = (c, L, A) => { const gr = c.createLinearGradient(0, 0, L, A); gr.addColorStop(0, '#9aa1a6'); gr.addColorStop(0.5, '#c2c7cb'); gr.addColorStop(1, '#8b9297'); c.fillStyle = gr; c.fillRect(0, 0, L, A); c.strokeStyle = '#555c62'; c.lineWidth = 3; c.strokeRect(3, 3, L - 6, A - 6);
       c.fillStyle = '#15181a'; c.font = '900 46px Arial'; c.fillText('KUKA', 18, 50); c.font = 'bold 26px Arial'; c.fillText('Type  KR 10 R1100-2', 18, 96); c.font = '22px Arial'; c.fillText('Payload  10 kg', 18, 132); c.fillText('Reach  1101 mm', 18, 162); c.fillText('Axes  6', 18, 192); for (const [x, y] of [[14, 14], [L - 14, 14], [14, A - 14], [L - 14, A - 14]]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); } };
     const quente = (c, L, A) => { perigo(c, L, A); c.strokeStyle = '#111'; c.lineWidth = 9; c.lineCap = 'round'; for (const x of [L / 2 - 26, L / 2, L / 2 + 26]) { c.beginPath(); c.moveTo(x, A - 70); c.bezierCurveTo(x - 16, A - 100, x + 16, A - 120, x, A - 150); c.stroke(); } c.fillStyle = '#111'; c.fillRect(L / 2 - 52, A - 58, 104, 12); };
+    // posições conferidas por raio no robô em HOME (vistas do lado -Y, o da vista geral): nenhuma fica atrás de outro elo
     etiqueta(robo, [-40, -400, 95], [0, 1, 0], 84, 64, [0, 0, 1], tipo, 336, 256); etiqueta(robo, [-400, 70, 110], [1, 0, 0], 40, 35, [0, 0, 1], perigo);
-    etiqueta(J[0], [70, -400, 255], [0, 1, 0], 62, 26, [0, 0, 1], eixo('A1'), 256, 108); etiqueta(J[0], [-70, -400, 330], [0, 1, 0], 38, 34, [0, 0, 1], quente);
-    etiqueta(J[1], [0, -400, 78], [0, 1, 0], 62, 26, [0, 0, 1], eixo('A2'), 256, 108); etiqueta(J[2], [0, -400, 70], [0, 1, 0], 56, 24, [0, 0, 1], eixo('A3'), 256, 108);
-    etiqueta(J[3], [210, -400, 0], [0, 1, 0], 56, 24, [0, 0, 1], eixo('A4'), 256, 108); etiqueta(J[4], [0, -400, 28], [0, 1, 0], 40, 17, [0, 0, 1], eixo('A5'), 256, 108);
+    etiqueta(J[0], [0, -400, 247], [0, 1, 0], 62, 26, [0, 0, 1], eixo('A1'), 256, 108); etiqueta(J[0], [0, -400, 331], [0, 1, 0], 38, 34, [0, 0, 1], quente);
+    etiqueta(J[1], [122, -400, 0], [0, 1, 0], 62, 26, [1, 0, 0], eixo('A2'), 256, 108); etiqueta(J[2], [119, -400, 29], [0, 1, 0], 56, 24, [0, 0, 1], eixo('A3'), 256, 108);
+    etiqueta(J[3], [298, -400, 0], [0, 1, 0], 56, 24, [0, 0, 1], eixo('A4'), 256, 108); etiqueta(J[3], [490, -400, -27], [0, 1, 0], 40, 17, [0, 0, 1], eixo('A5'), 256, 108);   // A5 no garfo, junto do eixo e abaixo do logotipo: o punho fica entre os braços do garfo
   }).catch((e) => console.error('modelo do robô não carregou', e));
+  // Etiqueta = adesivo: os triângulos do CAD do elo que caem dentro da caixa da etiqueta são recortados e recebem a textura projetada,
+  // então ela acompanha a curvatura da carcaça (não fica uma placa plana flutuando ou enterrada). O raio de posicionamento enxerga o
+  // robô inteiro, para não colar a etiqueta num ponto coberto por outro elo.
   function etiqueta(pai, orig, dir, w, h, cima, desenho, lp = 256, ap = 256) {
-    pai.updateWorldMatrix(true, true); const d0 = new THREE.Vector3(...dir);
-    const hit = new THREE.Raycaster(new THREE.Vector3(...orig).applyMatrix4(pai.matrixWorld), d0.clone().transformDirection(pai.matrixWorld), 0, 5).intersectObjects(pai.children.filter((c) => c.userData.cad), false)[0]; if (!hit) return null;
-    const n = hit.face.normal.clone().normalize(); if (n.dot(d0) > 0) n.negate(); if (-n.dot(d0) < 0.75) n.copy(d0).negate();          // em superfície muito curva, fica de frente para o raio
-    const p = pai.worldToLocal(hit.point.clone()).addScaledVector(n, 0.6), up = new THREE.Vector3(...cima); up.addScaledVector(n, -up.dot(n)).normalize();
-    const m = placa(desenho, w, h, lp, ap); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.roughness = 0.45; m.castShadow = false;
-    m.matrixAutoUpdate = false; m.matrix.makeBasis(new THREE.Vector3().crossVectors(up, n), up, n).setPosition(p); pai.add(m); return m;
+    robo.updateWorldMatrix(true, true); const d0 = new THREE.Vector3(...dir), cad = [];
+    robo.traverse((o) => { if (o.userData.cad) cad.push(o); });
+    const rc = new THREE.Raycaster(new THREE.Vector3(...orig).applyMatrix4(pai.matrixWorld), d0.clone().transformDirection(pai.matrixWorld), 0, 5);
+    let hit = rc.intersectObjects(cad, false)[0];
+    if (hit && hit.object.parent !== pai) { console.warn('etiqueta encoberta por outro elo', orig); hit = rc.intersectObjects(pai.children.filter((c) => c.userData.cad), false)[0]; }
+    if (!hit) return null;
+    const n = hit.face.normal.clone().transformDirection(hit.object.matrix).normalize(); if (n.dot(d0) > 0) n.negate(); if (-n.dot(d0) < 0.75) n.copy(d0).negate();
+    const p = pai.worldToLocal(hit.point.clone()), up = new THREE.Vector3(...cima); up.addScaledVector(n, -up.dot(n)).normalize(); const ld = new THREE.Vector3().crossVectors(up, n);
+    const base = new THREE.Matrix4().makeBasis(ld, up, n).setPosition(p), inv = base.clone().invert();
+    const geo = adesivo(pai.children.filter((c) => c.userData.cad), inv, w, h, 14); if (!geo) return null;
+    const m = placa(desenho, w, h, lp, ap); m.geometry.dispose(); m.geometry = geo;
+    m.material.polygonOffset = true; m.material.polygonOffsetFactor = -4; m.material.polygonOffsetUnits = -4; m.material.roughness = 0.45; m.castShadow = false; m.receiveShadow = true;
+    m.matrixAutoUpdate = false; m.matrix.copy(base); pai.add(m); return m;
+  }
+  function adesivo(malhas, inv, w, h, prof) {                // recorte (Sutherland-Hodgman) dos triângulos na caixa |x| <= w/2, |y| <= h/2, |z| <= prof
+    const P = [], N = [], U = [], va = new THREE.Vector3(), na = new THREE.Vector3(), nInv = new THREE.Matrix3();
+    const planos = [[0, 1, w / 2], [0, -1, w / 2], [1, 1, h / 2], [1, -1, h / 2], [2, 1, prof], [2, -1, prof]];
+    for (const me of malhas) {
+      const M = inv.clone().multiply(me.matrix); nInv.getNormalMatrix(M);
+      const pos = me.geometry.attributes.position, nor = me.geometry.attributes.normal, idx = me.geometry.index;
+      const vert = (i) => ({ p: va.fromBufferAttribute(pos, i).applyMatrix4(M).toArray(), n: na.fromBufferAttribute(nor, i).applyMatrix3(nInv).normalize().toArray() });
+      for (let t = 0; t < idx.count; t += 3) {
+        let poli = [vert(idx.getX(t)), vert(idx.getX(t + 1)), vert(idx.getX(t + 2))];
+        if (poli[0].n[2] + poli[1].n[2] + poli[2].n[2] < 0.6) continue;      // só a face voltada para fora
+        for (const [e, s, lim] of planos) {
+          if (!poli.length) break; const saida = [], dent = (v) => s * v.p[e] <= lim;
+          for (let k = 0; k < poli.length; k++) {
+            const a = poli[k], b = poli[(k + 1) % poli.length], ia = dent(a), ib = dent(b);
+            if (ia) saida.push(a);
+            if (ia !== ib) { const f = (lim - s * a.p[e]) / (s * b.p[e] - s * a.p[e]), l = (x, y) => x.map((q, j) => q + (y[j] - q) * f); saida.push({ p: l(a.p, b.p), n: l(a.n, b.n) }); }
+          }
+          poli = saida;
+        }
+        for (let k = 1; k + 1 < poli.length; k++) for (const v of [poli[0], poli[k], poli[k + 1]]) { P.push(v.p[0], v.p[1], v.p[2] + 0.35); N.push(...v.n); U.push(v.p[0] / w + 0.5, v.p[1] / h + 0.5); }
+      }
+    }
+    if (!P.length) return null;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g;
   }
   // ferramentas (coordenadas da flange: Z para fora)
   const L_ = mat(0xe9ebec, { roughness: 0.4 }), E_ = mat(COR.escuro, { roughness: 0.5 });

@@ -2,6 +2,29 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.52.0
+- **Robô Yaskawa GP25 · solda MAG 1.1.0.1: botão ▶ Demonstração.** Um clique no botão verde, no alto da cena 3D, e a estação roda sozinha: o simulador fecha a porta, confirma a proteção, põe a chave em REMOTE e liga o **CLP virtual**, que solda uma carroceria atrás da outra (5 cordões, cerca de 2 min 48 s cada).
+  - Uma faixa no canto de baixo da cena diz a etapa e conta as carrocerias prontas e aprovadas. Com **Câmera automática**, a câmera acompanha cada etapa.
+  - Dá para apertar a emergência, abrir a porta, cruzar a cortina de luz, apertar HOLD ou simular falta de gás e de arame para ver a reação. **Normalizar e continuar** desfaz tudo e o job segue de onde parou.
+  - Os jobs, a ferramenta e as condições de solda do aluno ficam guardados e voltam ao sair. Nada é gravado e nenhuma missão é marcada durante a demonstração.
+  - O relógio do simulador ficou exato: 1 s de simulação é 1 s de relógio.
+  - Ajustes do HUB reaplicados: ícone e a tela sem o gancho de teste.
+
+## 1.51.0
+- **Robô industrial KUKA KR AGILUS 1.5.0.1: botão ▶ Demonstração.** Um clique no topo da tela e o robô roda o processo sozinho, sem montar o Ladder nem programar: um **CLP virtual** põe o robô em AUT EXT e faz a sequência do Automático Externo, com uma cópia intacta do exemplo de fábrica. A **Paletização de caixas** vem em primeiro; o ciclo se repete, com troca do palete cheio.
+  - Nada do aluno é tocado: programas, ferramentas, bases e missões ficam como estavam, e o CLP real é ignorado enquanto a demonstração roda.
+  - Emergência, porta e cortina de luz continuam valendo. Para encerrar: **Encerrar** ou a chave do smartPAD.
+  - Na paletização de caixas, depois de erguer a caixa o robô vai sempre para a altura segura antes de andar até o palete.
+  - Ajustes do HUB reaplicados: nome do cartão, ícone e a tela sem o gancho de teste.
+
+## 1.50.0
+- **Novo simulador: Robô Yaskawa GP25 · solda MAG** (1.0.3.1, tela na porta 3310, IP sugerido 192.168.100.31). Robô Yaskawa MOTOMAN GP25 com o **programming pendant do YRC1000** soldando por MIG/MAG a carroceria de um sedã, numa linha de skids com gradil, porta, cortinas de luz e coluna de comando.
+  - O aluno liga o servo, move no **jog** (JOINT, XYZ, TOOL, USER), ensina passos, programa em **INFORM** (MOVJ, MOVL, MOVC, ARCON, ARCOF, DOUT, WAIT, CALL), confere com FWD/BWD e roda em TEACH, PLAY e REMOTE.
+  - **Cinco cordões** na carroceria (coluna C, caixa de roda, teto e soleira). O simulador avalia cada ponto do cordão: posição do arame, ângulo da tocha, calor, gás, grampos e respingo no bocal. Tem arco, fagulhas, fumos, brasa e 18 missões.
+  - Com o CLP: modo **REMOTE** por **EtherNet/IP** (o robô é adapter; 4 bytes do CLP, 8 bytes para o CLP) ou **Modbus TCP** (o robô é servidor na 502), com os mesmos sinais. O cartão entrega o EDS, a GVL_ROBO.st e o PRG_ROBO.st. Sem o CODESYS, o botão Rede tem um **CLP virtual**.
+  - Ajustes do HUB: **ícone** novo e a tela sem o gancho de teste.
+  - O assistente do HUB conhece o guia e tem uma ficha de "para que serve" do robô de solda.
+
 ## 1.49.0
 - **Novo simulador: Robô industrial KUKA KR AGILUS** (1.4.2.1, tela na porta 3300, IP sugerido 192.168.100.30). Robô KUKA KR 10 R1100-2 de 6 eixos com o **smartPAD** e a tela smartHMI, numa célula 3D com gradil, porta e coluna de comando.
   - O aluno liga os acionamentos, move no **jog** (Axes, World, Base, Tool), calibra ferramenta (XYZ 4 pontos) e base (3 pontos), programa com **formulários inline** e linhas de **KRL** e roda em T1, T2, AUT e AUT EXT.
