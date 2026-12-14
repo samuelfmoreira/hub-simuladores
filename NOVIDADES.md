@@ -2,6 +2,19 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.54.0
+- **Robô Yaskawa GP25 · solda MAG 1.2.0.1: realidade virtual no celular.** O botão roxo **Realidade virtual**, no alto da cena, abre um QR Code. O celular, encaixado num óculos do tipo VR Box ou Cardboard, mostra a mesma estação em tamanho real, com o estado ao vivo. O celular só observa: não comanda o robô.
+  - Dá para olhar em volta com a cabeça, andar com o controle Bluetooth do óculos e passar por **7 pontos de observação**, entre eles "de carona na tocha".
+  - Um **painel** à esquerda do olhar mostra modo, servo, job, linha, corrente e tensão do arco, cordões e contagens. A **máscara de solda** escurece quando o arco abre.
+  - No computador, o mesmo endereço abre uma prévia com mouse e teclado.
+  - O que precisa: celular e computador no **mesmo Wi-Fi** e a **porta 8310** (HTTPS) liberada no firewall do Windows. O celular mostra uma vez o aviso "a conexão não é particular": é esperado, o simulador usa um certificado próprio (toque em Avançado e em Continuar).
+  - **HUB:** "Criar ou completar a rede", na aba Rede virtual, agora também libera a porta 8310 no firewall. Quem já tinha a rede criada precisa clicar de novo uma vez. A outra saída é rodar `scripts/liberar-firewall.ps1`, dentro da pasta do simulador.
+  - Ajustes do HUB reaplicados: ícone e as telas sem os ganchos de teste (o da tela principal e o da página de realidade virtual).
+
+## 1.53.0
+- **Robô Yaskawa GP25 · solda MAG 1.1.1.1.** Na tela do pendant, a **linha do cursor não fica mais cortada** no pé da lista do job: o pendant mede quantas linhas cabem inteiras e rola a lista por essa conta, em TEACH e em PLAY/REMOTE.
+  - Ajustes do HUB reaplicados: ícone e a tela sem o gancho de teste.
+
 ## 1.52.0
 - **Robô Yaskawa GP25 · solda MAG 1.1.0.1: botão ▶ Demonstração.** Um clique no botão verde, no alto da cena 3D, e a estação roda sozinha: o simulador fecha a porta, confirma a proteção, põe a chave em REMOTE e liga o **CLP virtual**, que solda uma carroceria atrás da outra (5 cordões, cerca de 2 min 48 s cada).
   - Uma faixa no canto de baixo da cena diz a etapa e conta as carrocerias prontas e aprovadas. Com **Câmera automática**, a câmera acompanha cada etapa.

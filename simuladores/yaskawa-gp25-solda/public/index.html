@@ -36,7 +36,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <section class="cena">
       <div id="cena3d"></div>
       <div class="vistas" id="vistas">
-        <button data-vista="geral">Visão geral</button><button data-vista="robo">Robô</button><button data-vista="ferramenta">Tocha</button><button data-vista="processo">Processo</button><button data-vista="linha">Linha</button><button data-vista="cima">De cima</button><button data-vista="painel">Painel da célula</button><button id="btShow" class="bt-show" title="Um clique: prepara a célula, põe o robô em REMOTE, liga o CLP virtual e mostra a estação soldando uma carroceria atrás da outra. Seus jobs e ajustes ficam guardados.">▶ Demonstração</button>
+        <button data-vista="geral">Visão geral</button><button data-vista="robo">Robô</button><button data-vista="ferramenta">Tocha</button><button data-vista="processo">Processo</button><button data-vista="linha">Linha</button><button data-vista="cima">De cima</button><button data-vista="painel">Painel da célula</button><button id="btShow" class="bt-show" title="Um clique: prepara a célula, põe o robô em REMOTE, liga o CLP virtual e mostra a estação soldando uma carroceria atrás da outra. Seus jobs e ajustes ficam guardados.">▶ Demonstração</button><button id="btVR" class="bt-vr" title="Ver a célula em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real e não comanda o robô.">Realidade virtual</button>
       </div>
       <div class="opcoes">
         <label><input type="checkbox" id="opPontos" checked> Passos ensinados</label>
@@ -60,6 +60,31 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       </aside>
     </section>
   </main>
+  <!-- realidade virtual: QR Code para abrir a célula no celular (óculos tipo VR Box) -->
+  <div class="vr-fundo" id="vrFundo" hidden>
+    <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">
+      <button class="vr-x" id="vrFechar" title="Fechar" aria-label="Fechar">×</button>
+      <h2>Realidade virtual no celular</h2>
+      <div class="vr-cols">
+        <div class="vr-qr">
+          <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
+          <div class="vr-url" id="vrUrl"></div>
+          <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+          <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+        </div>
+        <ol class="vr-passos">
+          <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
+          <li>Aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+          <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
+          <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
+          <li>Olhe em volta. O joystick do controle anda. Os botões trocam de ponto de observação, ligam o painel e baixam a máscara de solda.</li>
+        </ol>
+      </div>
+      <p class="vr-erro" id="vrErro" hidden></p>
+      <p class="quieto">O celular só observa: ele não comanda o robô. Sem óculos também funciona (botão "Ver sem óculos"). <a id="vrPrev" href="vr.html" target="_blank" rel="noopener">Abrir a prévia neste computador</a></p>
+    </div>
+  </div>
+  <script src="vendor/qrcode-generator/qrcode.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

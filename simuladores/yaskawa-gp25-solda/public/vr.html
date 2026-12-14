@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>GP25 · realidade virtual</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/vr.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+  <div id="cenaVR"></div>
+
+  <!-- tela de preparo: aparece antes de encaixar o celular no óculos -->
+  <main id="preparo">
+    <h1>Realidade virtual <small>Robô Yaskawa GP25 · solda MAG</small></h1>
+    <ul class="estado">
+      <li id="stSim" class="esp">Ligando ao simulador…</li>
+      <li id="stCena" class="esp">Carregando a célula 3D…</li>
+      <li id="stGiro" class="esp">Giroscópio: toque em Entrar para ligar</li>
+      <li id="stCtl" class="esp">Controle: mexa o joystick ou aperte um botão para testar</li>
+    </ul>
+    <div class="botoes">
+      <button id="btEntrar" class="grande" disabled>Entrar com o óculos</button>
+      <button id="btMono" disabled>Ver sem óculos</button>
+    </div>
+    <ol class="passos">
+      <li>Toque em <b>Entrar com o óculos</b> e deixe o celular deitado.</li>
+      <li>Encaixe o celular no óculos e olhe em volta: a cena acompanha a cabeça.</li>
+      <li><b>Joystick</b> para frente e para trás anda na direção do olhar. Para os lados, gira.</li>
+      <li><b>Botões:</b> A próximo ponto de observação · B painel · C máscara de solda · D recentrar.</li>
+      <li>Tocar na tela mostra <b>Próximo ponto</b>, <b>Recentrar</b> e <b>Sair</b>.</li>
+    </ol>
+    <details>
+      <summary>Ajustes do óculos e do controle</summary>
+      <label>Distância entre as lentes <output id="oLentes"></output><input type="range" id="cLentes" min="54" max="72" step="1"></label>
+      <label>Campo de visão <output id="oFov"></output><input type="range" id="cFov" min="60" max="110" step="1"></label>
+      <label>Altura dos olhos <output id="oAlt"></output><input type="range" id="cAlt" min="1.2" max="1.9" step="0.05"></label>
+      <label class="lin"><input type="checkbox" id="cLeve"> Imagem leve (celular mais fraco; recarrega a página)</label>
+      <label class="lin"><input type="checkbox" id="cOlhar"> Sem controle: andar olhando para o chão à frente</label>
+      <label class="lin"><input type="checkbox" id="cIcade"> Meu controle manda letras (modo iCade)</label>
+      <label class="lin"><input type="checkbox" id="cSom"> Som do arco</label>
+      <p class="quieto" id="diagCtl">Nenhum sinal do controle ainda.</p>
+    </details>
+    <p class="quieto">Você só observa: nada do que fizer aqui comanda o robô. As informações vêm do simulador em tempo real.</p>
+  </main>
+
+  <!-- aparece ao tocar na tela durante a realidade virtual -->
+  <div id="barraVR" hidden><button id="btProximo">Próximo ponto</button><button id="btRecentrar">Recentrar</button><button id="btSair">Sair</button></div>
+  <div id="avisoDeitar" hidden>Vire o celular deitado</div>
+
+  <script type="module" src="js/vr.js"></script>
+</body>
+</html>

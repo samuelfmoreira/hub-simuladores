@@ -76,7 +76,7 @@ export function criarPendant(host, { cmd, dica }) {
     <div class="pp-tras"><div class="t">Enable switch<small>fica atrás do pendant; no real você segura</small></div><div class="pp-hab"><button data-hab="0">Solto<small>servo desligado</small></button><button data-hab="1">Meio<small>servo ligado (TEACH)</small></button><button data-hab="2">Apertado<small>pânico: desliga</small></button></div></div>`;
   const $ = (s) => host.querySelector(s), lcd = $('.lcd'), lcdCx = $('.pp-lcd'), tela = $('.pp-tela');
   let R = null, L = null, assin = '', tSeg = null;
-  const ui = { tela: 'job', sub: null, pull: null, col: 'n', buf: null, lamp: '', shift: false, inter: false, inform: null, det: null, num: null, tecl: null, pg: 0, lin: 0, topo: 0, posC: 'PULSE', edN: 0 };
+  const ui = { tela: 'job', sub: null, pull: null, col: 'n', buf: null, lamp: '', shift: false, inter: false, inform: null, det: null, num: null, tecl: null, pg: 0, lin: 0, topo: 0, posC: 'PULSE', edN: 0, nvis: { T: 12, P: 11 } };   // nvis: linhas que cabem INTEIRAS na lista do job (TEACH tem a linha de edição; PLAY/REMOTE tem o rodapé de 2 linhas); des() confere medindo
 
   // ---------------------------------------------------------------- escala do aparelho e janela da tela ampliada
   const caixa = host.parentElement;
@@ -116,7 +116,7 @@ export function criarPendant(host, { cmd, dica }) {
     return `<span><small>GRP</small>R1</span><span><small>COORD</small>${cds[R.coord]}${R.coord === 'USER' ? '#' + R.user : ''}</span><span class="${R.alta ? 'amar' : ''}"><small>SPEED</small>${vs[R.velMan]}</span><span><small>TOOL</small>${p2(R.tool)}</span><span><small>SECUR.</small>${L.seg.slice(0, 4)}</span><span><small>CYCLE</small>${R.ciclo === 'CYCLE' ? '1CYC' : R.ciclo}</span><span class="${st[1]}"><small>STATE</small>${st[0]}</span><span class="azul"><small>MODE</small>${R.modo === 'REMOTE' ? 'REM' : R.modo}</span>`;
   }
   function telaJob() {
-    const ls = linhas(), pc = R.pc, nvis = teach() ? 11 : 12; let passo = 0; for (let i = 0; i <= pc && i < ls.length; i++) if (ls[i].t === 'mov') passo++;
+    const ls = linhas(), pc = R.pc, nvis = ui.nvis[teach() ? 'T' : 'P']; let passo = 0; for (let i = 0; i <= pc && i < ls.length; i++) if (ls[i].t === 'mov') passo++;
     if (pc < ui.topo) ui.topo = pc; if (pc >= ui.topo + nvis) ui.topo = pc - nvis + 1; ui.topo = Math.max(0, Math.min(ui.topo, Math.max(0, ls.length - nvis)));
     const erros = {}; for (const e of L.ed.erros) erros[e.linha] = 1;
     let h = `<div class="l-cab">J:${esc(L.ed.nome).padEnd(20)} S:${p4(passo)}\nCONTROL GROUP:R1        TOOL:${p2(ls[pc] && ls[pc].tool !== undefined ? ls[pc].tool : R.tool)}</div><div class="l-lista">`;
@@ -161,6 +161,7 @@ export function criarPendant(host, { cmd, dica }) {
     if (t === 'seg') return `<div class="l-form"><div class="ln"><b>SECURITY MODE</b></div>${[['OPERATION', 'OPERATION MODE', 'roda e seleciona jobs'], ['EDITING', 'EDITING MODE', 'ensina e edita jobs e arquivos'], ['MANAGEMENT', 'MANAGEMENT MODE', 'configuração do sistema']].map(([k, n, d]) => `<div class="ln"><span class="v" data-a="seg:${k}" style="${L.seg === k ? 'background:#173f86;color:#fff' : ''}">${n}</span><span class="u">${d}</span></div>`).join('')}<p>Para subir de nível o pendant pede o user ID (de fábrica: 16 zeros para EDITING, 16 noves para MANAGEMENT).</p></div>`;
     return '';
   }
+  let medindo = false;
   function des(forcar) {
     if (!R || !L) return;
     const t = ui.tela, vivo = t === 'gpin' || t === 'spec' || t === 'gpout' ? R.IN.join('') + R.OT.join('') + R.sin.join('') : t === 'pos' ? R.pul.join() : t === 'diag' ? JSON.stringify(R.cel) : '';
@@ -180,6 +181,9 @@ export function criarPendant(host, { cmd, dica }) {
     if (R.al) h += `<div class="l-alarme"><div class="tt">ALARM</div>${L.alarmes.map((x) => `<div class="al"><b>ALARM ${x.num}</b> ${esc(x.sub)}<br>${esc(x.txt)}</div>`).join('')}<div class="rp"><span>OCCUR TIMES: ${L.alarmes.length}</span><button data-a="reset">RESET</button></div></div>`;
     lcd.innerHTML = h;
     const rol = lcd.querySelector('.l-jbi'); if (rol && ui.jbiY) rol.scrollTop = ui.jbiY;
+    // a linha do cursor nunca pode ficar cortada no pé da lista: mede quantas linhas cabem inteiras e, se a conta usada estava errada, desenha de novo
+    const lst = lcd.querySelector('.l-lista'), lin = lst && lst.querySelector('.l-lin');
+    if (lin && lst.clientHeight > 0 && lin.offsetHeight > 0) { const k = teach() ? 'T' : 'P', cabe = Math.max(3, Math.floor(lst.clientHeight / lin.offsetHeight)); if (cabe !== ui.nvis[k] && !medindo) { ui.nvis[k] = cabe; medindo = true; des(true); medindo = false; } }
   }
 
   // ---------------------------------------------------------------- ações na tela (toque)

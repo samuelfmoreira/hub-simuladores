@@ -94,6 +94,17 @@ function modbus(porta) {
     ok(rodou && !arcoProibido, 'Cmd_Sem_Arco (Proibir_Solda = 1): o job roda de novo sem abrir o arco');
     sc.disconnect(); await espera(900); st = await estado();
     ok(st.E !== 'rodando' && st.rede.fonte === null && !st.movendo, 'cabo EtherNet/IP "arrancado" no meio do job: o robô para (estado seguro)');
+    // ---- realidade virtual: a mesma tela por HTTPS (porta da tela + 5000), com certificado próprio
+    const https = require('https'), VR = HTTP + 5000;
+    const pega = (mod, url, op = {}) => new Promise((res, rej) => mod.get(url, op, (x) => { let b = ''; const cert = x.socket && x.socket.getPeerCertificate ? x.socket.getPeerCertificate() : null; x.on('data', (k) => b += k); x.on('end', () => res({ cod: x.statusCode, corpo: b, cert })); }).on('error', rej));
+    const inf = JSON.parse((await pega(http, `http://127.0.0.1:${HTTP}/api/vr`)).corpo);
+    ok(inf.ok && inf.porta === VR && Array.isArray(inf.ips) && inf.conectados === 0, `realidade virtual: /api/vr informa a porta HTTPS ${VR}, os endereços deste PC e nenhum celular ligado`);
+    const pg = await pega(https, `https://127.0.0.1:${VR}/vr.html`, { rejectUnauthorized: false });
+    ok(pg.cod === 200 && pg.corpo.includes('js/vr.js') && pg.cert && /IP Address:127\.0\.0\.1/.test(pg.cert.subjectaltname || '') && new Date(pg.cert.valid_to) > new Date(), 'a página vr.html sai por HTTPS com o certificado próprio (vale para 127.0.0.1 e para os IPs do PC, dentro da validade)');
+    const fluxo = await new Promise((res, rej) => { const r = https.get(`https://127.0.0.1:${VR}/api/eventos?vr=1`, { rejectUnauthorized: false }, (x) => { let b = ''; x.on('data', (k) => { b += k; if (b.includes('event: r')) res({ req: r, b }); }); }); r.on('error', rej); setTimeout(() => rej(new Error('sem eventos por HTTPS')), 4000); });
+    const durante = JSON.parse((await pega(http, `http://127.0.0.1:${HTTP}/api/vr`)).corpo).conectados; fluxo.req.destroy(); await espera(300);
+    const depois = JSON.parse((await pega(http, `http://127.0.0.1:${HTTP}/api/vr`)).corpo).conectados;
+    ok(fluxo.b.includes('event: l') && durante === 1 && depois === 0, 'o celular recebe o estado ao vivo por HTTPS e a janela do QR Code conta 1 celular ligado (e volta a 0 quando ele sai)');
   } catch (e) { console.log('FALHA  erro no teste:', e.stack || e.message); falhas++; }
   await new Promise((r) => { srv.on('exit', r); srv.kill(); setTimeout(r, 2000); });
   console.log(`\n${falhas} falha(s)`); process.exit(falhas ? 1 : 0);

@@ -116,6 +116,14 @@ console.log('\nDemonstração em um clique');
   const c = novo(); c.redeEscrever('eip', Buffer.alloc(MR.BYTES_CLP)); ok(c.comando({ tipo: 'show', on: true }).ok === false && !c.show && c.modo === 'TEACH', 'com um CLP de verdade no comando a demonstração não entra (e avisa por quê)');
   const e = novo(); e.comando({ tipo: 'show', on: true }); P(e, 2); const b = Buffer.alloc(MR.BYTES_CLP); b[0] = 0xff; e.redeEscrever('modbus', b); P(e, 1); ok(e.rede.fonte === 'demo' && e.estado === 'rodando' && !e.extHold, 'CLP de verdade que aparece no meio da demonstração é ignorado até sair dela'); }
 
+console.log('\nRealidade virtual: certificado HTTPS próprio');
+{ const CERT = require('../src/certificado'), crypto = require('crypto'); const c = CERT.gerar(['192.168.0.57', '172.20.10.3']), x = new crypto.X509Certificate(c.cert);
+  ok(x.verify(x.publicKey) && x.checkPrivateKey(crypto.createPrivateKey(c.chave)) && !x.ca, 'certificado gerado sem dependências: X.509 válido, assinado com a própria chave (EC P-256) e sem poder de autoridade');
+  ok(x.checkIP('172.20.10.3') && x.checkIP('192.168.0.57') && x.checkIP('127.0.0.1') && x.checkHost('localhost') && !x.checkIP('10.0.0.1'), 'vale para os IPs deste PC, para 127.0.0.1 e para localhost, e para nenhum outro');
+  const dias = (new Date(x.validTo) - Date.now()) / 864e5; ok(dias > 390 && dias < 398 && new Date(x.validFrom) < new Date(), `validade de ${Math.round(dias)} dias a partir de hoje`);
+  const velho = Object.assign({}, c, { ate: Date.now() + 10 * 864e5 });
+  ok(CERT.serve(c, ['172.20.10.3']) && !CERT.serve(c, ['10.0.0.9']) && !CERT.serve(velho, ['172.20.10.3']) && !CERT.serve(null, []), 'o certificado guardado é reaproveitado (o celular aceita o aviso uma vez só); gera outro se o IP do PC mudar ou se faltar menos de 30 dias'); }
+
 console.log('\nMissões');
 { const n = novo(); const l0 = n.lento().missoes; ok(l0.length === 18 && l0.every((m) => m.titulo && m.texto && m.dica), '18 missões com título, texto e dica');
   ligaTeach(n); P(n, 0.5); for (let i = 0; i < 6; i++) jog(n, i, i === 1 ? -1 : 1, 1.2); n.comando({ tipo: 'coord', c: 'XYZ' }); for (let i = 0; i < 3; i++) jog(n, i, -1, 1.5); P(n, 1); const feitas = n.lento().missoes.filter((m) => m.ok).map((m) => m.id); ok(feitas.includes('servo') && feitas.includes('joint') && feitas.includes('xyz'), `ligar o servo e mover em JOINT e XYZ concluem as missões: ${feitas.join(', ')}`); }

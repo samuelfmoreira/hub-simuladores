@@ -1,0 +1,248 @@
+// Realidade virtual: o celular no óculos (VR Box e parecidos) mostra a MESMA célula do simulador, ao vivo.
+// - a cena é a de cena3d.js (uma fonte de verdade); aqui só mudam a câmera (dois olhos presos à cabeça) e o que se vê por cima (painel, etiquetas, máscara);
+// - a cabeça vem do giroscópio do celular (por isso a página precisa de HTTPS); o corpo anda pelo controle Bluetooth, pelo teclado ou pelo olhar;
+// - só observa: esta página não manda comando nenhum ao robô.
+import * as THREE from 'three';
+import { criarCena } from './cena3d.js';
+
+const $ = (s) => document.querySelector(s);
+const D2R = Math.PI / 180, lim = (v, a, b) => Math.max(a, Math.min(b, v));
+const CELULAR = matchMedia('(pointer: coarse)').matches;
+
+// ---------------------------------------------------------------- ajustes (ficam neste navegador)
+const cfg = { lentes: 62, fov: 0, altura: 1.65, leve: false, olhar: false, icade: false, som: true };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('gp25vr') || '{}')); } catch (e) { /* sem armazenamento */ }
+const guardar = () => { try { localStorage.setItem('gp25vr', JSON.stringify(cfg)); } catch (e) { /* sem armazenamento */ } };
+// campo de visão de cada olho: a altura da tela vista pela lente (distância focal ~44 mm). 1 px de CSS vale ~1/160 de polegada no celular.
+const fovAuto = () => (CELULAR ? Math.round(lim(2 * Math.atan(Math.min(innerWidth, innerHeight) * 25.4 / 160 / 2 / 44) / D2R, 64, 100)) : 80);
+
+// ---------------------------------------------------------------- cena (a mesma do simulador) e o "corpo" do observador
+let modo = null;                       // null = tela de preparo · 'vr' = dois olhos · 'mono' = um olho (sem óculos)
+const cena = criarCena($('#cenaVR'), { acao() {}, dica() {} }, { leve: cfg.leve, pixelRatio: Math.min(window.devicePixelRatio || 1, cfg.leve ? 1.25 : 2), quadro });
+for (const k of ['rotulos', 'pontos', 'eixos', 'rastro', 'envelope']) cena.opcao(k, false);
+const { cena: mundo3, renderer, paraThree } = cena.tres;
+const rig = new THREE.Group(), cabeca = new THREE.Group(); rig.add(cabeca); mundo3.add(rig); cabeca.position.y = cfg.altura;
+const camE = new THREE.PerspectiveCamera(80, 1, 0.02, 90), camD = camE.clone(), camMono = new THREE.PerspectiveCamera(70, 1, 0.02, 90);
+camE.position.x = -0.032; camD.position.x = 0.032; cabeca.add(camE, camD, camMono);            // 64 mm entre os olhos
+const tam = new THREE.Vector2(); let tamAnt = '';
+function ajustaCameras() {
+  renderer.getSize(tam); const w = tam.x, h = tam.y, fov = cfg.fov || fovAuto();
+  // no óculos o centro de cada lente não cai no centro de cada metade da tela: a imagem de cada olho é deslocada para o centro da lente
+  let desl = 0; if (CELULAR) { const quarto = Math.max(w, h) * 25.4 / 160 / 4; desl = lim((quarto - cfg.lentes / 2) / quarto, -0.4, 0.4); }
+  for (const [cam, lado] of [[camE, -1], [camD, 1]]) { cam.fov = fov; cam.aspect = (w / 2) / h; cam.updateProjectionMatrix(); cam.projectionMatrix.elements[8] = lado * desl; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
+  camMono.aspect = w / h; camMono.updateProjectionMatrix();
+}
+
+// ---------------------------------------------------------------- cabeça: giroscópio do celular (ou o mouse, no computador)
+const zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+const qGiro = new THREE.Quaternion(), frente = new THREE.Vector3(); let temGiro = false, orientFixa = null, recentrarNoGiro = false, olharYaw = 0, olharPitch = 0;
+function aoGirar(e) {
+  if (e.alpha === null || e.alpha === undefined) return;
+  const or = (orientFixa !== null ? orientFixa : (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (window.orientation || 0))) * D2R;
+  eul.set(e.beta * D2R, e.alpha * D2R, -e.gamma * D2R, 'YXZ'); qGiro.setFromEuler(eul); qGiro.multiply(q1); qGiro.multiply(q0.setFromAxisAngle(zee, -or));
+  if (!temGiro) { temGiro = true; cabeca.quaternion.copy(qGiro); st('#stGiro', 'ok', 'Giroscópio funcionando'); }
+  if (recentrarNoGiro) { recentrarNoGiro = false; cabeca.quaternion.copy(qGiro); irPonto(pontoAt, true); }
+}
+window.addEventListener('deviceorientation', aoGirar);
+/** para onde a cabeça aponta, dentro do corpo: guinada (rad, 0 = -Z) e inclinação (rad, + para cima) */
+function olhar() { frente.set(0, 0, -1).applyQuaternion(cabeca.quaternion); return { yaw: Math.atan2(-frente.x, -frente.z), pitch: Math.asin(lim(frente.y, -1, 1)) }; }
+const difAng = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+{ let arr = null; const el = $('#cenaVR');                                       // sem giroscópio: arrastar para olhar
+  el.addEventListener('pointerdown', (e) => { arr = [e.clientX, e.clientY]; if (modo) mostraBarra(); });
+  window.addEventListener('pointermove', (e) => { if (!arr || temGiro) return; olharYaw += (e.clientX - arr[0]) * 0.005; olharPitch = lim(olharPitch + (e.clientY - arr[1]) * 0.005, -1.4, 1.4); arr = [e.clientX, e.clientY]; });
+  window.addEventListener('pointerup', () => { arr = null; }); }
+
+// ---------------------------------------------------------------- pontos de observação (mm no sistema do robô: o R1 fica em 0,0; a carroceria, do lado +X)
+const PONTOS = [
+  { nome: 'Canto da célula, visão geral', pos: [-2200, -5000], olha: [1300, -200] },
+  { nome: 'Painel do operador', pos: [-3300, -450], olha: [-2060, -820] },
+  { nome: 'Dentro da célula, ao lado do R1', pos: [-350, -1950], olha: [1150, -300] },
+  { nome: 'Entrada da linha', pos: [450, -4400], olha: [2015, -2400] },
+  { nome: 'Saída da linha', pos: [450, 5300], olha: [2015, 3300] },
+  { nome: 'Do alto', pos: [-3300, -3400], olha: [1300, 0], alt: 4.3, baixo: -0.42 },
+  { nome: 'Carona na tocha', segue: true },
+];
+let pontoAt = 0, veuOp = 0, pontoLivre = false;                                  // pontoLivre: já saiu andando do ponto de observação
+function encarar(alvo3) {               // gira o CORPO para que o olhar (onde quer que a cabeça esteja) aponte para o alvo
+  const dx = alvo3.x - rig.position.x, dz = alvo3.z - rig.position.z; rig.rotation.y = Math.atan2(-dx, -dz) - olhar().yaw; }
+function irPonto(i, quieto) {
+  pontoAt = (i + PONTOS.length) % PONTOS.length; const p = PONTOS[pontoAt]; veuOp = quieto ? 0 : 1; pontoLivre = false; rig.position.y = 0;
+  if (p.segue) { const t = cena.tcp(); rig.position.set(t.x - 0.65, t.y + 0.25 - cfg.altura, t.z + 0.9); cabeca.position.y = cfg.altura; encarar(t); }
+  else { const v = paraThree([p.pos[0], p.pos[1], 0]); rig.position.set(v.x, 0, v.z); cabeca.position.y = p.alt || cfg.altura; encarar(paraThree([p.olha[0], p.olha[1], 0])); if (!temGiro) olharPitch = p.baixo || 0; }
+  gPainel.rotation.y = olhar().yaw + LADO_PAINEL; if (!quieto) aviso(`Ponto ${pontoAt + 1} de ${PONTOS.length}: ${p.nome}`);
+}
+
+// ---------------------------------------------------------------- controle: gamepad Bluetooth, teclado (ou controle que manda letras) e olhar
+const teclas = new Set(), botAnt = {}, ic = { f: 0, t: 0, e: 0, d: 0, correr: 0 }; let giroArmado = true, ultCtl = '';
+const ACAO_BOTAO = { 0: 'ponto', 1: 'painel', 2: 'mascara', 3: 'recentrar', 4: 'pontoAnt', 6: 'pontoAnt', 8: 'etiquetas', 9: 'ponto' };
+const ACAO_TECLA = { Enter: 'ponto', Space: 'ponto', KeyP: 'painel', KeyM: 'mascara', KeyR: 'recentrar', KeyE: 'etiquetas', Backspace: 'pontoAnt', Escape: 'sair' };
+// modo iCade (controles baratos no iPhone): cada tecla tem uma letra para "apertou" e outra para "soltou"
+const ICADE = { w: ['f', 1], e: ['f', 0], x: ['t', 1], z: ['t', 0], a: ['e', 1], q: ['e', 0], d: ['d', 1], c: ['d', 0], o: ['correr', 1], g: ['correr', 0], l: ['correr', 1], v: ['correr', 0] };
+const ICADE_BOTAO = { y: 'ponto', h: 'painel', u: 'mascara', j: 'recentrar', i: 'pontoAnt', k: 'etiquetas' };
+window.addEventListener('keydown', (e) => {
+  if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  diagCtl(`tecla "${e.key}" (${e.code})`);
+  if (cfg.icade) { const k = (e.key || '').toLowerCase(); if (ICADE[k]) ic[ICADE[k][0]] = ICADE[k][1]; else if (ICADE_BOTAO[k]) acao(ICADE_BOTAO[k]); e.preventDefault(); return; }
+  if (!e.repeat && ACAO_TECLA[e.code] && modo) acao(ACAO_TECLA[e.code]);
+  teclas.add(e.code); if (modo && /^Arrow|Space/.test(e.code)) e.preventDefault();
+});
+window.addEventListener('keyup', (e) => teclas.delete(e.code));
+window.addEventListener('gamepadconnected', (e) => diagCtl(`controle "${e.gamepad.id}" ligado`));
+function diagCtl(t) { if (t === ultCtl) return; ultCtl = t; st('#stCtl', 'ok', 'Controle respondendo'); const d = $('#diagCtl'); if (d) d.textContent = 'Último sinal do controle: ' + t; }
+function lerControle() {
+  let fy = 0, fx = 0, correr = teclas.has('ShiftLeft') || teclas.has('ShiftRight') || !!ic.correr; const ap = [];
+  let gps = []; try { gps = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { /* bloqueado fora de HTTPS */ }
+  for (const g of gps) { if (!g) continue;
+    const ax = g.axes || []; for (const [ix, iy] of [[0, 1], [2, 3]]) { const x = ax[ix] || 0, y = ax[iy] || 0; if (Math.abs(y) > 0.25 && Math.abs(y) <= 1) fy -= y; if (Math.abs(x) > 0.25 && Math.abs(x) <= 1) fx += x; if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) diagCtl(`joystick do "${g.id}" (eixos ${ix} e ${iy})`); }
+    (g.buttons || []).forEach((b, i) => { const p = b.pressed || b.value > 0.5, k = g.index + ':' + i;
+      if (p && (i === 5 || i === 7)) correr = true; if (p && i === 12) fy += 1; if (p && i === 13) fy -= 1; if (p && i === 14) fx -= 1; if (p && i === 15) fx += 1;
+      if (p && !botAnt[k]) { diagCtl(`botão ${i} do "${g.id}"`); if (![5, 7, 12, 13, 14, 15].includes(i)) ap.push(ACAO_BOTAO[i] || 'ponto'); } botAnt[k] = p; }); }
+  if (teclas.has('ArrowUp') || teclas.has('KeyW')) fy += 1; if (teclas.has('ArrowDown') || teclas.has('KeyS')) fy -= 1;
+  if (teclas.has('ArrowLeft') || teclas.has('KeyA')) fx -= 1; if (teclas.has('ArrowRight') || teclas.has('KeyD')) fx += 1;
+  fy += ic.f - ic.t; fx += ic.d - ic.e;
+  return { fy: lim(fy, -1, 1), fx: lim(fx, -1, 1), correr, ap };
+}
+let comPainel = true, comEtiquetas = true, comMascara = false;
+function acao(a) {
+  if (a === 'ponto') irPonto(pontoAt + 1); else if (a === 'pontoAnt') irPonto(pontoAt - 1);
+  else if (a === 'painel') { comPainel = !comPainel; aviso(comPainel ? 'Painel ligado' : 'Painel desligado', true); }
+  else if (a === 'etiquetas') { comEtiquetas = !comEtiquetas; aviso(comEtiquetas ? 'Etiquetas ligadas' : 'Etiquetas desligadas'); }
+  else if (a === 'mascara') { comMascara = !comMascara; cena.arcoPorCima(comMascara ? 1001 : 0); aviso(comMascara ? 'Máscara de solda abaixada: escurece sozinha quando o arco abre' : 'Máscara de solda levantada'); }
+  else if (a === 'recentrar') { if (pontoLivre) encarar(paraThree([1000, 0, 0])); else irPonto(pontoAt, true); gPainel.rotation.y = olhar().yaw + LADO_PAINEL; aviso(pontoLivre ? 'Recentrado: o robô R1 está à sua frente' : 'Recentrado'); }
+  else if (a === 'sair') sair();
+}
+const GALPAO = { x0: -10.4, x1: 12.4, z0: -17.4, z1: 19.4 };                      // paredes do galpão, em metros da cena (com folga)
+function andar(dt) {
+  const c = lerControle(); if (!modo) return; for (const a of c.ap) acao(a);
+  const o = olhar(), p = PONTOS[pontoAt]; let fy = c.fy;
+  if (cfg.olhar && !fy && o.pitch < -18 * D2R && o.pitch > -50 * D2R) fy = 0.85;   // sem controle: olhar para o chão à frente anda; olhar para os pés para
+  if (Math.abs(fy) > 0.05) {
+    if (p.segue || p.alt) { cabeca.position.y = cfg.altura; rig.position.y = 0; }      // saiu andando da carona ou do alto: volta para o chão
+    const h = rig.rotation.y + o.yaw, v = (c.correr ? 3.2 : 1.4) * (fy > 0 ? fy : fy * 0.7) * dt;
+    rig.position.x = lim(rig.position.x - Math.sin(h) * v, GALPAO.x0, GALPAO.x1); rig.position.z = lim(rig.position.z - Math.cos(h) * v, GALPAO.z0, GALPAO.z1); pontoLivre = true;
+  }
+  if (modo === 'vr') { if (Math.abs(c.fx) > 0.6 && giroArmado) { rig.rotation.y -= Math.sign(c.fx) * 30 * D2R; giroArmado = false; } if (Math.abs(c.fx) < 0.3) giroArmado = true; }   // no óculos gira aos saltos de 30° (girar contínuo enjoa)
+  else rig.rotation.y -= c.fx * 1.3 * dt;
+}
+
+// ---------------------------------------------------------------- o que aparece por cima da cena: painel ao vivo, etiquetas, máscara de solda e véu de troca de ponto
+const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 600; const g2 = cv.getContext('2d'), texPainel = new THREE.CanvasTexture(cv); texPainel.colorSpace = THREE.SRGBColorSpace;
+const gPainel = new THREE.Group(), painel = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.586), new THREE.MeshBasicMaterial({ map: texPainel, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+painel.renderOrder = 1002; painel.position.set(0, -0.16, -1.3); painel.rotation.x = -0.12; gPainel.add(painel); rig.add(gPainel);   // fica à ESQUERDA do olhar (ver LADO_PAINEL): vira um pouco a cabeça para ler, e a solda, que fica para baixo, continua livre
+const LADO_PAINEL = 0.72;             // rad à esquerda da direção do olhar
+const plano = (cor, ordem) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); m.position.z = -0.035; m.renderOrder = ordem; m.visible = false; cabeca.add(m); return m; };
+const mascara = plano(0x031c0a, 998), veu = plano(0x000000, 1003);
+function etiqueta(larg = 0.78) { const c = document.createElement('canvas'); c.width = 512; c.height = 112; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, fog: false })); s.scale.set(larg, larg * 112 / 512, 1); s.visible = false; mundo3.add(s); let ant = '';
+  return { s, por(txt, cor = '#0a5fb4') { if (txt === ant) return; ant = txt; const g = c.getContext('2d'); g.clearRect(0, 0, 512, 112); g.fillStyle = 'rgba(14,18,22,.88)'; caixa(g, 4, 8, 504, 96, 18); g.fill(); g.fillStyle = cor; caixa(g, 4, 8, 14, 96, 7); g.fill();
+    g.fillStyle = '#fff'; g.font = '600 40px system-ui, Arial'; g.textBaseline = 'middle'; let f = 40; while (g.measureText(txt).width > 470 && f > 22) { f -= 2; g.font = `600 ${f}px system-ui, Arial`; } g.fillText(txt, 30, 58); t.needsUpdate = true; } }; }
+function caixa(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const tgR1 = etiqueta(0.95), tgR2 = etiqueta(0.6), tgCar = etiqueta(0.95), tgArco = etiqueta(0.62);
+
+let R = null, L = null, tUltR = 0, toast = '', tToast = 0, assPainel = '', tPainel = 0, fps = 0;
+function aviso(t, forcaPainel) { toast = t; tToast = performance.now(); if (forcaPainel) assPainel = ''; }
+const p4 = (n) => String(n).padStart(4, '0');
+function dentroDaCerca() { const G = cena.geo(); if (!G) return false; const a = paraThree([G.cerca.x0, G.cerca.y0, 0]), b = paraThree([G.cerca.x1, G.cerca.y1, 0]); return rig.position.x > Math.min(a.x, b.x) && rig.position.x < Math.max(a.x, b.x) && rig.position.z > Math.min(a.z, b.z) && rig.position.z < Math.max(a.z, b.z) && cabeca.position.y < 2.3 && rig.position.y > -0.5; }
+function atualizaPainel(t) {
+  if (t - tPainel < 180 || !R || !L) return; tPainel = t;
+  const semLig = performance.now() - tUltR > 2500, c = R.cel, av = L.av || {}, lin = L.ed && L.ed.linhas[R.pc], pr = R.emerg || R.emergCel;
+  const estado = semLig ? ['SEM LIGAÇÃO', '#c8281e'] : pr ? ['EMERGÊNCIA', '#c8281e'] : R.al ? ['ALARME', '#c8281e'] : R.hold ? ['HOLD', '#c98a00'] : R.E === 'rodando' ? ['RODANDO', '#1c8a3a'] : ['PARADO', '#55606b'];
+  const fonte = L.rede && L.rede.fonte, clp = fonte === 'eip' ? 'CLP por EtherNet/IP' : fonte === 'modbus' ? 'CLP por Modbus TCP' : fonte === 'demo' ? (L.show ? 'CLP virtual (demonstração)' : 'CLP virtual') : 'CLP: aguardando';
+  const auto = R.modo !== 'TEACH' && R.servo === 2;
+  let msg = '', corMsg = '#ffd76a';
+  if (performance.now() - tToast < 2600) { msg = toast; corMsg = '#9fd0ff'; }
+  else if (semLig) { msg = 'O simulador parou de responder. Confira o Wi-Fi e o PC.'; corMsg = '#ff9d94'; }
+  else if (R.al && L.alarmes[0]) { msg = `Alarme ${L.alarmes[0].num}: ${L.alarmes[0].txt}`; corMsg = '#ff9d94'; }
+  else if (dentroDaCerca() && auto) { msg = 'Você está dentro da área protegida com o robô em automático. Na fábrica, isso não pode.'; corMsg = '#ff9d94'; }
+  else if (L.show) msg = L.show.parado || L.show.txt; else if (R.esp) msg = 'Robô esperando: ' + R.esp;
+  const cord = (av.cordoes || []).map((x) => x.id + (x.ok ? 'k' : x.feito > 0 ? 'f' : '-')).join('');
+  const ass = [R.modo, R.servo, estado[0], R.job, R.pc, lin && lin.txt, c.arco, c.arco ? c.a + '|' + c.v + '|' + Math.round(R.vTcp * 6 / 5) : '', c.corpos[0] && c.corpos[0].id, cord, av.prontas, av.aprovadas, av.retrabalho, msg, clp, pontoLivre ? '' : pontoAt, comPainel].join('~');
+  // etiquetas presas à cena
+  const G = cena.geo(), vis = comEtiquetas && !!modo;
+  if (G) { const zTopo = 1420;
+    tgR1.s.visible = tgR2.s.visible = vis; tgR1.s.position.copy(paraThree([0, 0, zTopo])); tgR2.s.position.copy(paraThree([2 * G.car.xc, 0, zTopo]));
+    tgR1.por(`R1 · ${R.job || 'sem job'} · L${p4(R.pc)}`, estado[1]); tgR2.por('R2 · espelha o R1', '#55606b');
+    const at = c.corpos[0]; tgCar.s.visible = vis && !!at && Math.abs(at.dy) < 6500; if (at) { tgCar.s.position.copy(paraThree([G.car.xc, at.dy + G.car.comp / 2 - G.car.u0, G.z0 + G.car.teto + 330])); const n = (av.cordoes || []).filter((x) => x.ok).length; tgCar.por(`Carroceria ${at.id} · ${n} de ${(av.cordoes || []).length} cordões conformes`, n === (av.cordoes || []).length && n ? '#1c8a3a' : '#c98a00'); }
+    tgArco.s.visible = vis && !!c.arco; if (c.arco) { const p = cena.tcp(); tgArco.s.position.set(p.x, p.y + 0.3, p.z); tgArco.por(`${c.a} A · ${Number(c.v).toFixed(1)} V`, '#ff7a1a'); } }
+  painel.visible = comPainel && !!modo; if (ass === assPainel || !painel.visible) return; assPainel = ass;
+  const g = g2; g.clearRect(0, 0, 1024, 600); g.fillStyle = 'rgba(12,16,20,.9)'; caixa(g, 6, 6, 1012, 588, 26); g.fill(); g.textBaseline = 'middle';
+  let x = 30; const chip = (txt, cor) => { g.font = '700 42px system-ui, Arial'; const w = g.measureText(txt).width + 36; g.fillStyle = cor; caixa(g, x, 26, w, 66, 12); g.fill(); g.fillStyle = '#fff'; g.fillText(txt, x + 18, 61); x += w + 14; };
+  chip(R.modo, '#0a5fb4'); chip(R.servo === 2 ? 'SERVO ON' : R.servo === 1 ? 'SERVO PRONTO' : 'SERVO OFF', R.servo === 2 ? '#1c8a3a' : '#55606b'); chip(estado[0], estado[1]);
+  const linha = (y, txt, cor = '#fff', fonte2 = '600 46px system-ui, Arial') => { g.font = fonte2; g.fillStyle = cor; let t2 = String(txt); while (g.measureText(t2).width > 960 && t2.length > 8) t2 = t2.slice(0, -2); g.fillText(t2 === String(txt) ? t2 : t2 + '…', 32, y); };
+  linha(148, `${R.job || 'Sem job'}   linha ${p4(R.pc)}`); linha(212, lin ? lin.txt : '', '#9fd0ff', '500 44px ui-monospace, Consolas, monospace');
+  linha(286, c.arco ? `ARCO ACESO   ${c.a} A · ${Number(c.v).toFixed(1)} V · ${(R.vTcp * 6).toFixed(0)} cm/min` : 'Arco apagado', c.arco ? '#ff9a3d' : '#8d99a4');
+  g.font = '600 44px system-ui, Arial'; g.fillStyle = '#fff'; const at = c.corpos[0]; g.fillText(at ? `Carroceria ${at.id}` : 'Sem carroceria', 32, 362); let cx = 400;
+  for (const a of av.cordoes || []) { g.fillStyle = a.ok ? '#1c8a3a' : a.feito > 0 ? '#c98a00' : '#3a444e'; caixa(g, cx, 332, 110, 60, 10); g.fill(); g.fillStyle = '#fff'; g.font = '700 38px system-ui, Arial'; g.fillText(a.id, cx + 26, 363); cx += 120; }
+  linha(436, `Prontas ${av.prontas || 0} · Aprovadas ${av.aprovadas || 0} · Retrabalho ${av.retrabalho || 0}`, '#d5dde2', '500 42px system-ui, Arial');
+  if (msg) { g.font = '600 36px system-ui, Arial'; g.fillStyle = corMsg; const pal = msg.split(' '); let l1 = '', l2 = ''; for (const w of pal) { if (!l2 && g.measureText(l1 + ' ' + w).width < 950) l1 += (l1 ? ' ' : '') + w; else l2 += (l2 ? ' ' : '') + w; } g.fillText(l1, 32, 496); while (g.measureText(l2).width > 950) l2 = l2.slice(0, -4) + '…'; g.fillText(l2, 32, 538); }
+  g.font = '500 26px system-ui, Arial'; g.fillStyle = '#7f8c98'; g.fillText(`${pontoLivre ? 'Andando livre' : PONTOS[pontoAt].nome} · ${clp}`, 32, 576);
+  texPainel.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- um quadro (chamado pela cena, no lugar do desenho normal)
+let seguindoPainel = false;
+function quadro(dt, t) {
+  renderer.getSize(tam); const chave = tam.x + 'x' + tam.y + modo + cfg.lentes + cfg.fov; if (chave !== tamAnt) { tamAnt = chave; ajustaCameras(); }
+  if (!cena.pronto()) { renderer.clear(); return; }
+  fps += ((dt > 0 ? 1 / dt : 60) - fps) * 0.05;
+  if (temGiro) cabeca.quaternion.slerp(qGiro, 0.55); else cabeca.quaternion.setFromEuler(eul.set(olharPitch, olharYaw, 0, 'YXZ'));
+  andar(dt);
+  const p = PONTOS[pontoAt];
+  if (p.segue && !pontoLivre) { const c = cena.tcp(), k = Math.min(1, 2.5 * dt); rig.position.x += (c.x - 0.65 - rig.position.x) * k; rig.position.y += (c.y + 0.25 - cfg.altura - rig.position.y) * k; rig.position.z += (c.z + 0.9 - rig.position.z) * k; }
+  // painel: acompanha o corpo e só "corre atrás" do olhar quando a cabeça vira bastante
+  gPainel.position.y = cabeca.position.y; const d = difAng(olhar().yaw + LADO_PAINEL, gPainel.rotation.y); if (Math.abs(d) > 1.25) seguindoPainel = true; if (seguindoPainel) { gPainel.rotation.y += d * Math.min(1, 4 * dt); if (Math.abs(d) < 0.04) seguindoPainel = false; }
+  atualizaPainel(t);
+  // olhando para a frente o painel fica quase apagado (não atrapalha a cena); ao virar a cabeça para ele, acende
+  painel.material.opacity = lim((0.72 - Math.abs(difAng(olhar().yaw, gPainel.rotation.y))) / 0.25, 0.12, 1);
+  // máscara de solda: clara com o arco apagado, escurece na hora em que o arco abre (filtro de escurecimento automático)
+  const alvoM = !comMascara || !modo ? 0 : R && R.cel.arco ? 0.95 : 0.42; mascara.material.opacity += (alvoM - mascara.material.opacity) * Math.min(1, 30 * dt); mascara.visible = mascara.material.opacity > 0.01;
+  veuOp = Math.max(0, veuOp - 3.2 * dt); veu.material.opacity = veuOp; veu.visible = veuOp > 0.01;
+  // desenho: no óculos, uma metade da tela para cada olho (a sombra é calculada uma vez só)
+  const w = tam.x, h = tam.y;
+  if (modo === 'vr') {
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.setScissorTest(true);
+    renderer.setViewport(0, 0, w / 2, h); renderer.setScissor(0, 0, w / 2, h); renderer.render(mundo3, camE);
+    renderer.setViewport(w / 2, 0, w / 2, h); renderer.setScissor(w / 2, 0, w / 2, h); renderer.render(mundo3, camD);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+  } else { renderer.shadowMap.autoUpdate = true; renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.render(mundo3, camMono); }
+}
+
+// ---------------------------------------------------------------- ligação com o simulador (a mesma corrente de eventos da tela do PC)
+const ev = new EventSource('api/eventos?vr=1');
+ev.addEventListener('r', (m) => { R = JSON.parse(m.data); tUltR = performance.now(); cena.rapido(R); st('#stSim', 'ok', 'Ligado ao simulador'); });
+ev.addEventListener('l', (m) => { L = JSON.parse(m.data); cena.lento(L); });
+ev.onerror = () => st('#stSim', 'erro', 'Sem ligação com o simulador: confira se o celular está no mesmo Wi-Fi do PC');
+
+// ---------------------------------------------------------------- tela de preparo, entrar e sair
+function st(sel, cls, txt) { const e = $(sel); if (!e || (e.className === cls && e.textContent === txt)) return; e.className = cls; e.textContent = txt; }
+if (!window.isSecureContext) st('#stGiro', 'erro', 'Giroscópio bloqueado: esta página precisa abrir pelo QR Code (endereço que começa com https)');
+else if (!CELULAR) st('#stGiro', 'esp', 'Sem giroscópio neste aparelho: arraste para olhar e use as setas (ou W A S D) para andar');
+{ const t0 = setInterval(() => { if (!cena.pronto()) return; clearInterval(t0); st('#stCena', 'ok', 'Célula 3D carregada'); $('#btEntrar').disabled = $('#btMono').disabled = false; irPonto(0, true); }, 200); }
+const campos = [['#cLentes', 'lentes', '#oLentes', (v) => v + ' mm'], ['#cFov', 'fov', '#oFov', (v) => v + '°'], ['#cAlt', 'altura', '#oAlt', (v) => Number(v).toFixed(2).replace('.', ',') + ' m']];
+for (const [sel, k, out, fmt] of campos) { const e = $(sel); e.value = k === 'fov' ? (cfg.fov || fovAuto()) : cfg[k]; $(out).textContent = fmt(e.value);
+  e.addEventListener('input', () => { cfg[k] = Number(e.value); $(out).textContent = fmt(e.value); if (k === 'altura' && !PONTOS[pontoAt].alt) cabeca.position.y = cfg.altura; guardar(); }); }
+for (const [sel, k] of [['#cLeve', 'leve'], ['#cOlhar', 'olhar'], ['#cIcade', 'icade'], ['#cSom', 'som']]) { const e = $(sel); e.checked = !!cfg[k]; e.addEventListener('change', () => { cfg[k] = e.checked; guardar(); if (k === 'leve') location.reload(); }); }
+
+let trava = null, tinhaTelaCheia = false, tBarra = 0;
+async function travaTela() { try { if (navigator.wakeLock) trava = await navigator.wakeLock.request('screen'); } catch (e) { /* o aparelho não deixa */ } }
+document.addEventListener('visibilitychange', () => { if (modo && document.visibilityState === 'visible') travaTela(); });
+async function entrar(m) {
+  // iPhone: o giroscópio precisa de permissão, pedida no toque do botão
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') st('#stGiro', 'erro', 'Giroscópio negado: sem ele a cena não acompanha a cabeça'); } } catch (e) { /* sem giroscópio */ }
+  modo = m; $('#preparo').hidden = true; recentrarNoGiro = true; pontoLivre = false;
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); tinhaTelaCheia = true; } catch (e) { tinhaTelaCheia = false; }
+  try { if (m === 'vr' && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { /* iPhone não trava: aparece o aviso de deitar o celular */ }
+  travaTela(); cena.opcao('som', !!cfg.som); irPonto(pontoAt, true); aviso(m === 'vr' ? 'Olhe em volta. Este painel fica à sua esquerda.' : 'Mova o celular (ou arraste) para olhar em volta. Este painel fica à esquerda.');
+}
+function sair() {
+  if (!modo) return; modo = null; $('#preparo').hidden = false; $('#barraVR').hidden = true; cena.opcao('som', false);
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* já saiu */ }
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* não travou */ }
+  try { if (trava) trava.release(); } catch (e) { /* já soltou */ } trava = null;
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && modo && tinhaTelaCheia) sair(); });
+function mostraBarra() { $('#barraVR').hidden = false; tBarra = performance.now(); setTimeout(() => { if (performance.now() - tBarra > 3800) $('#barraVR').hidden = true; }, 4000); }
+$('#btEntrar').onclick = () => entrar('vr'); $('#btMono').onclick = () => entrar('mono');
+$('#btSair').onclick = sair; $('#btRecentrar').onclick = () => { acao('recentrar'); $('#barraVR').hidden = true; }; $('#btProximo').onclick = () => { acao('ponto'); mostraBarra(); };
+setInterval(() => { $('#avisoDeitar').hidden = !(modo === 'vr' && CELULAR && innerHeight > innerWidth); }, 500);
+

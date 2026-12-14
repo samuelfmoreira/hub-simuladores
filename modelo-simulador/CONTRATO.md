@@ -163,7 +163,7 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Unidade hidráulica com painel de comando | 3430 | 127.0.0.201 (CLP de demonstração; reserva 127.0.0.1:5503 a 5512) |
 | Instrumentação 4–20 mA Smar | 3470 | 127.0.0.2 (CLP de teste interno; reserva 127.0.0.1:5020) |
 | Robô industrial KUKA KR AGILUS | 3300 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .30; sem a rede virtual, 5020) |
-| Robô Yaskawa GP25 · solda MAG | 3310 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .31; sem a rede virtual, 5020) |
+| Robô Yaskawa GP25 · solda MAG | 3310 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .31; sem a rede virtual, 5020). **8310**: realidade virtual no celular (HTTPS, porta da tela + 5000, em todas as placas) |
 
 Simulador novo: porta de tela livre nesta tabela (de preferência entre 3401 e 3999) e, se tiver CLP de teste Modbus,
 um bloco de loopback livre que não cruze com os de cima (ex.: 127.0.0.201 a .229), sempre na porta 502. Ao adicionar um simulador cuja porta de tela já é de

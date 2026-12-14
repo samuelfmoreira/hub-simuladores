@@ -7,24 +7,29 @@
  *   SIM_IP         IP do robô na rede virtual SIM-HUB: o adapter EtherNet/IP e o servidor Modbus TCP escutam AQUI
  *   SIM_MODBUS     porta do Modbus TCP (502; sem IP próprio o HUB manda 5020)
  *   HUB=1          iniciado pelo HUB (sozinho, OPEN_BROWSER=1 abre o navegador)
+ *   SIM_VR_PORT    porta HTTPS da realidade virtual no celular (padrão: porta da tela + 5000); SIM_SEM_VR=1 desliga
  * Dados do usuário só em data/ ("Restaurar original" apaga a pasta).
  *
- * Sem dependências: http + Server-Sent Events + POST /api/comando.
+ * Sem dependências: http + Server-Sent Events + POST /api/comando. A mesma tela também sai por HTTPS (certificado próprio), para o celular no óculos.
  * O núcleo (src/nucleo.js) roda em passo fixo de 2 ms, sempre, com ou sem tela aberta.
  */
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const { Nucleo } = require('./src/nucleo');
 const { GEO } = require('./src/celula');
+const CERT = require('./src/certificado');
 
 // ---------------------------------------------------------------- contrato do HUB
 const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3310);
 const IP = process.env.SIM_IP || '0.0.0.0';          // servidores de protocolo escutam AQUI (nunca 0.0.0.0 fixo)
 const PORTA_MODBUS = Number(process.env.SIM_MODBUS) || 502;
 const NO_HUB = process.env.HUB === '1';
+const PORTA_VR = Number(process.env.SIM_VR_PORT) || PORTA_WEB + 5000;   // HTTPS: o giroscópio do celular só funciona em página segura
 const PASTA_DADOS = path.join(__dirname, 'data');
 const ARQ_DADOS = path.join(PASTA_DADOS, 'robo.json');
+const ARQ_CERT = path.join(PASTA_DADOS, 'vr-certificado.json');
 const LAYOUT = 'v1';                                  // mude quando o significado dos dados gravados mudar (migração)
 
 function log(msg) { console.log(`[${new Date().toLocaleTimeString('pt-BR')}] ${msg}`); }   // aparece em "Mensagens do simulador"
@@ -74,8 +79,10 @@ const assinantes = new Set();         // telas abertas recebendo o estado (SSE)
 
 function json(res, cod, obj) { res.writeHead(cod, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
 
-const srv = http.createServer((req, res) => {
+let nVR = 0;                          // celulares (ou prévias) com a página de realidade virtual aberta
+function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (url === '/api/vr') return json(res, 200, estadoVR());
   if (url === '/api/estado') return json(res, 200, nucleo.retrato());
   if (url === '/api/geo') return json(res, 200, GEO);
   if (url === '/api/cordao') return json(res, 200, nucleo.cel.cordaoPts());
@@ -83,7 +90,8 @@ const srv = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write(`event: l\ndata: ${JSON.stringify(nucleo.lento())}\n\n`);
     res.write(`event: r\ndata: ${JSON.stringify(nucleo.rapido())}\n\n`);
-    assinantes.add(res); req.on('close', () => assinantes.delete(res));
+    const eVR = /[?&]vr=1/.test(req.url || ''); if (eVR) nVR++;
+    assinantes.add(res); req.on('close', () => { assinantes.delete(res); if (eVR) nVR--; });
     return;
   }
   if (url === '/api/comando' && req.method === 'POST') {
@@ -101,7 +109,8 @@ const srv = http.createServer((req, res) => {
   if (!(arq.startsWith(PUB) || arq.startsWith(DOCS)) || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404); return res.end('não encontrado'); }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(arq).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   fs.createReadStream(arq).pipe(res);
-});
+}
+const srv = http.createServer(atender);
 setInterval(() => {
   if (!assinantes.size) return;
   const msg = `event: r\ndata: ${JSON.stringify(nucleo.rapido())}\n\n`;
@@ -123,5 +132,32 @@ srv.listen(PORTA_WEB, '0.0.0.0', () => {
   }
 });
 
-function encerrar() { log('encerrando'); rede.parar(); clearTimeout(timerGravar); gravarDados(nucleo.paraGravar()); setTimeout(() => process.exit(0), 500); }
+// ---------------------------------------------------------------- realidade virtual: a mesma tela por HTTPS, para o celular na rede local
+let vr = { ok: false, erro: 'iniciando' }, srvVR = null, certAtual = null;
+function certificado() {              // reaproveita o guardado em data/ (o celular só precisa aceitar o aviso uma vez); gera outro se venceu ou se o IP do PC mudou
+  const ips = CERT.ipsDoPc().map((x) => x.ip);
+  if (CERT.serve(certAtual, ips)) return certAtual;
+  let c = null; try { c = JSON.parse(fs.readFileSync(ARQ_CERT, 'utf8')); } catch (_) { /* ainda não existe */ }
+  if (!CERT.serve(c, ips)) {
+    c = CERT.gerar(ips); log(`realidade virtual: certificado HTTPS próprio gerado para ${ips.join(', ') || 'este PC'}`);
+    if (process.env.SIM_SEM_GRAVAR !== '1') try { fs.mkdirSync(PASTA_DADOS, { recursive: true }); fs.writeFileSync(ARQ_CERT, JSON.stringify(c)); } catch (e) { log(`não consegui guardar o certificado: ${e.message}`); }
+  }
+  if (srvVR && certAtual) try { srvVR.setSecureContext({ key: c.chave, cert: c.cert }); } catch (_) { /* fica o anterior */ }
+  return (certAtual = c);
+}
+function estadoVR() {                 // o que a janela do QR Code precisa: porta, endereços deste PC (os da rede virtual do HUB por último) e quantos celulares estão ligados
+  let ips = [];
+  try { if (vr.ok) certificado(); const virt = (x) => /sim-?hub|loopback|vethernet|virtualbox|vmware|wsl|hyper-v/i.test(x.placa) || (IP !== '0.0.0.0' && x.ip.split('.').slice(0, 3).join('.') === IP.split('.').slice(0, 3).join('.'));
+    ips = CERT.ipsDoPc().map((x) => ({ ip: x.ip, placa: x.placa, virtual: virt(x) })).sort((a, b) => a.virtual - b.virtual); } catch (_) { /* sem rede */ }
+  return { ok: vr.ok, erro: vr.ok ? '' : vr.erro, porta: PORTA_VR, portaTela: PORTA_WEB, ips, conectados: nVR };
+}
+if (process.env.SIM_SEM_VR === '1') vr.erro = 'desligada (SIM_SEM_VR=1)';
+else try {
+  const c = certificado();
+  srvVR = https.createServer({ key: c.chave, cert: c.cert }, atender);
+  srvVR.on('error', (e) => { vr = { ok: false, erro: e.code === 'EADDRINUSE' ? `a porta ${PORTA_VR} já está em uso neste PC` : e.message }; log(`realidade virtual indisponível: ${vr.erro}`); });
+  srvVR.listen(PORTA_VR, '0.0.0.0', () => { vr = { ok: true }; log(`realidade virtual pronta: no celular, https://<IP deste PC>:${PORTA_VR}/vr.html (use o QR Code do botão "Realidade virtual")`); });
+} catch (e) { vr = { ok: false, erro: e.message }; log(`realidade virtual indisponível: ${e.message}`); }
+
+function encerrar() { log('encerrando'); rede.parar(); if (srvVR) try { srvVR.close(); } catch (_) { /* já fechado */ } clearTimeout(timerGravar); gravarDados(nucleo.paraGravar()); setTimeout(() => process.exit(0), 500); }
 process.on('SIGINT', encerrar); process.on('SIGTERM', encerrar);

@@ -1,6 +1,6 @@
 {
   "name": "yaskawa-gp25-solda-sim",
-  "version": "1.1.0.1",
+  "version": "1.2.0.1",
   "description": "Robô Yaskawa GP25 + pendant YRC1000, solda MIG/MAG de carroceria - simulador do HUB de simuladores",
   "main": "server.js",
   "private": true,

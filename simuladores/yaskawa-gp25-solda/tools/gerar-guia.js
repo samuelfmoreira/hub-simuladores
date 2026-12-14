@@ -11,6 +11,8 @@ const nbC = ['Ctrl_Robo', 'Num_Job', 'Clp_Bits'], nbR = ['Estado1', 'Estado2', '
 let trilha = '', miss = '';
 for (const m of MISSOES) { if (m.trilha !== trilha) { trilha = m.trilha; miss += `\n**${trilha}**\n\n`; } miss += `- **${m.titulo}.** ${m.texto}\n`; }
 const zero = K.direta([0, 0, 0, 0, 0, 0]).p.map((v) => Math.round(v));
+// pontos de observação da realidade virtual: lidos de public/js/vr.js (a lista vale lá)
+const PONTOS_VR = (() => { const t = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vr.js'), 'utf8'), b = t.slice(t.indexOf('const PONTOS = ['), t.indexOf('];', t.indexOf('const PONTOS = ['))); return [...b.matchAll(/nome: '([^']+)'/g)].map((m) => m[1]); })();
 // tempo de uma carroceria na demonstração, medido no próprio núcleo
 const tDemo = (() => { const d = new Nucleo({ log() {} }); d.comando({ tipo: 'show', on: true }); let t = 0, t1 = 0; while (d.cel.prontas < 2 && t < 800) { d.passo(0.002); t += 0.002; if (!t1 && d.cel.prontas === 1) t1 = t; } return Math.round(t - t1); })();   // de uma saída até a outra, com a linha já em regime
 
@@ -27,7 +29,7 @@ Um robô industrial Yaskawa de 6 eixos com o *programming pendant* do controlado
 | Esquerda | o **programming pendant** (PP) do YRC1000, com as teclas e a tela do aparelho |
 | Direita | a **célula em 3D**: robô R1, carroceria, linha de skids, gradil, cortinas de luz, coluna de comando |
 | Barra de cima | estado ao vivo (modo, servo, CLP, job, arco, posição do TCP) e os botões **Missões**, **Rede**, **Célula** e **Ajuda** |
-| Alto da cena | as vistas prontas da câmera e o botão verde **▶ Demonstração** |
+| Alto da cena | as vistas prontas da câmera, o botão verde **▶ Demonstração** e o botão roxo **Realidade virtual** |
 
 A tela do pendant está em inglês, como no aparelho. As explicações ao redor estão em português, e a faixa "Simulador:" traduz o que aconteceu e diz o que fazer.
 
@@ -53,6 +55,75 @@ ${tab(['Pergunta', 'Resposta'], [
   ['O que fica travado?', 'A chave de modo, o jog, a edição de jobs e o CLP virtual da gaveta Rede. Para usar, saia da demonstração.'],
   ['E se o meu CLP estiver conectado?', 'Com um CLP de verdade escrevendo no robô a demonstração não entra: ponha o CLP em STOP. Se ele aparecer no meio, os sinais dele são ignorados até você sair.'],
 ])}
+
+### Realidade virtual no celular
+
+O botão roxo **Realidade virtual** põe você dentro da célula: o celular, encaixado num óculos do tipo VR Box, mostra a mesma estação do simulador em tamanho real, com as informações ao vivo. O celular só observa. Ele não comanda o robô.
+
+**O que precisa**
+
+- Celular com giroscópio (Android com Chrome ou iPhone com Safari).
+- Óculos para celular, do tipo VR Box ou Cardboard.
+- Celular e computador no **mesmo Wi-Fi**.
+- Controle Bluetooth do óculos (opcional). Sem ele, toque na tela para trocar de ponto de observação e, em Ajustes, ligue a opção de andar com o olhar.
+
+**Como entrar**
+
+1. Na tela do simulador, clique em **Realidade virtual**. Abre uma janela com um QR Code.
+2. Aponte a câmera do celular para o QR Code e abra o endereço.
+3. O celular avisa que **a conexão não é particular**. É esperado: o giroscópio do celular só funciona em página segura (https), e o simulador, que roda na sua rede, usa um certificado próprio. Toque em **Avançado** e em **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. Isso é pedido uma vez.
+4. Confira as quatro luzes da tela de preparo e toque em **Entrar com o óculos**.
+5. Deite o celular e encaixe no óculos.
+6. Tocar na tela mostra três botões: **Próximo ponto**, **Recentrar** e **Sair**.
+
+![A janela com o QR Code, na tela do simulador](guia/vr-qr.jpg)
+
+![A tela de preparo, no celular](guia/vr-celular.jpg)
+
+![O que cada olho vê: de carona na tocha, com o arco aberto](guia/vr-oculos.jpg)
+
+**Olhar e andar**
+
+${tab(['Para', 'Controle do óculos', 'Teclado (prévia no computador)'], [
+  ['Olhar em volta', 'mexa a cabeça', 'arraste com o mouse'],
+  ['Andar para frente e para trás', 'joystick para frente e para trás (anda na direção do olhar, 1,4 m/s)', '↑ ↓ ou W S'],
+  ['Girar o corpo', 'joystick para os lados: um salto de 30° por toque', '← → ou A D'],
+  ['Correr', 'gatilho apertado (3,2 m/s)', 'Shift'],
+  ['Próximo ponto de observação', 'botão A', 'Enter ou Espaço'],
+  ['Painel ligado ou desligado', 'botão B', 'P'],
+  ['Máscara de solda', 'botão C', 'M'],
+  ['Recentrar (a cena volta para a sua frente)', 'botão D', 'R'],
+])}
+
+No óculos o corpo gira aos saltos, de propósito: girar de forma contínua costuma enjoar.
+
+**Pontos de observação.** O botão A passa por ${PONTOS_VR.length} lugares: ${PONTOS_VR.map((n, i) => `${i + 1}. ${n}`).join(' · ')}. De qualquer um deles dá para sair andando.
+
+**O que aparece por cima da cena**
+
+${tab(['Item', 'O que mostra'], [
+  ['Painel', 'Fica à sua esquerda e acende quando você vira a cabeça para ele. Mostra modo, servo, estado, job e linha em execução, a instrução, corrente e tensão do arco, velocidade de solda, a carroceria e os cordões, as contagens, alarmes e a etapa da demonstração.'],
+  ['Etiquetas', 'Presas à cena: sobre o R1 (job e linha), sobre o R2, sobre a carroceria (cordões conformes) e junto à tocha (corrente e tensão, só com o arco aberto).'],
+  ['Máscara de solda', 'Com ela abaixada a cena fica esverdeada. Quando o arco abre, escurece na hora e sobram o arco e as fagulhas, como numa máscara de escurecimento automático.'],
+  ['Aviso de área protegida', 'Se você entrar na área cercada com o robô em automático, o painel avisa que na fábrica isso não pode.'],
+])}
+
+![O painel, à esquerda do olhar](guia/vr-painel.jpg)
+
+![Com a máscara de solda abaixada e o arco aberto](guia/vr-mascara.jpg)
+
+**Se algo não funcionar**
+
+${tab(['Sintoma', 'Causa provável', 'O que fazer'], [
+  ['O celular não abre o endereço', 'celular em outra rede, Wi-Fi que isola os aparelhos entre si ou firewall do Windows', 'ponha os dois no mesmo Wi-Fi; no computador, rode o INSTALAR.bat e aceite liberar as portas 3310 e 8310; se a janela mostrar mais de um endereço, experimente o outro'],
+  ['A cena não acompanha a cabeça', 'a página foi aberta sem https, ou a permissão do giroscópio foi negada (iPhone)', 'abra pelo QR Code; no iPhone, feche a aba, abra de novo e permita o acesso ao movimento'],
+  ['O joystick não anda', 'o controle está num modo que o navegador não entende', 'na tela de preparo, abra Ajustes e mexa o controle: a última linha mostra o que chegou. Troque o modo do controle (veja no manual dele qual é o modo de jogo). Se chegarem letras, marque "Meu controle manda letras"'],
+  ['Imagem dupla ou cansaço nos olhos', 'as lentes do óculos e a imagem estão desalinhadas', 'ajuste as lentes do óculos; em Ajustes, mude "Distância entre as lentes" até as duas imagens se juntarem'],
+  ['O mundo parece esticar ao virar a cabeça', 'campo de visão diferente do óculos', 'em Ajustes, mude "Campo de visão"'],
+  ['Trava ou esquenta', 'celular mais fraco', 'em Ajustes, marque "Imagem leve"'],
+])}
+
+**O que é aproximação na realidade virtual:** não há correção da distorção das lentes do óculos; a distância entre os olhos é fixa em 64 mm; o tamanho da tela do celular é estimado pelo navegador, por isso existem os ajustes de lentes e de campo de visão; o brilho do arco é mais simples que na tela do computador (o celular não roda a opção Alta qualidade).
 
 **Leia isto antes de dar aula com ele.** O que foi conferido e o que é aproximação:
 
@@ -360,6 +431,8 @@ ${tab(['Ação', 'Resultado esperado'], [['Chave em REMOTE, CLP em RUN, Cmd_Part
 Esses resultados foram conferidos pela rede no teste automático (\`tools/teste-rede.js\`), com a mesma lógica do PRG_ROBO. **Não foi testado com o CODESYS real nem dentro do HUB.**
 
 ## 11. Problemas comuns
+
+Os problemas da realidade virtual estão na seção 1, em "Realidade virtual no celular".
 
 ${tab(['Sintoma', 'Causa provável', 'Solução'], [['As teclas de eixo não movem', 'servo desligado ou enable switch solto', 'SERVO ON READY e clique em Meio'], ['SERVO ON READY não liga em PLAY', 'porta aberta, cortina interrompida ou falta o RESET PROTEÇÃO', 'feche a porta e aperte o botão azul da coluna'], ['START não parte', 'chave fora de PLAY, HOLD apertado, alarme ativo ou servo desligado', 'veja a linha de mensagem e a faixa "Simulador:"'], ['O arco não abre em TEACH', 'é assim: em TEACH o arco só abre com WELD ON/OFF aceso', 'acenda WELD ON/OFF ou rode em PLAY'], ['"Arc shortage" logo no ARCON', 'sem carroceria na estação, ponta do arame longe da chapa, sem gás ou sem arame', 'confira IN#(1), o stick-out e o botão Célula'], ['Cordão reprovado com a trajetória certa', 'grampos abertos ou velocidade errada para a corrente', 'DOUT OT#(1) ON e WAIT IN#(2)=ON antes de soldar; mantenha 1,2 a 3,0 A por cm/min'], ['Alarme 4315 ao aproximar', 'a tocha encostou na chapa, no grampo ou na estação de limpeza', 'RESET, servo em TEACH e saia com o jog'], ['Não consigo editar', 'modo OPERATION', 'SYSTEM INFO ▸ SECURITY ▸ EDITING'], ['Em REMOTE nada acontece', 'CLP sem a sequência, ou proteção aberta', 'veja os sinais no botão Rede; confira Protecao_Ok e Alarm_Occur'], ['O CLP conecta mas o robô ignora', 'chave fora de REMOTE', 'chave do pendant em REMOTE (Remote_Sel = 1)'], ['EtherNet/IP conecta e cai', 'tamanhos errados na conexão, ou robô e CLP no mesmo IP', `O→T ${MR.BYTES_CLP} bytes, T→O ${MR.BYTES_ROBO} bytes; cada um no seu IP da SIM-HUB`], ['A cena ficou lenta', 'computador sem placa de vídeo dedicada', 'desmarque "Alta qualidade" na lista de opções da cena']])}
 

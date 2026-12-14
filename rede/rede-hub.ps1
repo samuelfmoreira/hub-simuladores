@@ -164,7 +164,8 @@ function Liberar-Firewall {
   New-NetFirewallRule -Group $GrupoFw -DisplayName 'HUB - EtherNet/IP (UDP 44818, 2222, 2223)' -Direction Inbound -Protocol UDP -LocalPort 44818, 2222, 2223 -Action Allow -Profile Any | Out-Null
   New-NetFirewallRule -Group $GrupoFw -DisplayName 'HUB - Modbus TCP (502, 5020)' -Direction Inbound -Protocol TCP -LocalPort 502, 5020 -Action Allow -Profile Any | Out-Null
   New-NetFirewallRule -Group $GrupoFw -DisplayName 'HUB - Telas dos simuladores' -Direction Inbound -Protocol TCP -LocalPort @("$PortaHub", '3000-3001', '3100-3199', '8080') -Action Allow -Profile Any | Out-Null
-  Msg "  [OK] Liberadas: TCP 44818, UDP 44818/2222/2223, TCP 502/5020 e as telas web (grupo '$GrupoFw')." 'Green'
+  New-NetFirewallRule -Group $GrupoFw -DisplayName 'HUB - Realidade virtual no celular (TCP 8310)' -Direction Inbound -Protocol TCP -LocalPort 8310 -Action Allow -Profile Any | Out-Null
+  Msg "  [OK] Liberadas: TCP 44818, UDP 44818/2222/2223, TCP 502/5020, TCP 8310 e as telas web (grupo '$GrupoFw')." 'Green'
 }
 
 function Criar {

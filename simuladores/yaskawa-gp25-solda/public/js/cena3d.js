@@ -16,16 +16,19 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 const D2R = Math.PI / 180;
 const COR = { azulY: 0x0f5fb4, escuro: 0x2b2f33, grafite: 0x454c52, aco: 0xb9bec2, alu: 0xd4d8db, amarelo: 0xf2c200, azul: 0x2d6fb7, verde: 0x2fa84a, verm: 0xc8281e, chapa: 0xb3b9be };
 
-export function criarCena(host, api) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// vr (opcional): a página de realidade virtual usa esta mesma cena, mas desenha por conta própria (dois olhos) e dispensa o que só serve à tela do PC.
+//   { leve, pixelRatio, quadro(dt, t) }  ->  sem pós-processamento, sem rótulos HTML, sem órbita do mouse; quadro() é chamado no lugar do desenho normal.
+export function criarCena(host, api, vr = null) {
+  const renderer = new THREE.WebGLRenderer({ antialias: !(vr && vr.leve), preserveDrawingBuffer: !vr, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(vr ? vr.pixelRatio || 1 : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = !(vr && vr.leve); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
   host.appendChild(renderer.domElement);
   const rot2d = new CSS2DRenderer(); rot2d.domElement.className = 'p3d-labels'; host.appendChild(rot2d.domElement);
   const cena = new THREE.Scene(); cena.background = new THREE.Color(0xd9dedd); cena.fog = new THREE.Fog(0xd9dedd, 26, 62);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 90);
   const ctl = new OrbitControls(camera, renderer.domElement);
+  ctl.enabled = !vr; if (vr) rot2d.domElement.style.display = 'none';
   ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.495; ctl.minDistance = 0.3; ctl.maxDistance = 20;
   // reflexos: em vez de um estúdio genérico, o metal reflete um galpão (teto escuro com fileiras de luminárias, janelas altas, piso claro).
   // É isso que dá as faixas de luz correndo pela chapa da carroceria e pelo verniz do robô.
@@ -50,9 +53,9 @@ export function criarCena(host, api) {
       composer.addPass(gtao); bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.3, 0.42, 1.7); composer.addPass(bloom); composer.addPass(new OutputPass());
     } catch (e) { console.warn('pós-processamento indisponível', e); composer = null; }
   }
-  criaComposer();
+  if (!vr) criaComposer();
   cena.add(new THREE.HemisphereLight(0xffffff, 0x8f948c, 0.55));
-  const sol = new THREE.DirectionalLight(0xfff6ea, 2.3); sol.position.set(-2.5, 10, 3.5); sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096);
+  const sol = new THREE.DirectionalLight(0xfff6ea, 2.3); sol.position.set(-2.5, 10, 3.5); sol.castShadow = true; sol.shadow.mapSize.set(vr ? 2048 : 4096, vr ? 2048 : 4096);
   Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.5, far: 28 }); sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.03; sol.shadow.radius = 5; cena.add(sol); sol.target.position.set(2, 0, 0); cena.add(sol.target);
   const fill = new THREE.DirectionalLight(0xdfe8ff, 0.5); fill.position.set(4, 4, -6); cena.add(fill);
 
@@ -667,6 +670,7 @@ export function criarCena(host, api) {
     }
     if (din.gTeto) din.gTeto.visible = camera.position.y < 6.2;
     if (anim) { anim.t = Math.min(1, anim.t + dtq * 1.5); const k = 1 - Math.pow(1 - anim.t, 3); camera.position.lerpVectors(anim.de, anim.para, k); ctl.target.lerpVectors(anim.alvoDe, anim.alvoPara, k); if (anim.t >= 1) anim = null; }
+    if (vr) { vr.quadro(dtq, t); return; }                       // realidade virtual: quem desenha (um olho de cada vez) é a página vr.js
     ctl.update(); if (composer && op.qualidade) composer.render(); else renderer.render(cena, camera);
     medeQuadro(t);
     // de longe os rótulos se amontoam e não dá para ler: cada um só aparece com a câmera a menos de 7,5 m dele
@@ -686,6 +690,10 @@ export function criarCena(host, api) {
     lento(l) { const antes = Ll; Ll = l; if (!antes || JSON.stringify(antes.pontos) !== JSON.stringify(l.pontos)) pontos(l.pontos); },
     vista, olhar(pos, alvo) { camera.position.copy(paraThree(pos)); ctl.target.copy(paraThree(alvo)); anim = null; }, opcao(k, v) { op[k] = v; aplicaOp(); }, canvas: renderer.domElement,
     pronto: () => !!(G && robo && cadPronto), geo: () => G,
+    // para a realidade virtual: a cena, o renderizador e as conversões entre mm do robô e metros da cena
+    tres: { THREE, cena, renderer, mundo, paraThree, deThree }, tcp() { const v = new THREE.Vector3(); triTcp.getWorldPosition(v); return v; },
+    // máscara de solda da realidade virtual: o arco e as fagulhas são desenhados DEPOIS do filtro escuro, como se vê por uma máscara de verdade
+    arcoPorCima(ordem) { for (const A of din.arcos || []) A.g.traverse((o) => { o.renderOrder = ordem; }); for (const o of [din.fagL, din.fagP]) if (o) o.renderOrder = ordem; },
     // para os roteiros de prints: congela o laço de desenho e desenha um quadro sob pedido
     parar(on) { const era = parado; parado = !!on; if (era && !parado) requestAnimationFrame(quadro); }, desenhar(n = 1, passoMs = 0) { for (let i = 0; i < n; i++) quadro(passoMs ? tQuadro + passoMs : performance.now()); },
   };
