@@ -12,16 +12,19 @@ const CONTORNO = [{ t: 'lin', de: [40, 40], ate: [220, 40] }, { t: 'arco', c: [2
 const ECX = { x: 560, yIni: -3110, yPara: -400, larg: 340, topo: -100 }, MUT_S = [-2100, -1900, -1600, -1400], SEP_Y = -2200;
 const PINO = [430, 330, 120], EST = { x: 560, y0: -1150, yPara: -330, larg: 160 }, NINHOS = [[480, 340], [600, 340], [480, 480], [600, 480]], RACK_IN = [[380, -430], [480, -430], [580, -430]], RACK_OUT = [[380, 430], [480, 430], [580, 430]];
 
-export function criarCena(host, api) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// vr (opcional): a página de realidade virtual do celular (vr.js) usa esta MESMA cena. vr = { leve, pixelRatio, quadro(dt, t) }:
+// a cena continua animando tudo a partir do estado, e quem desenha (um olho de cada vez) é vr.quadro.
+export function criarCena(host, api, vr = null) {
+  const renderer = new THREE.WebGLRenderer({ antialias: !(vr && vr.leve), preserveDrawingBuffer: !vr });   // guardar o desenho só serve às fotos da tela do PC
+  renderer.setPixelRatio(vr ? vr.pixelRatio || 1 : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = !(vr && vr.leve); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   host.appendChild(renderer.domElement);
-  const rot2d = new CSS2DRenderer(); rot2d.domElement.className = 'p3d-labels'; host.appendChild(rot2d.domElement);
+  const rot2d = new CSS2DRenderer(); rot2d.domElement.className = 'p3d-labels'; host.appendChild(rot2d.domElement); if (vr) rot2d.domElement.style.display = 'none';   // rótulo HTML não aparece em dois olhos
   const cena = new THREE.Scene(); cena.background = new THREE.Color(0xdfe3e2); cena.fog = new THREE.Fog(0xdfe3e2, 18, 46);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 60);
   const ctl = new OrbitControls(camera, renderer.domElement);
+  ctl.enabled = !vr;                                        // no óculos quem manda na câmera é a cabeça
   ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.495; ctl.minDistance = 0.25; ctl.maxDistance = 11;
   cena.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;   // reflexos suaves de galpão iluminado
   cena.add(new THREE.HemisphereLight(0xffffff, 0x8f948c, 0.55));
@@ -31,6 +34,7 @@ export function criarCena(host, api) {
 
   const mundo = new THREE.Group(); mundo.rotation.x = -Math.PI / 2; mundo.scale.setScalar(0.001); mundo.position.y = -PISO / 1000; cena.add(mundo);
   const paraThree = (p) => new THREE.Vector3(p[0] / 1000, (p[2] - PISO) / 1000, -p[1] / 1000);
+  const deThree = (v) => [v.x * 1000, -v.z * 1000, v.y * 1000 + PISO];
 
   // ---------------------------------------------------------------- utilidades de modelagem (mm, Z para cima)
   const mats = {};
@@ -114,8 +118,9 @@ export function criarCena(host, api) {
     const led = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf4f8ff, emissiveIntensity: 2.2, toneMapped: false });
     for (const x of [-4200, 600, 5400]) for (const y of [-6000, -2600, 800, 4200]) { cx(1300, 340, 70, mat(0x3a4046, { metalness: 0.5 }), x, y, T - 1180, mundo); cx(1240, 290, 8, led, x, y, T - 1219, mundo); for (const d of [-500, 500]) cil(5, 760, aco, 'z', x + d, y, T - 800, mundo); }
     // corredor de pedestres verde e faixas
-    const faixaPiso = (x, y, lx, ly, cor, op = 1) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(lx, ly), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.7, transparent: op < 1, opacity: op })); f.position.set(x, y, PISO + 1.2); f.receiveShadow = true; mundo.add(f); };
-    faixaPiso(-3300, -1500, 1300, 15000, 0x2f8f57, 0.92); faixaPiso(-2620, -1500, 70, 15000, 0xf4f4ee); faixaPiso(-3980, -1500, 70, 15000, 0xf4f4ee); faixaPiso(2000, -3400, 13000, 70, COR.amarelo); faixaPiso(2000, 3000, 13000, 70, COR.amarelo);
+    const faixaPiso = (x, y, lx, ly, cor, op = 1, dz = 1.2) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(lx, ly), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.7, transparent: op < 1, opacity: op })); f.position.set(x, y, PISO + dz); f.receiveShadow = true; mundo.add(f); };
+    // alturas diferentes (0,6 / 1,2 / 2,0 mm) onde as faixas se cruzam: na mesma altura elas "brigam" e a pintura tremula para quem olha o piso de perto (óculos)
+    faixaPiso(-3300, -1500, 1300, 15000, 0x2f8f57, 0.92, 0.6); faixaPiso(-2620, -1500, 70, 15000, 0xf4f4ee); faixaPiso(-3980, -1500, 70, 15000, 0xf4f4ee); faixaPiso(2000, -3400, 13000, 70, COR.amarelo, 1, 2.0); faixaPiso(2000, 3000, 13000, 70, COR.amarelo, 1, 2.0);
     { const zb = placa((g, L, A) => { for (let i = -A; i < L; i += 64) { g.fillStyle = '#f7c600'; g.beginPath(); g.moveTo(i, A); g.lineTo(i + A, 0); g.lineTo(i + A + 32, 0); g.lineTo(i + 32, A); g.fill(); g.fillStyle = '#16181a'; g.beginPath(); g.moveTo(i + 32, A); g.lineTo(i + A + 32, 0); g.lineTo(i + A + 64, 0); g.lineTo(i + 64, A); g.fill(); } }, 1000, 160, 512, 82); zb.position.set(-1440, -225, PISO + 1.6); zb.rotation.z = Math.PI / 2; zb.receiveShadow = true; mundo.add(zb); }
     // porta-paletes ao fundo (montantes azuis, longarinas laranja) com paletes e caixas
     const azul = mat(0x1f4fa0, { roughness: 0.5, metalness: 0.3 }), lj = mat(0xe8641a, { roughness: 0.5, metalness: 0.2 }), pap = mat(0xb98d57, { roughness: 0.9 }), mad = mat(0xa9844f, { roughness: 0.95 }), filme = new THREE.MeshPhysicalMaterial({ color: 0xdfe6ea, roughness: 0.25, transmission: 0, transparent: true, opacity: 0.55 });
@@ -190,7 +195,7 @@ export function criarCena(host, api) {
   // (modelos/kr10_r1100_2.bin, gerado por tools/converter-modelo.py a partir de kroshu/kuka_robot_descriptions, Apache-2.0).
   // Cada elo já vem no sistema da sua junta; cotas 400 / 25 / 560 / 25 / 515 / 90 mm, as mesmas de src/cinematica.js.
   const A_ = mat(COR.aco, { metalness: 0.75, roughness: 0.3 });
-  const robo = grupo(mundo), J = [];
+  const robo = grupo(mundo), J = []; let modeloOk = false;
   J[0] = grupo(robo); J[1] = grupo(J[0], 25, 0, 400); J[2] = grupo(J[1], 560, 0, 0); J[3] = grupo(J[2], 0, 0, 25); J[4] = grupo(J[3], 515, 0, 0); J[5] = grupo(J[4]);
   const flange = grupo(J[5], 90, 0, 0); flange.rotation.y = Math.PI / 2;
   const pintura = {};
@@ -225,6 +230,7 @@ export function criarCena(host, api) {
     etiqueta(J[0], [0, -400, 247], [0, 1, 0], 62, 26, [0, 0, 1], eixo('A1'), 256, 108); etiqueta(J[0], [0, -400, 331], [0, 1, 0], 38, 34, [0, 0, 1], quente);
     etiqueta(J[1], [122, -400, 0], [0, 1, 0], 62, 26, [1, 0, 0], eixo('A2'), 256, 108); etiqueta(J[2], [119, -400, 29], [0, 1, 0], 56, 24, [0, 0, 1], eixo('A3'), 256, 108);
     etiqueta(J[3], [298, -400, 0], [0, 1, 0], 56, 24, [0, 0, 1], eixo('A4'), 256, 108); etiqueta(J[3], [490, -400, -27], [0, 1, 0], 40, 17, [0, 0, 1], eixo('A5'), 256, 108);   // A5 no garfo, junto do eixo e abaixo do logotipo: o punho fica entre os braços do garfo
+    modeloOk = true;
   }).catch((e) => console.error('modelo do robô não carregou', e));
   // Etiqueta = adesivo: os triângulos do CAD do elo que caem dentro da caixa da etiqueta são recortados e recebem a textura projetada,
   // então ela acompanha a curvatura da carcaça (não fica uma placa plana flutuando ou enterrada). O raio de posicionamento enxerga o
@@ -295,7 +301,10 @@ export function criarCena(host, api) {
   const triTcp = triade(70); flange.add(triTcp); const triBase = triade(110); mundo.add(triBase); const triWorld = triade(140); mundo.add(triWorld);
   function triade(t) { const g = new THREE.Group(); [[0xe53935, [1, 0, 0], 'X'], [0x2e9e3f, [0, 1, 0], 'Y'], [0x2a62d6, [0, 0, 1], 'Z']].forEach(([c, d]) => { const m = new THREE.MeshBasicMaterial({ color: c, depthTest: false, toneMapped: false }); const h = new THREE.Mesh(new THREE.CylinderGeometry(t * 0.022, t * 0.022, t, 8), m), p = new THREE.Mesh(new THREE.ConeGeometry(t * 0.06, t * 0.2, 10), m); h.renderOrder = p.renderOrder = 5;
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d)); h.quaternion.copy(q); p.quaternion.copy(q); h.position.set(...d.map((v) => v * t / 2)); p.position.set(...d.map((v) => v * t * 1.08)); g.add(h, p); }); return g; }
-  const envelope = new THREE.Mesh(new THREE.SphereGeometry(1101, 36, 18), new THREE.MeshBasicMaterial({ color: COR.laranja, wireframe: true, transparent: true, opacity: 0.16 })); envelope.position.set(25, 0, 400); envelope.rotation.x = Math.PI / 2; envelope.visible = false; mundo.add(envelope);
+  const envelope = new THREE.Mesh(new THREE.SphereGeometry(1101, 36, 18), new THREE.MeshBasicMaterial({ color: COR.laranja, wireframe: true, transparent: true, opacity: 0.16 })); envelope.position.set(25, 0, 400); envelope.rotation.x = Math.PI / 2; envelope.visible = false; mundo.add(envelope); if (vr) envelope.material.opacity = 0.4;   // no óculos a linha fina precisa de mais contraste
+  // projeção do envelope no piso: círculo vermelho de 1101 mm de raio em volta do eixo A1 (quem pisa dentro dele está ao alcance do punho do robô)
+  const alcancePiso = new THREE.Mesh(new THREE.RingGeometry(1101 - 28, 1101 + 28, 120), new THREE.MeshBasicMaterial({ color: 0xd3261c, transparent: true, opacity: 0.85, side: THREE.DoubleSide, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  alcancePiso.position.set(25, 0, PISO + 3); alcancePiso.visible = false; mundo.add(alcancePiso);
 
   // ---------------------------------------------------------------- cenários
   let cen = null, cenId = null, din = {};
@@ -508,7 +517,7 @@ export function criarCena(host, api) {
   const raio = new THREE.Raycaster(); let down = null;
   renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
   renderer.domElement.addEventListener('pointerup', (e) => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const r = renderer.domElement.getBoundingClientRect();
+    if (vr || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const r = renderer.domElement.getBoundingClientRect();
     raio.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
     const h = raio.intersectObjects(clicaveis.concat(din.clic || []), false)[0]; if (h && h.object.userData.acao) api.acao(h.object.userData.acao);
   });
@@ -516,7 +525,7 @@ export function criarCena(host, api) {
   const DICAS = { porta: 'Porta da célula: clique para abrir ou fechar', emergCel: 'Emergência da célula: clique para apertar ou destravar', protOk: 'RESET PROTEÇÃO: confirma a porta fechada', partida: 'PARTIDA: pulso em $IN[11]', trocarPalete: 'Clique para trocar o palete: o transportador leva o cheio para fora e traz um vazio (robô parado fora do posto)', invadir: 'Cortina de luz da saída de paletes: clique para simular uma pessoa cruzando o feixe' };
   const dica3d = document.createElement('div'); dica3d.className = 'dica3d'; dica3d.hidden = true; host.appendChild(dica3d); let tMov = 0;
   renderer.domElement.addEventListener('pointermove', (e) => {
-    const agora = performance.now(); if (agora - tMov < 70) return; tMov = agora; if (e.buttons) { dica3d.hidden = true; return; } const r = renderer.domElement.getBoundingClientRect();
+    const agora = performance.now(); if (vr || agora - tMov < 70) return; tMov = agora; if (e.buttons) { dica3d.hidden = true; return; } const r = renderer.domElement.getBoundingClientRect();
     raio.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
     const h = raio.intersectObjects(clicaveis.concat(din.clic || []), false)[0], a = h && h.object.userData.acao; renderer.domElement.style.cursor = a ? 'pointer' : '';
     if (a) { dica3d.textContent = DICAS[a] || ''; dica3d.style.left = (e.clientX - r.left + 14) + 'px'; dica3d.style.top = (e.clientY - r.top + 14) + 'px'; dica3d.hidden = false; } else dica3d.hidden = true;
@@ -524,10 +533,11 @@ export function criarCena(host, api) {
   renderer.domElement.addEventListener('pointerleave', () => { dica3d.hidden = true; });
 
   // ---------------------------------------------------------------- estado -> cena
+  let esp = null, espVolta = null, parado = false;            // espelho do óculos (câmera do PC na cabeça de quem está de óculos) e laço parado (testes e fotos)
   let Rr = null, Ll = null, qVis = null, op = { pontos: true, rastro: false, eixos: true, rotulos: true, envelope: false }, portaVis = 0, rastroVer = -1, pisca = 0;
   const M4 = new THREE.Matrix4();
+  function laco(t) { if (parado) return; requestAnimationFrame(laco); quadro(t); }
   function quadro(t) {
-    requestAnimationFrame(quadro);
     if (Rr) {
       if (!qVis) qVis = Rr.q.slice(); for (let i = 0; i < 6; i++) qVis[i] += (Rr.q[i] - qVis[i]) * 0.55;
       J[0].rotation.z = -qVis[0] * D2R; J[1].rotation.y = qVis[1] * D2R; J[2].rotation.y = qVis[2] * D2R; J[3].rotation.x = -qVis[3] * D2R; J[4].rotation.y = qVis[4] * D2R; J[5].rotation.x = -qVis[5] * D2R;
@@ -564,17 +574,37 @@ export function criarCena(host, api) {
       if (op.rastro) { const p = new THREE.Vector3(); triTcp.getWorldPosition(p); const w = [p.x * 1000, -p.z * 1000, p.y * 1000 + PISO]; if (!ultR || Math.hypot(w[0] - ultR[0], w[1] - ultR[1], w[2] - ultR[2]) > 3) { if (nR >= MAXR) { bufR.copyWithin(0, 3); nR--; } bufR.set(w, nR * 3); nR++; ultR = w; geoR.attributes.position.needsUpdate = true; geoR.setDrawRange(0, nR); } }
     }
     // o gradil fica sempre visível, de qualquer ângulo (a tela é vazada: dá para ver a célula através dela)
-    const dtq = Math.min(0.1, (t - tQuadro) / 1000 || 0.016); tQuadro = t;
+    const dtq = Math.max(0, Math.min(0.1, (t - tQuadro) / 1000 || 0.016)); tQuadro = t;
+    if (vr) { vr.quadro(dtq, t); return; }                  // realidade virtual: quem desenha (um olho de cada vez) é o vr.js
     if (anim) { anim.t = Math.min(1, anim.t + dtq * 1.5); const k = 1 - Math.pow(1 - anim.t, 3); camera.position.lerpVectors(anim.de, anim.para, k); ctl.target.lerpVectors(anim.alvoDe, anim.alvoPara, k); if (anim.t >= 1) anim = null; }
-    ctl.update(); renderer.render(cena, camera); rot2d.render(cena, camera);
+    // espelho do óculos: a câmera do PC persegue a cabeça com suavidade (as poses chegam 15 vezes por segundo e o desenho é a 60)
+    if (esp) { anim = null; const k = Math.min(1, 14 * dtq); camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k);
+      if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); } } else ctl.update();
+    renderer.render(cena, camera); rot2d.render(cena, camera);
   }
-  requestAnimationFrame(quadro);
-  function aplicaOp() { gPontos.visible = linhaPts.visible = op.pontos; linhaR.visible = op.rastro; triTcp.visible = triWorld.visible = op.eixos; envelope.visible = op.envelope; rot2d.domElement.style.display = op.rotulos ? '' : 'none'; if (!op.rastro) { nR = 0; ultR = null; geoR.setDrawRange(0, 0); } }
+  requestAnimationFrame(laco);
+  function aplicaOp() { gPontos.visible = linhaPts.visible = op.pontos; linhaR.visible = op.rastro; triTcp.visible = triWorld.visible = op.eixos; envelope.visible = alcancePiso.visible = op.envelope; rot2d.domElement.style.display = op.rotulos && !vr ? '' : 'none'; if (!op.rastro) { nR = 0; ultR = null; geoR.setDrawRange(0, 0); } }
   aplicaOp(); vista('geral', true);
 
   return {
     rapido(r) { Rr = r; if (r.cel.id !== cenId) montar(r.cel.id); if (cenId === 'treinamento' && r.cel.rastroVer !== rastroVer) { rastroVer = r.cel.rastroVer; fetch('api/rastro').then((x) => x.json()).then((d) => desenhaPlaca(d.pts)).catch(() => {}); } },
     lento(l) { const antes = Ll; Ll = l; if (!antes || JSON.stringify(antes.pontos) !== JSON.stringify(l.pontos)) pontos(l.pontos); },
     vista, olhar(pos, alvo) { camera.position.copy(paraThree(pos)); ctl.target.copy(paraThree(alvo)); anim = null; }, opcao(k, v) { op[k] = v; aplicaOp(); }, canvas: renderer.domElement,
+    // ---- realidade virtual (vr.js) e espelho do óculos (tela-vr.js)
+    pronto: () => modeloOk && cenId !== null,              // robô em CAD carregado e célula montada
+    geo: () => ({ cenario: cenId, cerca: { x0: CERCA.x0, x1: CERCA.x1, y0: CERCA.y0, y1: CERCA.y1 }, alcance: { c: [25, 0, 400], r: 1101 } }),   // mm, sistema WORLD do robô
+    tres: { THREE, cena, renderer, mundo, paraThree, deThree },   // o vr.js cria câmeras, painel e etiquetas com o MESMO three.js da cena
+    tcp() { const v = new THREE.Vector3(); triTcp.getWorldPosition(v); return v; },   // TCP da ferramenta ativa, em metros da cena
+    camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }),
+    // espelho: pose = { p: [x, y, z] em metros da cena, q: [x, y, z, w], fov }; null devolve a câmera de antes
+    espelho(pose) {
+      if (pose && !esp) espVolta = { pos: camera.position.clone(), alvo: ctl.target.clone(), fov: camera.fov };
+      if (!pose) { if (esp && espVolta) { camera.position.copy(espVolta.pos); ctl.target.copy(espVolta.alvo); camera.fov = espVolta.fov; camera.updateProjectionMatrix(); } esp = null; ctl.enabled = !vr; return; }
+      const novo = !esp; esp = { p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+      ctl.enabled = false; if (novo) { camera.position.copy(esp.p); camera.quaternion.copy(esp.q); }
+    },
+    // só para teste e foto: parar o laço e avançar quadros com o relógio na mão
+    parar(on) { const era = parado; parado = !!on; if (era && !parado) requestAnimationFrame(laco); },
+    desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) quadro((tQuadro || performance.now()) + ms); },
   };
 }

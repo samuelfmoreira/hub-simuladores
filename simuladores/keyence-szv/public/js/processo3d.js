@@ -118,14 +118,17 @@ function texBrilho() { const [c, g] = tela2d(64, 64), gr = g.createRadialGradien
 function texPonto() { const [c, g] = tela2d(32, 32); g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 15.5, 0, 7); g.fill(); return c; }
 function texContato() { const [c, g] = tela2d(64, 64), gr = g.createRadialGradient(32, 32, 6, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c; }
 
-export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanvas, aoTecla }) {
+// vr (opcional): quem chama é a página do celular (public/js/vr.js), para a realidade virtual. É a MESMA cena da tela do PC; só muda quem desenha:
+//   vr = { id, leve, pixelRatio, quadro(dt, t) }   id = identificação do óculos · leve = celular fraco (sem antisserrilhado e sem sombra)
+//   quadro() é chamada a cada quadro NO LUGAR do desenho normal (o vr.js desenha um olho de cada vez).
+export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanvas, aoTecla }, vr = null) {
   const rnd = semente(20261129), grao = ruido(256, rnd);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });   // ninguém lê a imagem da tela principal (as fotos usam a câmera do SZ-V)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));   // telas de alta densidade: 1,5x basta e alivia a placa de vídeo
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;   // sombras: PCF com desfoque (radius) e recalculadas 15x/s no quadro
+  const renderer = new THREE.WebGLRenderer({ antialias: !(vr && vr.leve), preserveDrawingBuffer: false, powerPreference: 'high-performance' });   // ninguém lê a imagem da tela principal (as fotos usam a câmera do SZ-V)
+  renderer.setPixelRatio(vr ? vr.pixelRatio || 1 : Math.min(window.devicePixelRatio || 1, 1.5));   // telas de alta densidade: 1,5x basta e alivia a placa de vídeo (no celular, quem escolhe é o vr.js)
+  renderer.shadowMap.enabled = !(vr && vr.leve); renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;   // sombras: PCF com desfoque (radius) e recalculadas 15x/s no quadro
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
   host.appendChild(renderer.domElement);
-  const rotulos = new CSS2DRenderer(); rotulos.domElement.className = 'p3d-labels'; host.appendChild(rotulos.domElement);
+  const rotulos = new CSS2DRenderer(); rotulos.domElement.className = 'p3d-labels'; host.appendChild(rotulos.domElement); if (vr) rotulos.domElement.style.display = 'none';   // HTML não aparece nos dois olhos: no óculos as etiquetas são do vr.js
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tex = (c, { rep = null, srgb = true } = {}) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; };
 
@@ -133,7 +136,7 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   { const a = new THREE.CanvasTexture(texAmbiente()); a.mapping = THREE.EquirectangularReflectionMapping; a.colorSpace = THREE.SRGBColorSpace; cena.environment = a; }
   const camera = new THREE.PerspectiveCamera(42, 1, 0.04, 120); camera.position.set(1.5, 3.7, -6.75);
   const controles = new OrbitControls(camera, renderer.domElement);
-  controles.enableDamping = true; controles.maxPolarAngle = Math.PI * 0.49; controles.minDistance = 0.22; controles.maxDistance = 20; controles.target.set(-0.4, 0.75, 0.4);
+  controles.enableDamping = true; controles.maxPolarAngle = Math.PI * 0.49; controles.minDistance = 0.22; controles.maxDistance = 20; controles.target.set(-0.4, 0.75, 0.4); controles.enabled = !vr;   // no óculos quem manda na câmera é a cabeça
 
   // luz de galpão: claridade geral difusa + luminárias altas (uma direcional com sombra suave)
   cena.add(new THREE.HemisphereLight(0xffffff, 0x9a9d96, 0.5));
@@ -450,7 +453,7 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   // Malhas do modelo: um arquivo binário com posições (Float32), normais (Int8) e índices (Uint32) de cada peça, já no referencial do seu elo.
   // robo-oclusao.bin (opcional, feito por tools/oclusao-robo.js) traz 1 byte por vértice: quanto cada ponto fica "tapado" por cantos e rebaixos
   // do próprio elo. Ele escurece a tinta nesses pontos e é o que dá volume a uma peça de uma cor só.
-  const malhasRobo = { base: [], j1: [], j2: [], j3: [], j5: [] }, pecaRobo = {}; let aoRoboPronto = () => {};
+  const malhasRobo = { base: [], j1: [], j2: [], j3: [], j5: [] }, pecaRobo = {}; let aoRoboPronto = () => {}, roboPronto = false;
   { // tinta industrial: base de poliuretano com verniz (reflexo largo e suave por cima da cor); fundidos escuros um pouco mais foscos
     const tinta = (cor, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color: cor, roughness: 0.5, metalness: 0.04, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 0.7, vertexColors: true }, o));
     const matRobo = { corpo: tinta(0xd3d6d3), grafite: tinta(0x41464a, { roughness: 0.56, metalness: 0.18, clearcoat: 0.3, clearcoatRoughness: 0.4 }),
@@ -477,7 +480,7 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
         g.computeBoundingSphere(); g.computeBoundingBox(); const m = sombra(new THREE.Mesh(g, q.mat === 'garra' ? separarGarra(g) : (matRobo[q.mat] || matRobo.corpo))); m.name = q.peca; pais[q.elo].add(m);
         malhasRobo[q.elo].push(m); pecaRobo[q.peca] = m;
       }
-      aoRoboPronto(); renderer.shadowMap.needsUpdate = true;
+      aoRoboPronto(); roboPronto = true; renderer.shadowMap.needsUpdate = true;
     }).catch((e) => console.error('modelo do robô não carregou:', e));
   }
   // ------------------------------------------------------------------ robô "instalado": o que o modelo de catálogo não traz
@@ -941,6 +944,7 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   let arraste = null, ultimoEnvio = 0;
   const alvoPtr = (e) => { const r = renderer.domElement.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera); };
   renderer.domElement.addEventListener('pointerdown', (e) => {
+    if (vr) return;                             // realidade virtual: a cena não aceita toque (nada de arrastar objeto ou apertar botão pelo celular)
     alvoPtr(e);
     const hits = ray.intersectObjects([moveis.peca, moveis.carro, col, szv], true);
     if (!hits.length) return;
@@ -963,7 +967,7 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   // cursor de mão sobre o que se pode apertar (teclas do SZ-V e botões da coluna)
   let ultimoHover = 0, clicaveis = null;
   renderer.domElement.addEventListener('pointermove', (e) => {
-    if (arraste || e.buttons) return; const agora = performance.now(); if (agora - ultimoHover < 80) return; ultimoHover = agora;
+    if (vr || arraste || e.buttons) return; const agora = performance.now(); if (agora - ultimoHover < 80) return; ultimoHover = agora;
     if (!clicaveis) { clicaveis = []; for (const raiz of [col, szv]) raiz.traverse((o) => { if (o.isMesh && (o.userData.tecla || o.userData.botao)) clicaveis.push(o); }); }
     alvoPtr(e); const h = ray.intersectObjects(clicaveis, false)[0];
     renderer.domElement.style.cursor = h && (h.object.userData.tecla || h.object.userData.botao) ? 'pointer' : '';
@@ -982,13 +986,14 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   });
 
   // ------------------------------------------------------------------ câmera do SZ-V (imagens das câmeras esquerda/direita, nos cantos da faixa da cabeça)
-  const rCam = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
-  rCam.outputColorSpace = THREE.SRGBColorSpace; rCam.toneMapping = THREE.ACESFilmicToneMapping; rCam.toneMappingExposure = 0.96;
+  let rCam = null;                         // criado no primeiro uso: a página do celular (realidade virtual) nunca pede imagem e não gasta um segundo contexto 3D
+  const fazRCam = () => { rCam = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); rCam.outputColorSpace = THREE.SRGBColorSpace; rCam.toneMapping = THREE.ACESFilmicToneMapping; rCam.toneMappingExposure = 0.96; };
   const camSZV = new THREE.PerspectiveCamera(78, 16 / 9, 0.03, 40);
   const saidaCam = document.createElement('canvas'); const sc = saidaCam.getContext('2d');
   const v3 = new THREE.Vector3(), Y_CAM = H_PLANO - M.hPlano + 0.1185;
   function cameraSZV({ lado = 'Center', espelho = false, w = 320, h = 180, pontos: comPontos = true, zonas = false, perfilZona = null } = {}) {
     if (!S) return null;
+    if (!rCam) fazRCam();
     if (saidaCam.width !== w || saidaCam.height !== h) { saidaCam.width = w; saidaCam.height = h; }
     const veuVis = veu.visible; pontos.visible = false; veu.visible = false; Object.values(zonaMesh).forEach((m) => { m.visible = false; });
     const partes = lado === 'Center' ? [['Left', 0, w / 2], ['Right', w / 2, w / 2]] : [[lado, 0, w]];
@@ -1063,9 +1068,10 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   // Andar: W A S D ou setas (Shift corre), Q/E giram; arrastar o mouse (ou o dedo) olha em volta; Esc sai. Botões e teclas do SZ-V continuam clicáveis.
   const OLHOS = 1.65, andando = { on: false, pessoa: false, corpo: true, x: 0, z: 0, yaw: Math.PI, pitch: -0.08, teclas: {}, envio: 0, salvo: null, olhar: null };
   const hud = document.createElement('div'); hud.className = 'andar-hud'; hud.hidden = true; host.parentElement.appendChild(hud);
-  hud.innerHTML = '<button class="sair" type="button">Sair (Esc)</button><b>Andando pela célula</b><br>W A S D ou setas andam, Shift corre, Q e E giram. Arraste o mouse para olhar.'
+  hud.innerHTML = '<button class="sair" type="button">Sair (Esc)</button><button class="sair" type="button" data-ocultar="andar" title="Ocultar este painel (reexiba pelo 👁 no canto)">Ocultar</button><b>Andando pela célula</b><br>W A S D ou setas andam, Shift corre, Q e E giram. Arraste o mouse para olhar.'
     + '<div class="modos"><button type="button" data-m="cam">Só câmera</button><button type="button" data-m="pessoa">Sou uma pessoa (o SZ-V me enxerga)</button></div><label class="corpo"><input type="checkbox" checked> Mostrar meu corpo (peito, braços, pernas e sombra)</label><div class="estado"></div>';
   const pad = document.createElement('div'); pad.className = 'andar-pad'; pad.hidden = true; host.parentElement.appendChild(pad);
+  { const x = document.createElement('button'); x.type = 'button'; x.className = 'pad-x'; x.dataset.ocultar = 'toque'; x.title = 'Ocultar os botões de toque (reexiba pelo 👁 no canto)'; x.textContent = '✕'; pad.appendChild(x); }
   [['q', '⟲'], ['w', '▲'], ['e', '⟳'], ['a', '◀'], ['s', '▼'], ['d', '▶']].forEach(([k, s]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s; pad.appendChild(b);
     const solta = () => { andando.teclas[k] = false; }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); andando.teclas[k] = true; }); b.addEventListener('pointerup', solta); b.addEventListener('pointerleave', solta); b.addEventListener('pointercancel', solta); });
   // Corpo de quem anda (só no modo pessoa): malha humana de verdade (modelos/pessoa.bin, feita por tools/converter-pessoa.py a partir da
@@ -1075,7 +1081,9 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   // câmera de quem anda ela não é desenhada. O painel tem a opção de esconder o corpo todo.
   // O laser enxerga as canelas (a 142 mm do piso), que ficam 12 cm atrás dos olhos. Frente da pessoa = -z do grupo.
   const pernas = new THREE.Group(); pernas.visible = false; cena.add(pernas); const matsCabeca = [], PES_ATRAS = 0.12;
-  const cabecaDesenhada = (v) => { for (const m of matsCabeca) { m.colorWrite = v; m.depthWrite = v; } };
+  let esp = null, espVolta = null, pessoaPronta = false;        // esp: espelho do óculos (a câmera desta tela vai para a cabeça de quem está de óculos)
+  const corpos = new Map();                                     // realidade virtual: id do óculos -> corpo de quem anda como pessoa (ver "pessoas de óculos", mais abaixo)
+  const cabecaDesenhada = (v) => { for (const m of matsCabeca) { m.colorWrite = v; m.depthWrite = v; } const c = esp && corpos.get(esp.id); if (c) for (const m of c.mats) { m.colorWrite = v; m.depthWrite = v; } };
   { const couro = mat(0x2a211b, { roughness: 0.62 }), sola = mat(0x15140f, { roughness: 0.9 }), casco = mat(0xf1f1ee, { roughness: 0.42 }), lente = mat(0x20262b, { roughness: 0.2, metalness: 0.3 });
     const tecido = mat(0xffffff, { roughness: 0.86, vertexColors: true }), rosto = mat(0xffffff, { roughness: 0.7, vertexColors: true }); matsCabeca.push(rosto, casco, lente);
     const em = (g, m, x, y, z, o = {}) => { const q = sombra(new THREE.Mesh(g, m)); q.position.set(x, y, z); if (o.rx) q.rotation.x = o.rx; if (o.e) q.scale.set(...o.e); pernas.add(q); return q; };
@@ -1098,8 +1106,31 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
       em(new THREE.SphereGeometry(rc, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), casco, 0, c.topo - rc * 0.82, zc, { e: [1, 0.95, 1.14] });
       em(torno([[rc - 0.002, 0], [rc + 0.022, -0.006], [rc + 0.027, -0.012]], 26), casco, 0, c.topo - rc * 0.82 + 0.003, zc - 0.012, { e: [1, 1, 1.2] });
       em(new THREE.BoxGeometry(0.15, 0.036, 0.01), lente, 0, info.olhos + 0.002, -0.022); for (const s of [-1, 1]) em(new THREE.BoxGeometry(0.007, 0.012, 0.11), lente, s * 0.078, info.olhos + 0.006, 0.03);
-      cabecaDesenhada(false); renderer.shadowMap.needsUpdate = true;
+      cabecaDesenhada(false); pessoaPronta = true; renderer.shadowMap.needsUpdate = true;
     }).catch((e) => console.error('modelo da pessoa não carregou:', e));
+  }
+  // ------------------------------------------------------------------ pessoas de óculos (realidade virtual no celular)
+  // Quem entra pelo celular "como pessoa" é uma pessoa na célula: o servidor põe as pernas dela no mundo do laser (S.visitantes) e aqui
+  // ela aparece de corpo inteiro, com cabeça e capacete, na tela do PC e no óculos dos colegas. O corpo fica onde o laser enxerga as pernas.
+  // Exceções: no próprio celular o corpo é o grupo "pernas" (sem cabeça, primeira pessoa), posto por meuCorpo(); e no espelho do óculos
+  // a cabeça de quem está sendo espelhado não é desenhada (a câmera está dentro dela).
+  function novoCorpo() {
+    const g = pernas.clone(true), troca = new Map(), mats = [];
+    g.traverse((o) => { if (!o.isMesh || !matsCabeca.includes(o.material)) return; if (!troca.has(o.material)) { const m = o.material.clone(); m.colorWrite = true; m.depthWrite = true; troca.set(o.material, m); mats.push(m); } o.material = troca.get(o.material); });
+    g.visible = true; g.scale.setScalar(1); cena.add(g); return { g, mats, cabeca: true };
+  }
+  function atualizarCorpos(dt) {
+    const lista = (S && S.visitantes) || [], vivos = new Set(), k = Math.min(1, 12 * dt);
+    if (pessoaPronta) for (const v of lista) {
+      if (vr && v.id === vr.id) continue;
+      vivos.add(v.id); const fx = Math.cos(v.ang), fz = -Math.sin(v.ang), x = v.c[0] / 1000 + fx * PES_ATRAS, z = -v.c[1] / 1000 + fz * PES_ATRAS, yaw = Math.atan2(-fx, -fz);
+      let c = corpos.get(v.id); if (!c) { c = novoCorpo(); corpos.set(v.id, c); c.g.position.set(x, 0, z); c.g.rotation.y = yaw; renderer.shadowMap.needsUpdate = true; }
+      const espelhado = !!esp && esp.id === v.id && !vr;
+      if (espelhado) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); c.g.position.set(camera.position.x, 0, camera.position.z); if (Math.hypot(f.x, f.z) > 0.25) c.g.rotation.y = Math.atan2(-f.x, -f.z); }   // no espelho o corpo fica preso à câmera, como no óculos
+      else { let d = yaw - c.g.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; c.g.position.x += (x - c.g.position.x) * k; c.g.position.z += (z - c.g.position.z) * k; c.g.rotation.y += d * k; }
+      if (c.cabeca === espelhado) { c.cabeca = !espelhado; for (const m of c.mats) { m.colorWrite = c.cabeca; m.depthWrite = c.cabeca; } }
+    }
+    for (const [id, c] of corpos) if (!vivos.has(id)) { cena.remove(c.g); for (const m of c.mats) m.dispose(); corpos.delete(id); renderer.shadowMap.needsUpdate = true; }
   }
   const outrosMoveis = () => { const o = {}; if (S && S.moveis) for (const k of Object.keys(S.moveis)) o[k] = S.moveis[k].c; return o; };
   const mandarPessoa = (on) => aoComando(on ? { c: 'pessoa', on: true, x: Math.round((andando.x + Math.sin(andando.yaw) * PES_ATRAS) * 1000), y: Math.round(-(andando.z + Math.cos(andando.yaw) * PES_ATRAS) * 1000), ang: Math.atan2(Math.cos(andando.yaw), -Math.sin(andando.yaw)) } : { c: 'pessoa', on: false });
@@ -1159,7 +1190,9 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     if (est.textContent !== txt) { est.textContent = txt; est.className = 'estado ' + cor; }
   }
 
-  function quadro(t) {
+  let parado = false, tFalso = 0;           // parar()/desenhar(): só para testes e fotos (avançam a cena quadro a quadro)
+  function quadro(t, manual) {
+    const dtReal = Math.min(0.25, Math.max(0, (t - tAnt) / 1000));     // para quem anda de óculos: em celular lento a pessoa anda na mesma velocidade, só com menos quadros
     const dt = Math.min(0.05, (t - tAnt) / 1000); tAnt = t;
     if (S) {
       const dtR = Math.min(0.5, Math.max(0, (t - (tRobo || t)) / 1000)); tRobo = t;   // tempo real entre quadros (PC lento: quadros mais espaçados)
@@ -1197,12 +1230,19 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
       lcd.material.color.setScalar(en ? 1 : 0.1);
       if (t - tLcd > 100) { lcdTex.needsUpdate = true; tLcd = t; }         // o desenho do display vai para a placa de vídeo no máximo 10x/s
     }
-    if (anim) { anim.t = Math.min(1, anim.t + dt * 1.4); const k = 1 - Math.pow(1 - anim.t, 3); camera.position.lerpVectors(anim.de, anim.para, k); controles.target.lerpVectors(anim.alvoDe, anim.alvoPara, k); if (anim.t >= 1) anim = null; }
-    if (andando.on) andarPasso(dt, t); else controles.update();
-    teto.visible = camera.position.y < 4.0;
     if (t - tSombra > 66) { renderer.shadowMap.needsUpdate = true; tSombra = t; }   // mapa de sombras 15x/s (antes: a cena inteira de novo a cada quadro)
+    // realidade virtual: tudo que se move já foi atualizado acima; quem desenha (um olho de cada vez) é o vr.js
+    if (vr) { atualizarCorpos(dt); teto.visible = true; vr.quadro(dtReal, t); if (!parado && !manual) requestAnimationFrame(quadro); return; }
+    if (anim) { anim.t = Math.min(1, anim.t + dt * 1.4); const k = 1 - Math.pow(1 - anim.t, 3); camera.position.lerpVectors(anim.de, anim.para, k); controles.target.lerpVectors(anim.alvoDe, anim.alvoPara, k); if (anim.t >= 1) anim = null; }
+    if (andando.on) andarPasso(dt, t);
+    else if (esp) {                        // espelho do óculos: a câmera persegue a cabeça com suavidade (as poses chegam bem mais devagar que o desenho)
+      anim = null; const k = Math.min(1, 14 * dt); camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k);
+      if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); }
+    } else controles.update();
+    atualizarCorpos(dt);
+    teto.visible = camera.position.y < 4.0;
     renderer.render(cena, camera); rotulos.render(cena, camera);
-    requestAnimationFrame(quadro);
+    if (!parado && !manual) requestAnimationFrame(quadro);
   }
   requestAnimationFrame(quadro);
 
@@ -1239,8 +1279,31 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     rCol.querySelector('span').textContent = S.celula.modo === 'clp' ? `comando pelo CLP ${S.celula.modbusOk ? '· Modbus OK' : '· sem CLP'}` : 'lógica interna (sem rede)';
   }
   // ganchos para os prints e testes automáticos (não fazem parte da tela)
-  const __teste = { andando, andarModo, cabecaDesenhada, atlas: () => [atX, atY, atLin], cena, THREE, elos: { base: baseRobo, j1, j2, j3, j5 }, pose: (c) => { forcado = c; }, cam: (x, y, z, tx, ty, tz) => { anim = null; camera.position.set(x, y, z); controles.target.set(tx, ty, tz); },
+  const __teste = { camPos: () => [camera.position.toArray().map((v) => +v.toFixed(2)), camera.rotation.toArray().slice(0, 3).map((v) => +(+v).toFixed(2)), camera.fov], andando, andarModo, cabecaDesenhada, corpos: () => [...corpos].map(([id, c]) => ({ id, x: c.g.position.x, z: c.g.position.z, yaw: c.g.rotation.y, cabeca: c.cabeca, visivel: c.g.visible })), meuCorpo: () => ({ x: pernas.position.x, z: pernas.position.z, visivel: pernas.visible }), atlas: () => [atX, atY, atLin], cena, THREE, elos: { base: baseRobo, j1, j2, j3, j5 }, pose: (c) => { forcado = c; }, cam: (x, y, z, tx, ty, tz) => { anim = null; camera.position.set(x, y, z); controles.target.set(tx, ty, tz); },
     info: () => ({ chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }),
     proj: (x, y, z) => { const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3(x, y, z).project(camera); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
-  return { __teste, vista: (n) => { andar(false); vista(n); }, andar, atualizar, cameraSZV, foto, zonasVisiveis: (v) => { mostrarZonas = v; Object.values(zonaMesh).forEach((m) => { m.visible = v; }); veu.visible = v && pontos.visible; } };
+  const zonasVisiveis = (v) => { mostrarZonas = v; Object.values(zonaMesh).forEach((m) => { m.visible = v; }); veu.visible = v && pontos.visible; };
+  return { __teste, vista: (n) => { andar(false); vista(n); }, andar: (liga) => { if (esp && liga !== false) return false; return andar(liga); }, atualizar, cameraSZV, foto, zonasVisiveis,
+    // ---- realidade virtual: o que a página do celular (vr.js), o espelho do óculos (tela-vr.js) e os roteiros de teste usam
+    pronto: () => roboPronto,                                    // modelo do robô carregado: libera o botão Entrar
+    canvas: renderer.domElement,
+    opcao(nome, v) { if (nome === 'zonas') zonasVisiveis(!!v); else if (nome === 'rotulos') rotulos.domElement.style.display = v && !vr ? '' : 'none'; },
+    parar(on) { on = !!on; if (on === parado) return; parado = on; if (!on) { tAnt = performance.now(); requestAnimationFrame(quadro); } },
+    desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) { tFalso = Math.max(tFalso, tAnt) + ms; quadro(tFalso, true); } },
+    // unidade e eixos do simulador (mm; x à direita, y para a frente do scanner, z para cima) <-> cena three.js (m; y para cima)
+    tres: { THREE, cena, renderer, paraThree: (p) => new THREE.Vector3(p[0] / 1000, (p[2] || 0) / 1000, -p[1] / 1000), deThree: (v) => [v.x * 1000, -v.z * 1000, v.y * 1000] },
+    camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }),
+    // o que os rótulos da tela do PC dizem (no óculos viram etiquetas desenhadas pelo vr.js): [título, texto ao vivo, posição na cena]
+    rotulos3D: () => [['SZ-V32N', rSZV.querySelector('span').textContent, [0, 0.52, -0.02]], ['Robô R-01', rRobo.querySelector('span').textContent, [0, 2.42, Z_ROBO]], ['Coluna de comando', rCol.querySelector('span').textContent, [-2.3, 2.2, -0.9]]],
+    // o corpo de quem está com ESTE celular (primeira pessoa, sem cabeça): x, z dos olhos na cena, rumo, se aparece e a escala pela altura dos olhos
+    meuCorpo(x, z, yaw, visivel, escala = 1) { pernas.position.set(x, 0, z); pernas.rotation.y = yaw; pernas.scale.setScalar(escala); pernas.visible = !!visivel && pessoaPronta; },
+    // espelho do óculos: pose = { id, p: [x, y, z] em metros da cena, q: [x, y, z, w], fov }; null devolve a câmera de antes
+    espelho(pose) {
+      if (pose && !esp) { andar(false); espVolta = { pos: camera.position.clone(), alvo: controles.target.clone(), fov: camera.fov }; }
+      if (!pose) { if (esp && espVolta) { camera.position.copy(espVolta.pos); controles.target.copy(espVolta.alvo); camera.fov = espVolta.fov; camera.updateProjectionMatrix(); } esp = null; controles.enabled = !vr; if (!vr) controles.update(); return; }
+      const novo = !esp; esp = { id: pose.id || '', p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+      controles.enabled = false; if (novo) { anim = null; camera.position.copy(esp.p); camera.quaternion.copy(esp.q); }
+    },
+    espelhando: () => !!esp,
+  };
 }

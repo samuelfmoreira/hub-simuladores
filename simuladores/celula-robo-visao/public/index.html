@@ -22,6 +22,9 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <div class="chip" id="chipClp" data-estado="off" role="status"><span class="led"></span><span>Modbus TCP</span><strong>—</strong></div>
     <div class="chip" id="chipCvx" data-estado="off" role="status"><span class="led"></span><span>CV-X480</span><strong>—</strong></div>
     <span class="espaco"></span>
+    <button type="button" class="btn bt-vr" id="btEspelho" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
+    <button type="button" class="btn bt-vr" id="btVR" title="Ver a célula em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real e não comanda a célula.">Realidade virtual</button>
+    <button type="button" class="btn" id="btnQuadros" title="Oculta de uma vez tudo que fica por cima do 3D (vistas, imagem da câmera, botões do operador, indicadores e avisos). Clique de novo para mostrar.">Limpar tela</button>
     <button type="button" class="btn" id="btnCvx" title="Abre a tela do simulador CV-X480 ao lado">Tela do CV-X</button>
     <button type="button" class="btn" id="btnPainel" aria-expanded="true">Painel</button>
   </header>
@@ -45,7 +48,8 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <div class="palco" id="palco">
       <canvas id="tela3d"></canvas>
 
-      <div class="vistas" role="group" aria-label="Vistas">
+      <div class="vistas" id="vistas" role="group" aria-label="Vistas">
+        <span class="vistas-nome">Vistas</span>
         <button type="button" data-vista="geral" class="sel">Geral</button>
         <button type="button" data-vista="camera">Câmera</button>
         <button type="button" data-vista="robo">Robô</button>
@@ -53,9 +57,15 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <button type="button" data-vista="motor">Motor</button>
         <button type="button" data-vista="topo">Topo</button>
         <button type="button" data-vista="operador">Operador</button>
+        <button type="button" data-vista="fabrica" title="A célula dentro da linha, com o galpão ao fundo">Fábrica</button>
+        <button type="button" class="mini" data-recolher="vistas" data-nome="os botões de vista">–</button>
       </div>
 
-      <div class="aviso" id="aviso" hidden></div>
+      <!-- espelho do óculos: a faixa que diz o que a pessoa de óculos está fazendo (o primeiro elemento é exigido pelo módulo e não é usado nesta célula) -->
+      <div class="esp-mascara" id="espMascara" hidden></div>
+      <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button type="button" class="btn" id="espSair">Sair do espelho</button><button type="button" class="mini" data-recolher="espBarra" data-nome="a faixa do espelho do óculos">–</button></div>
+
+      <div class="aviso" id="aviso" hidden><span class="aviso-ico">⚠</span><span id="avisoTxt"></span><button type="button" class="mini" data-recolher="aviso" data-nome="o aviso">–</button></div>
       <div class="nota" id="nota" hidden role="status"></div>
 
       <section class="foto" id="foto" aria-label="Última imagem da câmera">
@@ -98,7 +108,35 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     </aside>
   </main>
 
+  <!-- realidade virtual: QR Code para abrir a célula no celular (óculos tipo VR Box) -->
+  <div class="vr-fundo" id="vrFundo" hidden>
+    <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">
+      <button type="button" class="vr-x" id="vrFechar" title="Fechar" aria-label="Fechar">×</button>
+      <h2>Realidade virtual no celular</h2>
+      <div class="vr-cols">
+        <div class="vr-qr">
+          <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
+          <div class="vr-url" id="vrUrl"></div>
+          <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+          <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Pelo controle Bluetooth</label></fieldset>
+          <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+          <button type="button" class="btn prim" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
+        </div>
+        <ol class="vr-passos">
+          <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
+          <li>Escolha ao lado <b>como a pessoa vai comandar</b> (olhar ou controle). Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+          <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
+          <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
+          <li>Olhe em volta. <b>Sem controle:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Com controle:</b> o joystick anda e os botões trocam de ponto, mostram o painel e mostram a foto do Sistema de Visão.</li>
+        </ol>
+      </div>
+      <p class="vr-erro" id="vrErro" hidden></p>
+      <p class="quieto">O celular só observa: ele não comanda a célula. Sem óculos também funciona (botão "Ver sem óculos"). <a id="vrPrev" href="vr.html" target="_blank" rel="noopener">Abrir a prévia neste computador</a></p>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
+  <script src="vendor/qrcode-generator/qrcode.js"></script>
   <script src="/comum.js"></script>
   <script src="visao/vimg.js"></script>
   <script type="module" src="js/app.js"></script>

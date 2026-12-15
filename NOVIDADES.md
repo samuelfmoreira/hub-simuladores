@@ -2,6 +2,50 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.60.0
+- **Bancada didática WEG CFW500 1.12.0.1: realidade virtual no celular.** O botão **Realidade virtual**, embaixo, junto dos botões de vista, abre um QR Code. No celular, num óculos tipo VR Box ou Cardboard, o aluno fica diante **da bancada que montou no PC**: os mesmos componentes, fios e parâmetros. Pelo olhar (ou por um controle Bluetooth) ele aperta botões, gira chaves, mexe no potenciômetro, usa a HMI ampliada do inversor, lê o multímetro e o osciloscópio, e abre o **motor no ar**, girando na rotação que o inversor estiver dando, com corte, campo magnético e explicação de cada peça. O que se faz de um lado aparece no outro.
+- Na bancada também: menu **Exibir** no topo e tecla **P** para ocultar e reexibir o que fica sobre a bancada (para projetar ou gravar).
+- O card da bancada ganhou o **mini óculos** de realidade virtual. Agora são seis simuladores com realidade virtual.
+- **HUB:** *Configurar a rede* agora libera também a **8053** no firewall (portas da realidade virtual: 8010, 8053, 8062, 8240, 8300 e 8310). Quem já tinha a rede criada precisa clicar de novo uma vez.
+- Ajuste do HUB reaplicado: a tela da bancada sem o gancho de teste.
+
+## 1.59.0
+- **Célula robótica 3D guiada por Sistema de Visão 1.4.0.1: realidade virtual no celular.** O botão **Realidade virtual** abre um QR Code; o celular, num óculos tipo VR Box ou Cardboard, leva o aluno para dentro da linha, com a célula, a estação de montagem e o galpão se mexendo ao vivo. Comando pelo olhar ou pelo controle Bluetooth, pontos de observação, painel com a **foto do Sistema de Visão** e o **espelho** na tela do PC. Porta do celular: **8062**. A cena ganhou o galpão em volta e o guia, a seção 11.
+- **Ocultar e reexibir o que fica sobre a cena 3D**, em quatro simuladores: botões, painéis e caixas que ficam por cima do 3D podem ser escondidos um a um (menu **👁 Exibir** ou o × de cada caixa) ou todos de uma vez (tecla **O**), para projetar ou filmar a cena limpa. O navegador lembra a escolha.
+  - **Robô colaborativo UR5e 1.5.1.1**, **Robô Yaskawa GP25 · solda MAG 1.4.0.1**, **Robô industrial KUKA KR AGILUS 1.7.0.1** e **Scanner de segurança Keyence SZ-V 1.5.1.1**.
+- **HUB: selo de realidade virtual no card.** Os simuladores que têm realidade virtual no celular ganham um **mini óculos** discreto no canto de cima, à direita do card (passe o mouse: "Tem realidade virtual no celular"). Hoje são cinco: a célula robótica, o UR5e, o Yaskawa, o Kuka e o SZ-V. O HUB descobre sozinho pela ficha do simulador, então um simulador novo com realidade virtual já chega com o selo.
+- **HUB:** *Configurar a rede* agora libera **8010, 8062, 8240, 8300 e 8310** no firewall (as portas da realidade virtual dos cinco simuladores). Quem já tinha a rede criada precisa clicar de novo uma vez.
+- Ajustes do HUB reaplicados nos cinco: nomes, ícones, IP da célula do UR5e, `data/`, e as telas sem os ganchos de teste (incluindo o novo `window.__szvSobre` do SZ-V).
+
+## 1.58.0
+- **Robô colaborativo UR5e 1.5.0.1: realidade virtual no celular**, como a dos outros robôs. O botão roxo **Realidade virtual**, na vista 3D, abre um QR Code; o celular, num óculos tipo VR Box ou Cardboard, leva o aluno para dentro do laboratório ou da fábrica, ao lado do robô, com tudo se mexendo ao vivo.
+  - Comando pelo olhar (padrão) ou pelo controle Bluetooth, escolhido na janela do QR Code.
+  - **7 pontos de observação por processo**, entre eles a "carona na garra". Quando o professor troca o processo, o óculos troca junto.
+  - Painel de informações, etiquetas e o botão **Alcance** (esfera de 850 mm do UR5e).
+  - Andar para dentro do campo do scanner com o robô em ciclo mostra o aviso "Aqui o scanner pararia o robô real". É só um aviso: o celular não comanda nada.
+  - **Espelho:** o botão **Ver o que o óculos vê** mostra na tela do computador o que a pessoa de óculos vê.
+  - Porta do celular: **8010** (HTTPS). **HUB:** *Configurar a rede* agora libera **8010, 8240, 8300 e 8310** no firewall; quem já tinha a rede criada precisa clicar de novo uma vez.
+  - O guia do cartão ganhou a seção 12, **Realidade virtual no celular**, com 7 figuras.
+  - Ajustes do HUB reaplicados: IP próprio da célula, `data/`, CLP virtual pelo IP do robô, Restaurar original, nome, guia, ícone, .bat, e as telas sem os ganchos de teste (`window.__cena3d` e `window.__vr`).
+
+## 1.57.0
+- **Scanner de segurança Keyence SZ-V 1.5.0.1: realidade virtual em que o aluno vira a pessoa detectada.** O botão **Realidade virtual**, junto dos botões de vista, abre um QR Code; o celular, num óculos tipo VR Box, leva o aluno para dentro da célula.
+  - **Diferente dos robôs:** aqui quem está de óculos é **uma pessoa dentro da célula**. Ela anda pela área e o SZ-V a detecta como qualquer pessoa: na zona de aviso o scanner sinaliza; na zona de proteção a OSSD desliga e o robô para. Ao sair, o robô só volta com RESET e PARTIDA na tela do PC.
+  - Na janela do QR Code escolhe-se **quem entra** (uma pessoa, que o SZ-V enxerga, ou só câmera, que nada percebe) e **como comanda** (pelo olhar ou pelo controle Bluetooth).
+  - O menu do olhar tem o botão **Zonas**, que esconde as zonas: como no real, a pessoa só descobre onde a zona começa quando o robô para.
+  - **Espelho:** a tela do PC mostra o que a pessoa de óculos vê. Até 8 pessoas de óculos ao mesmo tempo.
+  - O celular não aperta botão nem muda parâmetro: o único efeito de quem está de óculos é o de uma pessoa de verdade, ser detectada.
+  - Porta do celular: **8240** (HTTPS). **HUB:** "Criar ou completar a rede" agora libera **8240, 8300 e 8310** no firewall; quem já tinha a rede criada precisa clicar de novo uma vez.
+  - Ajuste do HUB: as telas saem sem os ganchos de teste (`window.__szv`, que já vinha na 1.4.3, e o novo `window.__vr`).
+
+## 1.56.0
+- **Robô industrial KUKA KR AGILUS 1.6.0.1: realidade virtual no celular**, igual à do Yaskawa. O botão roxo **Realidade virtual**, no alto da cena, abre um QR Code; o celular, num óculos tipo VR Box ou Cardboard, mostra a célula ao vivo e só observa.
+  - Menu do olhar (sem controle) ou controle Bluetooth, escolhidos na janela do QR Code, pontos de observação, painel de informações e um botão novo, **Alcance**, que mostra até onde o robô chega.
+  - **Espelho:** o botão **Ver o que o óculos vê** mostra na tela do computador, ao vivo, o que a pessoa de óculos vê.
+  - Porta do celular: **8300** (HTTPS, porta da tela + 5000). O celular avisa uma vez que "a conexão não é particular": é esperado.
+  - **HUB:** "Criar ou completar a rede", na aba Rede virtual, agora libera as portas **8300 e 8310** no firewall. Quem já tinha a rede criada precisa clicar de novo uma vez.
+  - Ajustes do HUB reaplicados: nome do cartão, ícone e as telas sem os ganchos de teste.
+
 ## 1.55.0
 - **Robô Yaskawa GP25 · solda MAG 1.3.0.1: menu do olhar e espelho do óculos.**
   - **Menu do olhar:** sem controle Bluetooth, a pessoa olha para os pés e aparece uma grade com seis botões (Próximo ponto, Painel, Andar/Parar, Recentrar, Etiquetas, Máscara). Fica 1 s olhando para um botão e ele é escolhido.

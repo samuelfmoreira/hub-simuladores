@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Página do celular: realidade virtual da célula (óculos tipo VR Box). Abre por HTTPS, pelo QR Code do botão "Realidade virtual" da tela do PC.
+     Os id e as classes são usados pelo vr.js: não troque. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: o HUB abre a tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Célula robótica · realidade virtual</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/vr.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+</head>
+<body>
+  <div id="cenaVR"><canvas id="telaVR"></canvas></div>
+
+  <!-- tela de preparo: aparece antes de encaixar o celular no óculos -->
+  <main id="preparo">
+    <h1>Realidade virtual <small>Célula robótica guiada por Sistema de Visão</small></h1>
+    <ul class="estado">
+      <li id="stSim" class="esp">Ligando ao simulador…</li>
+      <li id="stCena" class="esp">Carregando a célula 3D…</li>
+      <li id="stGiro" class="esp">Giroscópio: toque em Entrar para ligar</li>
+      <li id="stCtl" class="esp">Controle: mexa o joystick ou aperte um botão para testar</li>
+    </ul>
+    <div class="comando" role="radiogroup" aria-label="Como você vai comandar">
+      <span>Como você vai comandar</span>
+      <label><input type="radio" name="comando" value="olhar"><b>Pelo olhar</b><small>sem controle</small></label>
+      <label><input type="radio" name="comando" value="controle"><b>Pelo controle</b><small>Bluetooth</small></label>
+    </div>
+    <div class="botoes">
+      <button id="btEntrar" class="grande" disabled>Entrar com o óculos</button>
+      <button id="btMono" disabled>Ver sem óculos</button>
+    </div>
+    <label class="lin solto"><input type="checkbox" id="cPainel"> Mostrar o painel de informações (quem comanda, esteira, robô, Sistema de Visão e produção). Dentro do óculos, liga e oculta pelo menu.</label>
+    <ol class="passos">
+      <li>Toque em <b>Entrar com o óculos</b> e deixe o celular deitado.</li>
+      <li>Encaixe o celular no óculos e olhe em volta: a cena acompanha a cabeça.</li>
+      <li data-so="olhar"><b>Pelo olhar:</b> olhe para os seus pés. Aparece um menu. Fique olhando um botão por 1 segundo para escolher: Próximo ponto, Painel, Andar, Recentrar, Etiquetas ou Foto (a última imagem do Sistema de Visão).</li>
+      <li data-so="controle"><b>Pelo controle:</b> o joystick anda na direção do olhar e gira para os lados. Botões: A próximo ponto · B painel · C foto do Sistema de Visão · D recentrar.</li>
+      <li>Tocar na tela mostra <b>Próximo ponto</b>, <b>Recentrar</b> e <b>Sair</b>.</li>
+    </ol>
+    <details>
+      <summary>Ajustes do óculos e do controle</summary>
+      <label>Distância entre as lentes <output id="oLentes"></output><input type="range" id="cLentes" min="54" max="72" step="1"></label>
+      <label>Campo de visão <output id="oFov"></output><input type="range" id="cFov" min="60" max="110" step="1"></label>
+      <label>Altura dos olhos <output id="oAlt"></output><input type="range" id="cAlt" min="1.2" max="1.9" step="0.05"></label>
+      <label class="lin"><input type="checkbox" id="cLeve"> Imagem leve (celular mais fraco; recarrega a página)</label>
+      <label class="lin"><input type="checkbox" id="cIcade"> Meu controle manda letras (modo iCade)</label>
+      <p class="quieto" id="diagCtl">Nenhum sinal do controle ainda.</p>
+    </details>
+    <p class="quieto">Você só observa: nada do que fizer aqui comanda a célula. As informações vêm do simulador em tempo real.</p>
+  </main>
+
+  <!-- aparece ao tocar na tela durante a realidade virtual -->
+  <div id="barraVR" hidden><button id="btProximo">Próximo ponto</button><button id="btRecentrar">Recentrar</button><button id="btSair">Sair</button></div>
+  <div id="avisoDeitar" hidden>Vire o celular deitado</div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/comum.js"></script>
+  <script src="visao/vimg.js"></script>
+  <script type="module" src="js/vr.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- Bancada CFW500: página do celular para a realidade virtual (óculos tipo VR Box).
+     Abre pelo QR Code do botão "Realidade virtual" da tela do PC: o endereço traz o código da bancada (s=...) e o tipo de comando.
+     A parte igual a todo simulador (dois olhos, giroscópio, controle, menu do olhar, entrar e sair) veio da skill realidade-virtual-simuladores.
+     Os id e as classes são usados pelo vr.js e pelos testes: não troque. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: com ?hubRestaurar=1 esta tela apaga o que guardou neste navegador (os ajustes do óculos) */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Bancada CFW500 · realidade virtual</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/vr.css">
+</head>
+<body>
+  <div id="cenaVR"></div>
+
+  <!-- tela de preparo: aparece antes de encaixar o celular no óculos -->
+  <main id="preparo">
+    <h1>Realidade virtual <small>Bancada didática WEG CFW500</small></h1>
+    <ul class="estado">
+      <li id="stSim" class="esp">Buscando a sua bancada na tela do PC…</li>
+      <li id="stCena" class="esp">Carregando a bancada 3D…</li>
+      <li id="stGiro" class="esp">Giroscópio: toque em Entrar para ligar</li>
+      <li id="stCtl" class="esp">Controle: mexa o joystick ou aperte um botão para testar</li>
+    </ul>
+    <div class="comando" role="radiogroup" aria-label="Como você vai comandar">
+      <span>Como você vai comandar</span>
+      <label><input type="radio" name="comando" value="olhar"><b>Pelo olhar</b><small>sem controle</small></label>
+      <label><input type="radio" name="comando" value="controle"><b>Pelo controle</b><small>Bluetooth</small></label>
+    </div>
+    <div class="botoes">
+      <button id="btEntrar" class="grande" disabled>Entrar com o óculos</button>
+      <button id="btMono" disabled>Ver sem óculos</button>
+    </div>
+    <label class="lin solto"><input type="checkbox" id="cPainel"> Mostrar o painel de informações (rede, inversor, Hz, A, rpm). Dentro do óculos, liga e oculta pelo menu.</label>
+    <label class="lin solto"><input type="checkbox" id="cEtiq"> Mostrar etiquetas sobre a cena (motor, inversor e o nome do que está na mira).</label>
+    <label class="lin solto"><input type="checkbox" id="cCartao"> Motor aberto: mostrar a caixa de explicação de cada peça.</label>
+    <label class="lin solto"><input type="checkbox" id="cEscuro"> Motor aberto com fundo escuro (baixa as luzes do laboratório e escurece o que fica atrás das peças).</label>
+    <ol class="passos">
+      <li>Toque em <b>Entrar com o óculos</b> e deixe o celular deitado.</li>
+      <li>Encaixe o celular no óculos e olhe em volta: você está no laboratório, diante da bancada que montou no PC.</li>
+      <li data-so="olhar"><b>Pelo olhar:</b> uma mira acompanha o seu olhar. Pare a mira sobre um botão, uma chave ou o inversor: o anel enche e aciona. O botão pulsador fica apertado enquanto você olha para ele.</li>
+      <li data-so="olhar"><b>Menu:</b> olhe para os seus pés. Aparecem Próximo ponto, Painel, Andar, Recentrar, Etiquetas e Abrir o motor.</li>
+      <li data-so="controle"><b>Pelo controle:</b> o joystick anda na direção do olhar e gira para os lados. Aponte a mira com a cabeça e aperte o botão A para acionar. B troca de ponto, C abre o motor, D recentra.</li>
+      <li><b>Inversor, multímetro e osciloscópio:</b> acione um deles e a tela aparece grande na sua frente, com as teclas.</li>
+      <li><b>Motor:</b> acione o motor e ele abre no ar, diante de você, com as peças girando. Olhe para uma peça para saber o nome e para que serve.</li>
+      <li>Tocar na tela mostra <b>Próximo ponto</b>, <b>Recentrar</b> e <b>Sair</b>.</li>
+    </ol>
+    <details>
+      <summary>Ajustes do óculos e do controle</summary>
+      <label>Distância entre as lentes <output id="oLentes"></output><input type="range" id="cLentes" min="54" max="72" step="1"></label>
+      <label>Campo de visão <output id="oFov"></output><input type="range" id="cFov" min="60" max="110" step="1"></label>
+      <label>Altura dos olhos <output id="oAlt"></output><input type="range" id="cAlt" min="1.2" max="1.9" step="0.05"></label>
+      <label>Tempo do olhar para acionar <output id="oTempo"></output><input type="range" id="cTempo" min="0.6" max="2.5" step="0.1"></label>
+      <label class="lin"><input type="checkbox" id="cLeve"> Imagem leve (celular mais fraco; recarrega a página)</label>
+      <label class="lin"><input type="checkbox" id="cIcade"> Meu controle manda letras (modo iCade)</label>
+      <label class="lin"><input type="checkbox" id="cSom"> Som (clique ao acionar e bipe de continuidade do multímetro)</label>
+      <p class="quieto" id="diagCtl">Nenhum sinal do controle ainda.</p>
+    </details>
+    <p class="quieto">Aqui você opera de verdade: o que acionar de óculos acontece também na bancada da tela do PC, para a turma acompanhar. Ligar fios e mover as pontas de prova continua sendo na tela do PC.</p>
+  </main>
+
+  <!-- aparece ao tocar na tela durante a realidade virtual -->
+  <div id="barraVR" hidden><button id="btProximo">Próximo ponto</button><button id="btRecentrar">Recentrar</button><button id="btSair">Sair</button></div>
+  <div id="avisoDeitar" hidden>Vire o celular deitado</div>
+
+  <script>/* celular antigo sem roundRect no canvas (iOS anterior ao 16): a cena usa para desenhar as placas */
+    if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(Array.isArray(r) ? r[0] : r || 0, Math.abs(w) / 2, Math.abs(h) / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this; };
+  </script>
+  <script type="module">
+    import * as THREE from './vendor/three/three.module.min.js';
+    window.THREE = THREE;
+    for (const s of ['core/params.js', 'core/hmi.js', 'core/cfw500.js', 'core/bancada.js', 'js/lcd.js', 'js/cena.js', 'js/motorcad.js', 'js/pecas.js', 'js/vr-eco.js', 'js/vr.js']) {
+      await new Promise((ok, erro) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = erro; document.body.appendChild(e); });
+    }
+  </script>
+</body>
+</html>

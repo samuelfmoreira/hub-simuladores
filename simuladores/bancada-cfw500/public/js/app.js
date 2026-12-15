@@ -41,7 +41,7 @@
   }
   let salvo = null; try { salvo = JSON.parse(arm.get(kS(SID)) || 'null'); } catch (_) { /* dado estragado: começa do zero */ }
   const est = { feitas: (salvo && salvo.feitas) || {}, mem: {}, aba: 'missoes', aberta: null, resp: {} };
-  let tGravar = null, banc = null, cena = null;
+  let tGravar = null, banc = null, cena = null, ex = null, vrTela = null;      // ex: ocultar e reexibir o que fica sobre a cena · vrTela: janela do QR Code e espelho do óculos
   let semGravar = false;
   function gravarJa() { clearTimeout(tGravar); tGravar = null; if (!semGravar) arm.set(kS(SID), JSON.stringify({ t: Date.now(), b: banc.salvar(), feitas: est.feitas })); }
   function gravar() { clearTimeout(tGravar); tGravar = setTimeout(gravarJa, 500); }
@@ -112,7 +112,7 @@
   setInterval(motorVivo, 300);
   // ---- etiqueta do motor (M1 · rpm · A): pode ser ocultada clicando nela ou na aba Bancada; a escolha fica guardada neste navegador
   const CHAVE_ROT = 'bancada-cfw500/v2/etiqueta-motor'; let rotMotorVis = arm.get(CHAVE_ROT) !== '0';
-  const rotMotorSet = (v) => { rotMotorVis = v; $('#bRotMotor').checked = v; arm.set(CHAVE_ROT, v ? '1' : '0'); if (!v) $('#rotMotor').hidden = true; };
+  const rotMotorSet = (v) => { rotMotorVis = v; $('#bRotMotor').checked = v; arm.set(CHAVE_ROT, v ? '1' : '0'); if (!v) $('#rotMotor').hidden = true; if (ex) ex.atualiza(); };
   rotMotorSet(rotMotorVis);
   $('#bRotMotor').onchange = (e) => rotMotorSet(e.target.checked);
   $('#rotMotor').onclick = () => { rotMotorSet(false); toast('Etiqueta do motor oculta. Para mostrar de novo: aba Bancada.'); };
@@ -163,7 +163,9 @@
     <li><b>Multímetro:</b> clique no seletor para trocar a função e arraste as pontas até os bornes.</li>
     <li><b>Osciloscópio:</b> arraste as ponteiras (amarelas = CH1, azuis = CH2) até os bornes e ajuste na aba Medições. Entre U e V aparece o PWM; com o filtro, a senoide.</li>
     <li><b>Câmera:</b> arraste o fundo para girar, botão direito (ou dois dedos) para deslocar, roda do mouse (ou pinça) para aproximar. Os botões embaixo levam a cada parte.</li>
-    <li><b>Explicação de um componente:</b> botão direito nele.</li></ul>
+    <li><b>Explicação de um componente:</b> botão direito nele.</li>
+    <li><b>Limpar a cena:</b> botão <b>Exibir</b>, no topo, oculta e reexibe os botões e as janelas que ficam sobre a bancada (ou tecla <kbd>P</kbd>).</li>
+    <li><b>Realidade virtual:</b> botão <b>Realidade virtual</b>, embaixo. O celular lê o QR Code, vai para o óculos e você entra no laboratório para operar esta mesma bancada e abrir o motor no ar. Usa a porta 8053 (HTTPS) e o mesmo Wi-Fi.</li></ul>
     <p>Nada aqui pede cadastro. Cada aba do navegador é uma <b>sessão independente</b>, guardada neste navegador (botão “Sessão”, no topo).</p>`);
 
   // ---------------------------------------------------------------- cena 3D
@@ -176,6 +178,43 @@
   });
   restauraPrefMotor();
   SIM.cena = cena;
+  // ---- Exibir: tudo que fica sobre a cena 3D pode ser ocultado e reexibido (o "×" de cada grupo, o botão Exibir no topo e a tecla P)
+  if (SIM.criarExibir && $('#btExibir')) ex = SIM.criarExibir({ botao: $('#btExibir'), chave: BASE + '/exibir', itens: [
+    { id: 'vistas', nome: 'Botões de vista e Realidade virtual', alvo: '#vistas' },
+    { id: 'ferr', nome: 'Cor do próximo fio e + Componente', alvo: '#ferr' },
+    { id: 'etiqueta', nome: 'Etiqueta do motor (rpm e corrente)', conta: true, limpar: true, ler: () => rotMotorVis, por: (v) => rotMotorSet(v) },
+    { id: 'motor', nome: 'Janela do motor aberto', alvo: '#barraMotor', semX: true },
+    { id: 'sel', nome: 'Barra do fio ou componente selecionado', alvo: '#barraSel', semX: true },
+    { id: 'alerta', nome: 'Avisos da bancada (proteção desarmada, atenção)', alvo: '#alerta', semX: true },
+    { id: 'modo', nome: 'Faixa de instrução (fio saindo de um borne, ponta de prova)', alvo: '#modo', semX: true },
+    { id: 'mostrar', nome: 'Botão » Painel', alvo: '#btnMostrar', semX: true },
+    { id: 'espelho', nome: 'Faixa do espelho do óculos', alvo: '#espBarra' },
+  ], aoLimpar: () => paleta(false), sobra: () => !$('#paleta').hidden });
+  // ---- realidade virtual: o celular no óculos abre ESTA bancada e opera junto (js/vr-eco.js). Só existe com o simulador iniciado pelo
+  // servidor (HUB ou INICIAR_SIMULADOR.bat); o arquivo único de dist/ não tem servidor e fica sem o botão.
+  if (SIM.ligarVR && SIM.vrEco && $('#btVR') && /^https?:$/.test(location.protocol)) {
+    const kSala = `${BASE}/vr-sala/${SID}`, kAtiva = `${BASE}/vr-ativa/${SID}`, LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789'; let sala = '';
+    try { sala = sessionStorage.getItem(kSala) || ''; } catch (_) { /* sem armazenamento */ }
+    if (!/^[a-z0-9]{8}$/.test(sala)) { sala = Array.from({ length: 8 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join(''); try { sessionStorage.setItem(kSala, sala); } catch (_) { /* sem armazenamento */ } }     // o código desta bancada: vai no QR Code
+    let eco = null, nVR = 0, sigPub = '', motorDoOculos = false;
+    const publica = (para) => { if (!eco) return; sigPub = SIM.assinaturaMontagem(banc); eco.publica(SIM.publicacao(banc, para)); };
+    const soltaMotor = () => { if (!motorDoOculos) return; motorDoOculos = false; cena.motor.fechar(); cena.motor.set({ vr: null }); };
+    const ligaEco = () => {
+      if (eco) return;
+      eco = SIM.vrEco({ banc, lado: 'pc', sala, id: 'pc' + EU.slice(0, 8).padEnd(6, 'x'), ativo: () => nVR > 0,
+        tecla: (nome, ap) => { const c = banc.porTipo('cfw'); if (c) cena.acionar({ id: c.id, tipo: 'tecla', tecla: nome }, ap); },
+        aoGente: (n) => { nVR = n.vr || 0; if (n.entrou) publica(n.entrou); if (!nVR) soltaMotor(); vrTela.atualiza(); },
+        aoPoses: (l) => vrTela.poses(l),
+        aoComando: (c, quem) => { if (c.pede) publica(quem.de); else if (c.m) { if (c.m.on === false) soltaMotor(); else { motorDoOculos = true; cena.motor.set(Object.assign({ on: true }, c.m)); } } },
+      });
+      eco.liga(); publica(''); try { sessionStorage.setItem(kAtiva, '1'); } catch (_) { /* sem armazenamento */ }
+      setInterval(() => { eco.quadro(); if (nVR > 0 && SIM.assinaturaMontagem(banc) !== sigPub) publica(''); }, 400);      // mudou a montagem aqui: o óculos recebe a bancada nova
+    };
+    vrTela = SIM.ligarVR({ cena, chave: 'bcfw', parametros: () => 's=' + sala, contagem: () => nVR, aoAbrir: ligaEco });
+    let jaUsava = false; try { jaUsava = sessionStorage.getItem(kAtiva) === '1'; } catch (_) { /* sem armazenamento */ }
+    if (jaUsava) ligaEco();                                      // a aba foi recarregada no meio da aula: o óculos continua ligado a esta bancada
+    SIM.vrSala = () => ({ sala, oculos: nVR });
+  } else for (const id of ['btVR', 'btEspelho']) { const e = $('#' + id); if (e) e.hidden = true; }
   // ---- ocultar e mostrar o painel lateral (a bancada ocupa a tela toda); a escolha fica guardada neste navegador
   function painel(ver) { document.body.classList.toggle('sem-lado', !ver); $('#btnMostrar').hidden = ver; arm.set(BASE + '/painel', ver ? '1' : '0'); }
   $('#btnOcultar').onclick = () => painel(false); $('#btnMostrar').onclick = () => painel(true);
@@ -256,7 +295,7 @@
   $('#bPainel').onclick = (e) => { const bt = e.target.closest('button[data-painel]'); if (bt) trocaPainel(bt.dataset.painel); };
   $('#paleta').onclick = (e) => { const bp = e.target.closest('button[data-painel]'); if (bp) return trocaPainel(bp.dataset.painel); const bt = e.target.closest('button[data-i]'); if (!bt) return; const [t, cor] = SIM.PALETA[+bt.dataset.i]; paleta(false); acrescenta(t, cor); };
   addEventListener('pointerdown', (e) => { if (!$('#paleta').hidden && !e.target.closest('#paleta') && !e.target.closest('#btnPaleta')) paleta(false); });
-  $('#vistas').onclick = (e) => { const v = e.target.dataset.vista; if (v) cena.vista(v); };
+  $('#vistas').onclick = (e) => { const v = e.target.dataset.vista; if (v) { if (vrTela) vrTela.sairDoEspelho(); cena.vista(v); } };       // escolher uma vista sai do espelho do óculos
 
   // ---------------------------------------------------------------- abas
   function aba(n) { est.aba = n; $$('#abas button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === n)); $$('.painel').forEach((p) => { p.hidden = p.id !== 'aba-' + n; }); if (n === 'parametros') desenhaParams(); atualiza(true); }
@@ -439,6 +478,7 @@
     chip('#chHz', br(inv.vivo ? Math.abs(inv.fOut) : 0, 1) + ' Hz'); chip('#chA', br(banc.iLinha, 1) + ' A'); chip('#chRpm', br(banc.motor.rpm, 0) + ' rpm');
     const al = $('#alerta'); if (r.st.desarmada && banc.erros.length) { al.hidden = false; al.className = 'alerta'; al.innerHTML = `<b>A proteção da bancada desarmou</b>${esc(banc.erros[0])}<br>Corrija a ligação e gire a chave geral de novo.`; }
     else if (banc.avisos.length) { al.hidden = false; al.className = 'alerta av'; al.innerHTML = `<b>Atenção</b>${esc(banc.avisos[0])}`; } else al.hidden = true;
+    if (ex) ex.atencao('alerta', !al.hidden && r.st.desarmada);          // a proteção desarmou com os avisos ocultos: o botão Exibir avisa
     const mt = banc.porTipo('motor'), p = cena.tela(mt.x - 0.06, 0.80 + 0.31, mt.y), rot = $('#rotMotor'); rot.style.left = p.x + 'px'; rot.style.top = p.y + 'px'; rot.textContent = `${mt.id} · ${br(banc.motor.rpm, 0)} rpm · ${br(banc.iLinha, 1)} A${banc.alim.lig ? ' · ' + banc.alim.lig : ''}`; rot.hidden = !p.visivel || !rotMotorVis;
     if (ganho) ganho.gain.value = banc.leitura.bip ? 0.05 : 0;
     confereMissoes();

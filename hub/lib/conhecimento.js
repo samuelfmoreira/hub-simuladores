@@ -71,7 +71,7 @@ const APELIDOS = {
   'estacao-bombeamento-tq01': ['bombeamento', 'estacao de bombeamento', 'tq01', 'tq 01', 'tanque', 'histerese'],
   'keyence-cvx400': ['cv x400', 'cvx400', 'x400', 'sistema de visao', 'keyence', 'camera', 'visao'],
   'keyence-cvx480': ['cv x480', 'cvx480', 'x480', 'sistema de visao', 'keyence', 'camera', 'visao'],
-  'keyence-szv': ['sz v', 'szv', 'scanner de seguranca', 'scanner', 'laser de seguranca', 'area de protecao'],
+  'keyence-szv': ['sz v', 'szv', 'scanner de seguranca', 'scanner', 'laser de seguranca', 'area de protecao', 'zona de protecao', 'zona de aviso', 'ossd', 'pessoa de oculos'],
   'celula-robo-visao': ['celula robotica', 'celula', 'robo com visao', 'celula 3d'],
   'processo-visao-3d': ['processo com visao', 'processo 3d', 'visao 3d'],
   'sensor-nivel-ultrassonico': ['ultrassonico', 'ultrassom', 'sensor ultrassonico', 'vega', 'vegason', 'sensor de nivel', 'nivel', 'lt01', 'lt 01'],
@@ -79,7 +79,7 @@ const APELIDOS = {
   'tben-l-sim': ['tben', 'tben l', 'io link', 'iolink', 'turck', 'remoto io link', 'profinet'],
   ur5e: ['ur5e', 'ur5', 'robo', 'cobot', 'robo colaborativo', 'universal robots', 'paletizacao', 'pick place'],
   'kuka-kr-agilus': ['kuka', 'robo kuka', 'kr agilus', 'agilus', 'kr10', 'kr 10', 'krc4', 'kr c4', 'smartpad', 'smart pad', 'smarthmi', 'robo industrial', 'robo', 'krl', 'automatico externo', 'aut ext', 'pgno', 'ventosa', 'paletizacao', 'pick place'],
-  'yaskawa-gp25-solda': ['yaskawa', 'motoman', 'gp25', 'gp 25', 'yrc1000', 'yrc 1000', 'robo yaskawa', 'robo de solda', 'pendant', 'programming pendant', 'solda', 'soldagem', 'mig mag', 'mig', 'mag', 'tocha', 'cordao', 'carroceria', 'inform', 'arcon', 'arcof', 'movj', 'movl', 'movc', 'job mestre', 'realidade virtual', 'oculos', 'vr box', 'cardboard', 'qr code', 'espelho', 'menu do olhar', 'robo'],
+  'yaskawa-gp25-solda': ['yaskawa', 'motoman', 'gp25', 'gp 25', 'yrc1000', 'yrc 1000', 'robo yaskawa', 'robo de solda', 'pendant', 'programming pendant', 'solda', 'soldagem', 'mig mag', 'mig', 'mag', 'tocha', 'cordao', 'carroceria', 'inform', 'arcon', 'arcof', 'movj', 'movl', 'movc', 'job mestre', 'robo'],
   'bancada-sensores': ['bancada de sensores', 'sensores industriais', 'fotoeletrico', 'capacitivo', 'indutivo', 'fibra optica', 'fibra'],
 };
 
@@ -188,7 +188,7 @@ function arquivosDoSimulador(pasta) {
       if (/^(claude|novidades|changelog)\.md$/.test(nome) || /ofl|license|licen[cs]a|leia-me-exe/.test(nome)) continue;
       let tam = 0; try { tam = fs.statSync(path.join(dir, it.name)).size; } catch (_) { continue; }
       if (ext === '.md' || ext === '.st' || ext === '.csv' || ext === '.eds' || (ext === '.txt' && tam < 200000)) lista.push({ arq: path.join(dir, it.name), rel: r, ext });
-      else if (ext === '.html' && rel.split('/')[0] === 'public' && !/^(index|componente)\.html$/.test(nome) && tam < 250000) lista.push({ arq: path.join(dir, it.name), rel: r, ext });
+      else if (ext === '.html' && rel.split('/')[0] === 'public' && !/^(index|componente|vr)\.html$/.test(nome) && tam < 250000) lista.push({ arq: path.join(dir, it.name), rel: r, ext });
     }
   };
   andar(pasta, '', 0);

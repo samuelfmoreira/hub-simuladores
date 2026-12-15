@@ -1,6 +1,6 @@
 # Robô colaborativo UR5e — Universal Robots e-Series (PolyScope 5)
 
-> **No HUB de Simuladores** este simulador aparece como **Robô colaborativo UR5e** (versão 1.4.2.1 = a 1.4.2 com os ajustes do HUB), no IP 192.168.100.26,
+> **No HUB de Simuladores** este simulador aparece como **Robô colaborativo UR5e** (versão 1.5.1.1 = a 1.5.1 com os ajustes do HUB), no IP 192.168.100.26,
 > tela na porta 3010 e Modbus TCP do robô na 502. O **Modbus da célula** ganha um IP só dele, **192.168.100.27, também na porta 502**
 > (sem a rede virtual criada, fica na 503 do IP do robô). O guia de uso é o `GUIA.md` (botão *Guia* do cartão). Ajustes do HUB, marcados com `[HUB]` no código:
 > `server.js` lê `SIM_IP`, `SIM_MODBUS` e `SIM_IP_CELULA`, a tela escuta em todas as placas e os dados do usuário foram de `dados/` para `data/`;
@@ -8,6 +8,9 @@
 > `public/index.html` ganhou o trecho do "Restaurar original" e o nome no topo e na aba; `public/js/app.js`, `public/celula.html` e `public/roteiro.html`
 > mostram o endereço real da célula (IP e porta); entraram `simulador.json`, `GUIA.md`, `guia/`, `icone.svg`,
 > `INICIAR_SIMULADOR.bat`, `INSTALAR.bat` e `scripts/` (o `iniciar.bat` saiu).
+> Realidade virtual (1.5.0): o celular entra pela porta **8010** (HTTPS); o certificado fica em `data/vr-certificado.json`; o HUB libera a 8010 no
+> firewall em *Configurar a rede*; o `GUIA.md` ganhou a seção 12; as telas saem sem os ganchos de teste `window.__cena3d` e `window.__vr`
+> (os `tools/fotos-vr.js` e `tools/testar-vr-navegador.js` dependem deles e não rodam nesta cópia).
 
 Simulador didático do cobot **UR5e** com Teach Pendant no estilo PolyScope 5, célula 3D e
 comunicação industrial **real** (os protocolos funcionam na rede, com CLP de verdade):
@@ -39,6 +42,31 @@ comunicação industrial **real** (os protocolos funcionam na rede, com CLP de v
 Arquivos: `public/js/cena3d.js` (laço e câmeras) e `public/js/3d/` (`robo3d`, `ambiente`, `galpao`, `laboratorio`,
 `equip`, `linha`, `materiais`, `base`). Nada depende da internet: o three.js vai junto em `public/vendor`.
 
+## Novidades da 1.5.1
+
+- Tudo o que fica por cima da vista 3D pode ser ocultado e reexibido. O botão **👁 Exibir** (sempre visível, no alto à direita) abre a lista: botões do alto (Realidade virtual, espelho do óculos, Rótulos, Painel), o painel lateral inteiro e cada uma das suas caixas, as coordenadas do TCP, a faixa do espelho do óculos, os rótulos dos pontos e os nomes dos equipamentos. Tem **Mostrar tudo** e **Ocultar tudo**.
+- Cada caixa do painel e as coordenadas do TCP têm um **×** para ocultar na hora. A escolha fica lembrada neste navegador.
+- Teclas: **O** oculta/mostra tudo · **H** painel · **R** rótulos.
+
+## Realidade virtual no celular (versão 1.5.0)
+
+Na vista 3D há o botão **Realidade virtual**. Ele abre uma janela com um **QR Code**: o aluno aponta o celular (no mesmo Wi-Fi),
+aceita o aviso de segurança, toca em **Entrar com o óculos** e encaixa o celular num óculos tipo VR Box. Ele passa a estar dentro
+da célula, vendo o mesmo robô da tela, ao vivo.
+
+- **O celular só observa.** Nada do que se faz de óculos comanda o robô, o programa ou a célula.
+- **Sem controle:** olhar para os pés abre um menu; ficar olhando um botão por 1 segundo escolhe (Próximo ponto, Painel, Andar,
+  Recentrar, Etiquetas, Alcance). Com controle Bluetooth também funciona (escolhe-se na janela do QR Code).
+- **7 pontos de observação por processo** (visão geral, painel do operador, ao lado do robô, entrada e saída da linha, do alto e
+  carona na garra).
+- **Alcance:** mostra no ar a esfera de 850 mm que o UR5e alcança.
+- **Espelho do óculos:** o botão **Ver o que o óculos vê** mostra na tela do PC (no projetor) o que o colega está vendo.
+- O celular entra por **HTTPS na porta 8010** (porta da tela + 5000), porque o giroscópio só funciona em página segura. O aviso
+  "a conexão não é particular" é esperado e aparece uma vez por celular.
+
+Passo a passo, com figuras e a tabela de problemas comuns: **http://localhost:3010/guia-vr.html**.
+No Windows, se o celular não abrir o endereço, rode `liberar-firewall-vr.bat` como administrador (libera a porta 8010).
+
 ## Novidades da 1.4.2
 
 - Cabos e mangueiras da mesa com montagem realista: apoiados no tampo, presos com abraçadeiras e entrando em passa-cabos (nada termina solto nem flutua).
@@ -52,7 +80,7 @@ Arquivos: `public/js/cena3d.js` (laço e câmeras) e `public/js/3d/` (`robo3d`, 
 
 ```bash
 npm install
-node server.js            # no Windows: INSTALAR.bat uma vez e depois INICIAR_SIMULADOR.bat
+node server.js            # ou: iniciar.bat (Windows)
 ```
 
 | Página | Endereço |
@@ -62,9 +90,11 @@ node server.js            # no Windows: INSTALAR.bat uma vez e depois INICIAR_SI
 | Diagnóstico EtherNet/IP (conexões, RPI medido, dados byte a byte) | http://localhost:3010/eip.html |
 | Guia EtherNet/IP passo a passo (CODESYS, Studio 5000, erros comuns) | http://localhost:3010/guia-eip.html |
 | Mapa Modbus da célula (endereços editáveis, valores ao vivo) | http://localhost:3010/celula.html |
+| Guia da realidade virtual (óculos, QR Code, menu do olhar, espelho) | http://localhost:3010/guia-vr.html |
+| Página que o celular abre (só pelo QR Code, por HTTPS) | https://IP-do-PC:8010/vr.html |
 | Arquivos EDS para o CLP | http://localhost:3010/eip/UR5e_sim_nomes.eds · http://localhost:3010/UR5e_sim.eds |
 
-Opções: `--http 3010` · `--modbus 502` · `--modbus-celula 503` · `--ip-celula 192.168.1.51` (IP próprio para a célula) · `--ip 192.168.1.50` (escuta só nesse IP, útil no HUB com vários IPs) · `--sem-eip`.
+Opções: `--http 3010` · `--vr 8010` (porta HTTPS da realidade virtual; padrão: a da tela + 5000) · `--sem-vr` (desliga a realidade virtual) · `--modbus 502` · `--modbus-celula 503` · `--ip-celula 192.168.1.51` (IP próprio para a célula) · `--ip 192.168.1.50` (escuta só nesse IP, útil no HUB com vários IPs) · `--sem-eip`.
 No Linux, a porta 502 exige root: se não der, o simulador usa a 5020 automaticamente (aparece no topo da página).
 
 > EtherNet/IP usa TCP/UDP 44818 e UDP 2222. Rode **um simulador EtherNet/IP por vez** (CFW500, SCA06, CV-X, TBEN-L e este disputam as mesmas portas), ou dê um IP diferente para cada um com `--ip`.

@@ -2,6 +2,7 @@
    TELA DA CÉLULA: liga o servidor (socket), a cena 3D e os painéis
    ===================================================================== */
 import { criarCena } from "./cena.js";
+import { ligarVR } from "./tela-vr.js";
 
 const { BITS_MAQUINA, BITS_CLP, REGS_MAQUINA, REGS_CLP, ETAPAS_ROBO, PRODUTOS, GEO } = window.COMUM;
 const $ = (s) => document.querySelector(s);
@@ -21,6 +22,9 @@ function h(tag, attrs, ...filhos) {
 const socket = io();
 const cena = criarCena($("#tela3d"));
 let cfg = null, ult = null, versao = "", editando = false;
+// realidade virtual: janela do QR Code e "espelho do óculos" (a cena desta tela desenhada da cabeça de quem está de óculos)
+const vrTela = ligarVR({ cena, chave: "celula" });
+socket.on("v", (poses) => vrTela.poses(poses));
 
 // ---------------------------------------------------------------------
 // Barra, vistas e operador
@@ -33,12 +37,13 @@ function nota(texto, ms = 9000) { const n = $("#nota"); n.textContent = texto; n
 $("#btnDemo").addEventListener("click", () => {
   socket.emit("demo_pronta", (r) => {
     nota("Demonstração pronta: o CLP virtual assumiu a célula e já apertou LIGA. " + r.cvx + ".");
-    $$(".vistas button").forEach((x) => x.classList.toggle("sel", x.dataset.vista === "geral")); cena.irPara("geral");
+    if (!vrTela.espelhando()) { $$(".vistas button[data-vista]").forEach((x) => x.classList.toggle("sel", x.dataset.vista === "geral")); cena.irPara("geral"); }     // com o espelho ligado, quem manda na câmera é a cabeça da pessoa
     if (r.comCvx && CVX.modo === "fechado") setTimeout(() => aplicarCvx("lado"), 600);      // mostra a inspeção ao lado do 3D
   });
 });
-$$(".vistas button").forEach((b) => b.addEventListener("click", () => {
-  $$(".vistas button").forEach((x) => x.classList.toggle("sel", x === b));
+$$(".vistas button[data-vista]").forEach((b) => b.addEventListener("click", () => {
+  $$(".vistas button[data-vista]").forEach((x) => x.classList.toggle("sel", x === b));
+  vrTela.sairDoEspelho();
   cena.irPara(b.dataset.vista);
 }));
 $$(".op-botoes button").forEach((b) => b.addEventListener("click", () => socket.emit("operador", b.dataset.acao)));
@@ -53,8 +58,9 @@ $("#btnPainel").addEventListener("click", () => {
 });
 $("#gavetaFechar").addEventListener("click", () => { $("#gaveta").hidden = true; $("#btnPainel").setAttribute("aria-expanded", "false"); });
 
-// Botão "–" de cada quadro sobre o 3D (câmera, operador, indicadores): oculta ou mostra; o navegador lembra
-const OCULTOS = {};
+// Botão "–" de cada quadro sobre o 3D (vistas, câmera, operador, indicadores, aviso e faixa do espelho): oculta ou mostra; o navegador lembra.
+// O botão "Limpar tela", na barra de cima, oculta (ou mostra) todos de uma vez.
+const OCULTOS = {}, QUADROS = {};
 try { Object.assign(OCULTOS, JSON.parse(localStorage.getItem("celula.ocultos") || "{}")); } catch (e) { /* sem armazenamento */ }
 $$("[data-recolher]").forEach((b) => {
   const id = b.dataset.recolher, alvo = $("#" + id);
@@ -65,12 +71,21 @@ $$("[data-recolher]").forEach((b) => {
     b.title = (oculto ? "Mostrar " : "Ocultar ") + b.dataset.nome;
     b.setAttribute("aria-expanded", String(!oculto));
   };
-  const alternar = (ev) => { ev.stopPropagation(); OCULTOS[id] = !OCULTOS[id]; try { localStorage.setItem("celula.ocultos", JSON.stringify(OCULTOS)); } catch (e) { /* sem armazenamento */ } aplicar(); };
+  QUADROS[id] = aplicar;
+  const alternar = (ev) => { ev.stopPropagation(); OCULTOS[id] = !OCULTOS[id]; guardarOcultos(); aplicar(); rotuloQuadros(); };
   b.addEventListener("click", alternar);
   const cab = b.closest(".foto-cab, .placar-cab");      // o título inteiro do quadro também oculta/mostra
   if (cab) cab.addEventListener("click", alternar);
   aplicar();
 });
+function guardarOcultos() { try { localStorage.setItem("celula.ocultos", JSON.stringify(OCULTOS)); } catch (e) { /* sem armazenamento */ } }
+function rotuloQuadros() { const tudoOculto = Object.keys(QUADROS).every((id) => OCULTOS[id]); $("#btnQuadros").textContent = tudoOculto ? "Mostrar quadros" : "Limpar tela"; $("#btnQuadros").classList.toggle("prim", tudoOculto); }
+$("#btnQuadros").addEventListener("click", () => {
+  const ocultar = Object.keys(QUADROS).some((id) => !OCULTOS[id]);            // se algum está à mostra, oculta todos; se todos estão ocultos, mostra todos
+  for (const id of Object.keys(QUADROS)) { OCULTOS[id] = ocultar; QUADROS[id](); }
+  guardarOcultos(); rotuloQuadros();
+});
+rotuloQuadros();
 
 $$(".abas button[data-aba]").forEach((b) => b.addEventListener("click", () => {
   $$(".abas button[data-aba]").forEach((x) => x.classList.toggle("sel", x === b));
@@ -168,7 +183,7 @@ socket.on("flash", () => cena.piscar());
 socket.on("inspecao", mostrarInspecao);
 window.__cena = cena;
 socket.on("r", (r) => { ult = r; if (!window.__filme) cena.receber(r); atualizar(r); });
-socket.on("disconnect", () => { $("#aviso").hidden = false; $("#aviso").textContent = "Simulador fechado: abra de novo pelo HUB."; });
+socket.on("disconnect", () => { $("#aviso").hidden = false; $("#avisoTxt").textContent = "Simulador fechado: abra de novo pelo HUB."; });
 
 function addLog(l) {
   const li = h("li", { class: /ERRO|FALHA|MAL ENCAIXADA|escape|falso refugo/i.test(l) ? "erro" : "" }, l);
@@ -294,7 +309,7 @@ function atualizar(r) {
   chipX.dataset.estado = estX; chipX.querySelector("strong").textContent = txtX;
   if (r.st.modo === "clp" && c.erro && c.estado === "conectado") aviso = "Modbus: " + c.erro;
   const av = $("#aviso");
-  if (av._v !== aviso) { av._v = aviso; av.textContent = aviso; av.hidden = !aviso; }
+  if (av._v !== aviso) { av._v = aviso; $("#avisoTxt").textContent = aviso; av.hidden = !aviso; }
 
   // estado das conexões (aba)
   const ec = $("#estadoClp");

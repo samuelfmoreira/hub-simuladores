@@ -123,6 +123,8 @@ sock.on('log', e => { LOG.push(e); if (LOG.length > 500) LOG.shift(); if (aba ==
 sock.on('config', c => { const prim = !CFG; CFG = c; if (prim) render(); infoRede(); atualizarProcessos(); });
 sock.on('com', c => { COM = c; infoRede(); if (aba === 'instalacao' || aba === 'es') atualizarCom(); });
 sock.on('programa', p => { PROG = p; $('#cabPrograma').textContent = p.nome; if (aba === 'programa' || aba === 'executar') render(); });
+// realidade virtual: poses das cabeças de quem está de óculos (para o espelho; quem usa é js/tela-vr-ur5e.js)
+sock.on('vr', l => window.dispatchEvent(new CustomEvent('ur-vr', { detail: l })));
 sock.on('estado', s => {
   E = s;
   window.dispatchEvent(new CustomEvent('ur-estado', { detail: s }));
@@ -252,6 +254,7 @@ function painelVisivel(v) {
   $('#btHud').textContent = v ? '✕ Ocultar painel' : '☰ Painel';
   $('#btHud').classList.toggle('fechado', !v);
   lembrar('ur5e.painel', v ? '1' : '0');
+  if (typeof atualizarExibir === 'function' && document.getElementById('btExibir')) setTimeout(atualizarExibir, 0);
 }
 $('#btHud').onclick = () => painelVisivel($('#hud3d').style.display === 'none');
 window.addEventListener('keydown', (ev) => { if ((ev.key === 'h' || ev.key === 'H') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) $('#btHud').click(); });
@@ -277,6 +280,71 @@ $$('#hud3d .hudCx').forEach((cx, i) => {
   t.addEventListener('click', () => { cx.classList.toggle('fechada'); lembrar('ur5e.cx' + i, cx.classList.contains('fechada') ? '1' : '0'); });
 });
 painelVisivel(lembrar('ur5e.painel') !== '0');
+// ---- O que aparece na vista 3D: toda janela e botão por cima da cena pode ser ocultado e reexibido ----
+// Botão 👁 Exibir (sempre visível) abre a lista; cada caixa do painel e a legenda do TCP têm um × próprio; tecla O oculta/mostra tudo.
+const ocultos3d = new Set((lembrar('ur5e.ocultos') || '').split(',').filter(Boolean));
+const ITENS_3D = [{ g: 'Botões do alto' },
+  { id: 'btVR', nome: 'Realidade virtual', el: '#btVR' },
+  { id: 'btEspelho', nome: 'Ver o que o óculos vê', el: '#btEspelho', obs: 'aparece só com um óculos ligado' },
+  { id: 'btRotulos', nome: 'Rótulos', el: '#btRotulos' },
+  { id: 'btHud', nome: 'Painel', el: '#btHud' },
+  { g: 'Painel lateral' }, { id: 'painel', nome: 'Painel lateral inteiro', tipo: 'painel' }];
+$$('#hud3d .hudCx').forEach((cx, i) => ITENS_3D.push({ id: 'cx' + i, nome: cx.querySelector('b').firstChild.textContent.trim(), el: cx, sub: true }));
+ITENS_3D.push({ g: 'Na cena' },
+  { id: 'leg', nome: 'Coordenadas do TCP (canto de baixo)', el: '#leg3d' },
+  { id: 'esp', nome: 'Faixa do espelho do óculos', el: '#espBarra', obs: 'aparece só no espelho' },
+  { id: 'refs', nome: 'Rótulos dos pontos (Casa, Sobre_Morsa…)', tipo: 'chk', chk: '#chkRefs' },
+  { id: 'rot', nome: 'Nomes dos equipamentos', tipo: 'chk', chk: '#chkRotulos' });
+const elDe = (it) => (typeof it.el === 'string' ? $(it.el) : it.el);
+function visivel3d(it) {
+  if (it.tipo === 'painel') return $('#hud3d').style.display !== 'none';
+  if (it.tipo === 'chk') return $(it.chk).checked;
+  return !ocultos3d.has(it.id);
+}
+function definir3d(it, v) {
+  if (it.tipo === 'painel') painelVisivel(v);
+  else if (it.tipo === 'chk') { const c = $(it.chk); if (c.checked !== v) { c.checked = v; c.dispatchEvent(new Event('change')); } }
+  else { if (v) ocultos3d.delete(it.id); else ocultos3d.add(it.id); const e = elDe(it); if (e) e.classList.toggle('usu-oculto', !v); lembrar('ur5e.ocultos', [...ocultos3d].join(',')); }
+  atualizarExibir();
+}
+function atualizarExibir() {
+  const algum = ITENS_3D.some(it => it.id && !visivel3d(it));
+  $('#btExibir').classList.toggle('algoOculto', algum);
+  $('#btExibir').title = (algum ? 'Há itens ocultos. ' : '') + 'Escolher o que aparece por cima da vista 3D (tecla O oculta/mostra tudo)';
+  if (!$('#menuExibir').hidden) desenharExibir();
+}
+function desenharExibir() {
+  const L = $('#mxLista'); L.innerHTML = '';
+  for (const it of ITENS_3D) {
+    if (it.g) { L.append(h('div', { class: 'mxGrupo' }, it.g)); continue; }
+    const painelFechado = it.sub && $('#hud3d').style.display === 'none';
+    const c = h('input', { type: 'checkbox' }); c.checked = visivel3d(it);
+    c.onchange = () => definir3d(it, c.checked);
+    const lab = h('label', { class: (it.sub ? 'sub ' : '') + (painelFechado ? 'desab' : ''), title: painelFechado ? 'O painel lateral inteiro está oculto' : (it.obs || '') }, c, ' ' + it.nome + (it.obs ? ` (${it.obs})` : ''));
+    L.append(lab);
+  }
+}
+function tudo3d(v) { for (const it of ITENS_3D) if (it.id) definir3d(it, v); }
+for (const it of ITENS_3D) if (it.el && ocultos3d.has(it.id)) { const e = elDe(it); if (e) e.classList.add('usu-oculto'); }
+// × em cada caixa do painel e na legenda do TCP
+ITENS_3D.filter(it => it.sub).forEach(it => {
+  const x = h('button', { class: 'xFecha', title: 'Ocultar esta caixa (reexibir pelo botão 👁 Exibir)' }, '×');
+  x.addEventListener('click', (ev) => { ev.stopPropagation(); definir3d(it, false); });
+  it.el.querySelector('b').append(x);
+});
+$('#legX').onclick = () => definir3d(ITENS_3D.find(it => it.id === 'leg'), false);
+$('#btExibir').onclick = (ev) => { ev.stopPropagation(); const m = $('#menuExibir'); m.hidden = !m.hidden; $('#btExibir').classList.toggle('aberto', !m.hidden); if (!m.hidden) desenharExibir(); };
+$('#mxFechar').onclick = () => { $('#menuExibir').hidden = true; $('#btExibir').classList.remove('aberto'); };
+$('#mxMostrarTudo').onclick = () => tudo3d(true);
+$('#mxOcultarTudo').onclick = () => tudo3d(false);
+document.addEventListener('click', (ev) => { const m = $('#menuExibir'); if (!m.hidden && !m.contains(ev.target) && ev.target !== $('#btExibir')) $('#mxFechar').click(); });
+window.addEventListener('keydown', (ev) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.key === 'o' || ev.key === 'O') tudo3d(!ITENS_3D.some(it => it.id && visivel3d(it)) ? true : false);
+  if (ev.key === 'Escape' && !$('#menuExibir').hidden) $('#mxFechar').click();
+});
+$('#chkRefs').addEventListener('change', atualizarExibir); $('#chkRotulos').addEventListener('change', atualizarExibir);
+setTimeout(atualizarExibir, 0); setTimeout(atualizarExibir, 1500);
 // ---- processo industrial ----
 const selProc = $('#selProcesso');
 function atualizarProcessos() {

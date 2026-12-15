@@ -7,11 +7,13 @@
  * Fixos: paredes do galpão, coluna de comando, coluna de aço, palete, pernas da mesa, montantes da cerca.
  * Móveis (arrastados pelo aluno): corpo de prova Ø70 mm (a peça de teste do manual) e um carrinho.
  * Pessoa (modo "Andar" da tela, opção "o scanner me enxerga"): duas pernas de Ø110 mm (cano da bota), afastadas 184 mm, viradas para onde ela olha.
+ * Visitantes (realidade virtual no celular, entrada "como pessoa"): as mesmas duas pernas, uma dupla por óculos (até 8 ao mesmo tempo).
  */
 const SZV = require('../public/core/szv-comum');
 const COL = require('../public/core/szv-colisao');
 
 const ret = (x1, y1, x2, y2) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+const MAX_VISITANTES = 8;
 
 const FIXOS = [
   { id: 'parede-frente', pts: [[-6000, 7000], [6000, 7000], [6000, 7200], [-6000, 7200]] },
@@ -34,6 +36,7 @@ class Mundo {
     };
     this.cacheFixos = FIXOS.map((o) => ({ tipo: 'poli', pts: o.pts }));
     this.pessoa = null;                                         // { c: [x, y], ang } enquanto alguém anda pela cena como pessoa; não é gravada
+    this.visitantes = new Map();                                // id do óculos -> { id, c: [x, y], ang }: quem anda de óculos como pessoa; não é gravado
   }
   // A tela manda a posição dos pés e para onde a pessoa olha (ang em rad, 0 = +x, 90° = +y). Fica sempre dentro do galpão.
   pessoaEm(x, y, ang) {
@@ -43,6 +46,14 @@ class Mundo {
     return true;
   }
   pessoaSai() { this.pessoa = null; }
+  // Quem anda de óculos (realidade virtual): mesma regra da pessoa da tela. No máximo MAX_VISITANTES; os demais ficam só olhando.
+  visitanteEm(id, x, y, ang) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || (!this.visitantes.has(id) && this.visitantes.size >= MAX_VISITANTES)) return false;
+    const g = COL.GALPAO, r = COL.FORMAS.pessoa.r, v = this.visitantes.get(id);
+    this.visitantes.set(id, { id, c: [Math.round(Math.max(g.x1 + r, Math.min(g.x2 - r, x))), Math.round(Math.max(g.y1 + r, Math.min(g.y2 - r, y)))], ang: Number.isFinite(ang) ? ang : (v ? v.ang : Math.PI / 2) });
+    return true;
+  }
+  visitanteSai(id) { return this.visitantes.delete(id); }
   // Coloca (botões da tela, dados gravados) ou arrasta (mouse no 3D) um móvel. Nada atravessa nada: a regra é a de
   // public/core/szv-colisao.js, a mesma que a tela usa. Devolve true se o objeto mudou de lugar.
   mover(id, x, y, arrasto = false) {
@@ -60,10 +71,12 @@ class Mundo {
       if (m.tipo === 'circulo') f.push({ tipo: 'circulo', c: m.c, r: m.r, movel: m.id });
       else f.push({ tipo: 'poli', pts: ret(m.c[0] - m.w / 2, m.c[1] - m.h / 2, m.c[0] + m.w / 2, m.c[1] + m.h / 2), movel: m.id });
     }
-    if (this.pessoa) {                                          // pernas à esquerda e à direita de quem anda
-      const [x, y] = this.pessoa.c, dx = -Math.sin(this.pessoa.ang) * 92, dy = Math.cos(this.pessoa.ang) * 92;
+    const pernas = (p) => {                                     // pernas à esquerda e à direita de quem anda
+      const [x, y] = p.c, dx = -Math.sin(p.ang) * 92, dy = Math.cos(p.ang) * 92;
       f.push({ tipo: 'circulo', c: [x + dx, y + dy], r: 55, movel: 'pessoa' }, { tipo: 'circulo', c: [x - dx, y - dy], r: 55, movel: 'pessoa' });
-    }
+    };
+    if (this.pessoa) pernas(this.pessoa);
+    for (const v of this.visitantes.values()) pernas(v);
     return f;
   }
   // Varredura: distância medida em cada feixe (mm, inteiro). 0 = nada devolveu luz até o alcance máximo.
@@ -86,4 +99,4 @@ class Mundo {
   retrato() { return { moveis: this.moveis, fixos: FIXOS }; }
 }
 
-module.exports = { Mundo, FIXOS };
+module.exports = { Mundo, FIXOS, MAX_VISITANTES };

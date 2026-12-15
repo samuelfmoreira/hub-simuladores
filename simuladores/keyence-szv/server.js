@@ -7,6 +7,8 @@
  *   SIM_IP         IP do SZ-V na rede virtual SIM-HUB: o adapter EtherNet/IP e o Modbus escutam aqui
  *   SIM_MODBUS     porta do Modbus TCP das E/S da célula (502)
  *   HUB=1          iniciado pelo HUB (sozinho, OPEN_BROWSER=1 abre o navegador)
+ *   SIM_VR_PORT    porta HTTPS da realidade virtual no celular (padrão: porta da tela + 5000 = 8240)
+ *   SIM_SEM_VR=1   não abre a porta da realidade virtual
  * Dados do usuário só em data/ (configuração transferida, IP, senha, históricos, posição dos objetos).
  *
  * Dois jeitos de usar (aba Célula da tela):
@@ -20,6 +22,7 @@ const { Nucleo } = require('./src/nucleo');
 const { criarEip } = require('./src/eip/fachada-szv');
 const { ServidorModbus } = require('./src/modbus/servidor');
 const { VirtualScanner } = require('./src/eip/scanner');
+const { criarVR } = require('./src/vr-servidor');
 
 // ---------------------------------------------------------------- contrato do HUB
 const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3240);
@@ -143,8 +146,9 @@ function corpoJSON(req) {
     req.on('end', () => { try { ok(JSON.parse(c || '{}')); } catch (e) { falha(e); } });
   });
 }
-const srv = http.createServer(async (req, res) => {
+async function atender(req, res) {                 // o mesmo tratador serve à tela (HTTP) e ao celular de óculos (HTTPS, src/vr-servidor.js)
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (vr.tratar(req, res, url)) return;            // /api/vr e /api/vr/pose
   if (url === '/api/estado') return json(res, 200, retrato());
   if (url === '/api/config') return json(res, 200, nucleo.configAtual());
   if (url === '/api/historico') return json(res, 200, nucleo.historicos());
@@ -152,6 +156,7 @@ const srv = http.createServer(async (req, res) => {
   if (url === '/api/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write(`data: ${JSON.stringify(retrato())}\n\n`);
+    res.write(vr.linhaPoses()); vr.assinante(req);
     assinantes.add(res); req.on('close', () => assinantes.delete(res));
     return;
   }
@@ -178,12 +183,39 @@ const srv = http.createServer(async (req, res) => {
   if (!arq.startsWith(PUB) || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404); return res.end('não encontrado'); }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(arq).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   fs.createReadStream(arq).pipe(res);
-});
+}
+const srv = http.createServer(atender);
 setInterval(() => {
   if (!assinantes.size) return;
   const msg = `data: ${JSON.stringify(retrato())}\n\n`;
   for (const r of assinantes) r.write(msg);
 }, 100);
+// espelho do óculos: as poses das cabeças saem 30x/s, só quando mudam (a câmera da tela do PC acompanha a cabeça)
+setInterval(() => { if (!assinantes.size) return; const v = vr.eventoPoses(); if (v) for (const r of assinantes) r.write(v); }, 33);
+
+// ---------------------------------------------------------------- realidade virtual no celular (óculos tipo VR Box)
+// Quem entra "como pessoa" anda pela área e é DETECTADO pelo SZ-V, igual à pessoa do modo "Andar" da tela: a cada pose que o
+// celular manda (15x/s), as pernas vão para o mundo do laser. Daí em diante é a cadeia de sempre: zona de proteção, tempo de
+// resposta, OSSD, K1/K2, interlock. O celular não aperta botão nem muda parâmetro: só existe, como uma pessoa de verdade.
+// Pés = 12 cm atrás dos olhos (como na tela). Quem está no ponto "Do alto" (olhos acima de 2,2 m) ou entrou como "só câmera" não conta.
+const PES_ATRAS_MM = 120;
+function poseDoOculos(pose, saiu) {
+  if (saiu || !pose.pessoa || !(pose.p[1] < 2.2)) { nucleo.visitante(pose.id, false); return; }
+  const [qx, qy, qz, qw] = pose.q;
+  let fx = -2 * (qx * qz + qw * qy), fz = -(1 - 2 * (qx * qx + qy * qy));     // para onde a cabeça aponta, no piso (cena: x, z)
+  const n = Math.hypot(fx, fz), ant = nucleo.mundo.visitantes.get(pose.id);
+  let ang = ant ? ant.ang : Math.PI / 2;
+  if (n > 0.25) { fx /= n; fz /= n; ang = Math.atan2(-fz, fx); }                // olhando reto para o chão ou para o teto: mantém o rumo de antes
+  const x = pose.p[0] * 1000 - Math.cos(ang) * PES_ATRAS_MM, y = -pose.p[2] * 1000 - Math.sin(ang) * PES_ATRAS_MM;
+  nucleo.visitante(pose.id, true, x, y, ang);
+}
+const vr = criarVR({
+  atender, portaTela: PORTA_WEB, pastaDados: PASTA_DADOS, log, ipSim: IP, aoPose: poseDoOculos,
+  nome: 'Simulador Keyence SZ-V (HUB de Simuladores)',
+  porta: Number(process.env.SIM_VR_PORT) || undefined,
+  semGravar: process.env.SIM_SEM_GRAVAR === '1',
+  desligada: process.env.SIM_SEM_VR === '1',
+});
 
 srv.on('error', (e) => { log(e.code === 'EADDRINUSE' ? `a porta ${PORTA_WEB} da tela já está em uso` : `erro na tela: ${e.message}`); process.exit(1); });
 srv.listen(PORTA_WEB, '0.0.0.0', () => {
@@ -191,5 +223,5 @@ srv.listen(PORTA_WEB, '0.0.0.0', () => {
   if (!NO_HUB && process.env.OPEN_BROWSER === '1') require('child_process').exec(`start "" http://localhost:${PORTA_WEB}`, { shell: 'cmd.exe' });
 });
 
-function encerrar() { log('encerrando'); mestreDesligar(); clearTimeout(timerGravar); try { fs.mkdirSync(PASTA_DADOS, { recursive: true }); fs.writeFileSync(ARQ_DADOS, JSON.stringify(Object.assign({ __layout: LAYOUT }, nucleo.paraGravar()))); } catch (_) { /* */ } setTimeout(() => process.exit(0), 300); }
+function encerrar() { log('encerrando'); mestreDesligar(); vr.fechar(); clearTimeout(timerGravar); try { fs.mkdirSync(PASTA_DADOS, { recursive: true }); fs.writeFileSync(ARQ_DADOS, JSON.stringify(Object.assign({ __layout: LAYOUT }, nucleo.paraGravar()))); } catch (_) { /* */ } setTimeout(() => process.exit(0), 300); }
 process.on('SIGINT', encerrar); process.on('SIGTERM', encerrar);

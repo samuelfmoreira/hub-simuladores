@@ -27,6 +27,8 @@ Para quem vai aprender ou ensinar a instalação do inversor: força, comando po
 | Acrescentar ou tirar componentes | Botão **+ Componente**, no canto de cima da bancada. Para tirar: clique no componente e em **Remover** (ou tecla Delete). |
 | Mover um componente | Arraste pela placa; os cabos ligados acompanham. O motor e o multímetro andam sobre a mesa. |
 | Acionar | Clique na chave geral, na alavanca do disjuntor, nas chaves seletoras e no cogumelo. Segure os botões pulsadores e as teclas do inversor. Arraste o botão do potenciômetro (ou use a roda do mouse sobre ele). |
+| Limpar a cena para projetar ou gravar | Botão **Exibir**, no topo: oculta e reexibe os botões e as janelas que ficam sobre a bancada. Cada grupo tem também um **×**. A tecla **P** oculta tudo e, apertada de novo, traz tudo de volta. |
+| Entrar na bancada de óculos | Botão **Realidade virtual**, embaixo, junto dos botões de vista (seção 15). |
 | Multímetro | Clique no seletor para trocar a função. Arraste cada ponta até o borne, ou toque na ponta e depois no borne. |
 | Osciloscópio | Arraste as ponteiras até os bornes: amarelas = CH1, azuis = CH2; a de corpo colorido é o + e a preta com anel é o −. Os botões e as teclas do osciloscópio em 3D funcionam (os mesmos ajustes estão na aba Medições). Clicar na tela do osciloscópio abre essa aba. |
 | Câmera | Arraste o fundo para girar; botão direito ou dois dedos para deslocar; roda do mouse ou pinça para aproximar. Os botões embaixo levam a cada parte. |
@@ -837,10 +839,10 @@ Pontos em que o comportamento é dedução, e não leitura direta do manual:
 
 1. Copie a pasta do simulador para o PC.
 2. Clique duas vezes em **INSTALAR.bat** (instala o Node.js se faltar e cria o atalho).
-3. Clique duas vezes em **INICIAR_SIMULADOR.bat**: o navegador abre em `http://localhost:3053`. Os alunos da mesma rede abrem `http://IP-DO-PC:3053` (o instalador oferece liberar a porta no firewall) e cada um recebe a sua sessão.
+3. Clique duas vezes em **INICIAR_SIMULADOR.bat**: o navegador abre em `http://localhost:3053`. Os alunos da mesma rede abrem `http://IP-DO-PC:3053` e cada um recebe a sua sessão. A realidade virtual usa mais uma porta, a **8053** (HTTPS). O instalador oferece liberar as duas no firewall.
 4. **TESTAR.bat** roda as verificações automáticas; a última linha deve dizer "0 falha(s)".
 
-A simulação inteira roda no navegador. O comando `node tools/build-demo.js` gera `dist/bancada-cfw500.html`, um arquivo único que abre com dois cliques; ele precisa de internet só para baixar o three.js.
+A simulação inteira roda no navegador. O comando `node tools/build-demo.js` gera `dist/bancada-cfw500.html`, um arquivo único que abre com dois cliques; ele precisa de internet só para baixar o three.js. O arquivo único não tem a realidade virtual: ela precisa do simulador iniciado pelo HUB ou pelo INICIAR_SIMULADOR.bat.
 
 ## 14. Problemas comuns
 
@@ -860,3 +862,152 @@ A simulação inteira roda no navegador. O comando `node tools/build-demo.js` ge
 | Quero começar do zero |  | Aba Bancada: "Repor componentes e fios" ou "Apagar tudo" (só desta sessão); no inversor, P0204 = 5 |
 | A bancada abriu em branco | A sua sessão está aberta em outra aba, ou esta é uma aba nova com todas em uso | Clique em "Sessão", no topo, e escolha a sua em "Abrir aqui" |
 | Apareceu a montagem de outra pessoa | Aba nova continuou a última bancada livre deste navegador | Clique em "Sessão" e em "Nova sessão em branco nesta aba" |
+
+## 15. Realidade virtual no celular
+
+Com o celular num óculos simples (tipo VR Box), você entra no laboratório e fica diante **da bancada que montou na tela do PC**: os mesmos componentes, os mesmos fios, os mesmos parâmetros. De óculos você olha em volta, anda, **aperta botões, gira chaves, mexe no potenciômetro, usa as teclas do inversor**, lê o multímetro e o osciloscópio e abre o motor no ar, na sua frente.
+
+![Os dois olhos: a bancada vista de dentro do óculos](guia/vr-oculos.jpg)
+
+### O que precisa
+
+- o simulador iniciado pelo HUB ou pelo **INICIAR_SIMULADOR.bat** (o arquivo único de `dist/` não tem a realidade virtual);
+- um celular com navegador (Chrome no Android, Safari no iPhone) no **mesmo Wi-Fi** do PC;
+- um óculos de encaixar o celular (VR Box, Cardboard e parecidos);
+- controle Bluetooth: **opcional**. Sem ele, tudo se faz pelo olhar.
+
+### Como entrar
+
+1. **Monte a bancada no PC** como sempre (ou use uma montagem pronta da aba Bancada).
+2. Clique em **Realidade virtual**, embaixo, junto dos botões de vista. Abre uma janela com um QR Code.
+3. Escolha na janela **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth.
+4. Aponte a câmera do celular para o QR Code e abra o endereço.
+5. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular.
+6. Na tela de preparo, confira a primeira linha: **"Sua bancada do PC está aqui"**, com o número de componentes e de fios.
+7. Toque em **Entrar com o óculos**, deite o celular e encaixe no óculos. No iPhone, permita **Movimento e orientação** quando ele perguntar.
+
+![A janela do QR Code na tela do PC](guia/vr-janela-qr.png)
+
+![A tela de preparo no celular](guia/vr-preparo.png)
+
+### Comando pelo olhar (sem controle)
+
+Uma **mira** (um anel) acompanha o seu olhar. Quando ela chega perto de um comando, gruda nele e aparece o nome. Pare o olhar: **o anel enche em 1 segundo e aciona**. O tempo é ajustável na tela de preparo (0,6 a 2,5 s).
+
+| O que você olha | O que acontece |
+|---|---|
+| Botão pulsador | Aperta e **fica apertado enquanto você olha para ele**. Tirou o olhar, soltou. É assim que se dá o pulso de partida e de parada no comando a 3 fios. |
+| Chave seletora, chave geral, alavanca do disjuntor | Muda de posição uma vez. Para mudar de novo, tire o olhar e volte. |
+| Botão de emergência | Aciona e trava. Olhando de novo, destrava. |
+| Potenciômetro e botão do gerador de sinal | Aparecem **−** e **+** dos lados. Mantenha o olhar num deles: o valor sobe ou desce aos poucos. |
+| Inversor (display ou teclas) | Abre a **HMI ampliada** na sua frente: o display grande e as nove teclas. ▲, ▼ e JOG ficam apertadas enquanto você olha (com a repetição do inversor); as outras dão um toque. |
+| Multímetro | Abre o **multímetro ampliado**: o visor grande e as cinco funções. As pontas ficam onde você as deixou no PC. |
+| Osciloscópio | Abre o **osciloscópio ampliado**: a tela grande, AUTO, FILTRO, RUN/STOP, tempo, posição e volts por divisão. |
+| Motor | Abre o **motor no ar** (logo abaixo). |
+| Os seus pés | Abre o **menu**. |
+
+![Botão pulsador apertado pelo olhar](guia/vr-botao.jpg)
+
+![A HMI do inversor ampliada](guia/vr-hmi.jpg)
+
+![Potenciômetro com − e +](guia/vr-ajuste.jpg)
+
+**Menu do olhar.** Olhe para os seus pés: aparecem seis botões. O centro é um vão, então só baixar a cabeça não escolhe nada.
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | Leva ao ponto de observação seguinte |
+| Painel | Liga ou oculta o painel de informações (rede, inversor, Hz, A, rpm, multímetro). Começa oculto e fica à sua esquerda. |
+| Andar / Parar | Anda para onde você olha, a passo de gente, até escolher Parar |
+| Recentrar | Põe a bancada de novo à sua frente |
+| Etiquetas | Liga ou oculta as etiquetas do motor, do inversor e do que está na mira |
+| Abrir o motor / Fechar o motor | Vista explodida do motor, diante de você |
+
+![O menu do olhar](guia/vr-menu.jpg)
+
+### Comando pelo controle Bluetooth
+
+Você aponta a mira com a cabeça e **aperta o botão para acionar**. Com o controle escolhido, só olhar não aciona nada e o menu dos pés não abre.
+
+| No controle | O que faz |
+|---|---|
+| Joystick para a frente e para trás | Anda na direção do olhar |
+| Joystick para os lados | Gira o corpo em saltos de 30° |
+| Botão 0 (em geral o A) | Aciona o que está na mira. Segurado, mantém o botão pulsador ou a tecla apertados. |
+| Botão 1 (em geral o B) | Próximo ponto de observação |
+| Botão 2 (em geral o C ou X) | Abre e fecha o motor |
+| Botão 3 (em geral o D ou Y) | Recentrar |
+
+No computador (prévia): setas ou W A S D andam, **Enter**, espaço ou um clique acionam, N troca de ponto, M abre o motor, P liga o painel, R recentra, E liga as etiquetas.
+
+Os controles baratos se apresentam ao celular de jeitos diferentes. Na tela de preparo, em **Ajustes do óculos e do controle**, a última linha mostra o que o seu controle manda quando você aperta um botão. Se ele manda letras, marque **Meu controle manda letras (modo iCade)**.
+
+### O motor aberto na sua frente
+
+Olhe para o motor (ou escolha **Abrir o motor** no menu). As peças saem da bancada, sobem e abrem no ar, a cerca de 1 m de você, 25 % maiores que na bancada, **girando na rotação que o inversor estiver dando** (em câmera lenta). Olhe para uma peça: ela acende, e a caixa acima do motor diz o nome e para que serve.
+
+![O motor aberto diante de quem está de óculos](guia/vr-motor.jpg)
+
+| Botão no ar | O que faz |
+|---|---|
+| Montado, Meio aberto, Explodido | O quanto o motor abre |
+| Campo magnético | Polos N e S no entreferro, bobinas na cor da fase, corrente nas barras da gaiola e setas do fluxo, girando com o campo |
+| Corte | Corta a carcaça, as tampas e o estator ao meio, do lado de quem olha |
+| Carcaça transparente | Vê o campo e o rotor sem cortar |
+| Câmera lenta | 1/30, 1/6 ou 1/100 da rotação real |
+| **Fundo escuro** | Opcional. Ligado: as luzes do laboratório baixam e uma penumbra escurece o que fica atrás das peças. Desligado: o laboratório fica como estava. |
+| **Explicação** | Opcional. Liga ou oculta a caixa de texto acima do motor. |
+| Fechar o motor | Monta o motor de volta na bancada |
+
+As duas opções também estão na tela de preparo do celular, e o celular lembra o que você escolheu.
+
+![Com o campo magnético ligado](guia/vr-motor-campo.jpg)
+
+### Pontos de observação
+
+| Nº | Ponto | Para quê |
+|---|---|---|
+| 1 | De frente para a bancada | É onde você nasce: a bancada inteira à frente, a 1,6 m do painel. |
+| 2 | Painel de comando, de perto | Colado na mesa, diante dos botões e das chaves. O melhor lugar para acionar pelo olhar. |
+| 3 | Diante do inversor | De perto, para ver o display e abrir a HMI ampliada. |
+| 4 | Motor | De perto, olhando o motor de cima: o eixo, o disco de freio e a caixa de ligação. |
+| 5 | Multímetro e osciloscópio | Os dois instrumentos sobre a mesa. |
+| 6 | Ao lado da bancada | De lado, vendo a profundidade do painel, os cabos e o motor por trás. |
+| 7 | Do fundo do laboratório | O laboratório inteiro, com a bancada ao fundo. |
+
+Andando, você não atravessa as paredes nem a bancada.
+
+### A tela do PC acompanha
+
+- **O que você aciona de óculos acontece também na tela do PC**, e o contrário: quem estiver no PC pode virar uma chave ou mudar um parâmetro e o óculos acompanha.
+- **Mudou a montagem no PC** (fio, componente, tamanho do painel, tensão da rede): o óculos recebe a bancada nova em cerca de 1 segundo, sem sair da realidade virtual. A bancada volta energizada, mas o inversor reinicia, como ao religar.
+- **Espelho do óculos.** Com alguém de óculos, aparece na tela do PC o botão **Ver o que o óculos vê**: a cena passa a ser desenhada da cabeça da pessoa, para a turma acompanhar no projetor. Escolher uma vista sai do espelho.
+- Ligar fios, arrastar componentes e mover as pontas de prova continua sendo só na tela do PC.
+- Cada aba (cada sessão) tem o seu QR Code. Dois alunos no mesmo servidor não se misturam.
+
+![O espelho do óculos na tela do PC](guia/vr-espelho.png)
+
+### Problemas comuns da realidade virtual
+
+| O que acontece | O que fazer |
+|---|---|
+| O celular não abre o endereço | Confira se está no mesmo Wi-Fi; escolha outro endereço na lista da janela; libere a porta 8053 no firewall (INSTALAR.bat). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, use um roteador próprio. |
+| Abre, mas a imagem não acompanha a cabeça | A página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação". |
+| Aparece "a conexão não é particular" | É esperado. Avançado e Continuar (iPhone: Mostrar detalhes e visitar este site). |
+| Vejo duas imagens que não fecham | Ajustes do óculos: distância entre as lentes. |
+| A janela diz que a realidade virtual não iniciou | A porta 8053 está em uso por outro programa; a janela mostra o motivo. |
+| A tela de preparo diz "bancada de demonstração" | O celular não achou a sua bancada: a aba do PC foi fechada ou o QR Code é antigo. Abra de novo o botão Realidade virtual e leia o QR Code. |
+| Aciono sem querer | Aumente o **Tempo do olhar para acionar** na tela de preparo. |
+| Não consigo parar a mira num botão | Vá para o ponto **Painel de comando, de perto** (a mira gruda mais fácil de perto). |
+| O motor do óculos está parado e o do PC girando (ou o contrário) | As duas simulações rodam em paralelo; ao entrar, o inversor do óculos reinicia. Dê o comando de novo (tecla I, ou abra e feche a chave). |
+
+### O que é aproximação
+
+- **Duas simulações em paralelo.** O óculos e o PC rodam, cada um, a mesma bancada, e trocam os comandos. Podem diferir por frações de segundo; ao soltar uma tecla da HMI, o óculos manda ao PC o que está no display, para os dois ficarem iguais.
+- **Sem correção da distorção das lentes**; o campo de visão é estimado pelo tamanho da tela (dá para ajustar).
+- **A cabeça só gira** (3 graus de liberdade): inclinar o corpo ou dar um passo de verdade não move a câmera. Para chegar perto, use os pontos ou ande.
+- **O motor aberto, a penumbra e as luzes que baixam** são recurso de aula, não uma cena real: nenhum motor abre no ar.
+- **O laboratório em volta** (paredes, armário, quadro, mesas) é cenário: só a bancada é simulada.
+- **O som** é um clique ao acionar e o bipe de continuidade do multímetro, sem posição no espaço.
+
+Testado aqui por programa, com um celular emulado. **Não foi testado com celular, óculos e controle de verdade**, nem em iPhone, nem numa rede Wi-Fi real.

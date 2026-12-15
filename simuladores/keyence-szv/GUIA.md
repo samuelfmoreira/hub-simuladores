@@ -22,6 +22,7 @@ Nos dois modos, **quem para o robô é a OSSD**. O CLP nunca liga a potência do
 | **↺ Zerar tudo** (topo) | Volta ao estado de fábrica: sem configuração (**WAITING FOR CONFIGURATION**), senha **1111**, históricos vazios, bancada sem defeitos, corpo de prova e carrinho guardados, célula parada e sem comunicação, CLP de teste desligado. O SZ-V reinicia (8 s). |
 | **«** (barra das abas) | Oculta o painel da esquerda; a cena 3D ocupa a tela toda. **» Painel**, na barra de vistas, traz de volta. A tela lembra a escolha. |
 | **Display** (barra de vistas) | Câmera de frente para o display do SZ-V. As **4 teclas e o BACK do aparelho em 3D funcionam como no real** (as mesmas funções das teclas da aba SZ-V). Clicar no SZ-V em 3D também leva a esta vista. |
+| **Realidade virtual** (barra de vistas) | Abre a janela com o QR Code para o celular entrar na célula, com o óculos. Quem entra como pessoa anda pela área e é detectado pelo SZ-V. Veja **Realidade virtual no celular (óculos)**, mais abaixo. |
 
 Os atalhos servem para o professor preparar a aula ou recomeçar do zero. Para aprender, faça a configuração pelo **SZ-V Configurator** (Parte 2).
 
@@ -49,6 +50,149 @@ No modo pessoa, **quem para o robô é o SZ-V**, pela zona de proteção que est
 - **sem configuração, com a zona pequena demais ou com o SZ-V em erro, você chega até a mesa e o robô não para.** É a melhor demonstração de por que a zona precisa ser calculada.
 
 ![Modo pessoa: dentro da zona de proteção, o SZ-V em interlock e o robô sem potência](guia/andar-pessoa.png)
+
+## Ocultar e reexibir o que fica sobre a cena 3D
+
+Tudo o que fica por cima da cena 3D pode ser ocultado para deixar a célula limpa (numa aula, num vídeo, num print) e reexibido depois.
+
+- **Cada camada tem o seu botão de ocultar:**
+  - ✕ no fim da barra de vistas;
+  - **Ocultar** no painel do modo Andar;
+  - ✕ em cima dos botões de toque;
+  - — na barra do espelho do óculos;
+  - — nas janelas do SZ-V Configurator e do Guia, que minimizam.
+- **O botão 👁, no canto de cima à direita da cena, nunca some.** Ele mostra quantas camadas estão ocultas e abre a lista para reexibir ou ocultar cada uma:
+  - botões de vista;
+  - rótulos da cena;
+  - painel do modo Andar;
+  - botões de toque;
+  - barra do espelho;
+  - janelas do Configurator e do Guia.
+- **Ocultar tudo:** tecla **H**, ou o botão na lista. Some tudo, inclusive as janelas abertas, e fica só o 👁. **H** de novo, ou um clique no 👁, traz tudo de volta como estava.
+- Ocultar não desliga nada: o modo Andar continua andando, o espelho continua espelhando e o Configurator continua com o que estava aberto.
+- O que você ocultou fica guardado neste navegador. "Ocultar tudo" não fica: ao abrir de novo, tudo aparece.
+
+## Realidade virtual no celular (óculos)
+
+O botão **Realidade virtual**, junto dos botões de vista, leva a célula para dentro de um óculos do tipo VR Box: o celular vai no óculos e mostra a **mesma célula da tela**, ao vivo, em dois olhos. A cabeça comanda o olhar.
+
+A diferença para os outros simuladores do HUB: aqui **quem está de óculos é uma pessoa dentro da célula**. Ela anda pela área, e o SZ-V a detecta como detecta qualquer pessoa. Entrou na zona de proteção, a OSSD desliga e o robô para.
+
+![A pessoa de óculos parada na zona de proteção, vista pela tela do PC: OSSD desligada, robô sem potência](guia/vr-pessoa-pc.png)
+
+### O que precisa
+
+- Um celular com giroscópio, no **mesmo Wi-Fi** do PC do simulador.
+- Um óculos do tipo VR Box ou Cardboard.
+- Controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.
+
+### Como entrar
+
+1. Na tela do simulador, clique em **Realidade virtual**. Abre uma janela com um QR Code.
+2. Escolha **quem entra de óculos**: *Uma pessoa* (o SZ-V enxerga e para o robô) ou *Só câmera* (passeio, nada percebe).
+3. Escolha **como a pessoa vai andar e escolher**: *Pelo olhar* (sem controle) ou *Pelo controle Bluetooth*.
+4. Aponte a câmera do celular para o QR Code e abra o endereço. As duas escolhas já vão dentro dele.
+5. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular.
+6. Espere as duas primeiras luzes ficarem verdes (ligado ao simulador, célula carregada) e toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando ele perguntar.
+7. Deite o celular, encaixe no óculos e olhe em volta.
+
+Sem óculos também funciona: o botão **Ver sem óculos** mostra a cena em um olho só, e o celular vira uma janela que você move com a mão.
+
+![Janela do QR Code na tela do PC](guia/vr-janela-qr.png)
+
+![Tela de preparo no celular](guia/vr-preparo.png)
+
+![Dentro do óculos: uma imagem para cada olho](guia/vr-dois-olhos.png)
+
+### Andar e ser detectado
+
+Quem entra como **pessoa** nasce na área do operador, fora das zonas. As pernas dela passam a existir no plano do laser, 12 cm atrás dos olhos, e aparecem no display, no Configurator e nas distâncias da rede, como qualquer objeto. Na tela do PC (e no óculos dos colegas) ela aparece de corpo inteiro. Olhando para baixo, ela vê o próprio corpo.
+
+| Onde a pessoa está | O que acontece | Aviso que aparece no olhar |
+| --- | --- | --- |
+| Fora das zonas | nada: o SZ-V não detecta | Fora das zonas: o SZ-V não detecta você |
+| Zona de aviso (amarela) | o SZ-V sinaliza, a OSSD continua ligada e o robô continua | Zona de aviso: o robô continua |
+| Zona de proteção (vermelha) | a OSSD desliga no tempo de resposta, K1/K2 abrem e o robô fica sem potência | ZONA DE PROTEÇÃO: robô parado |
+| Saiu da zona de proteção | com interlock manual, o robô **não** volta sozinho | Interlock: falta RESET e PARTIDA |
+
+Para o robô voltar, a pessoa sai da zona e **quem está na tela do PC** dá o **RESET** e a **PARTIDA** na coluna de comando. Para uma demonstração contínua, ligue o **Operador automático** na aba Célula.
+
+Quem para o robô é o SZ-V, pela zona que está configurada. Por isso vale o mesmo aviso do modo Andar: **sem configuração transferida, com a zona pequena demais ou com o SZ-V em erro, a pessoa chega até a mesa e o robô não para.** O aviso no olhar diz "Atenção: o SZ-V não está protegendo".
+
+No teste daqui, com a configuração de exemplo (resposta de 160 ms), a OSSD desligou 94 ms depois de a pessoa entrar na zona de proteção.
+
+A pessoa não atravessa paredes, cerca, mesa, coluna de comando, palete, esteira, carrinho nem corpo de prova: ela para no obstáculo, como no modo Andar.
+
+![Dentro da zona de proteção: o aviso aparece no olhar e o robô está parado](guia/vr-protecao.png)
+
+O celular **não aperta botão e não muda parâmetro nenhum**. A coluna de comando, o display e o SZ-V Configurator continuam só na tela do PC. O único efeito de quem está de óculos é o de uma pessoa de verdade: ser detectada.
+
+### Sem controle: o menu do olhar
+
+Olhe para os seus pés: aparece um menu com seis botões. Fique olhando um botão por 1 segundo para escolher. Levantar a cabeça fecha o menu.
+
+| Botão | O que faz |
+| --- | --- |
+| Próximo ponto | leva ao próximo ponto de observação |
+| Painel | liga ou oculta o painel de informações (OSSD, zonas, robô), que fica à esquerda |
+| Andar / Parar | anda para onde você olha (1,2 m/s) até você escolher Parar |
+| Recentrar | volta a olhar na direção do ponto; se você já saiu andando, vira você de frente para o SZ-V |
+| Etiquetas | liga ou oculta as etiquetas do SZ-V, do robô e da coluna de comando |
+| Zonas | esconde ou mostra as zonas e o plano do laser no piso |
+
+O botão **Zonas** é o recurso desta célula. No equipamento real ninguém enxerga a zona: com as zonas ocultas, a pessoa só descobre onde ela começa quando o robô para.
+
+![Menu do olhar: aparece ao olhar para os pés, junto do próprio corpo](guia/vr-menu.png)
+
+### Com controle Bluetooth
+
+O joystick para a frente anda na direção do olhar (1,4 m/s; com o gatilho, corre). Para os lados, gira o corpo em saltos de 30°. Os quatro botões principais fazem: próximo ponto, painel, zonas e recentrar.
+
+Controles baratos se apresentam ao celular de jeitos diferentes. Nos **Ajustes do óculos e do controle**, na tela de preparo, a última linha mostra o sinal que o seu controle manda: é por ali que se confere se ele foi reconhecido.
+
+### Pontos de observação
+
+<!-- pontos-vr:inicio (esta tabela é escrita por tools/gerar-guia.py a partir de public/js/vr.js: não edite à mão) -->
+| Nº | Ponto | Onde fica (olhando do SZ-V para a área do operador) | A pessoa é detectada ali? |
+| --- | --- | --- | --- |
+| 1 | Área do operador, visão geral | 1,8 m à direita e 4,8 m à frente do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
+| 2 | De frente para o SZ-V, fora das zonas | 0,0 m à direita e 3,5 m à frente do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
+| 3 | Coluna de comando | 2,3 m à esquerda e 2,6 m à frente do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
+| 4 | Ao lado da célula, vendo o robô | 3,5 m à esquerda e 1,9 m atrás do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
+| 5 | Esteira de saída | 4,1 m à direita e 1,5 m atrás do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
+| 6 | Do alto | 1,5 m à direita e 6,3 m à frente do SZ-V, com os olhos a 3,7 m do piso | não: lá de cima ela não está na célula |
+<!-- pontos-vr:fim -->
+
+![Planta da célula com os pontos de observação numerados (grade de 1 m)](guia/vr-planta.png)
+
+### Espelho do óculos
+
+Quando alguém entra de óculos, aparece na tela do PC o botão **Ver o que o óculos vê**. Com ele, a cena da tela passa a ser desenhada da cabeça da pessoa: a turma acompanha pelo projetor. A faixa embaixo diz o ponto, o comando e se ela entrou como pessoa. **Sair do espelho** (ou qualquer botão de vista) devolve a câmera.
+
+![Espelho do óculos na tela do PC](guia/vr-espelho.png)
+
+### Problemas comuns da realidade virtual
+
+| O que acontece | O que fazer |
+| --- | --- |
+| O celular não abre o endereço | confira se está no mesmo Wi-Fi; escolha outro endereço na lista da janela; libere a porta 8240 no firewall (`INSTALAR.bat`). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, use um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | a página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação" quando perguntar |
+| Aparece "a conexão não é particular" | é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site) |
+| Vejo duas imagens que não fecham | Ajustes → distância entre as lentes |
+| A imagem trava ou o celular esquenta | Ajustes → Imagem leve |
+| A janela diz que a realidade virtual não iniciou | a porta 8240 está em uso por outro programa; a janela mostra o motivo |
+| Entrei na zona e o robô não parou | o SZ-V está sem configuração, em erro ou com a zona pequena (é o comportamento real); ou a entrada foi como "Só câmera"; ou você está no ponto "Do alto" |
+| O robô não volta depois que saí da zona | falta o RESET e a PARTIDA na coluna de comando (tela do PC), ou ligue o Operador automático |
+
+### O que é aproximação na realidade virtual
+
+- A cabeça só gira (3 graus de liberdade): inclinar o corpo ou dar um passo de verdade não move a câmera. Anda-se pelo menu do olhar ou pelo controle.
+- O corpo acompanha a direção do olhar e fica na mesma pose (não anima o passo). O laser enxerga duas pernas de Ø110 mm.
+- Não há correção da distorção das lentes, e o campo de visão é estimado pelo tamanho da tela (há ajuste manual).
+- O óculos mostra o estado com o atraso da rede. Não foi medido em Wi-Fi real.
+- O display do SZ-V dentro do óculos mostra a tela de estado. Os menus que o professor abre no display da tela do PC não aparecem lá.
+- Até 8 óculos contam como pessoa ao mesmo tempo; os demais só observam.
+- Se o celular parar de mandar sinal (tela bloqueada, Wi-Fi caiu), a pessoa some da célula depois de 3 s.
 
 ## Visão geral
 
@@ -330,5 +474,5 @@ Muting e override, encoder (AGV), pontos de referência, mais de uma cabeça, mu
 ## Instalar e usar fora do HUB
 
 1. Rode **INSTALAR.bat** (instala o Node.js se precisar).
-2. Rode **INICIAR_SIMULADOR.bat**: a tela abre em http://localhost:3240. Sem o HUB, o Modbus usa a porta 5020 e o EtherNet/IP escuta em todas as placas.
+2. Rode **INICIAR_SIMULADOR.bat**: a tela abre em http://localhost:3240. Sem o HUB, o Modbus usa a porta 5020 e o EtherNet/IP escuta em todas as placas. A realidade virtual no celular usa a porta 8240 (HTTPS); para o celular alcançar o PC, aceite liberar as portas no firewall quando o **INSTALAR.bat** perguntar.
 3. **TESTAR.bat** roda os testes do núcleo e do programa; a última linha deve dizer "0 falha(s)".

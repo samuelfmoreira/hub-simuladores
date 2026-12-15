@@ -5,6 +5,12 @@ Modbus TCP** com o CLP e **a câmera (simulador Keyence CV-X480) fala EtherNet/I
 
 ![A célula em produção](guia/tela-geral.webp)
 
+A célula fica dentro de um **galpão de fábrica**: recebe as peças da estação de montagem da Linha 07, tem a
+eletrocalha e o ar comprimido descendo até ela, e em volta estão o porta-paletes, os quadros elétricos, a passarela
+de pedestres e a doca. Dá para ver tudo isso de dentro, com o celular num óculos de **realidade virtual** (seção 11).
+
+![Vista Fábrica: a estação de montagem entrega as placas à esteira da célula](guia/vista-fabrica.webp)
+
 ## 1. O que a célula faz
 
 1. As placas chegam pela esteira **fora de posição**: deslocadas de lado e giradas alguns graus. Parte delas tem
@@ -76,16 +82,20 @@ O modo **Manual** liga cada atuador com um clique na aba Sinais. Serve para test
 | Parte | O que mostra |
 |---|---|
 | Barra de cima | **⚡ Demonstração pronta**, quem comanda (CLP virtual, CLP real ou Manual), estado do Modbus TCP e do CV-X480 (programa carregado, Run ou Setup) |
-| Vistas | Geral, Câmera, Robô, Bandeja, Motor, Topo, Operador. Arraste para girar, role para aproximar |
+| Vistas | Geral, Câmera, Robô, Bandeja, Motor, Topo, Operador e **Fábrica** (a célula dentro da linha, com o galpão ao fundo). Arraste para girar, role para aproximar |
 | Quadro **Câmera** | a última foto, OK/NG e a posição medida em pixels e em milímetros |
 | Monitor dentro da célula | a mesma foto, como o monitor da máquina |
 | Painel do operador | LIGA, DESLIGA, RESET, EMERGÊNCIA e a porta. Também dá para clicar nos botões e na porta no 3D |
 | Indicadores | boas na bandeja, refugo correto, bandejas, peças por minuto e os quatro erros |
 | **Tela do CV-X** | abre o simulador da câmera dentro da célula, em três tamanhos (veja abaixo) |
 | **Painel** | abas Sinais, Conexões, Processo e Eventos. O **»** ao lado das abas oculta o painel; o botão Painel mostra de novo |
-| Botão **–** dos quadros (ou clique no título do quadro) | oculta a imagem da câmera, os botões do operador ou os indicadores, para deixar o 3D livre. O **+** (ou o título de novo) mostra outra vez. O navegador lembra a escolha |
+| Botão **–** de cada quadro | oculta aquele quadro e deixa só uma etiqueta pequena com o **+**, que mostra de novo. Tudo que fica por cima do 3D tem o seu: a barra de **Vistas**, a imagem da **Câmera**, os botões do **operador**, os **Indicadores**, o **aviso** amarelo e a faixa do espelho do óculos. Na Câmera e nos Indicadores, clicar no título faz o mesmo. O navegador lembra a escolha |
+| **Limpar tela** (barra de cima) | oculta todos esses quadros de uma vez, para o 3D ficar livre. O botão vira **Mostrar quadros** e traz todos de volta |
+| **Realidade virtual** (barra de cima) | abre a janela com o QR Code para o celular entrar na célula (seção 11) |
 
 ![Vista Câmera: a placa parada no campo da imagem, o robô esperando e a bandeja](guia/vista-camera.webp)
+
+![Depois de Limpar tela: cada quadro vira uma etiqueta com o +, e o botão passa a se chamar Mostrar quadros](guia/tela-limpa.webp)
 
 ### A tela do CV-X junto com o 3D
 
@@ -481,6 +491,7 @@ Responda **s** à pergunta "Rodar SEM a correção do Sistema de Visão?" para v
 | Placas tortas no berço | a correção não está chegando: veja os valores na aba Sinais |
 | Modbus "procurando o CLP" | servidor Modbus do CLP parado, IP ou porta errados, ou firewall |
 | Modbus "endereço não existe" | o servidor tem menos coils ou registradores do que a célula usa |
+| Realidade virtual: o celular não abre, a imagem não acompanha a cabeça ou vejo duas imagens | veja a tabela de problemas da seção 11 |
 
 ## 10. O que é simulado e o que não é
 
@@ -495,6 +506,140 @@ Responda **s** à pergunta "Rodar SEM a correção do Sistema de Visão?" para v
 - A imagem 3D da placa usa o mesmo gerador de imagens do CV-X480. Se o CV-X480 ganhar peças novas, a célula
   precisa ser atualizada junto.
 - A ligação entre a célula e o CV-X480 é exclusiva dos simuladores e não existe na máquina real.
+- O galpão é cenário: a estação de montagem, os quadros elétricos, o porta-paletes, a eletrocalha e o ar comprimido
+  não funcionam nem trocam dados com o CLP. As placas aparecem dentro da entrada da esteira e as bandejas aparecem e
+  somem nas pontas do transportador de roletes: não há o magazine de bandejas nem a máquina seguinte.
+- Realidade virtual: as aproximações estão no fim da seção 11.
 - O exemplo em ST foi escrito a partir da lógica em JavaScript que foi testada com Modbus TCP e EtherNet/IP reais
   entre os simuladores. **Ele não foi compilado nem testado no CODESYS**: confira nomes de tipos e temporizadores.
 - Com o CODESYS real e com CLP físico, a célula ainda não foi testada.
+
+## 11. Realidade virtual no celular
+
+Com o celular num óculos de realidade virtual (tipo VR Box ou Cardboard), o aluno fica **dentro do galpão, ao lado
+da célula**: a mesma célula da tela, se mexendo ao vivo, com as informações do processo em tempo real. Ele troca de
+ponto de observação, anda pela fábrica e vê a última foto do Sistema de Visão em tamanho grande.
+
+O celular **só observa**. Nada do que se faz de óculos comanda a célula: quem aperta LIGA, abre a porta ou programa
+o CLP continua sendo quem está no computador. O treinamento com o CLP e o botão Demonstração pronta não mudam.
+
+### O que precisa
+
+- um celular com giroscópio (Android ou iPhone) e um óculos tipo VR Box. Sem óculos também funciona, pelo botão
+  **Ver sem óculos**;
+- o celular no **mesmo Wi-Fi** do computador do simulador;
+- controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.
+
+### Como entrar
+
+1. No computador, clique em **Realidade virtual**, na barra de cima. Abre a janela com o QR Code.
+2. Na janela, escolha como a pessoa vai comandar: **pelo olhar** (sem controle) ou **pelo controle Bluetooth**.
+3. Aponte a câmera do celular para o QR Code e abra o endereço.
+4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado
+   próprio. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**.
+   O aviso aparece uma vez por celular.
+5. Espere as duas primeiras luzes ficarem verdes (ligado ao simulador e célula carregada) e toque em
+   **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando ele perguntar.
+6. Deite o celular, encaixe no óculos e olhe em volta.
+7. Para sair: toque na tela e escolha **Sair**.
+
+![A janela do botão Realidade virtual: QR Code, endereço e a escolha do comando](guia/vr-janela-qr.webp)
+
+![A tela de preparo no celular, antes de encaixar no óculos](guia/vr-preparo.webp)
+
+![Dentro do óculos: uma imagem para cada olho. Aqui, da passarela de pedestres](guia/vr-dois-olhos.webp)
+
+### Comando pelo olhar (sem controle)
+
+Olhe para os seus **pés**: aparece um menu com seis botões. Fique olhando um botão por **1 segundo** para escolher.
+A barrinha verde do botão mostra o tempo. Levantar a cabeça fecha o menu.
+
+| Botão | O que faz |
+|---|---|
+| **Próximo ponto** | leva ao próximo ponto de observação |
+| **Painel** | mostra ou oculta o painel de informações, que fica à sua **esquerda** |
+| **Andar** / **Parar** | anda para onde você olha (1,2 m/s) até escolher Parar |
+| **Recentrar** | põe a célula de novo à sua frente |
+| **Etiquetas** | mostra ou oculta as etiquetas sobre a célula (Sistema de Visão, Robô, Bandeja, Esteira) |
+| **Foto** | mostra ou oculta a última foto do Sistema de Visão, que fica à sua **direita** |
+
+![O menu do olhar, aos pés](guia/vr-menu.webp)
+
+### Comando pelo controle Bluetooth
+
+| No controle | O que faz |
+|---|---|
+| Joystick para frente e para trás | anda na direção do olhar (1,4 m/s; com o gatilho, corre) |
+| Joystick para os lados | gira o corpo em saltos de 30° |
+| Botão A | próximo ponto |
+| Botão B | painel |
+| Botão C | foto do Sistema de Visão |
+| Botão D | recentrar |
+
+Os controles baratos variam muito. Se os botões não responderem assim, abra **Ajustes do óculos e do controle** na
+tela de preparo: a última linha mostra o que o controle está mandando. Tocar na tela, em qualquer momento, mostra
+**Próximo ponto**, **Recentrar** e **Sair**.
+
+### Os pontos de observação
+
+| Nº | Ponto | O que se vê |
+|---|---|---|
+| 1 | Passarela de pedestres, visão geral | a linha inteira: a estação de montagem, a célula e o galpão. É onde a pessoa começa |
+| 2 | Posto do operador | a botoeira, a porta, o sinaleiro e o monitor, como o operador vê |
+| 3 | Câmera do Sistema de Visão, de perto | agachado diante da câmera: a placa parando no campo da imagem, o flash e o robô |
+| 4 | Robô e bandeja | do lado da saída: o robô colocando as placas nos berços |
+| 5 | Entrada das placas | a ligação entre a estação de montagem e a esteira da célula |
+| 6 | Por trás: controlador do robô | o armário do robô, os eletrodutos que descem da eletrocalha e o ar comprimido |
+| 7 | Do alto | a 3,2 m, para entender o arranjo |
+
+Andando, a pessoa não atravessa a célula, a estação de montagem, o guarda-corpo, o porta-paletes nem os quadros:
+ela para e desliza ao longo deles, como numa visita à fábrica.
+
+![Os sete pontos de observação e a planta do galpão](guia/vr-pontos.webp)
+
+### O painel e a foto do Sistema de Visão
+
+O **painel** (à esquerda do olhar) mostra quem comanda a célula (CLP virtual, CLP real ou Manual), o estado, o
+produto, a velocidade da esteira, os berços ocupados, a etapa do robô, o resultado do Sistema de Visão (OK ou NG e a
+correção em X, Y e ângulo) e a produção. Ele começa oculto.
+
+A **foto** (à direita do olhar) é o mesmo desenho do monitor que está dentro da célula: programa, imagem, OK ou NG,
+as ferramentas e os valores medidos. De longe o monitor da célula não se lê no óculos; por isso ele aparece grande.
+
+Os dois ficam quase apagados quando se olha para a frente e acendem quando a cabeça vira para eles.
+
+![O painel de informações, à esquerda do olhar](guia/vr-painel.webp)
+
+![A última foto do Sistema de Visão, à direita do olhar](guia/vr-foto.webp)
+
+### O espelho do óculos (para a turma acompanhar)
+
+Quando alguém entra de óculos, aparece na barra de cima o botão **Ver o que o óculos vê**. Com ele, a tela do
+computador (e o projetor) mostra ao vivo o que a pessoa está vendo. Uma faixa diz o ponto de observação e o comando.
+Com dois ou mais óculos, a faixa tem uma lista para escolher qual mostrar. **Sair do espelho** devolve a câmera para
+onde estava; clicar numa vista também sai.
+
+![Espelho do óculos: a tela do computador mostra o que a pessoa de óculos vê](guia/vr-espelho.webp)
+
+### Problemas comuns da realidade virtual
+
+| O que acontece | O que fazer |
+|---|---|
+| O celular não abre o endereço | conferir se está no mesmo Wi-Fi; escolher outro endereço na lista da janela (quando o computador tem mais de um); liberar a porta **8062** no firewall, rodando `LIBERAR_FIREWALL_VR.bat` como administrador. Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, usar um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | a página foi aberta por `http://` (digitada à mão). Usar o QR Code. No iPhone, permitir **Movimento e orientação** |
+| Aparece "a conexão não é particular" | é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site) |
+| Vejo duas imagens que não fecham | na tela de preparo, Ajustes → **Distância entre as lentes** |
+| A imagem está lenta ou o celular esquenta | Ajustes → **Imagem leve** |
+| A janela diz que a realidade virtual não iniciou | a porta 8062 está em uso por outro programa; a janela mostra o motivo |
+| A cena ficou escura de repente | o celular perdeu a imagem 3D (troca de aplicativo ou pouca memória). A página recarrega sozinha quando a imagem volta; toque em Entrar de novo |
+
+### O que é aproximação na realidade virtual
+
+- Não há correção da distorção das lentes, e o campo de visão é estimado pelo tamanho da tela do celular (há ajuste
+  manual).
+- A cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera.
+- O óculos mostra a célula com o atraso da rede. Esse atraso não foi medido numa rede Wi-Fi real.
+- No celular a imagem não tem o acabamento da qualidade Alta da tela do computador (sombras de contato e brilho).
+- Não há som.
+- A realidade virtual usa a porta **8062** (a da tela mais 5000), em HTTPS, com um certificado gerado pelo próprio
+  simulador e guardado na pasta `data/`.

@@ -1,6 +1,7 @@
 // Tela do simulador: estado ao vivo por SSE ("r" rápido e "l" lento), comandos por POST, smartPAD, célula 3D e gavetas.
 import { criarSmartPad } from './smartpad.js';
 import { criarCena } from './cena3d.js';
+import { ligarVR } from './tela-vr.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -10,7 +11,7 @@ async function cmd(c) {
   try { const r = await fetch('api/comando', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c) }); return await r.json(); }
   catch (e) { return { ok: false, erro: 'sem resposta do simulador' }; }
 }
-function dica(txt) { const d = $('#dicaSim'); d.innerHTML = '<b>Simulador:</b> ' + esc(txt); d.hidden = false; clearTimeout(tDica); tDica = setTimeout(() => { d.hidden = true; }, 9000); }
+function dica(txt) { const d = $('#dicaSim'); d.innerHTML = '<b>Simulador:</b> ' + esc(txt) + '<button class="tg-x" title="Fechar a dica" aria-label="Fechar a dica">×</button>'; d.querySelector('.tg-x').onclick = () => { clearTimeout(tDica); d.hidden = true; }; d.hidden = false; clearTimeout(tDica); tDica = setTimeout(() => { d.hidden = true; }, 9000); }
 function acao(a) {                                             // cliques na cena 3D
   if (a === 'porta') cmd({ tipo: 'porta', aberta: R.porta }); else if (a === 'emergCel') cmd({ tipo: 'emergCel', on: !R.emergCel });
   else if (a === 'protOk') cmd({ tipo: 'protOk' }); else if (a === 'partida') cmd({ tipo: 'celula', acao: 'partida' });
@@ -21,7 +22,16 @@ function acao(a) {                                             // cliques na cen
 const pad = criarSmartPad($('#smartpad'), { cmd, dica });
 const cena = criarCena($('#cena3d'), { acao });
 
-document.querySelectorAll('#vistas button').forEach((b) => b.onclick = () => cena.vista(b.dataset.vista));
+// ---------------------------------------------------------------- realidade virtual: janela do QR Code e espelho do óculos (o celular só observa)
+const vr = ligarVR({
+  cena, chave: 'kuka', textoRecurso: 'alcance do robô visível',
+  aoRecurso: (on) => cena.opcao('envelope', on || $('#opEnvelope').checked),          // a pessoa de óculos ligou "Alcance": a tela do PC mostra o mesmo envelope
+  filtroForte: (p) => { const A = cena.geo().alcance; return !/^Carona/.test(p.ponto) && p.p[1] < 2.3 && Math.hypot(p.p[0] - A.c[0] / 1000, p.p[2] + A.c[1] / 1000) < A.r / 1000; },   // ela pisou dentro do círculo de alcance (pose em metros da cena): tom vermelho, igual ao do óculos
+});
+{ const v = $('#vistas'), pos = () => { $('#demoFaixa').style.top = (v.offsetTop + v.offsetHeight + 6) + 'px'; }; new ResizeObserver(pos).observe(v); pos(); }   // a faixa da demonstração fica logo abaixo da barra de vistas, com uma ou duas linhas de botões
+let vrPorta = 0; fetch('api/vr').then((r) => r.json()).then((j) => { if (j.ok) vrPorta = j.porta; }).catch(() => {});
+
+document.querySelectorAll('#vistas button[data-vista]').forEach((b) => b.onclick = () => { vr.sairDoEspelho(); cena.vista(b.dataset.vista); });
 for (const [id, k] of [['opPontos', 'pontos'], ['opRastro', 'rastro'], ['opEixos', 'eixos'], ['opRotulos', 'rotulos'], ['opEnvelope', 'envelope']]) $('#' + id).onchange = (e) => cena.opcao(k, e.target.checked);
 $('#selCenario').onchange = (e) => cmd({ tipo: 'cenario', id: e.target.value });
 document.querySelectorAll('[data-gaveta]').forEach((b) => b.onclick = () => { gaveta = gaveta === b.dataset.gaveta ? null : b.dataset.gaveta; desGaveta(true); });
@@ -35,11 +45,36 @@ function menuDemo(abrir) {
   const m = $('#demoMenu'); m.hidden = !abrir; if (!abrir) return;
   $('#demoLista').innerHTML = DEMOS.map(([id, t, d], i) => `<button class="op ${i ? '' : 'prim'}" data-demo="${id}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('');
   const r = $('#btDemo').getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px';
-  m.querySelectorAll('[data-demo]').forEach((b) => b.onclick = async () => { menuDemo(false); const res = await cmd({ tipo: 'demonstracao', on: true, cen: b.dataset.demo }); if (res && res.ok === false && res.erro) dica(res.erro); else cena.vista('processo'); });
+  m.querySelectorAll('[data-demo]').forEach((b) => b.onclick = async () => { menuDemo(false); const res = await cmd({ tipo: 'demonstracao', on: true, cen: b.dataset.demo }); if (res && res.ok === false && res.erro) dica(res.erro); else if (!vr.espelhando()) cena.vista('processo'); });
 }
 $('#btDemo').onclick = (e) => { e.stopPropagation(); if (L && L.demonst) cmd({ tipo: 'demonstracao', on: false }); else menuDemo($('#demoMenu').hidden); };
 $('#demoFim').onclick = () => cmd({ tipo: 'demonstracao', on: false });
 document.addEventListener('click', (e) => { if (!$('#demoMenu').hidden && !e.target.closest('#demoMenu')) menuDemo(false); });
+// ---------------------------------------------------------------- ocultar / reexibir o que fica sobre a cena 3D
+// Cada painel recolhe pelo próprio botão (◂ / –); "Ocultar painéis" (ou a tecla P) esconde todos e deixa só o botão para trazê-los de volta.
+// A escolha fica neste navegador (localStorage 'kukaCamadas').
+const camadas = (() => { try { return JSON.parse(localStorage.getItem('kukaCamadas')) || {}; } catch (e) { return {}; } })();
+const ALVO = { vistas: '#vistas', opcoes: '#opcoes', demo: '#demoFaixa', esp: '#espBarra' };
+function aplicaCamadas() {
+  for (const [k, sel] of Object.entries(ALVO)) {
+    const el = $(sel), min = !!camadas[k]; el.classList.toggle('min', min);
+    const tg = el.querySelector('.tg'); if (!tg) continue;
+    if (k === 'vistas') { tg.textContent = min ? 'Vistas ▸' : '◂'; tg.title = min ? 'Mostrar os botões de vista' : 'Recolher os botões de vista'; }
+    else { tg.textContent = min ? '+' : '–'; tg.title = min ? 'Mostrar' : 'Recolher'; }
+  }
+  if (camadas.opcoes) $('#opcoes .op-topo b').textContent = 'Exibir'; else $('#opcoes .op-topo b').textContent = 'Exibir na cena';
+  const limpa = !!camadas.todas; $('.cena').classList.toggle('limpa', limpa);
+  $('#btCamadas').innerHTML = (limpa ? 'Mostrar painéis' : 'Ocultar painéis') + ' <kbd>P</kbd>';
+  try { localStorage.setItem('kukaCamadas', JSON.stringify(camadas)); } catch (e) { /* sem armazenamento: vale só nesta aba */ }
+}
+document.querySelectorAll('.cena [data-camada]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const k = b.dataset.camada; camadas[k] = !camadas[k]; aplicaCamadas(); }));
+$('#btCamadas').onclick = () => { camadas.todas = !camadas.todas; aplicaCamadas(); };
+window.addEventListener('keydown', (e) => {
+  if ((e.key !== 'p' && e.key !== 'P') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;   // digitando no smartPAD ou num campo: P é letra
+  camadas.todas = !camadas.todas; aplicaCamadas();
+});
+aplicaCamadas();
 function faixaDemo() {
   const d = L && L.demonst, b = $('#btDemo'); b.textContent = d ? '■ Encerrar demonstração' : '▶ Demonstração'; b.classList.toggle('ligada', !!d); $('#demoFaixa').hidden = !d; if (!d) return;
   const nome = (DEMOS.find((x) => x[0] === d.cen) || [0, d.cen])[1].replace(/ \(.*\)$/, '');
@@ -55,6 +90,7 @@ ev.addEventListener('l', (m) => {
   const d = L.dicas[L.dicas.length - 1]; if (d && d.t > ultDica) { if (antes) dica(d.txt); ultDica = d.t; }
   desGaveta(false);
 });
+ev.addEventListener('v', (m) => vr.poses(JSON.parse(m.data)));          // poses das cabeças de quem está de óculos (espelho)
 ev.onerror = () => { $('#chipModo').textContent = 'Simulador desconectado'; $('#chipModo').className = 'chip erro'; };
 
 function topo() {
@@ -95,7 +131,8 @@ function desGaveta(forcar) {
     const progs = (n) => `<select data-pg="${n}"><option value="">(vazio)</option>${L.progs.map((p) => `<option ${r.pgnoMapa[n] === p.nome ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>`;
     h = `<h3>Robô na rede</h3><p>IP do robô: <b>${esc(ipTxt)}</b> · quem comanda agora: <b>${r.fonte === 'eip' ? 'CLP por EtherNet/IP' : r.fonte === 'modbus' ? 'CLP por Modbus TCP' : r.fonte === 'demo' ? 'CLP virtual da tela' : 'ninguém'}</b></p>
       <table class="es"><tr><td style="width:110px">EtherNet/IP</td><td style="width:auto">adapter · TCP/UDP 44818, UDP 2222 · 4 bytes do CLP (O→T), 8 bytes para o CLP (T→O) · ${e.eip.aberto ? (e.eip.run ? '<b style="color:#3FB950">conexão de I/O ativa (RUN)</b>' : '<b style="color:#E0A040">conectado, CLP em STOP</b>') : 'aguardando o scanner'}</td></tr>
-      <tr><td>Modbus TCP</td><td>servidor · porta ${e.modbus.porta} · Unit ID qualquer · ${e.modbus.ativo ? '<b style="color:#3FB950">CLP escrevendo</b>' : e.modbus.clientes ? 'cliente conectado' : 'aguardando o cliente'}</td></tr></table>
+      <tr><td>Modbus TCP</td><td>servidor · porta ${e.modbus.porta} · Unit ID qualquer · ${e.modbus.ativo ? '<b style="color:#3FB950">CLP escrevendo</b>' : e.modbus.clientes ? 'cliente conectado' : 'aguardando o cliente'}</td></tr>
+      <tr><td>Realidade virtual</td><td>${vrPorta ? `HTTPS · TCP ${vrPorta} (porta da tela + 5000) · para o celular no mesmo Wi-Fi · só observa, não é rede do CLP` : 'não iniciou neste PC (o botão Realidade virtual diz o motivo)'}</td></tr></table>
       <div class="linha-b"><a class="botao" href="docs/0495000C01100100_KUKA_KRC4_SIM.eds" download>Baixar EDS</a><a class="botao" href="docs/GVL_ROBO.st" download>GVL_ROBO.st</a><a class="botao" href="docs/PRG_ROBO.st" download>PRG_ROBO.st</a></div>
       <h3>Automático Externo em 4 passos</h3><p>1. Porta da célula fechada e RESET PROTEÇÃO. 2. Chave do smartPAD em <b>AUT EXT</b>. 3. O CLP manda <b>Mov_Enable</b> e <b>Drives_Off</b> em 1, pulsa <b>Drives_On</b>, <b>Conf_Mess</b> e <b>Ext_Start</b>. 4. Quando o robô pedir (<b>Pgno_Req</b>), o CLP põe o número em <b>Pgno</b> e sobe <b>Pgno_Valid</b>.</p>
       <h3>CLP virtual (para treinar sem o CODESYS)</h3><p class="quieto">Faz a mesma sequência do PRG_ROBO.st. Não entra se um CLP de verdade estiver conectado.</p>
@@ -112,6 +149,7 @@ function desGaveta(forcar) {
       <h3>Programar</h3><p>Programa selecionado em T1: leve o robô ao ponto, toque na linha depois da qual quer inserir, <b>Commands ▸ Motion ▸ PTP</b> (ou LIN/CIRC) e <b>Cmd Ok</b>. Para corrigir um ponto: cursor na linha e <b>Touch-Up</b>. Lógica em <b>Commands ▸ Logic</b> (OUT, PULSE, WAIT, WAITFOR).</p>
       <h3>Automático</h3><p>Clique na <b>chave</b> do smartPAD, escolha AUT e clique na chave de novo. Porta da célula fechada, botão azul RESET PROTEÇÃO, depois toque no indicador de acionamentos e ligue com <b>I</b>.</p>
       <h3>Câmera</h3><p>Arraste para girar, role para aproximar, botão direito (ou dois dedos) para deslocar. Os botões no alto da cena levam às vistas prontas.</p>
+      <h3>Realidade virtual</h3><p>Botão <b>Realidade virtual</b> (no alto da cena): o celular, no mesmo Wi-Fi, lê o QR Code e vai para um óculos tipo VR Box. A pessoa vê esta mesma célula, ao vivo, troca de ponto de observação, anda e pode mostrar o <b>alcance do robô</b>. Sem controle, olha para os pés e escolhe no menu. O celular só observa. <b>Ver o que o óculos vê</b> mostra nesta tela, para a turma, a vista de quem está de óculos.</p>
       <h3>O que está simulado</h3><p class="quieto">Robô ${esc(L.robo.modelo)} com as cotas e limites do fabricante, smartPAD com a interface smartHMI do KSS 8.3 em inglês (como no manual consultado), modos T1/T2/AUT, jog, BCO, formulários inline, Touch-Up, calibração XYZ 4 pontos e base 3 pontos. Com o CLP: Automático Externo por EtherNet/IP ou Modbus TCP (botão Rede e CLP). Não simulado nesta versão: masterização, spline, ferramenta fixa, arquivos/USB. O guia completo está no botão Guia do HUB.</p>`;
   }
   $('#gavTitulo').textContent = tit;

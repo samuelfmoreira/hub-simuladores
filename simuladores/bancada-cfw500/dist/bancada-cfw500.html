@@ -5,7 +5,7 @@
 <script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
 try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bancada CFW500</title>
+<title>Bancada didática WEG CFW500</title>
 
 <style>
 /* Bancada CFW500 - lateral escura, cena clara (padrão do HUB). Cores em variáveis; a cena 3D tem luz própria. */
@@ -214,11 +214,48 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
 #rotMotor { pointer-events: auto; cursor: pointer; } #rotMotor:hover::after { content: ' ×'; color: #ff9b9b; }
 
 #toast { max-width: min(640px, 92vw); }
+
+/* ============================== realidade virtual: botões, janela do QR Code e espelho do óculos (da skill realidade-virtual-simuladores) */
+.vistas .bt-vr { background: #5a3fc0; border-color: #5a3fc0; color: #fff; font-weight: 600; } .vistas .bt-vr:hover { background: #6b50d6; border-color: #6b50d6; }
+.vr-fundo { position: fixed; inset: 0; z-index: 40; background: rgba(16, 20, 24, .55); display: grid; place-items: center; padding: 16px; } .vr-fundo[hidden] { display: none; }
+.vr-janela { position: relative; background: #fff; color: #1b1f23; border-radius: 10px; padding: 20px 22px 14px; width: min(920px, 100%); max-height: 100%; overflow: auto; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+.vr-janela h2 { margin: 0 34px 14px 0; font-size: 20px; } .vr-x { position: absolute; right: 10px; top: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: #55606b; border-radius: 6px; } .vr-x:hover { background: #eef1f3; }
+.vr-cols { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; } .vr-qr { flex: 0 0 300px; display: grid; gap: 8px; } .vr-passos { flex: 1 1 320px; margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.45; } .vr-passos li { margin-bottom: 8px; }
+#vrQr { width: 300px; height: 300px; background: #fff; border: 1px solid #d5dade; border-radius: 6px; display: grid; place-items: center; } #vrQr svg { width: 100%; height: 100%; display: block; }
+.vr-url { font: 600 13px ui-monospace, Consolas, monospace; word-break: break-all; text-align: center; color: #10233b; } .vr-qr label { font-size: 13px; color: #55606b; display: grid; gap: 3px; } .vr-qr select { font: inherit; padding: 5px 6px; border: 1px solid #b9c1c8; border-radius: 6px; }
+.vr-comando { border: 1px solid #d5dade; border-radius: 6px; padding: 6px 10px 8px; margin: 0; display: grid; gap: 4px; font-size: 14px; } .vr-comando legend { font-size: 13px; color: #55606b; padding: 0 4px; } .vr-comando label { display: flex !important; grid-template-columns: none; gap: 7px; align-items: center; color: #1b1f23 !important; font-size: 14px !important; cursor: pointer; }
+#vrEspelho { width: 100%; } #vrEspelho:disabled { opacity: .5; cursor: default; }
+/* espelho do óculos: faixa à direita, logo acima da fileira de botões de vista (no canto de baixo ela cobria os botões) */
+.esp-barra { position: absolute; right: 10px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); z-index: 7; display: flex; align-items: center; gap: 10px; background: rgba(30,35,39,.95); color: #fff; border-left: 4px solid #8a6cf0; border-radius: 6px; padding: 7px 10px 7px 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: min(620px, calc(100% - 20px)); } .esp-barra b { white-space: nowrap; } .esp-barra[hidden] { display: none; }
+.esp-barra i { width: 10px; height: 10px; border-radius: 50%; background: #8a6cf0; box-shadow: 0 0 6px #8a6cf0; flex: none; } .esp-barra.sem i { background: #c98a00; box-shadow: none; } .esp-barra span { color: #cfd5d2; } .esp-barra .botao { min-height: 30px; padding: 4px 10px; font-size: 13.5px; } .esp-barra select { font: inherit; font-size: 13px; }
+.vr-ligados { font-size: 14px; padding: 6px 10px; border-radius: 6px; background: #eef1f3; color: #55606b; text-align: center; } .vr-ligados.on { background: #dff3e4; color: #14602a; font-weight: 600; }
+.vr-erro { background: #fde8e6; color: #8f1d14; padding: 8px 12px; border-radius: 6px; font-size: 14.5px; } .vr-janela .quieto { font-size: 13.5px; color: #55606b; margin: 12px 0 0; }
+.vr-janela .botao { color: #1b1f23; background: #eef1f3; border-color: #b9c1c8; } .vr-janela .botao.destaque { color: #fff; background: #5a3fc0; border-color: #5a3fc0; } .vr-janela a { color: #0a5fb4; }
+.vistas .bt-vr[hidden] { display: none; }
+
+/* ============================== Exibir: tudo que fica sobre a cena 3D pode ser ocultado e reexibido. "×" em cada janela ou grupo de botões; menu do botão Exibir, no topo; tecla P */
+.ex-oculto { display: none !important; }
+.cena button.ex-x { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid #8f9690; background: #fff; color: #20262b; font: 700 15px/1 Arial, sans-serif; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.25); opacity: .55; z-index: 1; }
+.cena :hover > button.ex-x, .cena button.ex-x:focus-visible { opacity: 1; } .cena button.ex-x:hover { background: #b3261e; border-color: #b3261e; color: #fff; opacity: 1; }
+.esp-barra button.ex-x, .ferr button.ex-x { background: #2b3238; color: #fff; border-color: #6b757d; }
+@media (hover: none) { .cena button.ex-x { opacity: .9; width: 26px; height: 26px; top: -11px; right: -11px; } }
+.botao.ex-alerta { background: #c98a00; border-color: #c98a00; color: #fff; font-weight: 600; animation: exPisca 1.2s ease-in-out infinite; } @keyframes exPisca { 50% { filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { .botao.ex-alerta { animation: none; } }
+.ex-menu { position: fixed; z-index: 60; min-width: 300px; max-width: min(380px, calc(100vw - 16px)); background: var(--fundo); color: inherit; border: 1px solid var(--borda); border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.45); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.ex-menu .ex-tit { font-size: 12px; letter-spacing: .4px; text-transform: uppercase; opacity: .7; margin-bottom: 2px; }
+.ex-menu label { display: flex; gap: 8px; align-items: center; cursor: pointer; padding: 5px 4px; border-radius: 6px; } .ex-menu label:hover { background: rgba(127,137,144,.18); } .ex-menu input { width: 17px; height: 17px; flex: none; }
+.ex-menu label.ex-pede { box-shadow: inset 3px 0 0 #c98a00; } .ex-menu label i { font-style: normal; color: #e0a31a; font-size: 12.5px; white-space: nowrap; }
+.ex-menu .ex-linha { display: flex; gap: 8px; margin-top: 6px; } .ex-menu .ex-linha .botao { flex: 1; } .ex-menu small { opacity: .75; margin-top: 4px; } .ex-menu kbd { border: 1px solid var(--borda); border-radius: 4px; padding: 0 5px; font: inherit; }
+/* o "×" dos botões da cena vai no fim da fileira (a fileira é larga e quebra em duas linhas: no canto, ele ficaria longe dos botões) */
+.cena .vistas > button.ex-x { position: static; align-self: center; flex: none; box-shadow: none; }
+.cena .ferr > button.ex-x { top: -7px; right: -7px; }
+/* o topo ganhou o botão Exibir: em tela estreita quem cede espaço é a segunda linha do nome (corta com reticências) e os vãos, não os mostradores ao vivo */
+@media (max-width: 1699px) { .topo { gap: 7px; } .topo .botao { padding: 7px 9px; } .topo .marca { max-width: 256px; overflow: hidden; } .topo .marca b, .topo .marca span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 </style>
 </head>
 <body>
 <header class="topo">
-  <div class="marca"><b>Bancada CFW500</b><span>WEG CFW500 + plug-in IOS · bancada didática de ligação</span></div>
+  <div class="marca"><b>Bancada didática WEG CFW500</b><span>WEG CFW500 + plug-in IOS · bancada didática de ligação</span></div>
   <div class="chips">
     <div class="chip" id="chRede">Rede desligada</div>
     <div class="chip" id="chEstado">Inversor apagado</div>
@@ -227,6 +264,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
     <div class="chip num" id="chRpm">0 rpm</div>
   </div>
   <button class="chip" id="chSessao" title="Sessões independentes: cada aba tem a sua bancada">Sessão</button>
+  <button class="botao" id="btExibir" aria-haspopup="true" aria-expanded="false">Exibir</button>
   <button class="botao" id="btnPecas" title="Abre o motor da bancada no ar: vista explodida, corte e as peças girando com a rotação do inversor (ou clique no motor)">Motor por dentro</button>
   <button class="botao" id="btnCampo" title="Tela à parte: campo magnético girante, escorregamento e memorial de cálculo">Campo girante</button>
   <button class="botao" id="btnAjuda">Como usar</button>
@@ -338,6 +376,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
     <div class="rotulo" id="rotMotor" title="Clique para ocultar (volta na aba Bancada)"></div>
     <div class="dicaT" id="dicaT" hidden></div>
     <div class="toast" id="toast" hidden></div>
+    
   </section>
 </main>
 <section class="campo mp" id="pecas" hidden aria-label="Motor por dentro">
@@ -396,6 +435,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
   </div>
 </section>
 <div class="janela" id="janela" hidden><div class="jcx"><button class="fechar" id="jFechar" aria-label="Fechar">×</button><div id="jCorpo"></div></div></div>
+
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 /* ---- core/params.js ---- */
@@ -2167,16 +2207,18 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
   const SIM = g.SIM = g.SIM || {};
   const MESA_Y = 0.80, CORES = { preto: 0x1b1b1d, vermelho: 0xc62828, azul: 0x1e56b0, verde: 0x2e8b3d, amarelo: 0xe0b400, cinza: 0x8a9096, branco: 0xe9e9e9, laranja: 0xe06a10 };
 
-  SIM.criaCena = function (el, banc, cb) {
+  /** vr (opcional) = { leve, pixelRatio }: quem chama é a página do celular (realidade virtual). Nesse caso a cena não desenha nem
+   *  ouve o mouse: a página do celular chama atualiza(dt) e desenha ela mesma, um olho de cada vez. */
+  SIM.criaCena = function (el, banc, cb, vr) {
     const T = THREE, V3 = T.Vector3, TIPOS = SIM.TIPOS;
-    const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setPixelRatio(Math.min(g.devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    const renderer = new T.WebGLRenderer({ antialias: !(vr && vr.leve), preserveDrawingBuffer: !vr });      // no celular, guardar o desenho custa caro e só serve para foto da tela do PC
+    renderer.setPixelRatio(vr ? vr.pixelRatio || 1 : Math.min(g.devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !(vr && vr.leve); renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.localClippingEnabled = true;                     // para o corte do motor aberto
     renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
     el.appendChild(renderer.domElement); const dom = renderer.domElement; dom.style.touchAction = 'none'; dom.style.display = 'block';
-    const scene = new T.Scene(); scene.background = new T.Color(0xe9ece8); scene.fog = new T.Fog(0xe9ece8, 7, 16);
+    const scene = new T.Scene(); scene.background = new T.Color(0xe9ece8); const neblina = new T.Fog(0xe9ece8, 7, 16); scene.fog = neblina;
     const cam = new T.PerspectiveCamera(42, 1, 0.02, 40);
-    scene.add(new T.HemisphereLight(0xffffff, 0x9aa0a6, 2.1));
+    const hemi = new T.HemisphereLight(0xffffff, 0x9aa0a6, 2.1); scene.add(hemi);
     const sol = new T.DirectionalLight(0xffffff, 2.3); sol.position.set(1.6, 3.6, 3.2); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
     Object.assign(sol.shadow.camera, { left: -2, right: 2, top: 2.4, bottom: -0.4, near: 0.5, far: 9 }); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.01; scene.add(sol);
     const luz2 = new T.DirectionalLight(0xdfe8ff, 0.7); luz2.position.set(-2.5, 2.2, 2.5); scene.add(luz2);
@@ -2226,12 +2268,126 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
     }
     montaEstrutura();
 
+    // ---------------------------------------------------------------- laboratório em volta da bancada (realidade virtual e espelho do óculos)
+    // Na tela do PC a câmera olha a bancada de frente e bastam um piso e uma parede. De óculos a pessoa vira a cabeça e anda: precisa de
+    // uma sala inteira, com teto, sem nada faltando. A sala só é montada quando alguém pede (sala(true)) e não muda a tela normal do PC.
+    let gSala = null, salaOn = false, salaPW = 0, lumes = [];
+    const SALA_Z0 = -0.9, SALA_Z1 = 4.7, SALA_H = 3.0, salaLX = () => Math.max(4.3, PW / 2 + 2.9);
+    // foco sobre o motor aberto: com a sala montada, as luzes baixam e o motor fica iluminado no ar (em vez do véu escuro da tela do PC)
+    const foco = new T.SpotLight(0xfff4e0, 0, 6, 0.62, 0.55, 1.4); foco.position.set(0.3, 2.85, 2.1); foco.target.position.set(0, 1.35, 0.5); scene.add(foco, foco.target); foco.visible = false;
+    // halo escuro atrás do motor aberto: separa as peças da bancada que fica ao fundo. Bordas esfumadas, para parecer uma penumbra e não uma parede.
+    const haloC = document.createElement('canvas'); haloC.width = 256; haloC.height = 128; { const hx = haloC.getContext('2d'), gr = hx.createRadialGradient(128, 64, 10, 128, 64, 128); gr.addColorStop(0, 'rgba(6,9,12,1)'); gr.addColorStop(0.62, 'rgba(6,9,12,.96)'); gr.addColorStop(1, 'rgba(6,9,12,0)'); hx.save(); hx.translate(128, 64); hx.scale(1, 0.5); hx.translate(-128, -64); hx.fillStyle = gr; hx.fillRect(0, -64, 256, 256); hx.restore(); }
+    const halo = new T.Mesh(new T.PlaneGeometry(4.4, 2.5), new T.MeshBasicMaterial({ map: new T.CanvasTexture(haloC), transparent: true, opacity: 0, depthWrite: false, fog: false })); halo.renderOrder = 3; halo.visible = false; scene.add(halo);
+    // luz a mais muda o programa de todos os materiais: só entra em cena junto com a sala
+    function montaSala() {
+      if (gSala) { scene.remove(gSala); gSala.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+      gSala = new T.Group(); gSala.visible = salaOn; scene.add(gSala); salaPW = PW; lumes = [];
+      const LX = salaLX(), Z0 = SALA_Z0, Z1 = SALA_Z1, H = SALA_H, CZ = (Z0 + Z1) / 2, LZ = Z1 - Z0;
+      const semS = (m) => { m.castShadow = false; m.receiveShadow = true; return m; };
+      const fosco = (cor, o) => mat(cor, Object.assign({ roughness: 0.92, metalness: 0 }, o));
+      const cx = (w, h, d, m) => semS(new T.Mesh(new T.BoxGeometry(w, h, d), m));
+      const pl = (w, h, m) => semS(new T.Mesh(new T.PlaneGeometry(w, h), m));
+      // piso de epóxi com a faixa amarela de demarcação em volta da bancada
+      const piso = pl(2 * LX, LZ, fosco(0xa6abad, { roughness: 0.8 })); piso.rotation.x = -Math.PI / 2; poe(gSala, piso, 0, 0.002, CZ);
+      const am = new T.MeshStandardMaterial({ color: 0xe9b800, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const fx = PW / 2 + 0.62, fz0 = -0.42, fz1 = 1.55;
+      for (const [w, d, x, z] of [[2 * fx + 0.08, 0.08, 0, fz1], [2 * fx + 0.08, 0.08, 0, fz0], [0.08, fz1 - fz0, -fx, (fz0 + fz1) / 2], [0.08, fz1 - fz0, fx, (fz0 + fz1) / 2]]) { const f = pl(w, d, am); f.rotation.x = -Math.PI / 2; poe(gSala, f, x, 0.004, z); }
+      // paredes: barra azul-acinzentada até 1,2 m, branco gelo acima, rodapé escuro
+      const barra = fosco(0x7d93a4), gelo = fosco(0xe8eae5), rodape = fosco(0x4a5057, { roughness: 0.7 });
+      const paredeS = (larg, x, z, ry) => { const gp = new T.Group(); gp.position.set(x, 0, z); gp.rotation.y = ry; gSala.add(gp);
+        poe(gp, pl(larg, 1.2, barra), 0, 0.6, 0); poe(gp, pl(larg, H - 1.2, gelo), 0, 1.2 + (H - 1.2) / 2, 0); poe(gp, cx(larg, 0.1, 0.016, rodape), 0, 0.05, 0.008); poe(gp, cx(larg, 0.03, 0.012, fosco(0x5d7284)), 0, 1.2, 0.006); return gp; };
+      const pFundo = paredeS(2 * LX, 0, Z0, 0), pFrente = paredeS(2 * LX, 0, Z1, Math.PI), pEsq = paredeS(LZ, -LX, CZ, Math.PI / 2), pDir = paredeS(LZ, LX, CZ, -Math.PI / 2);
+      void pFrente;
+      // teto com luminárias de LED embutidas
+      const teto = pl(2 * LX, LZ, fosco(0xf4f5f1, { emissive: 0x7c7d79 }));     // o teto não recebe luz direta: um pouco de brilho próprio para não ficar cinza teto.rotation.x = Math.PI / 2; teto.receiveShadow = false; poe(gSala, teto, 0, H, CZ);
+      for (const lx of [-LX * 0.52, 0, LX * 0.52]) for (const lz of [0.75, 3.1]) {
+        poe(gSala, cx(1.3, 0.03, 0.36, fosco(0xd5d8d3, { roughness: 0.5 })), lx, H - 0.015, lz).receiveShadow = false;
+        const lm = new T.Mesh(new T.PlaneGeometry(1.22, 0.28), new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); lm.rotation.x = Math.PI / 2; poe(gSala, lm, lx, H - 0.032, lz); lumes.push(lm);
+      }
+      // porta na parede da direita, com batente, maçaneta e placa de saída
+      { const gp = new T.Group(); gp.position.set(0.9, 0, 0); pDir.add(gp); const mad = fosco(0xc9c0aa, { roughness: 0.6 }), bat = fosco(0x6b6f73, { roughness: 0.5 });
+        poe(gp, cx(0.92, 2.1, 0.04, mad), 0, 1.05, 0.02); poe(gp, cx(0.06, 2.16, 0.08, bat), -0.49, 1.08, 0.04); poe(gp, cx(0.06, 2.16, 0.08, bat), 0.49, 1.08, 0.04); poe(gp, cx(1.04, 0.06, 0.08, bat), 0, 2.13, 0.04);
+        poe(gp, cx(0.03, 0.14, 0.012, aco), 0.36, 1.05, 0.046); const mc = cil(0.009, 0.11, aco, 12); mc.rotation.z = Math.PI / 2; mc.castShadow = false; poe(gp, mc, 0.31, 1.05, 0.075);
+        const vid = pl(0.22, 0.6, new T.MeshStandardMaterial({ color: 0x9fb4c2, roughness: 0.15, metalness: 0.3 })); poe(gp, vid, -0.18, 1.55, 0.0405);
+        const saida = placaTex(360, 140, (x) => { x.fillStyle = '#12803a'; x.fillRect(-180, -70, 360, 140); x.strokeStyle = '#fff'; x.lineWidth = 5; x.strokeRect(-171, -61, 342, 122); txt(x, 'SAÍDA', 76, 0, 4, '#ffffff', 800); }, 1.4);
+        poe(gp, cx(0.38, 0.16, 0.02, fosco(0x0f6a30)), 0, 2.36, 0.01); poe(gp, new T.Mesh(new T.PlaneGeometry(0.36, 0.14), new T.MeshBasicMaterial({ map: saida, toneMapped: false })), 0, 2.36, 0.0205); }
+      // extintor e a sinalização dele, ao lado da porta
+      { const gp = new T.Group(); gp.position.set(-0.35, 0, 0); pDir.add(gp); const verm = mat(0xc41f1f, { roughness: 0.35, metalness: 0.2 });
+        const corpoE = cil(0.075, 0.44, verm, 20); corpoE.castShadow = false; poe(gp, corpoE, 0, 1.02, 0.09); const topoE = new T.Mesh(new T.SphereGeometry(0.075, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), verm); poe(gp, topoE, 0, 1.24, 0.09);
+        poe(gp, cil(0.022, 0.06, preto, 12), 0, 1.33, 0.09).castShadow = false; poe(gp, cx(0.1, 0.018, 0.03, preto), 0.03, 1.37, 0.09); poe(gp, cx(0.06, 0.05, 0.02, aco), 0, 1.3, 0.012); poe(gp, cx(0.05, 0.03, 0.08, aco), 0, 1.3, 0.05);
+        const man = cil(0.011, 0.3, preto, 10); man.castShadow = false; poe(gp, man, -0.085, 1.1, 0.09);
+        const sn = placaTex(240, 240, (x) => { x.fillStyle = '#c41f1f'; x.fillRect(-120, -120, 240, 240); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect(-110, -110, 220, 220); x.fillStyle = '#fff'; x.beginPath(); x.roundRect(-26, -62, 52, 96, 18); x.fill(); x.fillRect(-10, -84, 20, 24); x.fillRect(-10, -84, 44, 10); txt(x, 'EXTINTOR', 30, 0, 78, '#ffffff', 800); }, 1.2);
+        poe(gp, pl(0.24, 0.24, new T.MeshStandardMaterial({ map: sn, roughness: 0.6 })), 0, 1.78, 0.004); }
+      // quadro branco na parede da esquerda, com o resumo da aula
+      { const gp = new T.Group(); gp.position.set(-0.6, 0, 0); pEsq.add(gp);
+        const qb = placaTex(2400, 1200, (x) => {
+          x.fillStyle = '#f7f8f6'; x.fillRect(-1200, -600, 2400, 1200); const az = '#1c3f8f', vm = '#b3261e', vd = '#1d6b34', L = (a, b, c, d, cor = az, w = 9) => { x.strokeStyle = cor; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); };
+          x.textAlign = 'left'; txt(x, 'Inversor de frequência CFW500', 92, -1130, -500, az, 700); L(-1130, -440, 190, -440, az, 7);
+          const cxa = (a, b, w, h, t, cor) => { x.strokeStyle = cor; x.lineWidth = 9; x.strokeRect(a, b, w, h); x.textAlign = 'center'; txt(x, t, 62, a + w / 2, b + h / 2 + 4, cor, 700); };
+          cxa(-1130, -330, 330, 190, 'REDE 3~', vm); cxa(-640, -330, 380, 190, 'CFW500', az); cxa(-90, -330, 330, 190, 'MOTOR', vd);
+          for (const dy of [-50, 0, 50]) { L(-800, -235 + dy, -640, -235 + dy, vm, 7); L(-260, -235 + dy, -90, -235 + dy, vd, 7); }
+          x.textAlign = 'left'; txt(x, 'R S T', 50, -790, -360, vm, 700); txt(x, 'U V W', 50, -250, -360, vd, 700);
+          txt(x, 'ns = 120 · f / p', 84, -1130, -20, az, 700); txt(x, '60 Hz, 4 polos  →  1800 rpm', 64, -1130, 90, '#2a3743', 500); txt(x, '30 Hz, 4 polos  →    900 rpm', 64, -1130, 180, '#2a3743', 500);
+          txt(x, 'V / f constante  =  fluxo constante', 64, -1130, 300, vm, 700); txt(x, 'DI1: gira/para   ·   AI1: velocidade (0 a 10 V)', 56, -1130, 420, vd, 500);
+          // gráfico V x f
+          L(420, 380, 1100, 380, '#2a3743', 7); L(420, 380, 420, -330, '#2a3743', 7); L(420, 380, 880, -170, vm, 11); L(880, -170, 1090, -170, vm, 11); x.setLineDash([18, 16]); L(880, -170, 880, 380, '#7a858f', 5); L(420, -170, 880, -170, '#7a858f', 5); x.setLineDash([]);
+          txt(x, 'V', 70, 350, -310, '#2a3743', 700); txt(x, 'f', 70, 1110, 440, '#2a3743', 700); x.textAlign = 'center'; txt(x, '60 Hz', 54, 880, 440, '#2a3743', 500); txt(x, '220 V', 54, 300, -165, '#2a3743', 500); txt(x, 'curva V/f', 58, 760, -420, vm, 700);
+        }, 0.7);
+        poe(gp, cx(2.48, 1.28, 0.02, mat(0xb9bec4, { metalness: 0.6, roughness: 0.4 })), 0, 1.6, 0.01); poe(gp, pl(2.4, 1.2, new T.MeshStandardMaterial({ map: qb, roughness: 0.35 })), 0, 1.6, 0.0205);
+        poe(gp, cx(2.2, 0.02, 0.07, mat(0xb9bec4, { metalness: 0.6, roughness: 0.4 })), 0, 0.965, 0.045); poe(gp, cx(0.13, 0.035, 0.05, fosco(0x2b2e33)), -0.5, 0.992, 0.045);
+        for (const [mx, cor] of [[0.2, 0x1c3f8f], [0.36, 0xb3261e], [0.52, 0x1d6b34]]) { const pin = cil(0.009, 0.13, mat(cor, { roughness: 0.4 }), 10); pin.rotation.z = Math.PI / 2; pin.castShadow = false; poe(gp, pin, mx, 0.984, 0.045); } }
+      // armário de aço encostado na parede do fundo, à esquerda da bancada
+      { const ax = -(PW / 2 + 1.42), acoP = mat(0x8e979d, { metalness: 0.35, roughness: 0.55 }), esc = mat(0x6f787e, { metalness: 0.35, roughness: 0.55 });
+        poe(gSala, cx(0.9, 1.98, 0.42, acoP), ax, 0.99, Z0 + 0.21); poe(gSala, cx(0.006, 1.86, 0.004, esc), ax, 0.99, Z0 + 0.422); poe(gSala, cx(0.86, 0.006, 0.004, esc), ax, 1.93, Z0 + 0.422); poe(gSala, cx(0.86, 0.006, 0.004, esc), ax, 0.06, Z0 + 0.422);
+        for (const dx of [-0.045, 0.045]) poe(gSala, cx(0.014, 0.12, 0.022, aco), ax + dx, 1.05, Z0 + 0.431);
+        const et = placaTex(300, 90, (x) => { x.fillStyle = '#f3f3ee'; x.fillRect(-150, -45, 300, 90); x.strokeStyle = '#59646e'; x.lineWidth = 3; x.strokeRect(-146, -41, 292, 82); txt(x, 'INSTRUMENTOS E CABOS', 21, 0, 2, '#1c2530', 700); }, 1.6);
+        poe(gSala, pl(0.3, 0.09, new T.MeshStandardMaterial({ map: et, roughness: 0.6 })), ax - 0.22, 1.72, Z0 + 0.4215); }
+      // cartaz de segurança entre o armário e a bancada
+      { const ct = placaTex(500, 700, (x) => {
+          x.fillStyle = '#f6f6f1'; x.fillRect(-250, -350, 500, 700); x.fillStyle = '#f1c400'; x.fillRect(-250, -350, 500, 96); txt(x, 'ATENÇÃO', 62, 0, -300, '#16191c', 800);
+          x.fillStyle = '#f1c400'; x.strokeStyle = '#16191c'; x.lineWidth = 12; x.lineJoin = 'round'; x.beginPath(); x.moveTo(0, -215); x.lineTo(118, -15); x.lineTo(-118, -15); x.closePath(); x.fill(); x.stroke();
+          x.fillStyle = '#16191c'; x.beginPath(); x.moveTo(14, -170); x.lineTo(-26, -98); x.lineTo(-2, -98); x.lineTo(-18, -40); x.lineTo(30, -116); x.lineTo(4, -116); x.closePath(); x.fill();
+          txt(x, 'RISCO DE CHOQUE ELÉTRICO', 31, 0, 34, '#b3261e', 800);
+          ['Desligue a chave geral antes', 'de mexer nos fios.', 'Confira a ausência de tensão', 'com o multímetro.', 'Só energize com o professor', 'por perto.'].forEach((l, k) => txt(x, l, 27, 0, 92 + k * 40, '#1c2530', k % 2 ? 400 : 700));
+        }, 1.1);
+        poe(gSala, cx(0.52, 0.72, 0.012, fosco(0x2b2e33)), -(PW / 2 + 0.56), 1.5, Z0 + 0.006); poe(gSala, pl(0.5, 0.7, new T.MeshStandardMaterial({ map: ct, roughness: 0.6 })), -(PW / 2 + 0.56), 1.5, Z0 + 0.0125); }
+      // duas mesas de apoio na parede oposta à bancada, com caixa de ferramentas, organizador de peças e rolo de cabo
+      { const tampo = mat(0xd8d0bf, { roughness: 0.75 });
+        for (const mx of [-1.7, 1.7]) { const gm = new T.Group(); gm.position.set(mx, 0, Z1 - 0.42); gSala.add(gm);
+          poe(gm, cx(1.7, 0.04, 0.7, tampo), 0, 0.78, 0); for (const lx of [-0.79, 0.79]) for (const lz of [-0.29, 0.29]) poe(gm, cx(0.05, 0.76, 0.05, ferro), lx, 0.38, lz);
+          poe(gm, cx(1.58, 0.05, 0.03, ferro), 0, 0.2, -0.29); poe(gm, cx(1.58, 0.05, 0.03, ferro), 0, 0.2, 0.29);
+          if (mx < 0) { const vm = mat(0xb8261e, { roughness: 0.4, metalness: 0.3 }); poe(gm, cx(0.46, 0.2, 0.22, vm), -0.3, 0.9, 0.05); poe(gm, cx(0.47, 0.03, 0.23, mat(0x8f1c16, { roughness: 0.4, metalness: 0.3 })), -0.3, 1.015, 0.05); poe(gm, cx(0.2, 0.02, 0.025, preto), -0.3, 1.06, 0.05); for (const hx of [-0.39, -0.21]) poe(gm, cx(0.02, 0.045, 0.025, preto), hx, 1.045, 0.05); poe(gm, cx(0.05, 0.03, 0.01, aco), -0.3, 0.96, -0.063);
+            const rolo = new T.Mesh(new T.TorusGeometry(0.11, 0.028, 10, 28), mat(0x1d1f22, { roughness: 0.6 })); rolo.rotation.x = Math.PI / 2; rolo.receiveShadow = true; poe(gm, rolo, 0.35, 0.829, 0.02); const rolo2 = new T.Mesh(new T.TorusGeometry(0.105, 0.026, 10, 28), mat(0xc62828, { roughness: 0.6 })); rolo2.rotation.x = Math.PI / 2; poe(gm, rolo2, 0.35, 0.883, 0.02); }
+          else { const az = mat(0x1e56b0, { roughness: 0.5 }); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { poe(gm, cx(0.15, 0.1, 0.2, az), -0.42 + i * 0.165, 0.85 + j * 0.105, 0.12); poe(gm, cx(0.13, 0.05, 0.012, mat(0x16408a, { roughness: 0.5 })), -0.42 + i * 0.165, 0.83 + j * 0.105, 0.016); }
+            poe(gm, cx(0.34, 0.012, 0.24, fosco(0xf3f3ee)), 0.5, 0.806, -0.05).rotation.y = 0.18; poe(gm, cx(0.012, 0.012, 0.15, mat(0x1c3f8f, { roughness: 0.4 })), 0.64, 0.818, -0.14).rotation.y = 0.6; } } }
+      // quadro de distribuição do laboratório na parede do fundo, à direita, com o eletroduto que sobe até o teto e a eletrocalha até a bancada
+      { const qx = PW / 2 + 1.05, cinza = mat(0xc4c9cc, { metalness: 0.3, roughness: 0.5 });
+        poe(gSala, cx(0.5, 0.7, 0.18, cinza), qx, 1.55, Z0 + 0.09); poe(gSala, cx(0.44, 0.64, 0.006, mat(0xb3b9bd, { metalness: 0.3, roughness: 0.5 })), qx, 1.55, Z0 + 0.183); poe(gSala, cx(0.02, 0.07, 0.02, preto), qx + 0.18, 1.55, Z0 + 0.196);
+        const el2 = cil(0.016, H - 1.9, aco, 12); el2.castShadow = false; poe(gSala, el2, qx, 1.9 + (H - 1.9) / 2, Z0 + 0.05);
+        const tq = placaTex(300, 110, (x) => { x.fillStyle = '#16191c'; x.fillRect(-150, -55, 300, 110); txt(x, 'QDF-LAB', 40, 0, -16, '#ffffff', 800); txt(x, '3~ 220 / 380 V · 60 Hz', 21, 0, 26, '#f1c400', 700); }, 1.6);
+        poe(gSala, pl(0.3, 0.11, new T.MeshStandardMaterial({ map: tq, roughness: 0.6 })), qx, 1.77, Z0 + 0.1865);
+        const tri = placaTex(120, 110, (x) => { x.fillStyle = '#f1c400'; x.strokeStyle = '#16191c'; x.lineWidth = 7; x.lineJoin = 'round'; x.beginPath(); x.moveTo(0, -46); x.lineTo(52, 44); x.lineTo(-52, 44); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#16191c'; x.beginPath(); x.moveTo(7, -24); x.lineTo(-12, 8); x.lineTo(-1, 8); x.lineTo(-8, 34); x.lineTo(14, 0); x.lineTo(2, 0); x.closePath(); x.fill(); }, 2);
+        poe(gSala, pl(0.12, 0.11, new T.MeshStandardMaterial({ map: tri, roughness: 0.6, transparent: true })), qx, 1.42, Z0 + 0.1865);
+        // eletrocalha na parede, do quadro até atrás da bancada, e a descida até a altura da mesa
+        const cal = mat(0xaab0b5, { metalness: 0.5, roughness: 0.45 }), x0c = PW / 2 - 0.25;
+        poe(gSala, cx(qx - x0c + 0.05, 0.05, 0.05, cal), (qx + x0c) / 2, 1.14, Z0 + 0.025); poe(gSala, cx(0.05, 1.14 - (MESA_Y + 0.12) + 0.05, 0.05, cal), x0c, (1.14 + MESA_Y + 0.12) / 2, Z0 + 0.025); poe(gSala, cx(0.05, 0.06, 0.05, cal), qx, 1.175, Z0 + 0.025);
+        const cabo = cil(0.012, 0.9 - 0.16, mat(0x1d1f22, { roughness: 0.6 }), 10); cabo.rotation.x = Math.PI / 2; cabo.castShadow = false; poe(gSala, cabo, x0c, MESA_Y + 0.12, Z0 + 0.05 + (0.9 - 0.16) / 2); }
+    }
+    /** mostra ou esconde o laboratório em volta da bancada. Com ele, somem a parede e a neblina da tela do PC. */
+    function sala(on) {
+      on = !!on; if (on && (!gSala || salaPW !== PW)) montaSala();
+      salaOn = on; if (gSala) gSala.visible = on; parede.visible = !on; chao.visible = !on; scene.fog = on ? null : neblina; foco.visible = on;
+      if (!on) { hemi.intensity = 2.1; sol.intensity = 2.3; luz2.intensity = 0.7; foco.intensity = 0; halo.visible = false; }
+    }
+    /** até onde uma pessoa pode andar no laboratório (metros da cena): a sala, menos a faixa junto das paredes, e o retângulo da bancada */
+    const salaArea = () => ({ x0: -salaLX() + 0.55, x1: salaLX() - 0.55, z0: -0.2, z1: SALA_Z1 - 1.2, banc: { x0: -(PW / 2 + 0.52), x1: PW / 2 + 0.52, z1: 1.12 }, pw: PW, ph: PH, mesa: MESA_Y });
+
     // ---------------------------------------------------------------- componentes
     const gComp = new T.Group(), gFios = new T.Group(), gPontas = new T.Group(); scene.add(gComp, gFios, gPontas);
     let vistas = {}, termos = {}, alvos = [], fiosV = {};
     // modo "motor aberto": clicar no motor leva a câmera até ele; as peças do CAD sobem, abrem no ar sobre a mesa e giram com a rotação do motor da bancada
     const MOTOR_ESC = 0.0008, motorM = { on: false, t: 0, alvo: 0, corte: false, numeros: true, campo: false, lento: 30, sel: null, ang: 0, angF: 0, fecho: '', tem: false, f: 0,
-      faixa: true, bobinas: true, barras: true, letras: true, setas: true, fantasma: false, gira: true, oculto: {} /* personalização: partes do campo, carcaça transparente, giro e peças escondidas */ }, planoCorte = new T.Plane(new V3(0, 0, -1), 0);
+      faixa: true, bobinas: true, barras: true, letras: true, setas: true, fantasma: false, gira: true, escuro: true /* no laboratório (óculos e espelho): baixa as luzes e põe a penumbra atrás do motor aberto */, oculto: {} /* personalização: partes do campo, carcaça transparente, giro e peças escondidas */ }, planoCorte = new T.Plane(new V3(0, 0, -1), 0);
     const CURTO = { rede: 'Alimentação 3~ 220 V', disj: 'Disjuntor 3P', cfw: 'Inversor CFW500 + plug-in CFW500-IOS', bot: 'Pulsador', chave: 'Seletora', emerg: 'Emergência', pot: 'Pot. 5 kΩ', sinal: '24 Vcc', gerador: 'Gerador V / mA', lamp: '220 Vca', cont: 'Contatora 24 Vcc', fonte: 'Fonte 24 Vcc' };
     const corT = (c) => mat(CORES[c] || CORES.preto, { roughness: 0.45 });
     function borne(gr, ref, t, x, y, z, normal, rHit) {
@@ -2386,7 +2542,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
         const kn = new T.Group(); poe(gr, kn, -0.03, -0.022, 0.012); ctl(poe(kn, cz(0.014, 0.016, preto, 24, 0.012), 0, 0, 0.008), c.id, 'gerknob'); poe(kn, caixa(0.0025, 0.011, 0.017, mat(0xf2f2f2)), 0, 0.007, 0.0085);
         ctl(poe(gr, caixa(0.022, 0.014, 0.01, mat(0x1e56b0, { roughness: 0.4 })), 0.034, -0.022, 0.017), c.id, 'germodo');
         let ult = '';
-        return { gr, upd: (s) => { const k = s.modo + s.valor.toFixed(2); if (k !== ult) { ult = k; SIM.desenhaGerador(lcd.x, 160, 70, s); lcd.t.needsUpdate = true; } kn.rotation.z = -s.valor / (s.modo === 'V' ? 10 : 20) * 4.7; } };
+        return { gr, lcd, upd: (s) => { const k = s.modo + s.valor.toFixed(2); if (k !== ult) { ult = k; SIM.desenhaGerador(lcd.x, 160, 70, s); lcd.t.needsUpdate = true; } kn.rotation.z = -s.valor / (s.modo === 'V' ? 10 : 20) * 4.7; } };
       },
       motor(c) {
         // motor da bancada = modelo CAD (28 peças) a 80 % do tamanho, sobre a base com o freio de carga. O eixo fica em X, a 112 mm da mesa.
@@ -2455,7 +2611,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
         const kn = new T.Group(); poe(inc, kn, 0, 0.083, 0.018); ctl(poe(kn, cz(0.019, 0.01, mat(0x3a3e44), 28), 0, 0, 0.005), c.id, 'mmknob'); ctl(poe(kn, caixa(0.008, 0.036, 0.008, mat(0x1d1f22)), 0, 0, 0.012), c.id, 'mmknob'); poe(kn, caixa(0.003, 0.012, 0.0085, mat(0xffffff)), 0, 0.012, 0.0122);
         const jv = poe(inc, cz(0.0055, 0.004, mat(0xc62828)), 0.022, 0.026, 0.019), jc = poe(inc, cz(0.0055, 0.004, mat(0x111111)), -0.022, 0.026, 0.019);
         let ult = '';
-        return { gr, j_pv: jv, j_pc: jc, upd: (s) => { const L = banc.leitura, k = JSON.stringify(L); if (k !== ult) { ult = k; SIM.desenhaMulti(lcd.x, 200, 90, L); lcd.t.needsUpdate = true; } kn.rotation.z = -(s.modo - 2) * 42 * Math.PI / 180; } };
+        return { gr, lcd, j_pv: jv, j_pc: jc, upd: (s) => { const L = banc.leitura, k = JSON.stringify(L); if (k !== ult) { ult = k; SIM.desenhaMulti(lcd.x, 200, 90, L); lcd.t.needsUpdate = true; } kn.rotation.z = -(s.modo - 2) * 42 * Math.PI / 180; } };
       },
     };
     FAB.lamp = (c) => FAB.sinal(c, '220 Vca');
@@ -2498,7 +2654,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       for (const px of [-0.12, 0.12]) for (const pz of [-0.045, 0.045]) poe(gr, caixa(0.03, 0.012, 0.02, preto), px, 0.005, pz);
       poe(gr, caixa(0.2, 0.012, 0.02, mat(0x3a3e44)), 0, 0.176, 0);
       const tl = tela(450, 300), mt = poe(gr, new T.Mesh(new T.PlaneGeometry(0.156, 0.104), new T.MeshBasicMaterial({ map: tl.t, toneMapped: false })), -0.058, 0.098, 0.0656); ctl(mt, c.id, 'osctela');
-      const v = { gr }; [['a1', 0.040, 0xe0b400], ['b1', 0.065, 0x2a2a2c], ['a2', 0.100, 0x1aa3d9], ['b2', 0.125, 0x2a2a2c]].forEach(([k, px, cor]) => { poe(gr, cz(0.0075, 0.006, aco, 18), px, 0.041, 0.068); v['j_' + k] = poe(gr, cz(0.0052, 0.008, mat(cor), 14), px, 0.041, 0.07); });
+      const v = { gr, lcd: tl }; [['a1', 0.040, 0xe0b400], ['b1', 0.065, 0x2a2a2c], ['a2', 0.100, 0x1aa3d9], ['b2', 0.125, 0x2a2a2c]].forEach(([k, px, cor]) => { poe(gr, cz(0.0075, 0.006, aco, 18), px, 0.041, 0.068); v['j_' + k] = poe(gr, cz(0.0052, 0.008, mat(cor), 14), px, 0.041, 0.07); });
       // controles de verdade: botões giratórios (clique = +1, botão direito = −1, roda do mouse ou arrastar) e teclas AUTO, FILTRO, RUN/STOP
       const knob = (tipo, cx, cy, r, cor) => { const g2 = new T.Group(); poe(gr, g2, cx / 1000, 0.09 - cy / 1000, 0.065); g2.add(poe(g2, cz(r + 0.0015, 0.003, mat(0x9aa1a8), 28), 0, 0, 0.0015));
         const k = ctl(poe(g2, cz(r, 0.011, mat(cor, { roughness: 0.45 }), 28, r * 0.9), 0, 0, 0.0065), c.id, tipo); poe(g2, caixa(0.0016, r * 0.75, 0.0012, mat(0xf2f2f2)), 0, r * 0.5, 0.0122); ctl(g2.children[0], c.id, tipo); return g2; };
@@ -2788,12 +2944,25 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       if (motorM.t !== alvoT) { motorM.t += (alvoT - motorM.t) * Math.min(1, dt * 4.5); if (Math.abs(alvoT - motorM.t) < 0.0005) motorM.t = alvoT; }
       // caminho: primeiro o motor sai para a frente (assim não atravessa a placa de bornes, que fica no suporte), depois sobe, centraliza e abre
       const t = motorM.t, cad = m.v.cad, X0 = -0.05, cy = 0.112, suave = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, sai = suave(t / 0.22), u = suave((t - 0.18) / 0.82), zF = Math.min(0.6, m.c.y + 0.27) - m.c.y;
-      m.v.gCad.position.set(X0 + u * (-EXPL_CX - (m.c.x + X0)), cy + EXPL_Y * u, zF * sai);
+      // realidade virtual: o motor abre diante de quem está de óculos. motorM.vr = { x, y, z (centro do motor aberto, m), ry (giro, rad), esc (tamanho) }.
+      // O último alvo fica guardado até o motor terminar de fechar, para a volta ser pelo mesmo caminho.
+      if (motorM.vr && motorM.on) motorM.vrU = motorM.vr; const B = motorM.vrU && (motorM.on || t > 0) ? motorM.vrU : null;
+      if (B) { const e = B.esc || 1, ry = B.ry || 0, cx0 = EXPL_CX * e, ax = B.x - Math.cos(ry) * cx0 - m.c.x, az = B.z + Math.sin(ry) * cx0 - m.c.y, ay = B.y - MESA_Y;
+        m.v.gCad.position.set(X0 + u * (ax - X0), cy + u * (ay - cy), zF * sai * (1 - u) + u * az); m.v.gCad.rotation.y = ry * u; m.v.gCad.scale.setScalar(1 + u * (e - 1)); }
+      else { m.v.gCad.position.set(X0 + u * (-EXPL_CX - (m.c.x + X0)), cy + EXPL_Y * u, zF * sai); m.v.gCad.rotation.y = 0; m.v.gCad.scale.setScalar(1); if (t === 0) motorM.vrU = null; }
       for (const id in cad.partes) cad.partes[id].grupo.position.copy(cad.partes[id].off).multiplyScalar(u);
       if ((motorM.nq = (motorM.nq || 0) + 1) % 5 === 1) { const fe = fechoFios(m.c.id); if (fe !== motorM.fecho || !motorM.pontesOk) { motorM.fecho = fe; motorM.pontesOk = true; pontesMotor(cad, fe); cb.motor && cb.motor(Object.assign({}, motorM)); } }
       m.v.campoL.atualiza({ on: motorM.on && motorM.campo, faixa: motorM.faixa, bobinas: motorM.bobinas, barras: motorM.barras, letras: motorM.letras, setas: motorM.setas, t: u, angF: motorM.angF, ang: motorM.ang, phi: banc.motor.phi || 0, x: (banc.motor.fs || 0) / SIM.MOTOR_K.FK, tem, amp: Math.max(0.35, Math.min(1.3, (banc.motor.i || 0) / SIM.PLACA.i)) });
-      planoCorte.constant = m.c.y + zF * sai; veu.visible = u > 0.02; veu.material.opacity = 0.62 * Math.min(1, u * 2);
-      const mostra = motorM.on && motorM.numeros && u > 0.3; baloes.hidden = !mostra; if (!mostra) return;
+      { const ryA = m.v.gCad.rotation.y, gp = m.v.gCad.position, sn = Math.sin(ryA), cs = Math.cos(ryA);          // o corte passa pelo eixo do motor e tira a metade virada para quem olha
+        planoCorte.normal.set(-sn, 0, -cs); planoCorte.constant = sn * (m.c.x + gp.x) + cs * (m.c.y + gp.z);
+        if (salaOn) {                                                // no laboratório (óculos e espelho): em vez do véu, as luzes baixam e um foco ilumina o motor no ar
+          veu.visible = false; const uE = motorM.escuro === false ? 0 : u, e = 1 - 0.5 * uE; hemi.intensity = 2.1 * e; sol.intensity = 2.3 * e; luz2.intensity = 0.7 * e; foco.intensity = 26 * uE; for (const l of lumes) l.material.color.setScalar(0.3 + 0.7 * e);
+          halo.visible = uE > 0.02; halo.material.opacity = 0.9 * Math.min(1, uE * 1.6);
+          if (u > 0) { const tx = B ? B.x : 0, ty = B ? B.y : MESA_Y + cy + EXPL_Y, tz = B ? B.z : m.c.y + zF, ryB = B ? B.ry || 0 : 0, fs = Math.sin(ryB), fc = Math.cos(ryB), eB = B ? B.esc || 1 : 1;
+            foco.target.position.set(tx, ty, tz); foco.position.set(tx + fs * 1.25, Math.min(SALA_H - 0.12, ty + 1.5), tz + fc * 1.25);
+            halo.position.set(tx - fs * 0.3 * eB, ty + 0.08, tz - fc * 0.3 * eB); halo.rotation.y = ryB; halo.scale.setScalar(0.8 * eB); }
+        } else { veu.visible = u > 0.02; veu.material.opacity = 0.62 * Math.min(1, u * 2); } }
+      const mostra = !vr && motorM.on && motorM.numeros && u > 0.3; baloes.hidden = !mostra; if (!mostra) return;
       const w = dom.clientWidth, h = dom.clientHeight; cad.raiz.updateWorldMatrix(true, false);
       for (const id in cad.partes) { const P = cad.partes[id], b = P.balao || (P.balao = baloes.appendChild(Object.assign(document.createElement('button'), { className: 'mp-balao', textContent: String(+id) }))); b.dataset.id = id;
         P.caixa.getCenter(c3); c3.z = P.caixa.max.z + 26; if (cad.GIRA[id]) c3.y = 0; c3.add(tmpV.copy(P.off).multiplyScalar(u)); cad.raiz.localToWorld(c3).project(cam);
@@ -2866,6 +3035,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
     }
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
     dom.addEventListener('pointerdown', (ev) => {
+      if (vr) return;
       dom.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (pts.size === 2) { if (gesto && gesto.fim) gesto.fim(true); gesto = { tipo: 'pinch' }; const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); return; }
       const h = pega(ev), u = h && h.object.userData; gesto = { tipo: '', x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, moveu: false, botao: ev.button, u, h };
@@ -2880,6 +3050,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       else if (u.kind === 'corpo') { const c = banc.comp(u.id), painel = TIPOS[c.tipo].plano === 'painel'; const p = noPlano(painel ? new V3(0, 0, 1) : new V3(0, 1, 0), h.point); gesto.tipo = 'corpo'; gesto.c = c; gesto.painel = painel; gesto.pt = h.point.clone(); gesto.dx = c.x - p.x; gesto.dy = c.y - (painel ? p.y - MESA_Y : p.z); }
     });
     dom.addEventListener('pointermove', (ev) => {
+      if (vr) return;
       const p = pts.get(ev.pointerId); if (p) { p.x = ev.clientX; p.y = ev.clientY; }
       if (gesto && gesto.tipo === 'pinch' && pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) camD.r = Math.max(0.3, Math.min(6, camD.r * pinch / d)); pinch = d; return; }
       if (!gesto || !p) {                                         // só passando o mouse: destaque e dica do borne
@@ -2957,28 +3128,66 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
     dom.addEventListener('pointerup', (e) => solta(e, false)); dom.addEventListener('pointercancel', (e) => solta(e, true));
     let dicaPresilha = false;
     function soltaPresilha(u) { const f = banc.fios.find((x) => x.id === u.fio); if (!f || !f.pinos) return; f.pinos.splice(u.i, 1); fazPresilhas(f); acorda(f.id, 200); cb.mudou && cb.mudou(); }
-    dom.addEventListener('dblclick', (ev) => { const hp = pega(ev, (u) => u.kind === 'pino'); if (hp) return soltaPresilha(hp.object.userData); const h = pega(ev, (u) => u.kind === 'fio'); if (h) { banc.removerFio(h.object.userData.id); sel = null; sincFios(); } });
+    dom.addEventListener('dblclick', (ev) => { if (vr) return; const hp = pega(ev, (u) => u.kind === 'pino'); if (hp) return soltaPresilha(hp.object.userData); const h = pega(ev, (u) => u.kind === 'fio'); if (h) { banc.removerFio(h.object.userData.id); sel = null; sincFios(); } });
     dom.addEventListener('wheel', (ev) => {
+      if (vr) return;
       ev.preventDefault(); const h = pega(ev), u = h && h.object.userData;
       if (u && u.kind === 'ctl' && (u.tipo === 'pot' || u.tipo === 'gerknob')) return giraBotao(u, (ev.deltaY < 0 ? 1 : -1) * (ev.shiftKey ? 0.002 : 0.02));
       if (u && u.kind === 'ctl' && OSC_KNOB[u.tipo]) return passoOsc(u, ev.deltaY < 0 ? 1 : -1);
       if (u && u.kind === 'ctl' && u.tipo === 'mmknob') { const c = banc.comp(u.id); return banc.acao(c.id, { modo: Math.max(0, Math.min(4, c.st.modo + (ev.deltaY > 0 ? 1 : -1))) }); }
       camD.r = Math.max(0.3, Math.min(6, camD.r * (ev.deltaY > 0 ? 1.12 : 0.89)));
     }, { passive: false });
-    const tecladoH = (ev) => { if (/INPUT|SELECT|TEXTAREA/.test((ev.target.tagName || ''))) return; if (ev.key === 'Escape') cancela(); else if ((ev.key === 'Delete' || ev.key === 'Backspace') && sel) { removerSel(); ev.preventDefault(); } if (ev.key === 'Escape' && sel) { sel = null; marcaSel(); } };
+    const tecladoH = (ev) => { if (vr) return; if (/INPUT|SELECT|TEXTAREA/.test((ev.target.tagName || ''))) return; if (ev.key === 'Escape') cancela(); else if ((ev.key === 'Delete' || ev.key === 'Backspace') && sel) { removerSel(); ev.preventDefault(); } if (ev.key === 'Escape' && sel) { sel = null; marcaSel(); } };
     g.addEventListener('keydown', tecladoH);
+
+    // ---------------------------------------------------------------- realidade virtual: mira, espelho do óculos e o que a página do celular precisa
+    const rayV = new T.Raycaster();
+    /** o que um raio do mundo (origem e direção) atinge primeiro entre comandos e corpos de componentes (bornes, fios e pontas não contam) */
+    function mirar(o, d, longe) {
+      rayV.set(o, d); rayV.far = longe || 6; const hits = rayV.intersectObjects(alvos, false).filter((h) => { const k = h.object.userData.kind; return k === 'ctl' || k === 'corpo'; });
+      if (!hits.length) return null; const c = hits.filter((h) => h.distance < hits[0].distance + 0.03).find((h) => h.object.userData.kind === 'ctl') || hits[0];
+      return { u: c.object.userData, obj: c.object, ponto: c.point, dist: c.distance };
+    }
+    /** todos os comandos da bancada (botões, chaves, teclas...), um por comando, com o centro de cada um no mundo: a mira "gruda" no mais próximo do olhar */
+    function comandos() { const vistos = new Set(), l = []; for (const a of alvos) { const u = a.userData; if (u.kind !== 'ctl') continue; const k = u.id + '|' + u.tipo + '|' + (u.tecla || ''); if (vistos.has(k)) continue; vistos.add(k); l.push({ u, obj: a, p: a.getWorldPosition(new V3()) }); } return l; }
+    let esp = null, espVolta = null;
+    /** espelho do óculos: pose = { p: [x, y, z], q: [x, y, z, w], fov } desenha esta tela da cabeça de quem está de óculos (com o laboratório em volta); null devolve a câmera de antes */
+    function espelho(pose) {
+      if (!pose) { if (esp) { sala(false); if (espVolta) { Object.assign(camD, { r: espVolta.r, az: espVolta.az, el: espVolta.el }); camD.alvo.copy(espVolta.alvo); Object.assign(camS, { r: camD.r, az: camD.az, el: camD.el }); camS.alvo.copy(camD.alvo); } redimensiona(); } esp = null; return; }
+      const novo = !esp; if (novo) { espVolta = { alvo: camD.alvo.clone(), r: camD.r, az: camD.az, el: camD.el }; sala(true); }
+      esp = { p: new V3().fromArray(pose.p), q: new T.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+      if (novo) { cam.position.copy(esp.p); cam.quaternion.copy(esp.q); }
+    }
+    let parado = false;
+    function atualiza(dt) {                                       // tudo que se mexe na cena, menos a câmera e o desenho
+      motorQuadro(dt);
+      for (const c of banc.comps) { const v = vistas[c.id]; if (v && v.upd) v.upd(c.st); }
+      if (sel && sel.comp && vistas[sel.comp]) { caixaSel.setFromObject(vistas[sel.comp].gr); caixaSel.visible = true; } else caixaSel.visible = false;
+      atualizaPontas(); animaFios();
+    }
+    function desenha(dt) {
+      if (esp) { const k = Math.min(1, 14 * dt); cam.position.lerp(esp.p, k); cam.quaternion.slerp(esp.q, k); if (Math.abs(cam.fov - esp.fov) > 0.5) { cam.fov = esp.fov; cam.updateProjectionMatrix(); } }   // as poses chegam a 15 por segundo e o desenho é a 60: a câmera persegue a cabeça com suavidade
+      else aplicaCam(Math.min(1, dt * 7));
+      renderer.render(scene, cam);
+    }
 
     reconstruir(); vista('geral'); camS.alvo.copy(camD.alvo); camS.r = camD.r; camS.az = camD.az; camS.el = camD.el;
     return {
       reconstruir, sincFios, vista, removerSel, cancela, renderer, dom, corDoFio, adicionar, removerComp, seleciona, miniatura, tamanhoPainel,
       set corFio(v) { corFio = v; }, get corFio() { return corFio; }, get selecao() { return sel; },
       motor: { abrir: motorAbrir, fechar: motorFechar, set: motorSet, estado: () => Object.assign({}, motorM) },
-      quadro(dt) {
-        motorQuadro(dt);
-        for (const c of banc.comps) { const v = vistas[c.id]; if (v && v.upd) v.upd(c.st); }
-        if (sel && sel.comp && vistas[sel.comp]) { caixaSel.setFromObject(vistas[sel.comp].gr); caixaSel.visible = true; } else caixaSel.visible = false;
-        atualizaPontas(); animaFios(); aplicaCam(Math.min(1, dt * 7)); renderer.render(scene, cam);
-      },
+      quadro(dt) { if (parado) return; atualiza(dt); if (!vr) desenha(dt); },
+      // ---- realidade virtual
+      atualiza, mirar, comandos, espelho, sala, salaArea,
+      acionar, giraBotao, passoOsc,
+      vistaDe: (id) => vistas[id] || null,
+      tres: { THREE: T, cena: scene, renderer },
+      camPose: () => ({ p: cam.position.toArray(), q: cam.quaternion.toArray(), fov: cam.fov }),
+      espelhando: () => !!esp,
+      pronto: () => true,
+      /** só para teste e foto: pausa o desenho normal e avança n quadros de ms milissegundos */
+      parar(on) { parado = !!on; },
+      desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) { atualiza(ms / 1000); if (!vr) desenha(ms / 1000); } },
       /** posição na tela de um ponto do mundo (para rótulos HTML) */
       /** posição de um borne ou do meio de um fio na janela (usado pelos testes automáticos) */
       telaRef(ref) { const t = posT(ref); if (!t) return null; const v = t.p.clone().addScaledVector(t.n, 0.012).project(cam), r = dom.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; },
@@ -3407,6 +3616,94 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
   SIM.PECAS_INFO = INFO; SIM.PECAS_GIRA = GIRA;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+/* ---- js/exibir.js ---- */
+// Veio da skill realidade-virtual-simuladores (assets/tela-pc/exibir.js, do GP25 1.4.0), sem mudança de comportamento:
+// só deixou de ser módulo (export) para ser SIM.criarExibir, porque esta tela carrega scripts comuns e é montada em arquivo único.
+// Exibir: tudo que fica por cima da cena 3D (janelas, faixas e grupos de botões) pode ser ocultado e reexibido.
+//
+// Três jeitos, que fazem a mesma coisa:
+//   1. o "×" no canto de cada janela ou grupo de botões oculta só aquele;
+//   2. o botão "Exibir", no topo (fora da cena, então nunca some), lista tudo com uma caixa de marcar, e tem "Ocultar tudo" e "Mostrar tudo";
+//   3. a tecla P oculta tudo ou mostra tudo.
+// A escolha fica guardada neste navegador (some com "Restaurar original" do HUB).
+//
+// Uso:
+//   const ex = criarExibir({ botao: $('#btExibir'), chave: 'gp25Exibir', itens: [
+//     { id: 'vistas', nome: 'Botões da cena', alvo: '#vistas' },                       // item comum: some com uma classe CSS
+//     { id: 'pad', nome: 'Pendant (TP)', ler: () => visivel, por: (v) => {...}, limpar: () => flutuando },   // item que a tela já controla
+//   ], aoLimpar: () => {...}, sobra: () => gavetaAberta, teclaLivre: () => true });
+//   aoLimpar: fecha o que mais estiver aberto sobre a cena (gaveta). sobra: diz se ainda há algo assim aberto. teclaLivre: false = a letra P é de outro (teclado na tela).
+//   ex.atencao('demo', true)   // um item oculto está esperando a pessoa: o botão Exibir fica âmbar e diz qual
+//
+// Item comum:   alvo = seletor CSS (um ou mais elementos). Ganha o "×" e a classe "ex-oculto"; o <body> ganha "oc-<id>".
+//               semX: true = não ganha o "×" (para avisos passageiros, em que o "×" natural é fechar só aquele aviso).
+// Item externo: ler() diz se está visível e por(v) mostra ou oculta. limpar (true, false ou função) diz se "Ocultar tudo" mexe nele.
+
+(function (g) {
+'use strict';
+const SIM = g.SIM = g.SIM || {};
+SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = () => false, teclaLivre = () => true }) {
+  const oc = {}, pede = {}; let guardado = [], menu = null;
+  try { const g = JSON.parse(localStorage.getItem(chave) || '{}'); for (const it of itens) if (it.alvo && g.oc && g.oc[it.id]) oc[it.id] = true; if (Array.isArray(g.guardado)) guardado = g.guardado; } catch (e) { /* sem armazenamento */ }
+  const gravar = () => { try { localStorage.setItem(chave, JSON.stringify({ oc, guardado })); } catch (e) { /* sem armazenamento */ } };
+  const visivel = (it) => (it.alvo ? !oc[it.id] : !!it.ler());
+  const entraNoLimpar = (it) => (it.alvo ? it.limpar !== false : typeof it.limpar === 'function' ? !!it.limpar() : !!it.limpar);
+
+  function aplica() {
+    for (const it of itens) if (it.alvo) { document.body.classList.toggle('oc-' + it.id, !!oc[it.id]); for (const el of document.querySelectorAll(it.alvo)) el.classList.toggle('ex-oculto', !!oc[it.id]); }
+    const ocultos = itens.filter((it) => !visivel(it) && (it.alvo || it.conta)), quer = itens.filter((it) => pede[it.id] && !visivel(it));
+    botao.textContent = ocultos.length ? `Exibir (${ocultos.length})` : 'Exibir';        // curto de propósito: o topo é apertado; os nomes vão na dica do botão
+    botao.classList.toggle('destaque', ocultos.length > 0 && !quer.length); botao.classList.toggle('ex-alerta', quer.length > 0);
+    botao.title = quer.length ? `${quer.map((it) => it.nome).join(', ')}: está oculto e espera por você. Clique para reexibir.`
+      : ocultos.length ? `Oculto agora: ${ocultos.map((it) => it.nome).join('; ')}. Clique para reexibir (tecla P: tudo de uma vez).` : 'Mostrar ou ocultar as janelas e os botões que ficam sobre a cena (tecla P: tudo de uma vez)';
+    if (menu) desMenu();
+  }
+  function por(id, ver) { const it = itens.find((x) => x.id === id); if (!it) return; if (it.alvo) { if (ver) delete oc[id]; else oc[id] = true; } else it.por(!!ver); gravar(); aplica(); }
+  function ocultarTudo() { const antes = guardado; guardado = []; for (const it of itens) if (entraNoLimpar(it) && visivel(it)) { if (!it.alvo) guardado.push(it.id); if (it.alvo) oc[it.id] = true; else it.por(false); }
+    for (const id of antes) if (!guardado.includes(id)) { const it = itens.find((x) => x.id === id); if (it && !it.ler()) guardado.push(id); }   // o que uma limpeza anterior tirou e ainda não voltou continua na lista para voltar
+    aoLimpar(); gravar(); aplica(); }
+  function mostrarTudo() { for (const it of itens) { if (it.alvo) delete oc[it.id]; else if (guardado.includes(it.id) && !it.ler()) it.por(true); } guardado = []; gravar(); aplica(); }
+  // a cena já está limpa? (nada do que "Ocultar tudo" tira está à vista, e nada mais está aberto sobre ela)
+  const limpa = () => !sobra() && !itens.some((it) => entraNoLimpar(it) && visivel(it));
+
+  // ---------------------------------------------------------------- o "×" de cada janela ou grupo de botões
+  for (const it of itens) if (it.alvo && !it.semX) for (const el of document.querySelectorAll(it.alvo)) {
+    if (el.querySelector(':scope > .ex-x')) continue;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'ex-x'; x.textContent = '×'; x.dataset.exOcultar = it.id;
+    x.title = `Ocultar: ${it.nome}. Para reexibir: botão Exibir, no topo, ou tecla P.`; x.setAttribute('aria-label', `Ocultar ${it.nome}`);
+    x.addEventListener('click', (e) => { e.stopPropagation(); por(it.id, false); }); el.appendChild(x);
+  }
+
+  // ---------------------------------------------------------------- o menu do botão Exibir
+  function desMenu() {
+    menu.innerHTML = '<b class="ex-tit">Sobre a cena 3D</b>' + itens.map((it) => `<label${pede[it.id] && !visivel(it) ? ' class="ex-pede"' : ''}><input type="checkbox" data-ex="${it.id}"${visivel(it) ? ' checked' : ''}> ${it.nome}${pede[it.id] && !visivel(it) ? ' <i>espera por você</i>' : ''}</label>`).join('')
+      + '<div class="ex-linha"><button type="button" class="botao" data-ex-tudo="0">Ocultar tudo</button><button type="button" class="botao" data-ex-tudo="1">Mostrar tudo</button></div><small>Tecla <kbd>P</kbd>: oculta tudo ou mostra tudo.</small>';
+    const r = botao.getBoundingClientRect(); menu.style.top = Math.round(r.bottom + 6) + 'px'; menu.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - menu.offsetWidth - 8, r.left))) + 'px';
+  }
+  function abre(on) {
+    if (!on) { if (menu) { menu.remove(); menu = null; } botao.setAttribute('aria-expanded', 'false'); return; }
+    menu = document.createElement('div'); menu.className = 'ex-menu'; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', 'Exibir ou ocultar o que fica sobre a cena'); document.body.appendChild(menu);
+    menu.addEventListener('change', (e) => { const id = e.target.dataset.ex; if (id) por(id, e.target.checked); });
+    menu.addEventListener('click', (e) => { const b = e.target.closest('[data-ex-tudo]'); if (!b) return; if (b.dataset.exTudo === '1') mostrarTudo(); else ocultarTudo(); });
+    botao.setAttribute('aria-expanded', 'true'); desMenu();
+  }
+  botao.setAttribute('aria-haspopup', 'dialog'); botao.addEventListener('click', () => abre(!menu));
+  document.addEventListener('pointerdown', (e) => { if (menu && !menu.contains(e.target) && e.target !== botao) abre(false); });
+  window.addEventListener('resize', () => { if (menu) desMenu(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu) { abre(false); return; }
+    if ((e.key !== 'p' && e.key !== 'P') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable]')) return; if (!teclaLivre()) return;
+    e.preventDefault(); if (limpa()) mostrarTudo(); else ocultarTudo();          // P limpa a cena; com a cena já limpa, traz tudo de volta
+  });
+
+  aplica();
+  return { por, ocultarTudo, mostrarTudo, atualiza: aplica, visivel: (id) => { const it = itens.find((x) => x.id === id); return !!it && visivel(it); },
+    /** um item (normalmente oculto) passou a esperar uma ação da pessoa, ou deixou de esperar */
+    atencao(id, on) { if (!!pede[id] === !!on) return; pede[id] = !!on; aplica(); } };
+};
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
 /* ---- js/app.js ---- */
 /* Bancada CFW500 - interface. Tudo roda no navegador; o estado fica no localStorage (sem cadastro, sem nome). */
 (async function (g) {
@@ -3451,7 +3748,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
   }
   let salvo = null; try { salvo = JSON.parse(arm.get(kS(SID)) || 'null'); } catch (_) { /* dado estragado: começa do zero */ }
   const est = { feitas: (salvo && salvo.feitas) || {}, mem: {}, aba: 'missoes', aberta: null, resp: {} };
-  let tGravar = null, banc = null, cena = null;
+  let tGravar = null, banc = null, cena = null, ex = null, vrTela = null;      // ex: ocultar e reexibir o que fica sobre a cena · vrTela: janela do QR Code e espelho do óculos
   let semGravar = false;
   function gravarJa() { clearTimeout(tGravar); tGravar = null; if (!semGravar) arm.set(kS(SID), JSON.stringify({ t: Date.now(), b: banc.salvar(), feitas: est.feitas })); }
   function gravar() { clearTimeout(tGravar); tGravar = setTimeout(gravarJa, 500); }
@@ -3522,7 +3819,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
   setInterval(motorVivo, 300);
   // ---- etiqueta do motor (M1 · rpm · A): pode ser ocultada clicando nela ou na aba Bancada; a escolha fica guardada neste navegador
   const CHAVE_ROT = 'bancada-cfw500/v2/etiqueta-motor'; let rotMotorVis = arm.get(CHAVE_ROT) !== '0';
-  const rotMotorSet = (v) => { rotMotorVis = v; $('#bRotMotor').checked = v; arm.set(CHAVE_ROT, v ? '1' : '0'); if (!v) $('#rotMotor').hidden = true; };
+  const rotMotorSet = (v) => { rotMotorVis = v; $('#bRotMotor').checked = v; arm.set(CHAVE_ROT, v ? '1' : '0'); if (!v) $('#rotMotor').hidden = true; if (ex) ex.atualiza(); };
   rotMotorSet(rotMotorVis);
   $('#bRotMotor').onchange = (e) => rotMotorSet(e.target.checked);
   $('#rotMotor').onclick = () => { rotMotorSet(false); toast('Etiqueta do motor oculta. Para mostrar de novo: aba Bancada.'); };
@@ -3573,7 +3870,9 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
     <li><b>Multímetro:</b> clique no seletor para trocar a função e arraste as pontas até os bornes.</li>
     <li><b>Osciloscópio:</b> arraste as ponteiras (amarelas = CH1, azuis = CH2) até os bornes e ajuste na aba Medições. Entre U e V aparece o PWM; com o filtro, a senoide.</li>
     <li><b>Câmera:</b> arraste o fundo para girar, botão direito (ou dois dedos) para deslocar, roda do mouse (ou pinça) para aproximar. Os botões embaixo levam a cada parte.</li>
-    <li><b>Explicação de um componente:</b> botão direito nele.</li></ul>
+    <li><b>Explicação de um componente:</b> botão direito nele.</li>
+    <li><b>Limpar a cena:</b> botão <b>Exibir</b>, no topo, oculta e reexibe os botões e as janelas que ficam sobre a bancada (ou tecla <kbd>P</kbd>).</li>
+    <li><b>Realidade virtual:</b> botão <b>Realidade virtual</b>, embaixo. O celular lê o QR Code, vai para o óculos e você entra no laboratório para operar esta mesma bancada e abrir o motor no ar. Usa a porta 8053 (HTTPS) e o mesmo Wi-Fi.</li></ul>
     <p>Nada aqui pede cadastro. Cada aba do navegador é uma <b>sessão independente</b>, guardada neste navegador (botão “Sessão”, no topo).</p>`);
 
   // ---------------------------------------------------------------- cena 3D
@@ -3586,6 +3885,43 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
   });
   restauraPrefMotor();
   SIM.cena = cena;
+  // ---- Exibir: tudo que fica sobre a cena 3D pode ser ocultado e reexibido (o "×" de cada grupo, o botão Exibir no topo e a tecla P)
+  if (SIM.criarExibir && $('#btExibir')) ex = SIM.criarExibir({ botao: $('#btExibir'), chave: BASE + '/exibir', itens: [
+    { id: 'vistas', nome: 'Botões de vista e Realidade virtual', alvo: '#vistas' },
+    { id: 'ferr', nome: 'Cor do próximo fio e + Componente', alvo: '#ferr' },
+    { id: 'etiqueta', nome: 'Etiqueta do motor (rpm e corrente)', conta: true, limpar: true, ler: () => rotMotorVis, por: (v) => rotMotorSet(v) },
+    { id: 'motor', nome: 'Janela do motor aberto', alvo: '#barraMotor', semX: true },
+    { id: 'sel', nome: 'Barra do fio ou componente selecionado', alvo: '#barraSel', semX: true },
+    { id: 'alerta', nome: 'Avisos da bancada (proteção desarmada, atenção)', alvo: '#alerta', semX: true },
+    { id: 'modo', nome: 'Faixa de instrução (fio saindo de um borne, ponta de prova)', alvo: '#modo', semX: true },
+    { id: 'mostrar', nome: 'Botão » Painel', alvo: '#btnMostrar', semX: true },
+    { id: 'espelho', nome: 'Faixa do espelho do óculos', alvo: '#espBarra' },
+  ], aoLimpar: () => paleta(false), sobra: () => !$('#paleta').hidden });
+  // ---- realidade virtual: o celular no óculos abre ESTA bancada e opera junto (js/vr-eco.js). Só existe com o simulador iniciado pelo
+  // servidor (HUB ou INICIAR_SIMULADOR.bat); o arquivo único de dist/ não tem servidor e fica sem o botão.
+  if (SIM.ligarVR && SIM.vrEco && $('#btVR') && /^https?:$/.test(location.protocol)) {
+    const kSala = `${BASE}/vr-sala/${SID}`, kAtiva = `${BASE}/vr-ativa/${SID}`, LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789'; let sala = '';
+    try { sala = sessionStorage.getItem(kSala) || ''; } catch (_) { /* sem armazenamento */ }
+    if (!/^[a-z0-9]{8}$/.test(sala)) { sala = Array.from({ length: 8 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join(''); try { sessionStorage.setItem(kSala, sala); } catch (_) { /* sem armazenamento */ } }     // o código desta bancada: vai no QR Code
+    let eco = null, nVR = 0, sigPub = '', motorDoOculos = false;
+    const publica = (para) => { if (!eco) return; sigPub = SIM.assinaturaMontagem(banc); eco.publica(SIM.publicacao(banc, para)); };
+    const soltaMotor = () => { if (!motorDoOculos) return; motorDoOculos = false; cena.motor.fechar(); cena.motor.set({ vr: null }); };
+    const ligaEco = () => {
+      if (eco) return;
+      eco = SIM.vrEco({ banc, lado: 'pc', sala, id: 'pc' + EU.slice(0, 8).padEnd(6, 'x'), ativo: () => nVR > 0,
+        tecla: (nome, ap) => { const c = banc.porTipo('cfw'); if (c) cena.acionar({ id: c.id, tipo: 'tecla', tecla: nome }, ap); },
+        aoGente: (n) => { nVR = n.vr || 0; if (n.entrou) publica(n.entrou); if (!nVR) soltaMotor(); vrTela.atualiza(); },
+        aoPoses: (l) => vrTela.poses(l),
+        aoComando: (c, quem) => { if (c.pede) publica(quem.de); else if (c.m) { if (c.m.on === false) soltaMotor(); else { motorDoOculos = true; cena.motor.set(Object.assign({ on: true }, c.m)); } } },
+      });
+      eco.liga(); publica(''); try { sessionStorage.setItem(kAtiva, '1'); } catch (_) { /* sem armazenamento */ }
+      setInterval(() => { eco.quadro(); if (nVR > 0 && SIM.assinaturaMontagem(banc) !== sigPub) publica(''); }, 400);      // mudou a montagem aqui: o óculos recebe a bancada nova
+    };
+    vrTela = SIM.ligarVR({ cena, chave: 'bcfw', parametros: () => 's=' + sala, contagem: () => nVR, aoAbrir: ligaEco });
+    let jaUsava = false; try { jaUsava = sessionStorage.getItem(kAtiva) === '1'; } catch (_) { /* sem armazenamento */ }
+    if (jaUsava) ligaEco();                                      // a aba foi recarregada no meio da aula: o óculos continua ligado a esta bancada
+    SIM.vrSala = () => ({ sala, oculos: nVR });
+  } else for (const id of ['btVR', 'btEspelho']) { const e = $('#' + id); if (e) e.hidden = true; }
   // ---- ocultar e mostrar o painel lateral (a bancada ocupa a tela toda); a escolha fica guardada neste navegador
   function painel(ver) { document.body.classList.toggle('sem-lado', !ver); $('#btnMostrar').hidden = ver; arm.set(BASE + '/painel', ver ? '1' : '0'); }
   $('#btnOcultar').onclick = () => painel(false); $('#btnMostrar').onclick = () => painel(true);
@@ -3666,7 +4002,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
   $('#bPainel').onclick = (e) => { const bt = e.target.closest('button[data-painel]'); if (bt) trocaPainel(bt.dataset.painel); };
   $('#paleta').onclick = (e) => { const bp = e.target.closest('button[data-painel]'); if (bp) return trocaPainel(bp.dataset.painel); const bt = e.target.closest('button[data-i]'); if (!bt) return; const [t, cor] = SIM.PALETA[+bt.dataset.i]; paleta(false); acrescenta(t, cor); };
   addEventListener('pointerdown', (e) => { if (!$('#paleta').hidden && !e.target.closest('#paleta') && !e.target.closest('#btnPaleta')) paleta(false); });
-  $('#vistas').onclick = (e) => { const v = e.target.dataset.vista; if (v) cena.vista(v); };
+  $('#vistas').onclick = (e) => { const v = e.target.dataset.vista; if (v) { if (vrTela) vrTela.sairDoEspelho(); cena.vista(v); } };       // escolher uma vista sai do espelho do óculos
 
   // ---------------------------------------------------------------- abas
   function aba(n) { est.aba = n; $$('#abas button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === n)); $$('.painel').forEach((p) => { p.hidden = p.id !== 'aba-' + n; }); if (n === 'parametros') desenhaParams(); atualiza(true); }
@@ -3849,6 +4185,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
     chip('#chHz', br(inv.vivo ? Math.abs(inv.fOut) : 0, 1) + ' Hz'); chip('#chA', br(banc.iLinha, 1) + ' A'); chip('#chRpm', br(banc.motor.rpm, 0) + ' rpm');
     const al = $('#alerta'); if (r.st.desarmada && banc.erros.length) { al.hidden = false; al.className = 'alerta'; al.innerHTML = `<b>A proteção da bancada desarmou</b>${esc(banc.erros[0])}<br>Corrija a ligação e gire a chave geral de novo.`; }
     else if (banc.avisos.length) { al.hidden = false; al.className = 'alerta av'; al.innerHTML = `<b>Atenção</b>${esc(banc.avisos[0])}`; } else al.hidden = true;
+    if (ex) ex.atencao('alerta', !al.hidden && r.st.desarmada);          // a proteção desarmou com os avisos ocultos: o botão Exibir avisa
     const mt = banc.porTipo('motor'), p = cena.tela(mt.x - 0.06, 0.80 + 0.31, mt.y), rot = $('#rotMotor'); rot.style.left = p.x + 'px'; rot.style.top = p.y + 'px'; rot.textContent = `${mt.id} · ${br(banc.motor.rpm, 0)} rpm · ${br(banc.iLinha, 1)} A${banc.alim.lig ? ' · ' + banc.alim.lig : ''}`; rot.hidden = !p.visivel || !rotMotorVis;
     if (ganho) ganho.gain.value = banc.leitura.bip ? 0.05 : 0;
     confereMissoes();

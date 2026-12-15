@@ -196,6 +196,7 @@ export function criarRoboCad(cena, GEO, Zm, aoFalhar) {
         malhasRobo[q.elo].push(m); pecaRobo[q.peca] = m;
       }
       aoRoboPronto();
+      saida.pronto = true;                       // malhas carregadas (a página de realidade virtual espera por isto)
     }).catch((e) => { console.warn("modelo CAD do robô não carregou: usando o robô desenhado", e); cena.remove(robo); if (aoFalhar) aoFalhar(); });
   }
 
@@ -222,5 +223,6 @@ export function criarRoboCad(cena, GEO, Zm, aoFalhar) {
   }
   function vacuo(ligado, comPeca) { ledVac.material.emissiveIntensity = comPeca ? 3 : ligado ? 0.8 : 0; }
 
-  return { grupo: robo, posicionar, vacuo };
+  const saida = { grupo: robo, posicionar, vacuo, pronto: false };
+  return saida;
 }

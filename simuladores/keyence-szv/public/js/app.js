@@ -2,6 +2,7 @@
 import { criarDisplay } from './display.js';
 import { criarConfigurator } from './configurator.js';
 import { criarProcesso3D } from './processo3d.js';
+import { ligarVR } from './tela-vr.js';
 const SZV = window.SZV, ERR = window.SZV_ERROS.E;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -46,8 +47,20 @@ const p3d = criarProcesso3D($('#cena3d'), {
   // teclas do SZ-V no 3D: a mesma função das teclas da tela 2D (apertar e soltar; segurar 1 e 4 por 3 s trava o teclado)
   aoTecla: (k, v) => { display.tecla(k, v); const b = document.querySelector(`[data-k="${k}"]`); if (b) b.classList.toggle('apertada', v); },
 });
-document.querySelectorAll('[data-vista]').forEach((b) => { b.onclick = () => p3d.vista(b.dataset.vista); });
-$('#btAndar').onclick = () => p3d.andar();                    // liga ou desliga o passeio em primeira pessoa
+document.querySelectorAll('[data-vista]').forEach((b) => { b.onclick = () => { vr.sairDoEspelho(); p3d.vista(b.dataset.vista); }; });
+$('#btAndar').onclick = () => { vr.sairDoEspelho(); p3d.andar(); };   // liga ou desliga o passeio em primeira pessoa
+
+// ------------------------------------------------------------------ realidade virtual: janela do QR Code e espelho do óculos
+// Quem entra de óculos "como pessoa" é detectado pelo SZ-V (o servidor põe as pernas dela no mundo do laser). A escolha pessoa / só câmera
+// é feita aqui, antes de escanear, e vai dentro do QR Code. "Pessoa" é o normal e não acrescenta nada ao endereço (QR Code mais simples de ler
+// de longe); "só câmera" acrescenta &pessoa=0.
+let vrPessoa = true; try { if (localStorage.getItem('szv-vr-pessoa') === '0') vrPessoa = false; } catch (_) { /* */ }
+const vr = ligarVR({
+  cena: p3d, chave: 'szv',
+  extraUrl: () => (vrPessoa ? '' : '&pessoa=0'),
+  resumo: (p) => [p.pessoa ? 'como pessoa: o SZ-V enxerga' : p.p && p.p[1] >= 2.2 ? 'do alto: o SZ-V não enxerga' : 'só câmera'],
+});
+document.querySelectorAll('input[name=vrQuem]').forEach((r) => { r.checked = (r.value === '1') === vrPessoa; r.onchange = () => { if (!r.checked) return; vrPessoa = r.value === '1'; try { localStorage.setItem('szv-vr-pessoa', vrPessoa ? '1' : '0'); } catch (_) { /* */ } vr.atualizar(); }; });
 
 // ------------------------------------------------------------------ SZ-V Configurator (janela flutuante)
 const cz = criarConfigurator({ host: $('#cfgHost'), cmd, getS: () => S, camera: (o) => p3d.cameraSZV(o) });
@@ -298,5 +311,5 @@ function aplicarEstado(novo) {
 }
 const fonte = new EventSource('/api/eventos');
 fonte.onmessage = (e) => { try { aplicarEstado(JSON.parse(e.data)); } catch (err) { console.error(err); } };
+fonte.addEventListener('v', (e) => { try { vr.poses(JSON.parse(e.data)); } catch (err) { console.error(err); } });   // poses de quem está de óculos (espelho)
 setInterval(() => { if (S) display.desenhar(); }, 120);           // animações do display (piscar, câmera)
-window.__szv = { display, cz, p3d, cmd };

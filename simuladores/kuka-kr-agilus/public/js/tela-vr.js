@@ -1,0 +1,76 @@
+// Realidade virtual: a parte da TELA DO PC, igual para qualquer simulador do HUB.
+// (Saiu do simulador Yaskawa GP25, onde este código vivia dentro do app.js.)
+// Neste simulador (KUKA) o módulo ganhou três parâmetros OPCIONAIS, porque o "recurso do processo" aqui não é a máscara de solda:
+//   textoRecurso  texto da faixa do espelho quando a pessoa está com o recurso ligado (padrão: 'máscara abaixada')
+//   aoRecurso(on) chamado quando o recurso da pessoa espelhada liga ou desliga (aqui: mostra o alcance do robô na tela do PC)
+//   filtroForte(pose) passa a receber a pose da pessoa espelhada
+// Sem esses parâmetros o comportamento é o mesmo do módulo original.
+//
+// Cuida de duas coisas:
+//   1. a janela do botão "Realidade virtual": QR Code, endereço, escolha do comando (olhar ou controle) e quantos celulares estão ligados;
+//   2. o "espelho do óculos": a cena desta tela passa a ser desenhada da cabeça de quem está de óculos.
+//
+// Precisa do HTML de tela-vr.html, do CSS de tela-vr.css e de vendor/qrcode-generator/qrcode.js carregado antes (window.qrcode).
+//
+// Uso, no app.js do simulador (exemplo em references/tela-do-pc.md):
+//
+//   import { ligarVR } from './tela-vr.js';
+//   const vr = ligarVR({
+//     cena,                                   // precisa ter cena.espelho(pose | null)  (references/gancho-da-cena.md)
+//     chave: 'gp25',                          // prefixo do armazenamento deste simulador
+//     aoEspelhar: (on) => { ... },            // opcional: desligar câmera automática, fechar outra janela...
+//     filtroForte: () => R && R.cel.arco,     // opcional: quando o filtro da tela deve escurecer mais (aqui, arco aberto)
+//   });
+//   corrente.addEventListener('v', (m) => vr.poses(JSON.parse(m.data)));   // o evento "v" da corrente de eventos (SSE)
+//   // quando o aluno escolhe uma vista pelos botões da tela:   vr.sairDoEspelho();
+//   // onde a câmera automática mexe na cena:                    if (!vr.espelhando()) ...
+
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export function ligarVR({ cena, chave = 'sim', aoEspelhar = () => {}, filtroForte = () => false, pagina = 'vr.html', textoRecurso = 'máscara abaixada', aoRecurso = () => {} }) {
+  // ---------------------------------------------------------------- janela com o QR Code que o celular lê
+  // A página do celular sai por HTTPS, numa porta própria do simulador: o giroscópio só funciona em página segura.
+  const K = chave + 'vrComando';
+  let vrTimer = null, vrUrlAnt = '', vrComando = 'olhar'; try { if (localStorage.getItem(K) === 'controle') vrComando = 'controle'; } catch (e) { /* sem armazenamento */ }
+  for (const r of document.querySelectorAll('input[name=vrComando]')) { r.checked = r.value === vrComando; r.onchange = () => { if (!r.checked) return; vrComando = r.value; try { localStorage.setItem(K, vrComando); } catch (e) { /* sem armazenamento */ } vrAtualiza(); }; }
+  async function vrAtualiza() {
+    let v; try { v = await (await fetch('api/vr')).json(); } catch (e) { v = { ok: false, erro: 'o simulador não respondeu', ips: [], conectados: 0 }; }
+    const sel = $('#vrIp'), ips = v.ips || [], aqui = /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname) && !/^127\./.test(location.hostname) ? location.hostname : '';
+    const lista = ips.map((x) => x.ip).join(); if (sel.dataset.lista !== lista) { sel.dataset.lista = lista; sel.innerHTML = ips.map((x) => `<option value="${esc(x.ip)}">${esc(x.ip)} · ${esc(x.placa)}${x.virtual ? ' (rede virtual do HUB)' : ''}</option>`).join(''); if (aqui && ips.some((x) => x.ip === aqui)) sel.value = aqui; }
+    $('#vrLabIp').hidden = ips.length < 2; const ip = sel.value || (ips[0] && ips[0].ip) || '', erro = $('#vrErro');
+    erro.hidden = v.ok && !!ip; if (!v.ok) erro.textContent = 'A realidade virtual não iniciou neste simulador: ' + (v.erro || 'motivo desconhecido') + '.'; else if (!ip) erro.textContent = 'Este computador não está em nenhuma rede. Ligue o Wi-Fi (ou o cabo de rede) e abra esta janela de novo.';
+    const url = v.ok && ip ? `https://${ip}:${v.porta}/${pagina}?comando=${vrComando}` : '';      // a escolha do comando vai no próprio QR Code
+    if (url !== vrUrlAnt) { vrUrlAnt = url; $('#vrUrl').textContent = url; if (url && window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('#vrQr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 12, scalable: true }); } else $('#vrQr').textContent = ''; }
+    const n = v.conectados || 0, lg = $('#vrLigados'); lg.textContent = n ? (n === 1 ? '1 celular ligado agora' : n + ' celulares ligados agora') : 'Nenhum celular ligado ainda'; lg.classList.toggle('on', n > 0);
+  }
+  function vrAbre(on) { $('#vrFundo').hidden = !on; clearInterval(vrTimer); vrTimer = null; if (on) { vrUrlAnt = ''; vrAtualiza(); vrTimer = setInterval(vrAtualiza, 2000); } }
+  $('#btVR').onclick = () => vrAbre(true); $('#vrFechar').onclick = () => vrAbre(false); $('#vrIp').onchange = vrAtualiza;
+
+  // ---------------------------------------------------------------- espelho do óculos
+  let vrPoses = [], espOn = false, espId = '', recursoOn = false;
+  const recurso = (on) => { if (on !== recursoOn) { recursoOn = on; aoRecurso(on); } };
+  function espAtualiza() {
+    const n = vrPoses.length; $('#btEspelho').hidden = !n && !espOn; $('#vrEspelho').disabled = !n; $('#vrEspelho').textContent = n ? 'Ver nesta tela o que o óculos vê' : 'Ver nesta tela o que o óculos vê (ninguém entrou ainda)';
+    $('#btEspelho').textContent = espOn ? 'Sair do espelho' : 'Ver o que o óculos vê'; $('#btEspelho').classList.toggle('ativo', espOn);
+    $('#espBarra').hidden = !espOn; if (!espOn) { $('#espMascara').hidden = true; recurso(false); return; }
+    let p = vrPoses.find((x) => x.id === espId); if (!p && n) { p = vrPoses[0]; espId = p.id; }
+    const sel = $('#espQual'); sel.hidden = n < 2; if (n >= 2) { const l = vrPoses.map((x) => x.id).join(); if (sel.dataset.l !== l) { sel.dataset.l = l; sel.innerHTML = vrPoses.map((x, i) => `<option value="${esc(x.id)}">Óculos ${i + 1}</option>`).join(''); } sel.value = espId; }
+    $('#espBarra').classList.toggle('sem', !p);
+    if (!p) { $('#espTxt').textContent = 'o óculos parou de mandar sinal: esperando voltar'; $('#espMascara').hidden = true; recurso(false); return; }
+    cena.espelho(p); $('#espTxt').textContent = [p.ponto, p.comando === 'olhar' ? 'comando pelo olhar' : 'comando pelo controle', p.andando ? 'andando' : '', p.menu ? 'menu aberto' : '', p.mascara ? textoRecurso : '', p.modo === 'mono' ? 'sem óculos' : ''].filter(Boolean).join(' · ');
+    const m = $('#espMascara'); m.hidden = !p.mascara; m.classList.toggle('arco', !!filtroForte(p)); recurso(!!p.mascara);
+  }
+  function espLiga(on) { espOn = !!on && (vrPoses.length > 0 || espOn); if (!espOn) { cena.espelho(null); espId = ''; } else vrAbre(false); aoEspelhar(espOn); espAtualiza(); }
+  $('#btEspelho').onclick = () => espLiga(!espOn); $('#vrEspelho').onclick = () => espLiga(true); $('#espSair').onclick = () => espLiga(false); $('#espQual').onchange = (e) => { espId = e.target.value; espAtualiza(); };
+  $('#vrFundo').addEventListener('pointerdown', (e) => { if (e.target === $('#vrFundo')) vrAbre(false); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#vrFundo').hidden) vrAbre(false); });
+
+  return {
+    /** entregue aqui a lista de poses que chega no evento "v" da corrente de eventos */
+    poses(lista) { vrPoses = Array.isArray(lista) ? lista : []; espAtualiza(); },
+    espelhando: () => espOn,
+    sairDoEspelho() { if (espOn) espLiga(false); },
+    abrir: () => vrAbre(true), fechar: () => vrAbre(false),
+  };
+}

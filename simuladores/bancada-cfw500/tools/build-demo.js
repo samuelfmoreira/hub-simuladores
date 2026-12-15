@@ -8,10 +8,11 @@ const raiz = path.join(__dirname, '..'), pub = path.join(raiz, 'public');
 const ler = (p) => fs.readFileSync(path.join(pub, p), 'utf8');
 let html = ler('index.html');
 const css = ler('css/estilo.css').replace(/\/\*FONTES\*\/[\s\S]*?\/\*\/FONTES\*\/\n?/, '');
-const js = ['core/params.js', 'core/hmi.js', 'core/cfw500.js', 'core/bancada.js', 'core/missoes.js', 'js/lcd.js', 'js/cena.js', 'js/campo.js', 'js/motorcad.js', 'js/pecas.js', 'js/app.js'].map((f) => `/* ---- ${f} ---- */\n${ler(f)}`).join('\n');
+const js = ['core/params.js', 'core/hmi.js', 'core/cfw500.js', 'core/bancada.js', 'core/missoes.js', 'js/lcd.js', 'js/cena.js', 'js/campo.js', 'js/motorcad.js', 'js/pecas.js', 'js/exibir.js', 'js/app.js'].map((f) => `/* ---- ${f} ---- */\n${ler(f)}`).join('\n');
 if (/<\/script/i.test(js)) throw new Error('há "</script" dentro do código: o arquivo único quebraria');
 const troca = (marca, novo) => { const re = new RegExp(`<!--${marca}-->[\\s\\S]*?<!--/${marca}-->`); if (!re.test(html)) throw new Error('marca ' + marca + ' não encontrada'); html = html.replace(re, () => novo); };
 troca('ICO', '');
+for (const m of ['VR1', 'VR2', 'VR3']) troca(m, '');           // a realidade virtual precisa do servidor (HTTPS, QR Code, pareamento): fica fora do arquivo único
 troca('CSS', `<style>\n${css}</style>`);
 troca('JS', `<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>\n<script>\n${js}\n</script>`);
 fs.mkdirSync(path.join(raiz, 'dist'), { recursive: true });

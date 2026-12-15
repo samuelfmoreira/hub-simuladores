@@ -3,10 +3,13 @@
  *   SIMULADOR UR5e  —  Universal Robots e-Series (PolyScope 5)
  *   Servidor Node.js: controlador do robô + Modbus TCP + EtherNet/IP + Web
  * ============================================================================
- *   Uso:   node server.js [--http 3010] [--modbus 502] [--modbus-celula 503] [--ip 0.0.0.0] [--ip-celula IP] [--sem-eip]
+ *   Uso:   node server.js [--http 3010] [--modbus 502] [--modbus-celula 503] [--ip 0.0.0.0] [--ip-celula IP] [--sem-eip] [--vr 8010] [--sem-vr]
  *   Abra:  http://localhost:3010           (Teach Pendant + célula 3D)
  *          http://localhost:3010/clp.html  (CLP virtual: scanner EtherNet/IP e mestre Modbus)
  *          http://localhost:3010/celula.html (mapa Modbus da célula)
+ *   Realidade virtual no celular (óculos tipo VR Box): botão "Realidade virtual" na vista 3D.
+ *          O celular entra por HTTPS na porta da tela + 5000 (3010 -> 8010), porque o giroscópio só funciona em página segura.
+ *          --vr <porta> ou SIM_VR_PORT troca a porta; --sem-vr ou SIM_SEM_VR=1 desliga. O celular só observa: não comanda nada.
  * ============================================================================
  *
  *   [HUB] Contrato do HUB de Simuladores (modelo-simulador/CONTRATO.md):
@@ -33,6 +36,7 @@ const { ClienteModbusUR } = require('./src/modbus-cliente.js');
 const { AdapterEIP, ScannerEIP, HubIO, decodificarT2O } = require('./src/eip.js');
 const { ModbusCelula } = require('./src/modbus-celula.js');
 const { ClpCelulaModbus } = require('./src/clp-celula.js');
+const { criarVR } = require('./src/vr-servidor.js');
 
 // ---------------- argumentos ----------------
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
@@ -46,6 +50,8 @@ const SEM_EIP = process.argv.includes('--sem-eip');
 const IP_CELULA_HUB = process.env.SIM_IP_CELULA || '';
 const PORTA_MB_CELULA = +arg('modbus-celula', IP_CELULA_HUB ? 502 : 503);
 const HOST_CELULA = arg('ip-celula', IP_CELULA_HUB || HOST);
+const PORTA_VR = +arg('vr', process.env.SIM_VR_PORT || 0) || undefined;          // realidade virtual (HTTPS); padrão: porta da tela + 5000
+const SEM_VR = process.argv.includes('--sem-vr') || process.env.SIM_SEM_VR === '1';
 
 // [HUB] os dados do usuário ficam em data/ (padrão do HUB). Quem já usava a pasta dados/ continua com os seus programas.
 const DIR_DADOS = path.join(__dirname, 'data');
@@ -146,6 +152,8 @@ setInterval(() => {
 
 // ---------------- Web ----------------
 const app = express();
+// realidade virtual: /api/vr (janela do QR Code) e /api/vr/pose (pose da cabeça, para o espelho). Vem antes do express.json porque lê o corpo por conta própria.
+app.use((req, res, next) => { if (vr.tratar(req, res, decodeURIComponent((req.url || '/').split('?')[0]))) return; next(); });
 app.use(express.json({ limit: '5mb' }));
 app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -162,12 +170,19 @@ app.get('/api/celula', (req, res) => {
     mapa: (c.mapa || []).map(x => Object.assign({}, x, { valor: c.ligacao === 'clp' ? c.lerCelula(x) : null })),
   });
 });
-app.post('/api/celula/ligacao', (req, res) => { trocarLigacao(req.body.v); io.emit('programa', robo.programa.arvore); io.emit('config', configuracao()); res.json({ ok: true }); });
+app.post('/api/celula/ligacao', (req, res) => { trocarLigacao(req.body.v); telas.emit('programa', robo.programa.arvore); telas.emit('config', configuracao()); res.json({ ok: true }); });
 app.post('/api/celula/mapa', (req, res) => { const er = robo.celula.personalizarMapa(req.body.chave, req.body); if (!er) salvarDepois(); res.json(er ? { ok: false, erro: er } : { ok: true }); });
 app.post('/api/celula/padrao', (req, res) => { robo.celula.restaurarMapa(); salvarDepois(); res.json({ ok: true }); });            // diagnóstico do adapter EtherNet/IP (página /eip.html)
 app.get('/api/roteiro/:id', (req, res) => { const r = robo.celula.roteiro(req.params.id === 'atual' ? null : req.params.id); if (r) res.json(r); else res.status(404).json({ erro: 'processo não encontrado' }); });
 const srvHttp = http.createServer(app);
 const io = new Server(srvHttp);
+// Realidade virtual no celular: segunda porta, HTTPS, que atende a mesma tela e a mesma API (certificado próprio em data/vr-certificado.json) [HUB] data/ no lugar de dados/.
+const vr = criarVR({
+  atender: app, portaTela: PORTA_HTTP, pastaDados: DIR_DADOS, ipSim: HOST, nome: 'Simulador UR5e',
+  log: (t) => console.log('[RV] ' + t), porta: PORTA_VR, semGravar: process.env.SIM_SEM_GRAVAR === '1', desligada: SEM_VR,
+});
+if (vr.servidor()) io.attach(vr.servidor());      // o celular está em https://, então o estado ao vivo chega a ele por wss:// nesta mesma porta
+const telas = io.except('vr');                     // tudo que só interessa à tela do PC (programa, registro, configuração, comunicação) não vai para os celulares
 
 // Troca o processo industrial da célula. modo 'meu' = programa do aluno (treinamento); 'solucao' = exemplo pronto
 function trocarProcesso(id, modo) {
@@ -287,6 +302,15 @@ function mbUmaVez(op) { // mestre Modbus avulso (página do CLP virtual)
 }
 
 io.on('connection', (sock) => {
+  // Celular em realidade virtual (página vr.html, que se identifica com vr=1): SÓ OBSERVA. Recebe o estado e mais nada;
+  // não ganha o tratador de comandos, então nada do que se faz de óculos mexe no robô, no programa ou na célula.
+  if (String(sock.handshake.query.vr || '') === '1') {
+    sock.join('vr');
+    vr.assinante({ url: '/?vr=1', on: (ev, fn) => { if (ev === 'close') sock.on('disconnect', fn); } });
+    sock.emit('estado', robo.estado());
+    return;
+  }
+  sock.emit('vr', vr.posesVivas());
   sock.emit('programa', robo.programa.arvore);
   sock.emit('logInicial', robo.log.slice(-200));
   for (const p of robo.popups) sock.emit('popup', { ...p, acao: undefined });
@@ -320,20 +344,20 @@ io.on('connection', (sock) => {
           robo.programa.executar('pendant'); break;
         case 'pause': desligarMarcha('Pausa'); robo.programa.pausar('pendant'); break;
         case 'stop': desligarMarcha('Stop'); robo.programa.parar('pendant'); break;
-        case 'carregarArvore': robo.programa.carregar(garantir(m.arvore)); io.emit('programa', robo.programa.arvore); break;
+        case 'carregarArvore': robo.programa.carregar(garantir(m.arvore)); telas.emit('programa', robo.programa.arvore); break;
         case 'editarArvore': // edição ao vivo (sem parar se não estiver executando)
           if (robo.programa.estado !== 'parado') return falha('Pare o programa para editar.');
           garantirIds(m.arvore.filhos); robo.programa.arvore = m.arvore; robo.programa._cache.clear();
-          sock.broadcast.emit('programa', robo.programa.arvore); break;
-        case 'salvarPrograma': ok({ nome: salvarPrograma(m.nome) }); io.emit('programa', robo.programa.arvore); return;
+          sock.broadcast.except('vr').emit('programa', robo.programa.arvore); break;
+        case 'salvarPrograma': ok({ nome: salvarPrograma(m.nome) }); telas.emit('programa', robo.programa.arvore); return;
         case 'listarProgramas': ok({ lista: fs.readdirSync(DIR_PROG).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)) }); return;
         case 'abrirPrograma': {
           const a = path.join(DIR_PROG, String(m.nome).replace(/[^\w\-]/g, '_') + '.json');
           if (!fs.existsSync(a)) return falha('Programa não encontrado');
-          robo.programa.carregar(JSON.parse(fs.readFileSync(a, 'utf8'))); io.emit('programa', robo.programa.arvore); salvarDepois(); break;
+          robo.programa.carregar(JSON.parse(fs.readFileSync(a, 'utf8'))); telas.emit('programa', robo.programa.arvore); salvarDepois(); break;
         }
-        case 'novoPrograma': robo.programa.carregar({ nome: 'novo_programa', loopSempre: true, filhos: [] }); io.emit('programa', robo.programa.arvore); break;
-        case 'programaExemplo': robo.programa.carregar(programaExemplo(robo, robo.celula)); io.emit('programa', robo.programa.arvore); break;
+        case 'novoPrograma': robo.programa.carregar({ nome: 'novo_programa', loopSempre: true, filhos: [] }); telas.emit('programa', robo.programa.arvore); break;
+        case 'programaExemplo': robo.programa.carregar(programaExemplo(robo, robo.celula)); telas.emit('programa', robo.programa.arvore); break;
         case 'avaliar': ok({ valor: robo.programa.avaliarExpr(m.expr) }); return;
         // ---------- movimento manual ----------
         case 'jog': robo.jog(m.cmd); break;
@@ -386,11 +410,11 @@ io.on('connection', (sock) => {
         case 'mbAtualizar': mbCliente.atualizarTudo(); break;
         // ---------- célula ----------
         case 'celulaReiniciar': robo.celula.reiniciar(); break;
-        case 'processo': if (!trocarProcesso(m.id, m.modo)) return falha('Processo desconhecido'); io.emit('programa', robo.programa.arvore); io.emit('config', configuracao()); break;
-        case 'solucao': robo.programa.carregar(robo.celula.solucao()); io.emit('programa', robo.programa.arvore); break;
+        case 'processo': if (!trocarProcesso(m.id, m.modo)) return falha('Processo desconhecido'); telas.emit('programa', robo.programa.arvore); telas.emit('config', configuracao()); break;
+        case 'solucao': robo.programa.carregar(robo.celula.solucao()); telas.emit('programa', robo.programa.arvore); break;
         case 'celulaSensores': robo.celula.sensoresConectados = !!m.v; break;
         case 'celulaAlimentacao': robo.celula.alimentacaoAuto = !!m.v; break;
-        case 'celulaLigacao': trocarLigacao(m.v); io.emit('programa', robo.programa.arvore); io.emit('config', configuracao()); break;
+        case 'celulaLigacao': trocarLigacao(m.v); telas.emit('programa', robo.programa.arvore); telas.emit('config', configuracao()); break;
         case 'celulaMapa': { const er = robo.celula.personalizarMapa(m.chave, m); if (er) return falha(er); salvarDepois(); break; }
         case 'celulaMapaPadrao': robo.celula.restaurarMapa(); salvarDepois(); break;
         // ---------- CLP virtual ----------
@@ -426,14 +450,17 @@ function configuracao() {
 }
 
 // difusão do estado
-robo.on('log', (e) => io.emit('log', e));
-robo.on('popup', (p) => io.emit('popup', { ...p, acao: undefined }));
-robo.on('popupFechado', (id) => io.emit('popupFechado', id));
-robo.on('programaAlterado', () => io.emit('programa', robo.programa.arvore));
-setInterval(() => io.emit('estado', robo.estado()), 33);
+robo.on('log', (e) => telas.emit('log', e));
+robo.on('popup', (p) => telas.emit('popup', { ...p, acao: undefined }));
+robo.on('popupFechado', (id) => telas.emit('popupFechado', id));
+robo.on('programaAlterado', () => telas.emit('programa', robo.programa.arvore));
 setInterval(() => {
-  io.emit('com', { celula: Object.assign(mbCelula.estado(), { ligacao: robo.celula.ligacao }), modbus: mbServidor.estado(), cliente: mbCliente.resumo(), eip: adapter.estado(), scanner: scanner.estado(), clp: { auto: clp.auto, marcha: clp.marcha, passo: clp.passo, o2t: clp.o2t, modo: clp.modo } });
-  io.emit('config', configuracao());
+  io.emit('estado', robo.estado());
+  if (vr.eventoPoses()) telas.emit('vr', vr.posesVivas());     // espelho do óculos: só quando alguma cabeça se mexeu
+}, 33);
+setInterval(() => {
+  telas.emit('com', { celula: Object.assign(mbCelula.estado(), { ligacao: robo.celula.ligacao }), modbus: mbServidor.estado(), cliente: mbCliente.resumo(), eip: adapter.estado(), scanner: scanner.estado(), clp: { auto: clp.auto, marcha: clp.marcha, passo: clp.passo, o2t: clp.o2t, modo: clp.modo } });
+  telas.emit('config', configuracao());
 }, 250);
 
 // ---------------- partida ----------------
@@ -451,6 +478,7 @@ srvHttp.listen(PORTA_HTTP, '0.0.0.0', () => {
   console.log(`   Teach Pendant + célula 3D:  http://localhost:${PORTA_HTTP}`);
   console.log(`   CLP virtual (scanner EIP):  http://localhost:${PORTA_HTTP}/clp.html`);
   console.log(`   Mapa Modbus da célula:      http://localhost:${PORTA_HTTP}/celula.html`);
+  console.log(`   Realidade virtual:          botão "Realidade virtual" na vista 3D (celular por HTTPS, porta ${vr.porta})`);
   console.log('  ==============================================================');
   console.log('');
 });

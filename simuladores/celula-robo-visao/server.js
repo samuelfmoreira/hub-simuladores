@@ -11,6 +11,12 @@
  *  A célula é a MÁQUINA: escreve sensores e botões no CLP e lê os
  *  atuadores. A câmera (CV-X480) fala com o CLP por EtherNet/IP, em outro
  *  simulador. Variáveis do HUB: SIM_HTTP_PORT (porta da tela) e HUB=1.
+ *
+ *  Realidade virtual (vr-servidor.js): uma segunda porta, HTTPS, atende a
+ *  mesma tela para o celular no óculos (o giroscópio só funciona em página
+ *  segura). SIM_VR_PORT = porta HTTPS (padrão: porta da tela + 5000);
+ *  SIM_SEM_VR=1 desliga; SIM_SEM_GRAVAR=1 não guarda o certificado (testes).
+ *  O celular só observa: a ligação dele não aceita comando nenhum.
  * =====================================================================
  */
 "use strict";
@@ -26,6 +32,7 @@ const { Maquina } = require("./maquina");
 const { ClienteModbus } = require("./modbus");
 const { LogicaCLP } = require("./clp-logica");
 const { LigacaoCVX } = require("./ligacao-cvx");
+const { criarVR } = require("./vr-servidor");
 
 const { BITS_MAQUINA, BITS_CLP, REGS_MAQUINA, REGS_CLP, PRODUTOS } = COMUM;
 const PORTA_HTTP = Number(process.env.SIM_HTTP_PORT) || 3062;
@@ -100,6 +107,8 @@ function salvarConfig() {
 // Web
 // ---------------------------------------------------------------------
 const app = express();
+// realidade virtual: /api/vr (janela do QR Code) e /api/vr/pose (espelho do óculos). Não passa pela máquina.
+app.use((req, res, next) => { if (vr.tratar(req, res, decodeURIComponent((req.url || "/").split("?")[0]))) return; next(); });
 const semCache = { setHeaders: (res) => res.setHeader("Cache-Control", "no-store") };
 app.use(express.static(path.join(__dirname, "public"), semCache));
 app.use("/vendor/three", express.static(path.join(__dirname, "node_modules", "three"), semCache));
@@ -115,6 +124,18 @@ function log(msg) {
   io.emit("log", linha);
   if (!NO_HUB || /ERRO|FALHA/.test(msg)) console.log(linha);
 }
+
+// ---------------------------------------------------------------------
+// Realidade virtual no celular: porta HTTPS (a da tela + 5000) com certificado próprio
+// ---------------------------------------------------------------------
+const vr = criarVR({
+  atender: app, portaTela: PORTA_HTTP, pastaDados: PASTA_DADOS, log, ipSim: process.env.SIM_IP,
+  nome: "Simulador Célula robótica 3D (HUB de Simuladores)",
+  porta: Number(process.env.SIM_VR_PORT) || undefined,
+  semGravar: process.env.SIM_SEM_GRAVAR === "1",
+  desligada: process.env.SIM_SEM_VR === "1",
+});
+if (vr.servidor()) io.attach(vr.servidor());            // o celular (https) recebe o estado pelo mesmo Socket.IO da tela
 
 // ---------------------------------------------------------------------
 // Máquina, CLP virtual e ligação com o CV-X
@@ -378,6 +399,7 @@ setInterval(() => {
   }
   if (link.conectado) { const m = maq.sobCamera(); delete m.id; link.enviarMundo(m, agora); }
   if (++contEnvio % 2 === 0) io.volatile.emit("r", { ...maq.retrato(), st: situacao() });
+  if (vr.eventoPoses()) io.emit("v", vr.posesVivas());   // espelho do óculos: só quando alguma cabeça mexeu
 }, 25);
 
 function situacao() {
@@ -394,7 +416,15 @@ function situacao() {
 // Socket.IO
 // ---------------------------------------------------------------------
 io.on("connection", (socket) => {
+  // Celular em realidade virtual (liga com ?vr=1): recebe o estado e mais nada. Nenhum comando é registrado para ele:
+  // de óculos a pessoa não vê o entorno, e um toque sem querer não pode mexer na célula que o professor está conduzindo.
+  if (socket.handshake.query && socket.handshake.query.vr === "1") {
+    vr.assinante({ url: "?vr=1", on: (_, aoSair) => socket.on("disconnect", aoSair) });      // conta o celular na janela do QR Code
+    socket.emit("inicio", { versao: VERSAO, cfg: { modo: cfg.modo }, historico: [], ultimaInspecao, hub: NO_HUB, vr: true });
+    return;
+  }
   socket.emit("inicio", { versao: VERSAO, cfg, historico, ultimaInspecao, hub: NO_HUB });
+  socket.emit("v", vr.posesVivas());
 
   socket.on("operador", (acao) => {
     if (acao === "liga") maq.apertar("BT_LIGA");
@@ -460,5 +490,5 @@ servidor.listen(PORTA_HTTP, () => {
   if (cfg.modo === "clp" && cfg.clp.conectar) conectarClp();
 });
 
-process.on("SIGTERM", () => { link.desligar(); setTimeout(() => process.exit(0), 80); });
-process.on("SIGINT", () => { link.desligar(); setTimeout(() => process.exit(0), 80); });
+process.on("SIGTERM", () => { link.desligar(); vr.fechar(); setTimeout(() => process.exit(0), 80); });
+process.on("SIGINT", () => { link.desligar(); vr.fechar(); setTimeout(() => process.exit(0), 80); });

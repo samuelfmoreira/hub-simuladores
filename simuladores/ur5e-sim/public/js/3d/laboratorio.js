@@ -33,7 +33,7 @@ function sala(g) {
   parede(XD - XE, [(XE + XD) / 2, YN, z(ALT / 2)], [PI / 2, PI, 0]);
   // painéis de LED no forro
   const led = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  for (const x of [-3.4, -1.0, 1.4, 3.8]) for (const y of [2.2, -0.3, -2.8]) { g.add(semAO(semSombra(cx(1.2, 0.3, 0.012, led, [x, y, z(ALT) - 0.008])))); g.add(semSombra(cx(1.25, 0.35, 0.02, branco, [x, y, z(ALT) - 0.004]))); }
+  for (const x of [-3.4, -1.0, 1.4, 3.8]) for (const y of [2.2, -0.3, -2.8]) { g.add(semAO(semSombra(cx(1.2, 0.3, 0.012, led, [x, y, z(ALT) - 0.0105])))); g.add(semSombra(cx(1.25, 0.35, 0.02, branco, [x, y, z(ALT) - 0.004]))); }
   // janelas na parede esquerda (luz do dia) com persianas
   const ceu = new THREE.MeshBasicMaterial({ color: 0xeaf4fb }), esq = pintura('#d7dadb', 0.3);
   for (const y of [-3.2, -0.6, 2.0]) {

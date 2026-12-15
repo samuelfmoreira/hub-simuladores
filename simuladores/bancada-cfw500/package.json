@@ -1,13 +1,14 @@
 {
   "name": "bancada-cfw500",
-  "version": "1.11.4.1",
+  "version": "1.12.0.1",
   "description": "Bancada CFW500 - bancada didática 3D de ligação do inversor WEG CFW500 (simulador do HUB de simuladores)",
   "main": "server.js",
   "private": true,
   "scripts": {
     "start": "node server.js",
     "test": "node tools/teste.js",
-    "demo": "node tools/build-demo.js"
+    "demo": "node tools/build-demo.js",
+    "test:rede": "node tools/teste-rede.js"
   },
   "dependencies": {}
 }

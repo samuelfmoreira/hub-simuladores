@@ -1,16 +1,17 @@
 // Tela do simulador: estado ao vivo por SSE ("r" rápido e "l" lento), comandos por POST, programming pendant, célula 3D e gavetas.
 import { criarPendant } from './pendant.js';
 import { criarCena } from './cena3d.js';
+import { criarExibir } from './exibir.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let R = null, L = null, gaveta = null, tDica = null, ultDica = 0;
+let R = null, L = null, gaveta = null, tDica = null, ultDica = 0, ex = null;
 
 async function cmd(c) {
   try { const r = await fetch('api/comando', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c) }); return await r.json(); }
   catch (e) { return { ok: false, erro: 'sem resposta do simulador' }; }
 }
-function dica(txt) { const d = $('#dicaSim'); d.innerHTML = '<b>Simulador:</b> ' + esc(txt); d.hidden = false; clearTimeout(tDica); tDica = setTimeout(() => { d.hidden = true; }, 9000); }
+function dica(txt) { const d = $('#dicaSim'); $('#dicaTxt').innerHTML = '<b>Simulador:</b> ' + esc(txt); d.hidden = false; clearTimeout(tDica); tDica = setTimeout(() => { d.hidden = true; }, 9000); }
 function acao(a) {                                             // cliques na cena 3D
   if (a === 'porta') cmd({ tipo: 'porta', aberta: R.porta }); else if (a === 'emergCel') cmd({ tipo: 'emergCel', on: !R.emergCel });
   else if (a === 'protOk') cmd({ tipo: 'protOk' }); else if (a === 'partida') cmd({ tipo: 'celula', acao: 'partida' });
@@ -95,6 +96,7 @@ function desGaveta(forcar) {
       <h3>Ensinar</h3><p>Em TEACH, com o servo ligado, leve o robô ao ponto. <kbd>MOTION TYPE</kbd> escolhe MOVJ, MOVL ou MOVC; toque na velocidade da linha de edição para mudar. <kbd>ENTER</kbd> grava o passo na última linha; no meio do job, <kbd>INSERT</kbd> e depois <kbd>ENTER</kbd>. <kbd>MODIFY</kbd> + <kbd>ENTER</kbd> regrava a posição; <kbd>DELETE</kbd> + <kbd>ENTER</kbd> apaga a linha. <kbd>INFORM LIST</kbd> traz as outras instruções.</p>
       <h3>Tela pequena?</h3><p>O pendant real tem tela de 5,7". Use <b>Ampliar tela</b> (ou dois cliques na tela) para abrir a tela em uma janela grande; <b>Desprender</b> solta o aparelho inteiro.</p>
       <h3>Câmera</h3><p>Arraste para girar, role para aproximar, botão direito (ou dois dedos) para deslocar. Os botões no alto da cena levam às vistas prontas.</p>
+      <h3>Limpar a cena</h3><p>Tudo que fica por cima da cena 3D pode ser ocultado e reexibido: os botões das vistas, as opções, as dicas, o painel da demonstração, a faixa do espelho, os rótulos e o pendant. Cada um tem um <kbd>×</kbd> no canto. O botão <b>Exibir</b>, no topo, lista todos, com <b>Ocultar tudo</b> e <b>Mostrar tudo</b>. A tecla <kbd>P</kbd> oculta ou mostra tudo de uma vez.</p>
       <h3>O que está simulado</h3><p class="quieto">Robô ${esc(L.robo.modelo)} com as cotas, limites e velocidades da ficha da Yaskawa, controlador YRC1000 com o programming pendant padrão (aplicação de arco), jog em JOINT / XYZ / TOOL / USER, ensino de passos, FWD / BWD / TEST START, PLAY com ciclo STEP / 1 CYCLE / AUTO, INFORM (movimento, E/S, controle, aritmética, ARCON / ARCOF / ARCSET), calibração de ferramenta e coordenada de usuário, modo REMOTE por EtherNet/IP ou Modbus TCP. Não simulado nesta versão: weaving, sensor de arco, variáveis de posição, eixos externos, ladder de E/S concorrente, função de segurança funcional. O guia completo está no botão Guia do HUB.</p>`;
   }
   $('#gavTitulo').textContent = tit;
@@ -143,7 +145,8 @@ function camDaEtapa(s) {
 function desShow() {
   const s = L && L.show, p = $('#showPainel'), b = $('#btShow');
   document.body.classList.toggle('em-show', !!s); p.hidden = !s; b.classList.toggle('ativo', !!s); b.textContent = s ? '■ Sair da demonstração' : '▶ Demonstração';
-  if (!s) { if (showChave) { showChave = ''; cena.vista('geral'); } camAuto = true; $('#showCam').checked = true; return; }
+  if (!s) { if (ex) ex.atencao('demo', false); if (showChave) { showChave = ''; cena.vista('geral'); } camAuto = true; $('#showCam').checked = true; return; }
+  if (ex) ex.atencao('demo', !!s.parado);   // demonstração parada com o painel oculto: o botão Exibir avisa
   p.classList.toggle('parado', !!s.parado); $('#showTxt').textContent = s.parado ? s.parado + ' Resolva na cena, no pendant ou use o botão abaixo.' : s.txt; $('#showNorm').hidden = !s.parado;
   $('#showCont').textContent = `carrocerias prontas: ${s.prontas} · aprovadas: ${s.aprovadas}`;
   const chave = s.e + ':' + s.cordao; if (chave === showChave) return; showChave = chave;
@@ -205,6 +208,7 @@ function aplicaPad(gravar) {
   $('#btSolto').textContent = jan.modo === 'solto' ? 'Encaixar' : 'Desprender'; $('#padDica').textContent = jan.modo === 'solto' ? 'arraste esta barra; canto laranja muda o tamanho' : '';
   $('#btTela').textContent = pad.ampliada() ? 'Tela no aparelho' : 'Ampliar tela';
   if (gravar) try { localStorage.setItem('gp25Pad', JSON.stringify(jan)); } catch (e) { /* sem armazenamento */ }
+  if (ex) ex.atualiza();
 }
 function arrastar(el, aoMover) {                       // arraste com mouse ou dedo, com captura do ponteiro
   el.addEventListener('pointerdown', (e) => {
@@ -221,3 +225,18 @@ $('#padBarra').addEventListener('click', (e) => { const b = e.target.closest('[d
 $('#btPad').addEventListener('click', () => { if (jan.modo === 'oculto') jan.modo = jan.ant === 'solto' ? 'solto' : 'encaixado'; else { jan.ant = jan.modo; jan.modo = 'oculto'; } aplicaPad(true); });
 $('#padBarra').addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; jan.modo = jan.modo === 'solto' ? 'encaixado' : 'solto'; aplicaPad(true); });
 window.addEventListener('resize', () => aplicaPad(false)); aplicaPad(false); setInterval(() => { $('#btTela').textContent = pad.ampliada() ? 'Tela no aparelho' : 'Ampliar tela'; }, 700);
+
+// ---------------------------------------------------------------- Exibir: tudo que fica sobre a cena 3D pode ser ocultado e reexibido (exibir.js)
+// O botão Exibir fica no topo, fora da cena, para nunca sumir. Cada janela ou grupo de botões também tem o seu "×". Tecla P: tudo de uma vez.
+ex = criarExibir({ botao: $('#btExibir'), chave: 'gp25Exibir', itens: [
+  { id: 'vistas', nome: 'Botões da cena (vistas, Demonstração, Realidade virtual)', alvo: '#vistas' },
+  { id: 'opcoes', nome: 'Opções da cena', alvo: '.opcoes' },
+  { id: 'dicas', nome: 'Dicas do simulador', alvo: '#dicaSim', semX: true },   // o "×" da dica fecha só aquela dica (logo abaixo); desligar as dicas é aqui no Exibir
+  { id: 'demo', nome: 'Painel da demonstração', alvo: '#showPainel' },
+  { id: 'espelho', nome: 'Faixa do espelho do óculos', alvo: '#espBarra' },
+  { id: 'rotulos', nome: 'Rótulos sobre as peças', conta: true, limpar: false, ler: () => $('#opRotulos').checked, por: (v) => { $('#opRotulos').checked = v; cena.opcao('rotulos', v); } },
+  { id: 'pad', nome: 'Pendant (TP)', conta: true, limpar: () => jan.modo === 'solto', ler: () => jan.modo !== 'oculto', por: (v) => { if (v !== (jan.modo !== 'oculto')) $('#btPad').click(); } },
+  { id: 'lcd', nome: 'Tela ampliada do pendant', limpar: true, ler: () => pad.ampliada(), por: (v) => { pad.ampliar(v); aplicaPad(false); } },
+], aoLimpar: () => { if (gaveta) { gaveta = null; desGaveta(true); } }, sobra: () => !!gaveta, teclaLivre: () => !pad.ui.num && !pad.ui.tecl });
+$('#opRotulos').addEventListener('change', () => ex.atualiza());
+$('#dicaX').onclick = () => { clearTimeout(tDica); $('#dicaSim').hidden = true; };

@@ -28,10 +28,41 @@ Um robô industrial Yaskawa de 6 eixos com o *programming pendant* do controlado
 |---|---|
 | Esquerda | o **programming pendant** (PP) do YRC1000, com as teclas e a tela do aparelho |
 | Direita | a **célula em 3D**: robô R1, carroceria, linha de skids, gradil, cortinas de luz, coluna de comando |
-| Barra de cima | estado ao vivo (modo, servo, CLP, job, arco, posição do TCP) e os botões **Missões**, **Rede**, **Célula** e **Ajuda** |
+| Barra de cima | estado ao vivo (modo, servo, CLP, job, arco, posição do TCP) e os botões **Exibir**, **Ocultar TP**, **Missões**, **Rede**, **Célula** e **Ajuda** |
 | Alto da cena | as vistas prontas da câmera, o botão verde **▶ Demonstração** e o botão roxo **Realidade virtual** |
 
 A tela do pendant está em inglês, como no aparelho. As explicações ao redor estão em português, e a faixa "Simulador:" traduz o que aconteceu e diz o que fazer.
+
+### Limpar a cena: ocultar e reexibir
+
+Tudo que fica por cima da cena 3D pode ser ocultado e reexibido, para projetar ou gravar a célula sem nada na frente. Há três jeitos, e os três fazem a mesma coisa:
+
+1. **O × de cada um.** Cada janela ou grupo de botões sobre a cena tem um **×** pequeno. Ele oculta só aquele. Na faixa "Simulador:", o × fecha só aquela dica; a próxima aparece normalmente.
+2. **O botão Exibir**, na barra de cima. Ele abre a lista de tudo, com uma caixa de marcar para cada item, e os botões **Ocultar tudo** e **Mostrar tudo**. Ele fica fora da cena, então nunca some.
+3. **A tecla P.** Limpa a cena de uma vez. Com a cena já limpa, traz tudo de volta.
+
+| Item da lista | O que é |
+|---|---|
+| Botões da cena | as vistas, **▶ Demonstração** e **Realidade virtual** |
+| Opções da cena | as caixas de passos, rastro, sistemas de coordenadas, qualidade, som |
+| Dicas do simulador | a faixa "Simulador:" e as dicas que aparecem ao passar o mouse nas peças. Desmarque só se não quiser ver nenhuma |
+| Painel da demonstração | a faixa de estado da demonstração |
+| Faixa do espelho do óculos | o aviso de que a tela está mostrando o que o óculos vê |
+| Rótulos sobre as peças | os nomes escritos sobre a cena (a mesma caixa **Rótulos** das opções) |
+| Pendant (TP) | o mesmo que o botão **Ocultar TP** |
+| Tela ampliada do pendant | a janela grande da tela do pendant |
+
+![O botão Exibir aberto, com dois itens ocultos](guia/exibir.jpg)
+
+Quando há algo oculto, o botão mostra quantos são, por exemplo **Exibir (2)**, e fica em destaque. Parar o mouse sobre ele diz quais são.
+
+**Ocultar tudo** e a tecla **P** tiram também a gaveta aberta (Missões, Rede, Célula, Ajuda), o pendant solto e a tela ampliada. Eles não mexem nos rótulos, que têm caixa própria, nem no pendant encaixado, que fica ao lado da cena e não sobre ela. **Mostrar tudo** devolve o pendant solto e a tela ampliada que a limpeza tirou.
+
+![A cena limpa: só a barra de cima continua](guia/cena-limpa.jpg)
+
+Se a demonstração parar (uma emergência, por exemplo) com o painel dela oculto, o botão **Exibir** fica âmbar e a lista marca o item com "espera por você". Assim nada fica parado sem aviso.
+
+A tecla P não funciona enquanto o teclado do pendant está aberto na tela: ali a letra vai para o nome que você está digitando. A escolha do que fica oculto é guardada neste navegador e volta ao normal com **Restaurar original**, no HUB.
 
 ### Dois jeitos de usar: treinamento e demonstração
 
@@ -269,7 +300,7 @@ Cada robô tem o seu conjunto, fora do gradil: controlador YRC1000, fonte de sol
 
 **Teclas que no robô se apertam juntas:** com o mouse não dá para apertar duas teclas. Por isso **SHIFT** e **INTERLOCK** ficam travadas (contorno laranja) até a próxima tecla. Exemplo: clique em INTERLOCK e depois segure TEST START.
 
-**Tela pequena?** O aparelho real tem tela de 5,7". Use **Ampliar tela** (ou dois cliques na tela) para abrir a tela em uma janela grande, que dá para arrastar e redimensionar. **Desprender** solta o aparelho inteiro sobre a célula, e **Ocultar** esconde.
+**Tela pequena?** O aparelho real tem tela de 5,7". Use **Ampliar tela** (ou dois cliques na tela) para abrir a tela em uma janela grande, que dá para arrastar e redimensionar. **Desprender** solta o aparelho inteiro sobre a célula, e **Ocultar** esconde. O botão **Exibir**, na barra de cima, também lista o pendant e a tela ampliada.
 
 ![Tela do pendant ampliada em janela](guia/ampliada.jpg)
 

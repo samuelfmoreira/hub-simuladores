@@ -26,7 +26,7 @@ const T_QUEDA_MODBUS = 1.0;           // sem telegrama válido por 1 s -> saída
 class Nucleo {
   constructor({ salvos = {}, aoGravar = () => {}, log = () => {}, relogio = () => new Date().toISOString() } = {}) {
     this.aoGravar = aoGravar; this.log = log; this.relogio = relogio;
-    this.mundo = new Mundo();
+    this.mundo = new Mundo(); this.visitanteT = new Map();   // realidade virtual: último sinal de cada óculos que anda como pessoa
     if (salvos.moveis) for (const [k, m] of Object.entries(salvos.moveis)) if (m && m.c) this.mundo.mover(k, m.c[0], m.c[1]);
     this.cfg = salvos.cfg || null;
     if (this.cfg) SZV.ajustarBancos(this.cfg);
@@ -100,6 +100,7 @@ class Nucleo {
   passo(dt) {
     this.t += dt;
     if (this.mundo.pessoa && this.t - this.pessoaT > 1.5) this.mundo.pessoaSai();     // a tela que andava fechou ou perdeu a conexão: a pessoa some
+    if (this.mundo.visitantes.size) for (const [id, t] of this.visitanteT) if (this.t - t > 3) { this.mundo.visitanteSai(id); this.visitanteT.delete(id); }   // o óculos parou de mandar sinal há 3 s (o mesmo prazo do espelho; celular lento ou Wi-Fi oscilando não faz a pessoa piscar)
     this.passoRapido();
     this.passoAutoOperador();
     if (!this.energia) { this.atualizarMaquina(dt, false); return; }
@@ -400,6 +401,14 @@ class Nucleo {
   lerCoil(i) { const k = COILS[i]; return k ? !!this.celula.coils[k] : null; }
   lerEntradaCelula(i) { const k = ENTRADAS_CELULA[i]; return k ? !!this.entradasCelula()[k] : null; }
 
+  // ------------------------------------------------------------------ quem anda de óculos (realidade virtual)
+  // Não é um comando da tela: o servidor chama isto a cada pose que o celular manda (x, y dos pés em mm; ang para onde a pessoa olha).
+  // O efeito é só o de uma pessoa de verdade: as pernas entram no plano do laser. Sem notícia por 3 s, ela some.
+  visitante(id, on, x, y, ang) {
+    if (on && this.mundo.visitanteEm(id, Number(x), Number(y), Number(ang))) { this.visitanteT.set(id, this.t); return true; }
+    this.mundo.visitanteSai(id); this.visitanteT.delete(id); return false;
+  }
+
   // ------------------------------------------------------------------ comandos da tela
   comando(c) {
     switch (c.c) {
@@ -629,7 +638,7 @@ class Nucleo {
       maq: { k1: this.maq.k1, k2: this.maq.k2, rodando: this.maq.rodando, reduzida: this.maq.reduzida, ciclo: Math.round(this.maq.ciclo * 1000) / 1000, torre: this.maq.torre, lampReset: this.maq.lampReset },
       celula: { modo: this.celula.modo, coils: this.celula.coils, entradas: this.entradasCelula(), modbusOk: this.t - this.celula.ultimoModbus <= T_QUEDA_MODBUS, ciclos: this.celula.ciclos },
       eth: this.eth, ethTxt: this.eth.ip.join('.'), mac: MAC, rede: this.rede, proto: this.cfg ? this.cfg.com.proto : null, eipPronto: this.eipPronto(),
-      bancada: this.bancada, moveis: this.mundo.moveis, pessoa: this.mundo.pessoa, pc: this.retratoPC(),
+      bancada: this.bancada, moveis: this.mundo.moveis, pessoa: this.mundo.pessoa, visitantes: [...this.mundo.visitantes.values()], pc: this.retratoPC(),
       d: Array.from(this.d),
       pontoProt: s.pontoProt, pontoAviso: s.pontoAviso,
     };

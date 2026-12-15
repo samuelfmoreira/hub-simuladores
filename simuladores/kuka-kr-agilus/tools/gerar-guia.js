@@ -13,6 +13,129 @@ const listagem = (nome) => '```\n' + n.progs[nome].linhas.map((l, i) => `${Strin
 let trilha = '', miss = '';
 for (const m of MISSOES) { if (m.trilha !== trilha) { trilha = m.trilha; miss += `\n**${trilha}**\n\n`; } miss += `- **${m.titulo}.** ${m.texto}\n`; }
 
+// ---- realidade virtual: os pontos de observação saem do próprio public/js/vr.js (bloco PONTOS-INICIO ... PONTOS-FIM), para o guia nunca divergir da página
+const vrJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vr.js'), 'utf8'), blocoPts = vrJs.match(/\/\/ PONTOS-INICIO\r?\n([\s\S]*?)\/\/ PONTOS-FIM/);
+if (!blocoPts) throw new Error('não achei o bloco PONTOS-INICIO ... PONTOS-FIM em public/js/vr.js');
+const PV = new Function(blocoPts[1] + '; return { antes: PONTOS_ANTES, cen: PONTOS_CENARIO, depois: PONTOS_DEPOIS };')();
+const ondePt = (q) => (q.segue ? 'acompanha o TCP da ferramenta, a cerca de 1,2 m dela' : `X ${q.pos[0]} · Y ${q.pos[1]} mm${q.alt ? ` · olhos a ${f(q.alt)} m do piso` : ''}`);
+const tabPontos = tab(['Ponto de observação', 'Aparece em', 'Onde fica (sistema WORLD do robô)'],
+  PV.antes.map((q) => [`**${q.nome}**`, 'todos os cenários', ondePt(q)])
+    .concat(Object.entries(PV.cen).flatMap(([id, l]) => l.map((q) => [`**${q.nome}**`, `cenário "${CENARIOS[id].nome}"`, ondePt(q)])))
+    .concat(PV.depois.map((q) => [`**${q.nome}**`, 'todos os cenários', ondePt(q)])));
+const portaTela = require('../simulador.json').web.porta, portaVR = portaTela + 5000;
+const vrSec = `## 12. Realidade virtual no celular
+
+Com um celular e um óculos simples (tipo VR Box ou Cardboard), a pessoa entra na célula: vê o mesmo robô da tela, se mexendo ao vivo, anda em volta dele e entende o tamanho real de cada coisa. O celular **só observa**: nada do que se faz de óculos comanda o robô nem a célula. O treino de verdade (smartPAD, programas, CLP) continua sendo feito na tela do PC, como antes.
+
+![Janela do botão Realidade virtual, com o QR Code](guia/vr-janela.jpg)
+
+### O que precisa
+
+- um celular com giroscópio (a maioria tem), no **mesmo Wi-Fi** do computador do simulador;
+- um óculos de encaixar o celular, tipo VR Box ou Cardboard;
+- controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.
+
+O simulador abre uma segunda porta para o celular, a **${portaVR}** (porta da tela + 5000), com endereço \`https://\`. É assim porque o navegador do celular só libera o giroscópio para página segura. Se outros aparelhos não conseguem abrir, rode o \`INSTALAR.bat\` e aceite liberar as portas ${portaTela} e ${portaVR} no firewall do Windows.
+
+### Como entrar
+
+1. Na tela do simulador, clique em **Realidade virtual** (botão roxo, no alto da cena).
+2. Na janela, escolha **como a pessoa vai comandar**: *Pelo olhar, sem controle* (é o padrão) ou *Pelo controle Bluetooth*. A escolha vai dentro do QR Code.
+3. Aponte a câmera do celular para o **QR Code** e abra o endereço.
+4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular (volta se o endereço do PC mudar).
+5. Espere as luzes da página ficarem verdes e toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando ele perguntar.
+6. Deite o celular, encaixe no óculos e olhe em volta.
+
+![Página do celular antes de entrar](guia/vr-preparo.jpg)
+
+![Dentro do óculos: uma imagem para cada olho](guia/vr-olhos.jpg)
+
+Sem óculos também funciona: o botão **Ver sem óculos** mostra uma imagem só, e a cena acompanha o movimento do celular. No computador, o link **Abrir a prévia neste computador** (na janela do QR Code) abre a mesma página: arraste para olhar e use as setas para andar.
+
+### Comando pelo olhar (sem controle)
+
+Olhe para os seus pés: aparece um menu de seis botões. Ficar olhando um botão por cerca de 1 segundo escolhe. O centro do menu é um vão, então só baixar a cabeça não escolhe nada.
+
+![Menu do olhar](guia/vr-menu.jpg)
+
+| Botão | O que faz |
+|---|---|
+| **Próximo ponto** | leva ao próximo ponto de observação |
+| **Painel** | mostra ou oculta o painel de informações, que fica à esquerda do olhar (começa oculto) |
+| **Andar / Parar** | anda para onde você olha, no passo de uma pessoa, até escolher Parar |
+| **Recentrar** | põe o robô de novo à sua frente |
+| **Etiquetas** | mostra ou oculta as etiquetas presas ao robô, ao processo e às proteções |
+| **Alcance** | mostra ou oculta o alcance do robô (veja abaixo) |
+
+Tocar na tela do celular mostra **Próximo ponto**, **Recentrar** e **Sair**.
+
+### Comando pelo controle Bluetooth
+
+| No controle | O que faz |
+|---|---|
+| joystick para frente e para trás | anda na direção do olhar (gatilho apertado: corre) |
+| joystick para os lados | gira o corpo aos saltos de 30° |
+| botão A | próximo ponto |
+| botão B | painel de informações |
+| botão C | alcance do robô |
+| botão D | recentrar |
+
+Controles baratos variam muito. Em **Ajustes do óculos e do controle**, na página do celular, a última linha mostra o que o controle está mandando: é por ali que se confere se ele foi reconhecido. Nenhum controle de verdade foi testado com este simulador.
+
+### Pontos de observação
+
+A lista acompanha o cenário escolhido na tela do PC. Se o cenário for trocado com alguém de óculos, os pontos mudam na hora.
+
+${tabPontos}
+
+Na **carona**, o observador segue a ferramenta e vê a garra ou as ventosas trabalhando de perto. Mexer o joystick (ou escolher Andar) solta o observador e ele volta para o chão.
+
+### O que aparece por cima da cena
+
+- **Etiquetas**: o robô (modo e estado), o processo do cenário (por exemplo, caixas no palete), a ferramenta (velocidade do TCP e vácuo ou peça na garra, quando ela trabalha), a proteção da porta e, na paletização de caixas, a cortina de luz. De longe elas crescem, para a letra continuar legível.
+- **Painel de informações**: modo, acionamentos, estado, programa e linha, a linha de KRL em execução, posição e velocidade do TCP, ferramenta, resultado do processo e a mensagem do smartPAD, se houver.
+- **Aviso de segurança**: quem entra no gradil com o robô em automático lê, no painel, que na fábrica isso não pode.
+
+![Painel de informações, à esquerda do olhar](guia/vr-painel.jpg)
+
+### Alcance do robô
+
+O botão **Alcance** mostra o envelope de trabalho do ${R.modelo}: a esfera de ${R.alcance} mm em volta do eixo A2 e, no piso, um **círculo vermelho** com a projeção dela. Quem pisa dentro do círculo está ao alcance do punho do robô: a vista ganha um tom vermelho e um aviso aparece à frente. É o que só o óculos mostra: sentir, andando, até onde o robô chega e por que o gradil fica onde fica.
+
+![Alcance do robô visto de dentro da célula (modo sem óculos)](guia/vr-alcance.jpg)
+
+![Dentro do círculo: a vista fica avermelhada e o aviso aparece](guia/vr-alcance-dentro.jpg)
+
+Na tela do PC, a opção **Envelope de trabalho** mostra a mesma esfera e o mesmo círculo no piso.
+
+### Espelho do óculos (para a turma acompanhar)
+
+Com alguém de óculos, aparece na tela do PC o botão **Ver o que o óculos vê**. A cena passa a ser desenhada da cabeça dessa pessoa, ao vivo: no projetor, a turma vê o que o colega está vendo. A faixa no canto de baixo diz o ponto de observação e o comando. Com dois ou mais óculos, a faixa deixa escolher qual mostrar. **Sair do espelho** (ou qualquer botão de vista) devolve a câmera.
+
+![Espelho do óculos na tela do PC](guia/vr-espelho.jpg)
+
+### Problemas comuns da realidade virtual
+
+| O que acontece | O que fazer |
+|---|---|
+| O celular não abre o endereço | conferir se está no mesmo Wi-Fi; escolher outro endereço na lista da janela; liberar as portas no firewall (\`INSTALAR.bat\`). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, usar um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | a página foi aberta por \`http://\` (digitada à mão). Usar o QR Code. No iPhone, permitir "Movimento e orientação" quando perguntar |
+| Aparece "a conexão não é particular" | é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site) |
+| Vejo duas imagens que não fecham | Ajustes → distância entre as lentes |
+| A imagem fica travando | Ajustes → Imagem leve (desliga sombras e suavização) |
+| A janela diz que a realidade virtual não iniciou | a porta ${portaVR} está em uso por outro programa; a janela mostra o motivo |
+
+### O que é aproximação na realidade virtual
+
+- Não há correção da distorção das lentes, e o campo de visão é estimado pelo tamanho da tela (dá para ajustar).
+- A cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera.
+- O observador atravessa o gradil e os equipamentos ao andar (ele é um visitante, não uma peça da simulação). Nada do que ele faz conta como invasão da célula.
+- O alcance mostrado é o do ponto central do punho, da ficha técnica (${R.alcance} mm). A ferramenta vai um pouco além dele, e o robô não chega em todos os pontos da esfera.
+- O óculos mostra o estado com o atraso da rede Wi-Fi, que não foi medido numa rede real.
+- Não há som.
+- **Não foi testado com celular, óculos e controle de verdade**, nem em iPhone, nem numa rede Wi-Fi real: passou nos testes automáticos, com celular emulado no computador.
+`;
+
 const md = `# Robô industrial KUKA KR AGILUS
 
 Um robô industrial KUKA de 6 eixos com o terminal de programação smartPAD, para treinar operação, jog, calibração e programação como na célula de verdade. No CLP você programa a partida do robô pelo **Automático Externo**, por EtherNet/IP ou Modbus TCP, e lê os sinais do processo.
@@ -26,7 +149,9 @@ Um robô industrial KUKA de 6 eixos com o terminal de programação smartPAD, pa
 | **smartPAD** (esquerda) | O terminal de programação, com as teclas físicas e a tela smartHMI. Tudo o que se faz no robô real se faz por ele. |
 | **Faixa abaixo do smartPAD** | A parte de trás do aparelho: o botão de habilitação de 3 posições e o Start verde. |
 | **Célula 3D** (direita) | O robô, a ferramenta, as peças, a cerca com porta e a coluna de comando. Arraste para girar, role para aproximar. |
+| **Botões e painéis sobre a célula** | Cada um recolhe e volta pelo próprio botão: **◂ / Vistas ▸** nos botões de vista, **– / +** no painel *Exibir na cena* e nas faixas da Demonstração e do espelho do óculos, **×** na dica. **Ocultar painéis** (canto de baixo, à esquerda) ou a tecla **P** escondem tudo de uma vez; **Mostrar painéis** ou **P** trazem de volta. A escolha fica guardada neste navegador. Os rótulos da cena (Vácuo, Palete, B1…) seguem a opção *Rótulos*. |
 | **Topo** | Modo, acionamentos, quem comanda (CLP), programa e linha, posição e velocidade do TCP, o botão **▶ Demonstração**, o cenário, e os botões Missões, Rede, Célula e Ajuda. |
+| **Realidade virtual** (botão roxo no alto da cena) | Abre o QR Code para ver a célula num celular com óculos. O celular só observa. Detalhes na seção 12. |
 
 ### Demonstração (um clique)
 
@@ -370,11 +495,12 @@ Tipos de mensagem: **confirmação** (X vermelho, precisa de OK), **estado** (tr
 
 Na cena 3D dá para clicar na porta da célula, no cogumelo, no botão azul RESET PROTEÇÃO e no verde PARTIDA (\`$IN[11]\`). A coluna luminosa acende verde com \`$OUT[7]\`, amarelo com \`$OUT[8]\` e vermelho em emergência ou colisão.
 
-## 12. Missões
+${vrSec}
+## 13. Missões
 ${miss}
 O progresso fica gravado e pode ser zerado no fim da lista. O botão **Restaurar original** do HUB apaga programas, calibrações e progresso.
 
-## 13. O que é fiel, o que é simplificado, o que não está simulado
+## 14. O que é fiel, o que é simplificado, o que não está simulado
 
 **Segue a documentação da KUKA:** disposição e função das teclas do smartPAD; barra de status e cores dos indicadores; modos T1, T2, AUT; habilitação de 3 posições; overrides em degraus; jog por eixo e cartesiano com incremental; seleção, BCO, ponteiro de bloco, modos Go / Motion / Single Step; formulários inline com as faixas do manual; Touch-Up; calibração XYZ 4 pontos e base 3 pontos; grupos de usuário; cotas, limites e velocidades do KR 10 R1100-2; geometria CAD do robô.
 
@@ -382,9 +508,11 @@ O progresso fica gravado e pode ser zerado no fim da lista. O botão **Restaurar
 
 **Rede:** o Automático Externo segue a sequência de sinais da KUKA ($MOVE_ENABLE, $DRIVES_OFF, $DRIVES_ON, $CONF_MESS, $EXT_START, PGNO, $PGNO_VALID e os de estado), sem paridade do PGNO e com o CELL.SRC fixo (a tabela PGNO da tela). O EDS é do simulador, não o oficial da KUKA. Testei pela rede com um scanner EtherNet/IP e um cliente Modbus de outro processo; **não testei com o CODESYS real**.
 
+**Realidade virtual:** é mais um jeito de ver a célula, sem comando nenhum. As aproximações estão na seção 12. Passou nos testes automáticos com celular emulado; **não testei com celular, óculos e controle de verdade**.
+
 **Não simulado nesta versão:** masterização, movimentos Spline, ferramenta fixa, arquivos e USB, WorkVisual. A tela é a do KSS 8.3 (manual conferido); o robô da geração -2 roda KSS 8.5 ou mais novo, cuja tela de operação é a mesma nestes pontos pelo que conheço, mas não conferi tela a tela.
 
-## 14. Problemas comuns
+## 15. Problemas comuns
 
 | Sintoma | Causa provável | Solução |
 |---|---|---|
@@ -402,7 +530,7 @@ O progresso fica gravado e pode ser zerado no fim da lista. O botão **Restaurar
 | EtherNet/IP conecta e cai | tamanhos errados na conexão, ou robô e CLP no mesmo IP | O→T 4 bytes, T→O 8 bytes; cada um no seu IP da SIM-HUB |
 | AUT não liga os acionamentos | porta aberta ou proteção não confirmada | feche a porta e aperte RESET PROTEÇÃO |
 
-## 15. Fontes
+## 16. Fontes
 
 - KUKA System Software 8.2 / 8.3, *Operating and Programming Instructions for End Users* (KUKA Roboter GmbH): smartPAD, smartHMI, modos, jog, programas, formulários inline, calibração.
 - Ficha técnica KUKA da família KR AGILUS-2 (KR 10 R900-2 / R1100-2) e página do produto KR AGILUS em kuka.com: faixas dos eixos, alcance, cargas, cor padrão branca.

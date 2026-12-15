@@ -106,9 +106,14 @@
     return { ledEstado, ledRede, rede, estado: textoEstado[st] || st };
   }
 
+  /** O simulador tem realidade virtual no celular? A ficha declara a porta dela em rede.portas (uso "Realidade virtual…"). */
+  const temRV = (s) => ((s.rede && s.rede.portas) || []).some((p) => /realidade virtual/i.test(p.uso || ''));
+  const SELO_RV = '<span class="selo-rv" title="Tem realidade virtual no celular (óculos)" aria-label="Tem realidade virtual no celular">'
+    + '<svg viewBox="0 0 24 14" aria-hidden="true"><path fill-rule="evenodd" d="M3.2 1h17.6A2.2 2.2 0 0 1 23 3.2v6.6a2.2 2.2 0 0 1-2.2 2.2h-5.2l-2.1-2.6a1.9 1.9 0 0 0-3 0L8.4 12H3.2A2.2 2.2 0 0 1 1 9.8V3.2A2.2 2.2 0 0 1 3.2 1ZM7.4 4.2a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Zm9.2 0a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></span>';
+
   function htmlCartao(s) {
     const x = indicadores(s);
-    return `<span class="palco" style="--cor:${esc(s.cor || 'var(--aco)')}">${ilustracao(s)}<span class="selo"><i class="led ${x.ledEstado}"></i>${esc(x.estado)}</span></span>
+    return `<span class="palco" style="--cor:${esc(s.cor || 'var(--aco)')}">${ilustracao(s)}<span class="selo"><i class="led ${x.ledEstado}"></i>${esc(x.estado)}</span>${temRV(s) ? SELO_RV : ''}</span>
       <span class="cartao-corpo">
         ${s.fabricante ? `<span class="cartao-fab">${esc(s.fabricante)}</span>` : ''}
         <span class="cartao-nome">${esc(s.nome)}</span>

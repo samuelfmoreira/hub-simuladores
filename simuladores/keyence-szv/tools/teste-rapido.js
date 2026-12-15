@@ -53,6 +53,9 @@ let falhas = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALHA ') + m
   await api({ c: 'mover', id: 'peca', x: 2200, y: 3800 });
   const tv = Date.now(); e = await ate((x) => x.maq.rodando, 8000);
   ok(e.maq.rodando && e.ossd, `operador automático ligado, zona livre: o robô voltou sozinho em ${((Date.now() - tv) / 1000).toFixed(1)} s`);
+  // O operador automático segura a PARTIDA por 300 ms. Sem esta espera, a PARADA do teste (250 ms) às vezes era solta ANTES de ele soltar a PARTIDA,
+  // e o robô partia de novo (como partiria no real, com um dedo ainda na PARTIDA). Era a falha intermitente deste teste.
+  await espera(500);
   await pulso('parada', 250); await espera(4000); e = await estado();
   ok(!e.maq.rodando, 'PARADA do operador: o robô NÃO volta sozinho');
   await pulso('partida', 250); e = await ate((x) => x.maq.rodando, 3000);

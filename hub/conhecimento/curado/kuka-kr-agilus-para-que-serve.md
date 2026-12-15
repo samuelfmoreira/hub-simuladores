@@ -71,6 +71,22 @@ Para que serve: testar o Automático Externo sem o CODESYS. Em Rede ▸ Ligar o 
 
 Para que serve: mostrar o processo funcionando com um clique, sem montar o Ladder nem programar o robô. Toque em **▶ Demonstração** no topo da tela e escolha o processo (a Paletização de caixas vem em primeiro). Um CLP virtual põe o robô em AUT EXT e faz a sequência que o Ladder do aluno faria ($DRIVES_ON, $CONF_MESS, $EXT_START, PGNO e $PGNO_VALID), com uma cópia intacta do exemplo de fábrica (por exemplo demo_palete_caixas, que não aparece no Navegador). O ciclo se repete sozinho; na paletização de caixas o palete cheio é trocado. Os programas, ferramentas, bases e missões do aluno não são tocados, e o CLP real é ignorado enquanto a demonstração roda. Emergência, porta e cortina de luz continuam valendo: com a emergência pressionada ou a porta aberta a demonstração nem começa. Para encerrar: Encerrar ou gire a chave do smartPAD. Dá para mudar o POV durante a demonstração para explicar um movimento devagar.
 
+## Realidade virtual no celular: ver a célula por dentro
+
+Para que serve: entrar na célula com um óculos de celular (tipo VR Box ou Cardboard) e ver o robô em tamanho real, se mexendo ao vivo. O celular só observa: nada do que se faz de óculos comanda o robô nem a célula. Como entrar: clique no botão roxo **Realidade virtual**, no alto da cena; escolha como a pessoa vai comandar (pelo olhar, sem controle, ou pelo controle Bluetooth: a escolha vai dentro do QR Code); aponte a câmera do celular para o QR Code e abra o endereço; o celular avisa que "a conexão não é particular" (é esperado, o simulador usa um certificado próprio: Avançado e Continuar; no iPhone, Mostrar detalhes e visitar este site); espere as luzes ficarem verdes, toque em Entrar com o óculos, deite o celular e encaixe no óculos. Precisa de celular com giroscópio e de celular e computador no mesmo Wi-Fi. O endereço é https://IP-do-computador:8300/vr.html (porta 8300 = porta da tela + 5000). Sem óculos: botão Ver sem óculos.
+
+## Realidade virtual: menu do olhar, controle e alcance do robô
+
+Menu do olhar: olhe para os seus pés; aparece um menu de seis botões; fique 1 segundo olhando um botão para escolher. Botões: Próximo ponto, Painel (mostra ou oculta o painel de informações, que começa oculto), Andar / Parar (anda para onde olha), Recentrar, Etiquetas e **Alcance** (mostra até onde o robô chega). Pelo controle Bluetooth: joystick para frente e para trás anda, para os lados gira 30°, botão A próximo ponto, botão B painel, botão C alcance.
+
+## Realidade virtual: espelho na tela do computador
+
+Para que serve: mostrar para a turma, na tela ou no projetor, o que a pessoa de óculos vê. Quando alguém entra na realidade virtual, aparece no alto da cena o botão roxo **Ver o que o óculos vê**. A cena do computador passa a ser desenhada da cabeça da pessoa, ao vivo; a faixa Espelho do óculos diz o ponto de observação e o comando. Sair do espelho devolve a câmera. O celular só envia a posição da cabeça; não comanda nada.
+
+## Realidade virtual: o celular não abre o endereço
+
+Causas: celular em outra rede, Wi-Fi que isola os aparelhos entre si ou firewall do Windows fechando a porta 8300. O que fazer: ponha celular e computador no mesmo Wi-Fi; libere a porta 8300 (no HUB, clique de novo em Criar ou completar a rede, na aba Rede virtual; ou rode o INSTALAR.bat do simulador e aceite liberar as portas 3300 e 8300); o endereço da placa SIM-HUB (192.168.100.x) não serve para o celular. Se a cena não acompanha a cabeça, abra pelo QR Code (precisa ser https) e, no iPhone, permita Movimento e orientação.
+
 ## Os cinco cenários
 
 Para que serve cada um: **Bancada de treinamento** (bico aplicador, placa inclinada e pino de referência: jog, calibração e contorno com cola). **Pick & place com esteira** (cubos da esteira para 4 ninhos, garra em $OUT[1], sensor B1 em $IN[1]). **Paletização** (12 caixas pequenas em 2 camadas, com laços FOR). **Paletização de caixas com ventosa** (caixas de papelão de 400 × 300 × 220 mm, vácuo em $OUT[9], vacuostato em $IN[13], 3 camadas de 2 × 2, troca de palete com cortina de luz em muting). **Alimentação de máquina** (porta automática, morsa e ciclo de usinagem de 5 s).

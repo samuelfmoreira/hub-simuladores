@@ -20,6 +20,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <div class="chip" id="chipProg" title="Job selecionado">Sem job</div>
     <div class="chip" id="chipSolda" title="Processo de solda">Arco apagado</div>
     <div class="chip mono" id="chipTcp" title="Posição do TCP em coordenadas do robô e velocidade do TCP">X 0 · Y 0 · Z 0</div>
+    <button class="botao" id="btExibir" title="Mostrar ou ocultar as janelas e os botões que ficam sobre a cena (tecla P: tudo de uma vez)">Exibir</button>
     <button class="botao" id="btPad" title="Mostrar ou ocultar o pendant (TP)">Ocultar TP</button>
     <button class="botao destaque" data-gaveta="missoes">Missões</button>
     <button class="botao" data-gaveta="rede">Rede</button>
@@ -48,7 +49,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <label title="Pinta cada trecho do cordão pela causa do defeito (em vez da aparência real do metal)"><input type="checkbox" id="opDiag"> Cores de diagnóstico da solda</label>
         <label title="Chiado e estalos do arco MIG/MAG"><input type="checkbox" id="opSom"> Som do arco</label>
       </div>
-      <div class="dica-sim" id="dicaSim" hidden></div>
+      <div class="dica-sim" id="dicaSim" hidden><span id="dicaTxt"></span><button type="button" class="ex-x" id="dicaX" title="Fechar esta dica. Para não ver mais dicas: botão Exibir, no topo." aria-label="Fechar esta dica">×</button></div>
       <div class="esp-mascara" id="espMascara" hidden></div>
       <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button class="botao" id="espSair">Sair do espelho</button></div>
       <div class="show-painel" id="showPainel" hidden>

@@ -208,3 +208,40 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
 #rotMotor { pointer-events: auto; cursor: pointer; } #rotMotor:hover::after { content: ' ×'; color: #ff9b9b; }
 
 #toast { max-width: min(640px, 92vw); }
+
+/* ============================== realidade virtual: botões, janela do QR Code e espelho do óculos (da skill realidade-virtual-simuladores) */
+.vistas .bt-vr { background: #5a3fc0; border-color: #5a3fc0; color: #fff; font-weight: 600; } .vistas .bt-vr:hover { background: #6b50d6; border-color: #6b50d6; }
+.vr-fundo { position: fixed; inset: 0; z-index: 40; background: rgba(16, 20, 24, .55); display: grid; place-items: center; padding: 16px; } .vr-fundo[hidden] { display: none; }
+.vr-janela { position: relative; background: #fff; color: #1b1f23; border-radius: 10px; padding: 20px 22px 14px; width: min(920px, 100%); max-height: 100%; overflow: auto; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+.vr-janela h2 { margin: 0 34px 14px 0; font-size: 20px; } .vr-x { position: absolute; right: 10px; top: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: #55606b; border-radius: 6px; } .vr-x:hover { background: #eef1f3; }
+.vr-cols { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; } .vr-qr { flex: 0 0 300px; display: grid; gap: 8px; } .vr-passos { flex: 1 1 320px; margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.45; } .vr-passos li { margin-bottom: 8px; }
+#vrQr { width: 300px; height: 300px; background: #fff; border: 1px solid #d5dade; border-radius: 6px; display: grid; place-items: center; } #vrQr svg { width: 100%; height: 100%; display: block; }
+.vr-url { font: 600 13px ui-monospace, Consolas, monospace; word-break: break-all; text-align: center; color: #10233b; } .vr-qr label { font-size: 13px; color: #55606b; display: grid; gap: 3px; } .vr-qr select { font: inherit; padding: 5px 6px; border: 1px solid #b9c1c8; border-radius: 6px; }
+.vr-comando { border: 1px solid #d5dade; border-radius: 6px; padding: 6px 10px 8px; margin: 0; display: grid; gap: 4px; font-size: 14px; } .vr-comando legend { font-size: 13px; color: #55606b; padding: 0 4px; } .vr-comando label { display: flex !important; grid-template-columns: none; gap: 7px; align-items: center; color: #1b1f23 !important; font-size: 14px !important; cursor: pointer; }
+#vrEspelho { width: 100%; } #vrEspelho:disabled { opacity: .5; cursor: default; }
+/* espelho do óculos: faixa à direita, logo acima da fileira de botões de vista (no canto de baixo ela cobria os botões) */
+.esp-barra { position: absolute; right: 10px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); z-index: 7; display: flex; align-items: center; gap: 10px; background: rgba(30,35,39,.95); color: #fff; border-left: 4px solid #8a6cf0; border-radius: 6px; padding: 7px 10px 7px 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: min(620px, calc(100% - 20px)); } .esp-barra b { white-space: nowrap; } .esp-barra[hidden] { display: none; }
+.esp-barra i { width: 10px; height: 10px; border-radius: 50%; background: #8a6cf0; box-shadow: 0 0 6px #8a6cf0; flex: none; } .esp-barra.sem i { background: #c98a00; box-shadow: none; } .esp-barra span { color: #cfd5d2; } .esp-barra .botao { min-height: 30px; padding: 4px 10px; font-size: 13.5px; } .esp-barra select { font: inherit; font-size: 13px; }
+.vr-ligados { font-size: 14px; padding: 6px 10px; border-radius: 6px; background: #eef1f3; color: #55606b; text-align: center; } .vr-ligados.on { background: #dff3e4; color: #14602a; font-weight: 600; }
+.vr-erro { background: #fde8e6; color: #8f1d14; padding: 8px 12px; border-radius: 6px; font-size: 14.5px; } .vr-janela .quieto { font-size: 13.5px; color: #55606b; margin: 12px 0 0; }
+.vr-janela .botao { color: #1b1f23; background: #eef1f3; border-color: #b9c1c8; } .vr-janela .botao.destaque { color: #fff; background: #5a3fc0; border-color: #5a3fc0; } .vr-janela a { color: #0a5fb4; }
+.vistas .bt-vr[hidden] { display: none; }
+
+/* ============================== Exibir: tudo que fica sobre a cena 3D pode ser ocultado e reexibido. "×" em cada janela ou grupo de botões; menu do botão Exibir, no topo; tecla P */
+.ex-oculto { display: none !important; }
+.cena button.ex-x { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid #8f9690; background: #fff; color: #20262b; font: 700 15px/1 Arial, sans-serif; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.25); opacity: .55; z-index: 1; }
+.cena :hover > button.ex-x, .cena button.ex-x:focus-visible { opacity: 1; } .cena button.ex-x:hover { background: #b3261e; border-color: #b3261e; color: #fff; opacity: 1; }
+.esp-barra button.ex-x, .ferr button.ex-x { background: #2b3238; color: #fff; border-color: #6b757d; }
+@media (hover: none) { .cena button.ex-x { opacity: .9; width: 26px; height: 26px; top: -11px; right: -11px; } }
+.botao.ex-alerta { background: #c98a00; border-color: #c98a00; color: #fff; font-weight: 600; animation: exPisca 1.2s ease-in-out infinite; } @keyframes exPisca { 50% { filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { .botao.ex-alerta { animation: none; } }
+.ex-menu { position: fixed; z-index: 60; min-width: 300px; max-width: min(380px, calc(100vw - 16px)); background: var(--fundo); color: inherit; border: 1px solid var(--borda); border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.45); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.ex-menu .ex-tit { font-size: 12px; letter-spacing: .4px; text-transform: uppercase; opacity: .7; margin-bottom: 2px; }
+.ex-menu label { display: flex; gap: 8px; align-items: center; cursor: pointer; padding: 5px 4px; border-radius: 6px; } .ex-menu label:hover { background: rgba(127,137,144,.18); } .ex-menu input { width: 17px; height: 17px; flex: none; }
+.ex-menu label.ex-pede { box-shadow: inset 3px 0 0 #c98a00; } .ex-menu label i { font-style: normal; color: #e0a31a; font-size: 12.5px; white-space: nowrap; }
+.ex-menu .ex-linha { display: flex; gap: 8px; margin-top: 6px; } .ex-menu .ex-linha .botao { flex: 1; } .ex-menu small { opacity: .75; margin-top: 4px; } .ex-menu kbd { border: 1px solid var(--borda); border-radius: 4px; padding: 0 5px; font: inherit; }
+/* o "×" dos botões da cena vai no fim da fileira (a fileira é larga e quebra em duas linhas: no canto, ele ficaria longe dos botões) */
+.cena .vistas > button.ex-x { position: static; align-self: center; flex: none; box-shadow: none; }
+.cena .ferr > button.ex-x { top: -7px; right: -7px; }
+/* o topo ganhou o botão Exibir: em tela estreita quem cede espaço é a segunda linha do nome (corta com reticências) e os vãos, não os mostradores ao vivo */
+@media (max-width: 1699px) { .topo { gap: 7px; } .topo .botao { padding: 7px 9px; } .topo .marca { max-width: 256px; overflow: hidden; } .topo .marca b, .topo .marca span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }

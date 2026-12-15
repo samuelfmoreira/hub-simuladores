@@ -25,6 +25,7 @@ O Ajuste rápido não ensina a programar: use para mostrar o resultado e depois 
 | Arquivos para o CLP | No cartão: `UR5e_sim_nomes.eds` (recomendado), `UR5e_sim.eds`, `UR5e_CODESYS.txt` e as UDTs do Studio 5000 |
 | Seus programas | Ficam guardados na pasta `data` do simulador e voltam na próxima abertura |
 | Restaurar original | Apaga os seus programas e a instalação (nomes de sinais, fieldbus, TCP) e volta ao Pick & Place de fábrica |
+| Realidade virtual | Porta **8010** (HTTPS), para o celular no óculos. Veja a seção 12 |
 
 O IP e as portas em uso aparecem no topo da tela ("IP", "Robô Modbus", "Célula Modbus", "EtherNet/IP").
 
@@ -42,6 +43,8 @@ O IP e as portas em uso aparecem no topo da tela ("IP", "Robô Modbus", "Célula
 | Atalho | O que faz |
 |---|---|
 | Alça entre o pendant e a vista 3D | Arraste para redimensionar. Duplo clique volta ao tamanho automático |
+| **👁 Exibir ▾** | Lista tudo que fica por cima da vista 3D (botões, painel, cada caixa, legenda do TCP, faixa do espelho, rótulos). Desmarque o que quer esconder; **Mostrar tudo** e **Ocultar tudo** de uma vez. O **×** de cada caixa também esconde. O navegador lembra a escolha |
+| Tecla **O** | Oculta tudo de uma vez (fica só o 👁) e, apertada de novo, mostra tudo. Boa para projetar ou filmar a cena limpa |
 | **Ocultar painel** ou tecla **H** | Esconde o painel da vista 3D. Clique no título de uma caixa para recolher só ela |
 | **🏷 Ocultar rótulos** ou tecla **R** | Esconde e mostra juntos os nomes dos pontos e dos equipamentos na vista 3D. O navegador lembra a escolha |
 | **✋ Freedrive** ou tecla **F** (segurando) | Solta o braço: arraste o robô na vista 3D com o mouse |
@@ -401,7 +404,75 @@ O botão **CLP virtual**, no topo, abre uma página com um scanner EtherNet/IP e
 | Modo reduzido | "Modo reduzido" no painel 3D | Limites de velocidade menores |
 | Limites | *Instalação > Segurança* | Velocidade da ferramenta e das juntas; o programa é reduzido para respeitar |
 
-## 12. O que é simulado e o que não é
+## 12. Realidade virtual no celular
+
+O aluno põe o celular num óculos tipo VR Box ou Cardboard e passa a estar dentro do laboratório ou da fábrica, ao lado do robô. É a mesma célula da tela do computador, se mexendo ao vivo. **O celular só observa:** nada do que se faz de óculos comanda o robô, o programa ou a célula. Pendant, CLP e ⚡ Ajuste rápido continuam na tela do computador.
+
+**Precisa de:** celular com giroscópio (Android com Chrome ou iPhone com Safari), óculos tipo VR Box ou Cardboard, celular e computador **no mesmo Wi-Fi** (não precisa de internet) e, se quiser, um controle Bluetooth.
+
+### Como entrar
+
+1. Na vista 3D, clique no botão roxo **Realidade virtual**. Abre uma janela com um QR Code.
+2. Escolha como a pessoa vai comandar: **Pelo olhar, sem controle** (padrão) ou **Pelo controle Bluetooth**. A escolha vai dentro do QR Code.
+3. No celular, aponte a câmera para o QR Code e toque no endereço.
+4. O celular avisa que "a conexão não é particular". É esperado: o giroscópio só funciona em página segura (https), e o simulador usa um certificado feito por ele mesmo, na porta **8010**. Android: **Avançado** e **Continuar**. iPhone: **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular.
+5. Na tela de preparo, espere as luzes *Ligado ao simulador* e *Célula 3D carregada* ficarem verdes e toque em **Entrar com o óculos** (no iPhone, permita *Movimento e orientação*).
+6. Deite o celular e encaixe no óculos.
+
+![Janela Realidade virtual, com o QR Code e a escolha do comando](guia/vr-janela.jpg)
+
+![Tela de preparo no celular](guia/vr-preparo.jpg)
+
+Sem óculos: o botão **Ver sem óculos** mostra a cena em tela cheia. No computador, **Abrir a prévia neste computador** (na janela do QR Code) abre a mesma página: arraste para olhar, setas para andar.
+
+### Comandar pelo olhar ou pelo controle
+
+**Pelo olhar:** olhe para os seus pés. Aparece um menu com seis botões e um anel branco, que é a mira. Fique 1 segundo olhando um botão para escolher. Levante a cabeça e o menu some.
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | Vai ao próximo ponto de observação |
+| Painel | Mostra ou oculta o painel de informações (começa oculto), à sua esquerda |
+| Andar / Parar | Anda para onde olha, a 1,2 m/s |
+| Recentrar | Vira o corpo de volta para a célula |
+| Etiquetas | Mostra ou oculta os nomes presos à cena |
+| Alcance | Mostra ou oculta a esfera de 850 mm do alcance do robô |
+
+![Menu do olhar, com seis botões](guia/vr-menu.jpg)
+
+**Pelo controle Bluetooth:** joystick para frente e para trás anda (1,4 m/s; com o gatilho, corre); para os lados, gira em saltos de 30°. Botão **A** próximo ponto, **B** painel, **C** alcance, **D** recentrar. Ainda não foi testado com um controle de verdade; na tela de preparo, em *Ajustes do óculos e do controle*, aparece o que o controle está mandando. Se ele não der sinal em 25 s, a cena avisa para voltar e escolher "Pelo olhar".
+
+### Pontos de observação, painel e alcance
+
+Cada processo tem **7 pontos**, como uma visita técnica: visão geral, painel do operador, ao lado do robô, a máquina de entrada, a de saída, do alto e **carona na garra** (acompanha a ponta da ferramenta). Quando o professor troca o processo na tela do computador, o óculos troca junto e a pessoa volta ao ponto 1.
+
+![Seis vistas dos pontos de observação do processo Paletização](guia/vr-pontos.jpg)
+
+O **painel de informações** mostra controle local ou remoto, estado de segurança, programa em ciclo, processo, ciclos, posição do TCP, garra, velocidade, missão e avisos. O **alcance** é a esfera azul de 850 mm em volta da base, o alcance nominal do UR5e.
+
+![Painel de informações dentro do óculos](guia/vr-painel.jpg)
+
+![Esfera azul do alcance do UR5e](guia/vr-alcance.jpg)
+
+### Campo do scanner de segurança: o robô não para pelo óculos
+
+Andar para dentro do campo do scanner de segurança (o meio círculo no piso) com o robô em ciclo mostra o aviso "Aqui o scanner pararia o robô real". É só um aviso: o robô não para, porque o celular não comanda nada. Para ver a salvaguarda de verdade, marque *Scanner de segurança (salvaguarda)* na tela do computador.
+
+### Espelho na tela do computador
+
+Quando alguém entra na realidade virtual, aparece na vista 3D o botão **Ver o que o óculos vê**. A tela do computador passa a mostrar, ao vivo, o que a pessoa de óculos vê: bom para projetar para a turma. A faixa *Espelho do óculos* diz o ponto, o comando e se a pessoa está andando, com o menu aberto ou com o alcance visível. Com dois ou mais óculos, a faixa deixa escolher qual mostrar. **Sair do espelho** (ou qualquer botão de vista) devolve a câmera.
+
+![Tela do computador mostrando o que o óculos vê](guia/vr-espelho.jpg)
+
+### Se o celular não abrir o endereço
+
+- Confira se o celular está no mesmo Wi-Fi do computador. A rede da escola pode isolar os aparelhos entre si; nesse caso, use um roteador próprio.
+- No HUB, clique de novo em **Configurar a rede** (aba Rede virtual): ela libera a porta 8010 no firewall do Windows. Fora do HUB, rode `liberar-firewall-vr.bat` como administrador.
+- Se a janela do QR Code mostrar mais de um endereço, escolha outro. O da placa SIM-HUB (192.168.100.x) não serve para o celular.
+
+O guia completo da realidade virtual, com os pontos de cada processo e as medidas, abre em `/guia-vr.html` na tela do simulador.
+
+## 13. O que é simulado e o que não é
 
 | É simulado | Não é simulado |
 |---|---|
@@ -416,15 +487,15 @@ O braço 3D usa as malhas do pacote `ur_description`, publicado pela Universal R
 
 O EtherNet/IP foi testado por fora, com soquetes reais, mas ainda não com um CLP físico, o CODESYS ou o Studio 5000 de verdade.
 
-## 13. Usar fora do HUB
+## 14. Usar fora do HUB
 
 1. Copie a pasta `ur5e-sim` para o PC.
 2. Dê dois cliques em **INSTALAR.bat**: confere o Node.js, baixa as dependências (precisa de internet) e cria o atalho.
 3. Dê dois cliques em **INICIAR_SIMULADOR.bat**. O navegador abre em `http://localhost:3010`. Deixe a janela preta aberta.
 
-Fora do HUB o robô responde em todas as placas de rede do PC. Para prender num IP: `node server.js --ip 192.168.1.50`. Outras opções: `--http 3010`, `--modbus 502`, `--modbus-celula 503`, `--ip-celula 192.168.1.51` (IP próprio para a célula), `--sem-eip`. Fora do HUB, o Modbus da célula fica na porta 503 do mesmo IP do robô (sem permissão para a 503, vai para a 5030).
+Fora do HUB o robô responde em todas as placas de rede do PC. Para prender num IP: `node server.js --ip 192.168.1.50`. Outras opções: `--http 3010`, `--modbus 502`, `--modbus-celula 503`, `--ip-celula 192.168.1.51` (IP próprio para a célula), `--sem-eip`, `--vr 8010` (porta da realidade virtual), `--sem-vr`. Fora do HUB, o Modbus da célula fica na porta 503 do mesmo IP do robô (sem permissão para a 503, vai para a 5030).
 
-## 14. Problemas comuns
+## 15. Problemas comuns
 
 | O que acontece | O que fazer |
 |---|---|
@@ -438,5 +509,6 @@ Fora do HUB o robô responde em todas as placas de rede do PC. Para prender num 
 | As esteiras não ligam mais pelo programa do robô | A célula está no modo CLP. Volte para **Fiação no robô (DI/DO)** no painel Célula, ou comande pelo CLP |
 | O robô para sozinho com parada protetiva | Leia o motivo na aba **Registro**: colisão com a máquina, bico encostado na peça ou limite de segurança |
 | O programa volta a rodar depois do Stop | O CLP (ou o CLP virtual em marcha) está reenviando o Iniciar. Desligue a marcha |
+| O celular não abre a realidade virtual | Mesmo Wi-Fi, porta 8010 liberada (*Configurar a rede* no HUB) e outro endereço na janela do QR Code. Veja a seção 12 |
 | O braço aparece simplificado, sem detalhes | As malhas 3D não carregaram. Recarregue com Ctrl + F5 |
 | A vista 3D fica lenta | No painel *Vista 3D*, desmarque **Qualidade alta** e **Mostrar o ambiente em volta**. Para programar, use o botão **Pendant** e volte ao 3D para testar |

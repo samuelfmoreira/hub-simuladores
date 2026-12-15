@@ -55,9 +55,10 @@ echo        Arquivos OK.
 echo  [3/4] Criando atalho "Robo KUKA KR AGILUS + smartPAD" na area de trabalho...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\criar-atalho.ps1" -Pasta "%~dp0."
 
-echo  [4/4] Acesso por outros PCs da rede
-echo        Necessario so se alunos/outros PCs forem abrir o simulador pelo navegador.
-choice /c SN /n /m "        Liberar a porta 3300 no firewall do Windows? [S/N] "
+echo  [4/4] Acesso por outros aparelhos da rede
+echo        Necessario se outros PCs forem abrir o simulador pelo navegador (porta 3300)
+echo        ou se for usar a realidade virtual no celular (porta 8300, HTTPS).
+choice /c SN /n /m "        Liberar as portas 3300 e 8300 no firewall do Windows? [S/N] "
 if errorlevel 2 goto done
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\liberar-firewall.ps1"
 

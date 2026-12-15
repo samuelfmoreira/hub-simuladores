@@ -87,6 +87,33 @@ function modbus(porta) {
     while (Date.now() - t0 < 8000 && !rodou) { const b = Buffer.alloc(MR.BYTES_ROBO); sc.inputs.forEach((w, i) => { if (i < 4) b.writeUInt16LE(w & 0xffff, i * 2); }); E = desempacota(b); const S = {}; prgRobo(E, S, M2, op2); const o = empacota(S); sc.out = [o.readUInt16LE(0), o.readUInt16LE(2)]; if (E.Appl_Run) rodou = true; await espera(20); }
     await espera(1500); sc.disconnect(); await espera(700); st = await estado();
     ok(rodou && st.R !== 'rodando' && st.rede.fonte === null && !st.movendo, 'cabo EtherNet/IP "arrancado" no meio do ciclo: o robô para (estado seguro)');
+
+    // ---------------------------------------------------------------- realidade virtual: porta HTTPS para o celular (porta da tela + 5000). O celular só observa.
+    console.log('\nRealidade virtual (HTTPS para o celular; o celular só observa)');
+    const https = require('https'), PVR = HTTP + 5000;
+    const pega = (mod, porta, caminho, op = {}) => new Promise((res, rej) => { const d = op.corpo === undefined ? null : (typeof op.corpo === 'string' ? op.corpo : JSON.stringify(op.corpo));
+      const r = mod.request({ host: '127.0.0.1', port: porta, path: caminho, method: d === null ? 'GET' : 'POST', rejectUnauthorized: false, headers: d === null ? {} : { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(d) } }, (x) => {
+        const cert = x.socket && x.socket.getPeerCertificate ? x.socket.getPeerCertificate() : null; let b = ''; x.on('data', (k) => b += k); x.on('end', () => res({ cod: x.statusCode, txt: b, cert })); }); r.on('error', rej); r.end(d); });
+    const infoVR = async () => JSON.parse((await pega(http, HTTP, '/api/vr')).txt);
+    // corrente de eventos (SSE): devolve o que chegou de cada evento e um jeito de fechar
+    const corrente = (mod, porta, caminho) => new Promise((res, rej) => { const ev = {}; const r = mod.get({ host: '127.0.0.1', port: porta, path: caminho, rejectUnauthorized: false }, (x) => { let b = '';
+      x.on('data', (k) => { b += k; let i; while ((i = b.indexOf('\n\n')) >= 0) { const bl = b.slice(0, i); b = b.slice(i + 2); const n = (bl.match(/^event: (.*)$/m) || [])[1], d = (bl.match(/^data: (.*)$/m) || [])[1]; if (n) (ev[n] = ev[n] || []).push(d); } });
+      res({ ev, cod: x.statusCode, fechar: () => r.destroy() }); }); r.on('error', rej); });
+    const v0 = await infoVR();
+    ok(v0.ok && v0.porta === PVR && v0.portaTela === HTTP && Array.isArray(v0.ips) && v0.conectados === 0 && v0.emVR === 0, `/api/vr informa a porta HTTPS ${v0.porta} (tela + 5000), os endereços deste PC (${v0.ips.map((x) => x.ip).join(', ') || 'nenhum'}) e nenhum celular ligado`);
+    const pg = await pega(https, PVR, '/vr.html'), ct = pg.cert || {}, validade = new Date(ct.valid_to).getTime() - Date.now();
+    ok(pg.cod === 200 && /id="btEntrar"/.test(pg.txt) && /IP Address:127\.0\.0\.1/.test(ct.subjectaltname || '') && validade > 300 * 864e5 && validade < 400 * 864e5, `vr.html sai por HTTPS com o certificado próprio do simulador (vale para 127.0.0.1 e os IPs do PC, por mais ${Math.round(validade / 864e5)} dias)`);
+    const cel = await corrente(https, PVR, '/api/eventos?vr=1'), tela = await corrente(http, HTTP, '/api/eventos'); await espera(400);
+    const v1 = await infoVR(); cel.fechar(); await espera(300); const v2 = await infoVR();
+    ok(cel.cod === 200 && (cel.ev.r || []).length > 3 && (cel.ev.l || []).length >= 1 && JSON.parse(cel.ev.r[0]).cel.id && v1.conectados === 1 && v2.conectados === 0, 'o celular recebe o estado ao vivo por HTTPS (eventos "r" e "l") e a janela conta 1 celular ligado; quando ele sai, volta a 0');
+    const antes = await estado(), pose = { id: 'teste01', p: [-3.3, 1.65, 3], q: [0, 0.3827, 0, 0.9239], fov: 80, modo: 'vr', ponto: 'Corredor, visão geral da célula', comando: 'olhar', mascara: true };
+    const r1 = await pega(https, PVR, '/api/vr/pose', { corpo: pose }), r2 = await pega(https, PVR, '/api/vr/pose', { corpo: { id: 'x', p: [1, 2], q: [0, 0, 0, 1] } }), r3 = await pega(https, PVR, '/api/vr/pose', { corpo: '{isto não é json' });
+    await espera(200); const vs = (tela.ev.v || []).map((d) => JSON.parse(d)), chegou = vs.find((l) => l.some((x) => x.id === 'teste01'));
+    ok(r1.cod === 200 && r2.cod === 400 && r3.cod === 400 && chegou && chegou[0].ponto === pose.ponto && chegou[0].mascara === true && Math.abs(chegou[0].p[0] + 3.3) < 1e-6, 'a pose da cabeça enviada pelo celular chega à tela do PC no evento "v" (espelho do óculos); pose malformada é recusada');
+    for (let i = 0; i < 20; i++) { pose.p[0] += 0.05; await pega(https, PVR, '/api/vr/pose', { corpo: pose }); } const depois = await estado(), igual = (k) => JSON.stringify(antes[k]) === JSON.stringify(depois[k]);
+    ok(['modo', 'R', 'pc', 'q', 'drives', 'driveCmd', 'emerg', 'emergCel', 'porta', 'protOk', 'IN', 'OUT', 'sel'].every(igual) && antes.cel.id === depois.cel.id && (await infoVR()).emVR === 1, 'mandar 20 poses não mexe em nada do robô nem da célula (modo, programa, juntas, acionamentos, proteções, entradas e saídas iguais antes e depois)');
+    await pega(https, PVR, '/api/vr/pose', { corpo: { id: 'teste01', fim: true } }); const v3 = await infoVR(); await espera(150); tela.fechar();
+    ok(v3.emVR === 0 && JSON.parse(tela.ev.v[tela.ev.v.length - 1]).length === 0, 'quem sai da realidade virtual some da lista na hora (e a tela do PC é avisada)');
   } catch (e) { console.log('FALHA  erro no teste:', e.stack || e.message); falhas++; }
   await new Promise((r) => { srv.on('exit', r); srv.kill(); setTimeout(r, 2000); });
   console.log(`\n${falhas} falha(s)`); process.exit(falhas ? 1 : 0);

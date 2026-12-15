@@ -3,8 +3,8 @@
   "nome": "Scanner de segurança Keyence SZ-V",
   "fabricante": "Keyence",
   "tipo": "Scanner laser de segurança",
-  "versao": "1.4.3",
-  "descricao": "SZ-V32N protegendo uma célula de robô: display e SZ-V Configurator fiéis ao manual, zonas de proteção e aviso, interlock, EDM, bancos e erros. Use sem rede (OSSD por fios) ou com o CLP: EtherNet/IP com o EDS oficial e E/S da célula em Modbus TCP.",
+  "versao": "1.5.1.1",
+  "descricao": "SZ-V32N protegendo uma célula de robô: display e SZ-V Configurator fiéis ao manual, zonas de proteção e aviso, interlock, EDM, bancos e erros. Use sem rede (OSSD por fios) ou com o CLP: EtherNet/IP com o EDS oficial e E/S da célula em Modbus TCP. Realidade virtual no celular (óculos tipo VR Box): quem anda pela área é detectado pelo SZ-V e o robô para, como no real.",
   "protocolos": [
     "EtherNet/IP",
     "Modbus TCP"
@@ -43,6 +43,11 @@
         "proto": "tcp",
         "porta": "{modbus}",
         "uso": "Modbus TCP (E/S da célula)"
+      },
+      {
+        "proto": "tcp",
+        "porta": 8240,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
       }
     ],
     "seSemIp": {

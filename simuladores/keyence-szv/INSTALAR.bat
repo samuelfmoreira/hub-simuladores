@@ -56,8 +56,9 @@ echo  [3/4] Criando atalho "Scanner Keyence SZ-V" na area de trabalho...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\criar-atalho.ps1" -Pasta "%~dp0."
 
 echo  [4/4] Acesso por outros PCs da rede
-echo        Necessario so se alunos/outros PCs forem abrir o simulador pelo navegador.
-choice /c SN /n /m "        Liberar a porta 3240 no firewall do Windows? [S/N] "
+echo        Necessario se alunos/outros PCs forem abrir o simulador pelo navegador (porta 3240)
+echo        ou se um celular for entrar em realidade virtual, com o oculos (porta 8240).
+choice /c SN /n /m "        Liberar as portas 3240 e 8240 no firewall do Windows? [S/N] "
 if errorlevel 2 goto done
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\liberar-firewall.ps1"
 

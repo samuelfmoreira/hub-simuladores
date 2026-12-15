@@ -7,15 +7,20 @@
  *   SIM_IP         IP do robô na rede virtual SIM-HUB: o adapter EtherNet/IP e o servidor Modbus TCP escutam AQUI
  *   SIM_MODBUS     porta do Modbus TCP (502; sem IP próprio o HUB manda 5020)
  *   HUB=1          iniciado pelo HUB (sozinho, OPEN_BROWSER=1 abre o navegador)
+ *   SIM_VR_PORT    porta HTTPS da realidade virtual no celular (padrão: porta da tela + 5000 -> 8300)
+ *   SIM_SEM_VR=1   não abre a porta da realidade virtual
  * Dados do usuário só em data/ ("Restaurar original" apaga a pasta).
  *
  * Sem dependências: http + Server-Sent Events + POST /api/comando.
+ * Realidade virtual (src/vr-servidor.js): a mesma tela e a mesma API por HTTPS numa segunda porta, para o celular
+ * entregar o giroscópio. O celular só observa: a pose da cabeça não passa pelo núcleo.
  * O núcleo (src/nucleo.js) roda em passo fixo de 2 ms, sempre, com ou sem tela aberta.
  */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { Nucleo } = require('./src/nucleo');
+const { criarVR } = require('./src/vr-servidor');
 
 // ---------------------------------------------------------------- contrato do HUB
 const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3300);
@@ -73,14 +78,16 @@ const assinantes = new Set();         // telas abertas recebendo o estado (SSE)
 
 function json(res, cod, obj) { res.writeHead(cod, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
 
-const srv = http.createServer((req, res) => {
+function atender(req, res) {            // o mesmo tratador serve a porta da tela (HTTP) e a da realidade virtual (HTTPS)
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (vr.tratar(req, res, url)) return;            // /api/vr e /api/vr/pose (o celular só observa)
   if (url === '/api/estado') return json(res, 200, nucleo.retrato());
   if (url === '/api/rastro') return json(res, 200, { ver: nucleo.cel.rastroVer, pts: nucleo.cel.rastro });
   if (url === '/api/eventos') {        // estado ao vivo: "r" (rápido, 30 vezes por segundo) e "l" (lento, só quando muda)
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write(`event: l\ndata: ${JSON.stringify(nucleo.lento())}\n\n`);
     res.write(`event: r\ndata: ${JSON.stringify(nucleo.rapido())}\n\n`);
+    res.write(vr.linhaPoses()); vr.assinante(req);  // espelho do óculos: poses de agora; conta o celular ligado
     assinantes.add(res); req.on('close', () => assinantes.delete(res));
     return;
   }
@@ -99,11 +106,13 @@ const srv = http.createServer((req, res) => {
   if (!(arq.startsWith(PUB) || arq.startsWith(DOCS)) || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404); return res.end('não encontrado'); }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(arq).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   fs.createReadStream(arq).pipe(res);
-});
+}
+const srv = http.createServer(atender);
 setInterval(() => {
   if (!assinantes.size) return;
   const msg = `event: r\ndata: ${JSON.stringify(nucleo.rapido())}\n\n`;
   for (const r of assinantes) r.write(msg);
+  const v = vr.eventoPoses(); if (v) for (const r of assinantes) r.write(v);   // poses dos óculos, só quando mudaram
 }, 33);
 let lentoAnt = '';
 setInterval(() => {                    // programas, mensagens, dados: só reenvia quando algo mudou
@@ -113,6 +122,15 @@ setInterval(() => {                    // programas, mensagens, dados: só reenv
   for (const r of assinantes) r.write(`event: l\ndata: ${j}\n\n`);
 }, 150);
 
+// ---------------------------------------------------------------- realidade virtual no celular (porta HTTPS = porta da tela + 5000)
+const vr = criarVR({
+  atender, portaTela: PORTA_WEB, pastaDados: PASTA_DADOS, log, ipSim: IP,
+  nome: 'Simulador KUKA KR AGILUS (HUB de Simuladores)',
+  porta: Number(process.env.SIM_VR_PORT) || undefined,
+  semGravar: process.env.SIM_SEM_GRAVAR === '1',
+  desligada: process.env.SIM_SEM_VR === '1',
+});
+
 srv.on('error', (e) => { log(e.code === 'EADDRINUSE' ? `a porta ${PORTA_WEB} da tela já está em uso` : `erro na tela: ${e.message}`); process.exit(1); });
 srv.listen(PORTA_WEB, '0.0.0.0', () => {
   log(`Robô KUKA KR AGILUS pronto: http://localhost:${PORTA_WEB}${NO_HUB ? ' (iniciado pelo HUB)' : ''} | IP do robô na rede: ${IP}`);
@@ -121,5 +139,5 @@ srv.listen(PORTA_WEB, '0.0.0.0', () => {
   }
 });
 
-function encerrar() { log('encerrando'); rede.parar(); clearTimeout(timerGravar); gravarDados(nucleo.paraGravar()); setTimeout(() => process.exit(0), 500); }
+function encerrar() { log('encerrando'); rede.parar(); vr.fechar(); clearTimeout(timerGravar); gravarDados(nucleo.paraGravar()); setTimeout(() => process.exit(0), 500); }
 process.on('SIGINT', encerrar); process.on('SIGTERM', encerrar);
