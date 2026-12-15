@@ -80,9 +80,28 @@ const assinantes = new Set();         // telas abertas recebendo o estado (SSE)
 function json(res, cod, obj) { res.writeHead(cod, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
 
 let nVR = 0;                          // celulares (ou prévias) com a página de realidade virtual aberta
+// espelho do óculos: cada celular em realidade virtual manda a pose da cabeça (onde está e para onde olha); a tela do PC desenha a cena desse ponto.
+// Isso NÃO passa pelo núcleo: o celular continua sem comandar nada do robô.
+const poses = new Map(); let posesAnt = '[]';
+const num = (v, a, b) => (typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : 0), txtCurto = (v, n) => String(v === undefined || v === null ? '' : v).slice(0, n);
+function guardaPose(d) {
+  const id = txtCurto(d && d.id, 24); if (!/^[a-z0-9]{4,24}$/i.test(id)) return false;
+  if (d.fim) { poses.delete(id); return true; }
+  if (!Array.isArray(d.p) || d.p.length !== 3 || !Array.isArray(d.q) || d.q.length !== 4) return false;
+  if (poses.size >= 40 && !poses.has(id)) return false;        // uma sala inteira de óculos, com folga
+  poses.set(id, { id, t: Date.now(), p: d.p.map((v) => num(v, -60, 60)), q: d.q.map((v) => num(v, -1, 1)), fov: num(d.fov, 30, 120) || 70, modo: d.modo === 'mono' ? 'mono' : 'vr',
+    ponto: txtCurto(d.ponto, 60), comando: d.comando === 'controle' ? 'controle' : 'olhar', mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando });
+  return true;
+}
+function posesVivas() { const agora = Date.now(), l = []; for (const [id, p] of poses) { if (agora - p.t > 3000) poses.delete(id); else l.push({ id: p.id, p: p.p, q: p.q, fov: p.fov, modo: p.modo, ponto: p.ponto, comando: p.comando, mascara: p.mascara, painel: p.painel, menu: p.menu, andando: p.andando }); } return l; }
 function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/api/vr') return json(res, 200, estadoVR());
+  if (url === '/api/vr/pose' && req.method === 'POST') {
+    let corpo = ''; req.on('data', (c) => { corpo += c; if (corpo.length > 2000) req.destroy(); });
+    req.on('end', () => { let certo = false; try { certo = guardaPose(JSON.parse(corpo || '{}')); } catch (_) { /* corpo inválido */ } json(res, certo ? 200 : 400, { ok: certo }); });
+    return;
+  }
   if (url === '/api/estado') return json(res, 200, nucleo.retrato());
   if (url === '/api/geo') return json(res, 200, GEO);
   if (url === '/api/cordao') return json(res, 200, nucleo.cel.cordaoPts());
@@ -90,6 +109,7 @@ function atender(req, res) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write(`event: l\ndata: ${JSON.stringify(nucleo.lento())}\n\n`);
     res.write(`event: r\ndata: ${JSON.stringify(nucleo.rapido())}\n\n`);
+    res.write(`event: v\ndata: ${JSON.stringify(posesVivas())}\n\n`);
     const eVR = /[?&]vr=1/.test(req.url || ''); if (eVR) nVR++;
     assinantes.add(res); req.on('close', () => { assinantes.delete(res); if (eVR) nVR--; });
     return;
@@ -115,6 +135,7 @@ setInterval(() => {
   if (!assinantes.size) return;
   const msg = `event: r\ndata: ${JSON.stringify(nucleo.rapido())}\n\n`;
   for (const r of assinantes) r.write(msg);
+  const jv = JSON.stringify(posesVivas()); if (jv !== posesAnt) { posesAnt = jv; for (const r of assinantes) r.write(`event: v\ndata: ${jv}\n\n`); }   // espelho do óculos: só quando alguma cabeça se mexeu
 }, 33);
 let lentoAnt = '';
 setInterval(() => {                    // programas, mensagens, dados: só reenvia quando algo mudou
@@ -149,7 +170,7 @@ function estadoVR() {                 // o que a janela do QR Code precisa: port
   let ips = [];
   try { if (vr.ok) certificado(); const virt = (x) => /sim-?hub|loopback|vethernet|virtualbox|vmware|wsl|hyper-v/i.test(x.placa) || (IP !== '0.0.0.0' && x.ip.split('.').slice(0, 3).join('.') === IP.split('.').slice(0, 3).join('.'));
     ips = CERT.ipsDoPc().map((x) => ({ ip: x.ip, placa: x.placa, virtual: virt(x) })).sort((a, b) => a.virtual - b.virtual); } catch (_) { /* sem rede */ }
-  return { ok: vr.ok, erro: vr.ok ? '' : vr.erro, porta: PORTA_VR, portaTela: PORTA_WEB, ips, conectados: nVR };
+  return { ok: vr.ok, erro: vr.ok ? '' : vr.erro, porta: PORTA_VR, portaTela: PORTA_WEB, ips, conectados: nVR, emVR: posesVivas().length };
 }
 if (process.env.SIM_SEM_VR === '1') vr.erro = 'desligada (SIM_SEM_VR=1)';
 else try {

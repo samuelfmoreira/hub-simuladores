@@ -2,6 +2,15 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.55.0
+- **Robô Yaskawa GP25 · solda MAG 1.3.0.1: menu do olhar e espelho do óculos.**
+  - **Menu do olhar:** sem controle Bluetooth, a pessoa olha para os pés e aparece uma grade com seis botões (Próximo ponto, Painel, Andar/Parar, Recentrar, Etiquetas, Máscara). Fica 1 s olhando para um botão e ele é escolhido.
+  - Na janela do QR Code, o professor escolhe **como a pessoa vai comandar: pelo olhar ou pelo controle**. A escolha vai dentro do QR Code e dá para trocar na tela de preparo do celular.
+  - **Espelho:** quando alguém entra na realidade virtual, aparece o botão roxo **Ver o que o óculos vê**. A tela do computador passa a mostrar, ao vivo, a cena do ponto de vista da cabeça da pessoa. Bom para projetar para a turma. Com vários óculos ligados, dá para escolher qual mostrar.
+  - O painel de informações agora começa oculto.
+  - O celular continua sem comandar o robô: ele só manda para onde a cabeça olha.
+  - Ajustes do HUB reaplicados: ícone e as telas sem os ganchos de teste.
+
 ## 1.54.0
 - **Robô Yaskawa GP25 · solda MAG 1.2.0.1: realidade virtual no celular.** O botão roxo **Realidade virtual**, no alto da cena, abre um QR Code. O celular, encaixado num óculos do tipo VR Box ou Cardboard, mostra a mesma estação em tamanho real, com o estado ao vivo. O celular só observa: não comanda o robô.
   - Dá para olhar em volta com a cabeça, andar com o controle Bluetooth do óculos e passar por **7 pontos de observação**, entre eles "de carona na tocha".

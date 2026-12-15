@@ -105,6 +105,15 @@ function modbus(porta) {
     const durante = JSON.parse((await pega(http, `http://127.0.0.1:${HTTP}/api/vr`)).corpo).conectados; fluxo.req.destroy(); await espera(300);
     const depois = JSON.parse((await pega(http, `http://127.0.0.1:${HTTP}/api/vr`)).corpo).conectados;
     ok(fluxo.b.includes('event: l') && durante === 1 && depois === 0, 'o celular recebe o estado ao vivo por HTTPS e a janela do QR Code conta 1 celular ligado (e volta a 0 quando ele sai)');
+    // espelho do óculos: o celular manda a pose da cabeça e a tela do PC recebe no evento "v"
+    const posta = (corpo) => new Promise((res, rej) => { const d = JSON.stringify(corpo), r = https.request({ host: '127.0.0.1', port: VR, path: '/api/vr/pose', method: 'POST', rejectUnauthorized: false, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(d) } }, (x) => { x.resume(); x.on('end', () => res(x.statusCode)); }); r.on('error', rej); r.end(d); });
+    const escuta = await new Promise((res, rej) => { let b = ''; const r = http.get(`http://127.0.0.1:${HTTP}/api/eventos`, (x) => { x.on('data', (k) => { b += k; }); res({ req: r, txt: () => b }); }); r.on('error', rej); });
+    const antesPose = await estado(), c1 = await posta({ id: 'oculos01', p: [1.5, 1.65, -2], q: [0, 0.7071, 0, 0.7071], fov: 70, modo: 'vr', ponto: 'Dentro da célula', comando: 'olhar', mascara: true }), c2 = await posta({ id: '!!', p: [0, 0, 0], q: [0, 0, 0, 1] }), c3 = await posta({ id: 'oculos02', p: 'x', q: [0, 0, 0, 1] });
+    await espera(200); const vs = [...escuta.txt().matchAll(/event: v\ndata: (.*)\n/g)].map((m) => JSON.parse(m[1])), ult = vs[vs.length - 1] || [], emVR = JSON.parse((await pega(http, `http://127.0.0.1:${HTTP}/api/vr`)).corpo).emVR, depoisPose = await estado();
+    ok(c1 === 200 && c2 === 400 && c3 === 400 && ult.length === 1 && ult[0].id === 'oculos01' && ult[0].p[1] === 1.65 && ult[0].mascara === true && ult[0].ponto === 'Dentro da célula' && emVR === 1, 'espelho: a pose da cabeça enviada pelo celular chega à tela do PC (evento "v"); pose malformada é recusada');
+    ok(antesPose.E === depoisPose.E && antesPose.modo === depoisPose.modo && antesPose.job === depoisPose.job && JSON.stringify(antesPose.q) === JSON.stringify(depoisPose.q), 'mandar a pose não mexe em nada do robô (modo, job, estado e juntas iguais)');
+    await posta({ id: 'oculos01', fim: true }); await espera(200); const v2 = [...escuta.txt().matchAll(/event: v\ndata: (.*)\n/g)].map((m) => JSON.parse(m[1])); escuta.req.destroy();
+    ok(v2[v2.length - 1].length === 0, 'quando o celular sai da realidade virtual, ele some da lista na hora');
   } catch (e) { console.log('FALHA  erro no teste:', e.stack || e.message); falhas++; }
   await new Promise((r) => { srv.on('exit', r); srv.kill(); setTimeout(r, 2000); });
   console.log(`\n${falhas} falha(s)`); process.exit(falhas ? 1 : 0);

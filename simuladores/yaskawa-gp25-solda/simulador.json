@@ -3,7 +3,7 @@
   "nome": "Robô Yaskawa GP25 · solda MAG",
   "fabricante": "Yaskawa Motoman (simulado)",
   "tipo": "Robô industrial de 6 eixos",
-  "versao": "1.2.0.1",
+  "versao": "1.3.0.1",
   "descricao": "Robô Yaskawa MOTOMAN GP25 com o programming pendant do YRC1000 soldando por MIG/MAG a carroceria de um sedã numa linha de skids: jog, ensino de passos, INFORM (MOVJ/MOVL/MOVC, ARCON/ARCOF), TEACH/PLAY/REMOTE, calibração de ferramenta e avaliação de cada cordão. O CLP comanda o robô em REMOTE (EtherNet/IP ou Modbus TCP) e lê os sinais do processo. O botão Demonstração roda a estação sozinha, com o CLP virtual, soldando uma carroceria atrás da outra. O botão Realidade virtual mostra um QR Code: o celular, num óculos do tipo VR Box, vê a célula ao vivo em tamanho real.",
   "protocolos": [
     "EtherNet/IP",

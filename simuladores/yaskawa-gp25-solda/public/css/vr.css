@@ -10,11 +10,15 @@ h1 { font-size: 24px; margin: 4px auto 12px; line-height: 1.2; } h1 small { disp
 .estado li { padding: 7px 10px 7px 30px; border-radius: 6px; background: #1a2027; position: relative; font-size: 14.5px; }
 .estado li::before { content: ''; position: absolute; left: 11px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: #73808c; }
 .estado li.ok::before { background: #38d353; box-shadow: 0 0 6px #38d353; } .estado li.erro::before { background: #ff5a4a; box-shadow: 0 0 6px #ff5a4a; } .estado li.erro { color: #ffd9d4; }
+.comando { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin-bottom: 12px; } .comando span { flex: 1 1 100%; font-size: 13.5px; color: #9fb0bd; }
+.comando label { flex: 1 1 150px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 9px 12px; border: 2px solid #44505e; border-radius: 8px; background: #1a2027; cursor: pointer; } .comando label small { grid-column: 2; color: #94a3ae; font-size: 12.5px; }
+.comando input { grid-row: span 2; width: 20px; height: 20px; } .comando label:has(input:checked) { border-color: #4d9bf0; background: #14263c; }
 .botoes { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 button { font: inherit; font-weight: 600; color: #fff; background: #2a3340; border: 1px solid #44505e; border-radius: 8px; padding: 12px 16px; min-height: 48px; cursor: pointer; }
 button.grande { flex: 1 1 240px; background: #0a5fb4; border-color: #0a5fb4; font-size: 18px; } button:disabled { opacity: .45; }
 .passos { margin: 0 auto 14px; padding-left: 22px; color: #d5dde2; font-size: 14.5px; } .passos li { margin: 3px 0; }
 details { background: #151a20; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; } summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+label.solto { display: flex; gap: 8px; align-items: center; margin: 0 auto 12px; font-size: 14.5px; color: #d5dde2; }
 details label { display: block; margin: 10px 0 2px; font-size: 14.5px; } details label.lin { display: flex; gap: 8px; align-items: center; margin: 9px 0; }
 details output { float: right; color: #9fd0ff; font-variant-numeric: tabular-nums; } input[type=range] { width: 100%; margin-top: 4px; } input[type=checkbox] { width: 20px; height: 20px; flex: none; }
 .quieto { color: #94a3ae; font-size: 13.5px; }

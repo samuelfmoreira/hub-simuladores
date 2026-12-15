@@ -47,16 +47,17 @@ O botão roxo **Realidade virtual** põe você dentro da célula: o celular, enc
 - Celular com giroscópio (Android com Chrome ou iPhone com Safari).
 - Óculos para celular, do tipo VR Box ou Cardboard.
 - Celular e computador no **mesmo Wi-Fi**.
-- Controle Bluetooth do óculos (opcional). Sem ele, toque na tela para trocar de ponto de observação e, em Ajustes, ligue a opção de andar com o olhar.
+- Controle Bluetooth do óculos: opcional. Sem ele, tudo se faz pelo **menu do olhar**.
 
 **Como entrar**
 
 1. Na tela do simulador, clique em **Realidade virtual**. Abre uma janela com um QR Code.
-2. Aponte a câmera do celular para o QR Code e abra o endereço.
-3. O celular avisa que **a conexão não é particular**. É esperado: o giroscópio do celular só funciona em página segura (https), e o simulador, que roda na sua rede, usa um certificado próprio. Toque em **Avançado** e em **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. Isso é pedido uma vez.
-4. Confira as quatro luzes da tela de preparo e toque em **Entrar com o óculos**.
-5. Deite o celular e encaixe no óculos.
-6. Tocar na tela mostra três botões: **Próximo ponto**, **Recentrar** e **Sair**.
+2. Na janela, escolha **como a pessoa vai comandar**: **Pelo olhar** (sem controle) ou **Pelo controle Bluetooth**. A escolha vai dentro do QR Code.
+3. Aponte a câmera do celular para o QR Code e abra o endereço.
+4. O celular avisa que **a conexão não é particular**. É esperado: o giroscópio do celular só funciona em página segura (https), e o simulador, que roda na sua rede, usa um certificado próprio. Toque em **Avançado** e em **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. Isso é pedido uma vez.
+5. Na tela de preparo do celular, confira as quatro luzes. A escolha do comando aparece marcada e dá para trocar ali mesmo. Toque em **Entrar com o óculos**.
+6. Deite o celular e encaixe no óculos.
+7. Tocar na tela mostra três botões: **Próximo ponto**, **Recentrar** e **Sair**.
 
 ![A janela com o QR Code, na tela do simulador](guia/vr-qr.jpg)
 
@@ -64,7 +65,28 @@ O botão roxo **Realidade virtual** põe você dentro da célula: o celular, enc
 
 ![O que cada olho vê: de carona na tocha, com o arco aberto](guia/vr-oculos.jpg)
 
-**Olhar e andar**
+**Comando pelo olhar: o menu do olhar**
+
+1. Olhe para os seus pés. Aparece uma grade com seis botões e uma mira no meio.
+2. Leve a mira até um botão e fique olhando por 1 segundo. A barra do botão enche e ele é escolhido.
+3. Levante a cabeça: o menu some.
+
+![O menu do olhar, aos pés](guia/vr-menu.jpg)
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | leva ao próximo ponto de observação |
+| Painel | mostra ou oculta o painel de informações |
+| Andar / Parar | você passa a andar para onde olha, a 1,2 m/s; para parar, olhe para os pés e escolha Parar |
+| Recentrar | traz a cena de volta para a sua frente |
+| Etiquetas | mostra ou oculta as etiquetas presas à cena |
+| Máscara | abaixa ou levanta a máscara de solda |
+
+Olhar para baixo, por si só, não escolhe nada: o meio da grade é um vão, e um botão que já esteja na mira quando o menu abre só vale depois que o olhar sai dele e volta.
+
+**Comando pelo controle**
+
+Com "Pelo controle" escolhido, olhar para os pés não abre menu nenhum: tudo vai pelo joystick e pelos botões. Se o controle não der sinal em 25 segundos, aparece um aviso para sair e escolher "Pelo olhar".
 
 | Para | Controle do óculos | Teclado (prévia no computador) |
 |---|---|---|
@@ -73,7 +95,7 @@ O botão roxo **Realidade virtual** põe você dentro da célula: o celular, enc
 | Girar o corpo | joystick para os lados: um salto de 30° por toque | ← → ou A D |
 | Correr | gatilho apertado (3,2 m/s) | Shift |
 | Próximo ponto de observação | botão A | Enter ou Espaço |
-| Painel ligado ou desligado | botão B | P |
+| Painel mostrado ou oculto | botão B | P |
 | Máscara de solda | botão C | M |
 | Recentrar (a cena volta para a sua frente) | botão D | R |
 
@@ -81,11 +103,22 @@ No óculos o corpo gira aos saltos, de propósito: girar de forma contínua cost
 
 **Pontos de observação.** O botão A passa por 7 lugares: 1. Canto da célula, visão geral · 2. Painel do operador · 3. Dentro da célula, ao lado do R1 · 4. Entrada da linha · 5. Saída da linha · 6. Do alto · 7. Carona na tocha. De qualquer um deles dá para sair andando.
 
+**Ver na tela do computador o que a pessoa vê (espelho)**
+
+1. Quando alguém entra na realidade virtual, aparece no alto da cena o botão roxo **Ver o que o óculos vê**. O mesmo botão fica na janela do QR Code.
+2. Clique nele. A cena do computador passa a ser desenhada da cabeça da pessoa, ao vivo: ela vira a cabeça ou anda, e a tela acompanha.
+3. A faixa **Espelho do óculos** diz o ponto de observação, o comando escolhido e se a pessoa está andando, com o menu aberto ou de máscara abaixada. Com a máscara abaixada, a tela do computador escurece junto.
+4. **Sair do espelho** devolve a câmera para onde estava.
+
+![O espelho: a tela do computador mostra o que a pessoa de óculos vê](guia/vr-espelho.jpg)
+
+Com mais de um óculos ligado, a faixa deixa escolher qual mostrar. O espelho funciona igual com o simulador aberto dentro do HUB, porque é a própria tela do simulador.
+
 **O que aparece por cima da cena**
 
 | Item | O que mostra |
 |---|---|
-| Painel | Fica à sua esquerda e acende quando você vira a cabeça para ele. Mostra modo, servo, estado, job e linha em execução, a instrução, corrente e tensão do arco, velocidade de solda, a carroceria e os cordões, as contagens, alarmes e a etapa da demonstração. |
+| Painel | Começa oculto. Liga pelo menu do olhar, pelo botão B do controle ou na tela de preparo do celular. Ligado, fica à sua esquerda e acende quando você vira a cabeça para ele. Mostra modo, servo, estado, job e linha em execução, a instrução, corrente e tensão do arco, velocidade de solda, a carroceria e os cordões, as contagens, alarmes e a etapa da demonstração. |
 | Etiquetas | Presas à cena: sobre o R1 (job e linha), sobre o R2, sobre a carroceria (cordões conformes) e junto à tocha (corrente e tensão, só com o arco aberto). |
 | Máscara de solda | Com ela abaixada a cena fica esverdeada. Quando o arco abre, escurece na hora e sobram o arco e as fagulhas, como numa máscara de escurecimento automático. |
 | Aviso de área protegida | Se você entrar na área cercada com o robô em automático, o painel avisa que na fábrica isso não pode. |
@@ -105,7 +138,7 @@ No óculos o corpo gira aos saltos, de propósito: girar de forma contínua cost
 | O mundo parece esticar ao virar a cabeça | campo de visão diferente do óculos | em Ajustes, mude "Campo de visão" |
 | Trava ou esquenta | celular mais fraco | em Ajustes, marque "Imagem leve" |
 
-**O que é aproximação na realidade virtual:** não há correção da distorção das lentes do óculos; a distância entre os olhos é fixa em 64 mm; o tamanho da tela do celular é estimado pelo navegador, por isso existem os ajustes de lentes e de campo de visão; o brilho do arco é mais simples que na tela do computador (o celular não roda a opção Alta qualidade).
+**O que é aproximação na realidade virtual:** o espelho desenha a cena do ponto de vista da pessoa (uma imagem só, com o campo de visão do computador), sem o painel, o menu e as etiquetas do óculos, e não é uma cópia da tela do celular; não há correção da distorção das lentes do óculos; a distância entre os olhos é fixa em 64 mm; o tamanho da tela do celular é estimado pelo navegador, por isso existem os ajustes de lentes e de campo de visão; o brilho do arco é mais simples que na tela do computador (o celular não roda a opção Alta qualidade).
 
 **Leia isto antes de dar aula com ele.** O que foi conferido e o que é aproximação:
 

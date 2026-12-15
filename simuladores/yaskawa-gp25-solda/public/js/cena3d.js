@@ -563,7 +563,7 @@ export function criarCena(host, api, vr = null) {
 
   // ---------------------------------------------------------------- câmera e vistas
   const VISTAS = { geral: { pos: [-6600, -7600, 4300], alvo: [900, 300, -500] }, robo: { pos: [-1250, -2300, 650], alvo: [250, 0, -150] }, processo: { pos: [-950, -1750, 700], alvo: [1150, -150, -150] }, cima: { pos: [900, 380, 9800], alvo: [900, 400, 0] }, painel: { pos: [-5200, -1700, 700], alvo: [-2060, -820, 100] }, linha: { pos: [5400, -9000, 2600], alvo: [1900, -500, -300] } };
-  let anim = null, tQuadro = 0;
+  let anim = null, tQuadro = 0, esp = null, espVolta = null;      // esp: pose da cabeça de quem está de óculos (espelho na tela do PC)
   function vista(nome, ja) {
     let v = typeof nome === 'object' ? nome : VISTAS[nome];           // nome de vista pronta ou { pos, alvo } em mm no sistema ROBOT
     if (nome === 'ferramenta' && tocha) { const p = new THREE.Vector3(); triTcp.getWorldPosition(p); const a = deThree(p); v = { pos: [a[0] - 620, a[1] - 560, a[2] + 320], alvo: [a[0], a[1], a[2]] }; }
@@ -671,7 +671,8 @@ export function criarCena(host, api, vr = null) {
     if (din.gTeto) din.gTeto.visible = camera.position.y < 6.2;
     if (anim) { anim.t = Math.min(1, anim.t + dtq * 1.5); const k = 1 - Math.pow(1 - anim.t, 3); camera.position.lerpVectors(anim.de, anim.para, k); ctl.target.lerpVectors(anim.alvoDe, anim.alvoPara, k); if (anim.t >= 1) anim = null; }
     if (vr) { vr.quadro(dtq, t); return; }                       // realidade virtual: quem desenha (um olho de cada vez) é a página vr.js
-    ctl.update(); if (composer && op.qualidade) composer.render(); else renderer.render(cena, camera);
+    if (esp) { anim = null; const k = Math.min(1, 14 * dtq); camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k); if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); } } else ctl.update();   // espelho do óculos: a câmera é a cabeça da pessoa
+    if (composer && op.qualidade) composer.render(); else renderer.render(cena, camera);
     medeQuadro(t);
     // de longe os rótulos se amontoam e não dá para ler: cada um só aparece com a câmera a menos de 7,5 m dele
     for (const o of ROTS) o.userData.div.classList.toggle('longe', o.getWorldPosition(vRot).distanceTo(camera.position) > 7.5);
@@ -693,6 +694,13 @@ export function criarCena(host, api, vr = null) {
     // para a realidade virtual: a cena, o renderizador e as conversões entre mm do robô e metros da cena
     tres: { THREE, cena, renderer, mundo, paraThree, deThree }, tcp() { const v = new THREE.Vector3(); triTcp.getWorldPosition(v); return v; },
     // máscara de solda da realidade virtual: o arco e as fagulhas são desenhados DEPOIS do filtro escuro, como se vê por uma máscara de verdade
+    // espelho do óculos: pose = { p: [x, y, z] em metros da cena, q: [x, y, z, w], fov }; null devolve a câmera de antes
+    espelho(pose) {
+      if (pose && !esp) espVolta = { pos: camera.position.clone(), alvo: ctl.target.clone(), fov: camera.fov };
+      if (!pose) { if (esp && espVolta) { camera.position.copy(espVolta.pos); ctl.target.copy(espVolta.alvo); camera.fov = espVolta.fov; camera.updateProjectionMatrix(); } esp = null; ctl.enabled = !vr; return; }
+      const novo = !esp; esp = { p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) }; ctl.enabled = false; if (novo) { camera.position.copy(esp.p); camera.quaternion.copy(esp.q); }
+    },
+    camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }),
     arcoPorCima(ordem) { for (const A of din.arcos || []) A.g.traverse((o) => { o.renderOrder = ordem; }); for (const o of [din.fagL, din.fagP]) if (o) o.renderOrder = ordem; },
     // para os roteiros de prints: congela o laço de desenho e desenha um quadro sob pedido
     parar(on) { const era = parado; parado = !!on; if (era && !parado) requestAnimationFrame(quadro); }, desenhar(n = 1, passoMs = 0) { for (let i = 0; i < n; i++) quadro(passoMs ? tQuadro + passoMs : performance.now()); },

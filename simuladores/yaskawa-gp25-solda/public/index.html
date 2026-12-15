@@ -36,7 +36,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <section class="cena">
       <div id="cena3d"></div>
       <div class="vistas" id="vistas">
-        <button data-vista="geral">Visão geral</button><button data-vista="robo">Robô</button><button data-vista="ferramenta">Tocha</button><button data-vista="processo">Processo</button><button data-vista="linha">Linha</button><button data-vista="cima">De cima</button><button data-vista="painel">Painel da célula</button><button id="btShow" class="bt-show" title="Um clique: prepara a célula, põe o robô em REMOTE, liga o CLP virtual e mostra a estação soldando uma carroceria atrás da outra. Seus jobs e ajustes ficam guardados.">▶ Demonstração</button><button id="btVR" class="bt-vr" title="Ver a célula em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real e não comanda o robô.">Realidade virtual</button>
+        <button data-vista="geral">Visão geral</button><button data-vista="robo">Robô</button><button data-vista="ferramenta">Tocha</button><button data-vista="processo">Processo</button><button data-vista="linha">Linha</button><button data-vista="cima">De cima</button><button data-vista="painel">Painel da célula</button><button id="btShow" class="bt-show" title="Um clique: prepara a célula, põe o robô em REMOTE, liga o CLP virtual e mostra a estação soldando uma carroceria atrás da outra. Seus jobs e ajustes ficam guardados.">▶ Demonstração</button><button id="btVR" class="bt-vr" title="Ver a célula em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real e não comanda o robô.">Realidade virtual</button><button id="btEspelho" class="bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
       </div>
       <div class="opcoes">
         <label><input type="checkbox" id="opPontos" checked> Passos ensinados</label>
@@ -49,6 +49,8 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <label title="Chiado e estalos do arco MIG/MAG"><input type="checkbox" id="opSom"> Som do arco</label>
       </div>
       <div class="dica-sim" id="dicaSim" hidden></div>
+      <div class="esp-mascara" id="espMascara" hidden></div>
+      <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button class="botao" id="espSair">Sair do espelho</button></div>
       <div class="show-painel" id="showPainel" hidden>
         <div class="show-tit"><i></i><b>Demonstração</b><span id="showCont"></span></div>
         <p id="showTxt"></p>
@@ -70,14 +72,16 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
           <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
           <div class="vr-url" id="vrUrl"></div>
           <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+          <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Pelo controle Bluetooth</label></fieldset>
           <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+          <button class="botao destaque" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
         </div>
         <ol class="vr-passos">
           <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
-          <li>Aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+          <li>Escolha ao lado <b>como a pessoa vai comandar</b> (olhar ou controle). Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
           <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
           <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
-          <li>Olhe em volta. O joystick do controle anda. Os botões trocam de ponto de observação, ligam o painel e baixam a máscara de solda.</li>
+          <li>Olhe em volta. <b>Sem controle:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Com controle:</b> o joystick anda e os botões trocam de ponto, mostram o painel e baixam a máscara de solda.</li>
         </ol>
       </div>
       <p class="vr-erro" id="vrErro" hidden></p>
