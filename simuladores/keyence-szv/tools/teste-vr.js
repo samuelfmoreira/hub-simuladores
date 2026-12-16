@@ -1,6 +1,7 @@
 // Teste da realidade virtual pela rede (só Node, sem navegador): a porta HTTPS, a corrente de eventos do celular, o espelho e,
 // principalmente, a regra deste simulador: quem entra de óculos "como pessoa" é detectado pelo SZ-V, igual a uma pessoa de verdade.
-// O celular não manda comando: o único envio é a pose da cabeça (POST /api/vr/pose). O servidor tira dela onde estão as pernas.
+// O celular manda a pose da cabeça (POST /api/vr/pose), de onde o servidor tira onde estão as pernas, e, desde a 1.5.2, o pedido de apertar uma
+// botoeira da coluna de comando (POST /api/vr/botao): só vale para quem é pessoa na célula e está junto da coluna, do lado da porta.
 const { spawn } = require('child_process');
 const http = require('http');
 const https = require('https');
@@ -15,6 +16,7 @@ const estado = () => pede(http, { port: PORTA, path: '/api/estado' }).then((r) =
 const vrInfo = () => pede(http, { port: PORTA, path: '/api/vr' }).then((r) => r.j);
 // a pose é mandada pela porta HTTPS, como o celular faz
 const pose = (d) => pede(https, { port: PORTA_VR, path: '/api/vr/pose', method: 'POST', headers: { 'Content-Type': 'application/json' } }, JSON.stringify(d));
+const botao = (id, bt) => pede(https, { port: PORTA_VR, path: '/api/vr/botao', method: 'POST', headers: { 'Content-Type': 'application/json' } }, JSON.stringify({ id, botao: bt })).then((r) => r.j || { ok: null, cod: r.cod });
 // cabeça em (x, y) mm nos eixos do SZ-V, olhando para "rumo" graus (0 = +x, 90 = +y, para a frente do scanner), a "alt" metros do piso
 function cabeca(id, x, y, rumo, o = {}) {
   const yaw = Math.atan2(-Math.cos(rumo * Math.PI / 180), Math.sin(rumo * Math.PI / 180));   // rumo no plano do SZ-V -> guinada na cena (frente = -z)
@@ -97,6 +99,39 @@ const fim = (cod) => { proc.kill(); setTimeout(() => process.exit(cod), 300); };
   await api({ c: 'pessoa', on: true, x: 2200, y: 3800, ang: Math.PI / 2 }); e = await ficar(500, cabeca('pessoa01', -2500, 3800, 270));
   ok(e.pessoa && e.visitantes.length === 1, 'a pessoa do modo "Andar" da tela e a pessoa de óculos existem ao mesmo tempo');
   await api({ c: 'pessoa', on: false }); await pose({ id: 'pessoa01', fim: true });
+
+  // ---------------------------------------------------------------- botoeiras da coluna de comando apertadas por quem está de óculos (1.5.2)
+  // coluna em x = -2300; a porta fica em y = 1112, virada para +y. O ponto "Coluna de comando" do óculos é (-2300, 2050), olhando para a porta.
+  const naColuna = (id, extra) => cabeca(id, -2300, 2050, 270, { extra });
+  e = await ficar(900, cabeca('pessoa02', 300, 880, 270)); e = await ficar(2200, naColuna('pessoa02'));
+  ok(!e.ossd && e.interlock && !e.protDet && !e.maq.rodando && e.visitantes.length === 1, 'pessoa invadiu, o robô parou, e ela foi até a coluna de comando: SZ-V em interlock');
+  ok(pc.poses && pc.poses[0] && pc.poses[0].corpo === true && pc.poses[0].botao === '' && pc.poses[0].prog === 0, 'a pose leva ao espelho os campos novos (corpo, botão na mira, progresso), vazios por padrão');
+  await pose(naColuna('pessoa02', { botao: 'reset', prog: 0.5, corpo: false })); await espera(120);
+  ok(pc.poses[0].botao === 'reset' && pc.poses[0].prog === 0.5 && pc.poses[0].corpo === false && !(await estado()).botoes.reset, 'mirar um botão (só a pose) aparece no espelho e não aperta nada');
+  let r = [await botao('ninguem01', 'reset'), await botao('pessoa02', 'config'), await botao('pessoa02', '__proto__'), await botao('pessoa02', ''), await pede(https, { port: PORTA_VR, path: '/api/vr/botao', method: 'POST' }, '{isto não é json')];
+  ok(r.slice(0, 4).every((x) => x.ok === false) && r[4].cod === 400 && !(await estado()).botoes.reset, 'pedido de quem não está na célula, de botão que não existe ou malformado é recusado');
+  await ficar(500, cabeca('pessoa02', -2300, 2700, 270)); r = await botao('pessoa02', 'reset');
+  ok(r.ok === false && /perto/.test(r.erro) && (await estado()).interlock, 'a 1,6 m da porta da coluna: longe demais para alcançar o botão, o RESET é recusado');
+  await ficar(500, cabeca('pessoa02', -2300, 500, 90)); r = await botao('pessoa02', 'reset');
+  ok(r.ok === false && (await estado()).interlock, 'atrás da coluna (do lado contrário ao da porta): recusado');
+  await pose({ id: 'pessoa02', fim: true }); await ficar(600, naColuna('camera02', { pessoa: false })); r = await botao('camera02', 'reset');
+  ok(r.ok === false && /pessoa/.test(r.erro) && (await estado()).interlock, 'só câmera junto da coluna: recusado (só quem é pessoa na célula aperta botão)');
+  await pose({ id: 'camera02', fim: true }); await ficar(600, naColuna('pessoa02'));
+  r = await botao('pessoa02', 'reset'); const apertado = (await estado()).botoes.reset, r2 = await botao('pessoa02', 'partida');
+  e = await ficar(900, naColuna('pessoa02'));
+  ok(r.ok === true && apertado && !e.botoes.reset && !e.interlock && e.ossd && !e.maq.rodando, 'junto da coluna: o RESET é apertado por 0,35 s e solto sozinho; o SZ-V sai do interlock, a OSSD liga e o robô continua parado');
+  ok(r2.ok === false && !e.botoes.partida, 'dois apertos seguidos em menos de 0,4 s: o segundo é recusado');
+  r = await botao('pessoa02', 'partida'); e = await ficar(900, naColuna('pessoa02'));
+  ok(r.ok === true && e.maq.rodando && !e.botoes.partida, 'PARTIDA de óculos: a célula volta ao ciclo sem ninguém tocar na tela do PC');
+  r = await botao('pessoa02', 'parada'); e = await ficar(700, naColuna('pessoa02'));
+  ok(r.ok === true && !e.maq.rodando && !e.botoes.parada && e.ossd, 'PARADA de óculos: o robô para (a OSSD continua ligada)');
+  r = await botao('pessoa02', 'emerg'); e = await ficar(700, naColuna('pessoa02'));
+  ok(r.ok === true && r.v === true && e.botoes.emerg, 'emergência de óculos: o cogumelo fica travado');
+  r = await botao('pessoa02', 'partida'); e = await ficar(700, naColuna('pessoa02'));
+  ok(!e.maq.rodando, 'com a emergência travada, a PARTIDA não põe o robô em ciclo');
+  r = await botao('pessoa02', 'emerg'); e = await ficar(700, naColuna('pessoa02')); await botao('pessoa02', 'partida'); const e2 = await ficar(900, naColuna('pessoa02'));
+  ok(r.ok === true && r.v === false && !e.botoes.emerg && e2.maq.rodando, 'outro pedido destrava o cogumelo; com PARTIDA a célula volta ao ciclo');
+  await pose({ id: 'pessoa02', fim: true });
 
   cel.fechar(); await espera(300); v = await vrInfo();
   ok(v.conectados === 0, 'o celular fechou a página: a janela volta a contar 0');

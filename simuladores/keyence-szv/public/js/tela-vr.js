@@ -56,7 +56,7 @@ export function ligarVR({ cena, chave = 'sim', aoEspelhar = () => {}, filtroFort
     let p = vrPoses.find((x) => x.id === espId); if (!p && n) { p = vrPoses[0]; espId = p.id; }
     const sel = $('#espQual'); sel.hidden = n < 2; if (n >= 2) { const l = vrPoses.map((x) => x.id).join(); if (sel.dataset.l !== l) { sel.dataset.l = l; sel.innerHTML = vrPoses.map((x, i) => `<option value="${esc(x.id)}">Óculos ${i + 1}</option>`).join(''); } sel.value = espId; }
     $('#espBarra').classList.toggle('sem', !p);
-    if (!p) { $('#espTxt').textContent = 'o óculos parou de mandar sinal: esperando voltar'; $('#espMascara').hidden = true; return; }
+    if (!p) { $('#espTxt').textContent = 'o óculos parou de mandar sinal: esperando voltar'; $('#espMascara').hidden = true; if (cena.mirarBotao) cena.mirarBotao(''); return; }   // (SZ-V) apaga a mira que tivesse ficado num botão da coluna
     cena.espelho(p); $('#espTxt').textContent = [p.ponto, p.comando === 'olhar' ? 'comando pelo olhar' : 'comando pelo controle', p.andando ? 'andando' : '', p.menu ? 'menu aberto' : '', p.mascara ? 'máscara abaixada' : '', p.modo === 'mono' ? 'sem óculos' : '', ...resumo(p)].filter(Boolean).join(' · ');
     const m = $('#espMascara'); m.hidden = !p.mascara; m.classList.toggle('arco', !!filtroForte());
   }

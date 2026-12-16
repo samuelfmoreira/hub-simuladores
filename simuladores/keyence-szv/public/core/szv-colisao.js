@@ -62,5 +62,21 @@
     }
     return seguro;
   }
-  return { OBSTACULOS, GALPAO, FORMAS, impedimento, livre, arrastar };
+  // Coluna de comando CC-01 e as botoeiras da porta (mm, eixos do scanner; z = altura do piso). Uma fonte só para o desenho 3D
+  // (processo3d.js), para a mira de quem está de óculos (vr.js) e para a conferência do servidor (server.js).
+  // porta = y da face da porta, que é o lado do operador. r = raio em que a mira do óculos vale para o botão.
+  const COLUNA = { x: -2300, y: 900, porta: 1112.5 };
+  const BOTOEIRAS = {
+    partida: { x: -2120, z: 1480, r: 50, nome: 'PARTIDA' },
+    parada: { x: -2240, z: 1480, r: 50, nome: 'PARADA' },
+    reset: { x: -2360, z: 1480, r: 50, nome: 'RESET' },
+    emerg: { x: -2500, z: 1300, r: 62, nome: 'EMERGÊNCIA' },
+  };
+  const ALCANCE_BOTAO = 1300;          // até onde o braço alcança: distância no piso, dos olhos até o botão
+  // Quem está com os olhos em (x, y) alcança o botão? Tem de estar do lado da porta e a no máximo ALCANCE_BOTAO (folga em mm, para o servidor).
+  function alcancaBotao(id, x, y, folga) {
+    const b = BOTOEIRAS[id]; if (!b || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    return y > COLUNA.porta + 100 && Math.hypot(x - b.x, y - COLUNA.porta) <= ALCANCE_BOTAO + (folga || 0);
+  }
+  return { OBSTACULOS, GALPAO, FORMAS, impedimento, livre, arrastar, COLUNA, BOTOEIRAS, ALCANCE_BOTAO, alcancaBotao };
 });

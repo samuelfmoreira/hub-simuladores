@@ -22,7 +22,7 @@ Nos dois modos, **quem para o robô é a OSSD**. O CLP nunca liga a potência do
 | **↺ Zerar tudo** (topo) | Volta ao estado de fábrica: sem configuração (**WAITING FOR CONFIGURATION**), senha **1111**, históricos vazios, bancada sem defeitos, corpo de prova e carrinho guardados, célula parada e sem comunicação, CLP de teste desligado. O SZ-V reinicia (8 s). |
 | **«** (barra das abas) | Oculta o painel da esquerda; a cena 3D ocupa a tela toda. **» Painel**, na barra de vistas, traz de volta. A tela lembra a escolha. |
 | **Display** (barra de vistas) | Câmera de frente para o display do SZ-V. As **4 teclas e o BACK do aparelho em 3D funcionam como no real** (as mesmas funções das teclas da aba SZ-V). Clicar no SZ-V em 3D também leva a esta vista. |
-| **Realidade virtual** (barra de vistas) | Abre a janela com o QR Code para o celular entrar na célula, com o óculos. Quem entra como pessoa anda pela área e é detectado pelo SZ-V. Veja **Realidade virtual no celular (óculos)**, mais abaixo. |
+| **Realidade virtual** (barra de vistas) | Abre a janela com o QR Code para o celular entrar na célula, com o óculos. Quem entra como pessoa anda pela área, é detectado pelo SZ-V e aperta os botões da coluna de comando com o olhar. Veja **Realidade virtual no celular (óculos)**, mais abaixo. |
 
 Os atalhos servem para o professor preparar a aula ou recomeçar do zero. Para aprender, faça a configuração pelo **SZ-V Configurator** (Parte 2).
 
@@ -113,9 +113,11 @@ Quem entra como **pessoa** nasce na área do operador, fora das zonas. As pernas
 | Fora das zonas | nada: o SZ-V não detecta | Fora das zonas: o SZ-V não detecta você |
 | Zona de aviso (amarela) | o SZ-V sinaliza, a OSSD continua ligada e o robô continua | Zona de aviso: o robô continua |
 | Zona de proteção (vermelha) | a OSSD desliga no tempo de resposta, K1/K2 abrem e o robô fica sem potência | ZONA DE PROTEÇÃO: robô parado |
-| Saiu da zona de proteção | com interlock manual, o robô **não** volta sozinho | Interlock: falta RESET e PARTIDA |
+| Saiu da zona de proteção | com interlock manual, o robô **não** volta sozinho | Interlock: aperte RESET e PARTIDA na coluna |
+| Deu o RESET | a OSSD liga e K1/K2 fecham, mas o robô continua parado | Robô parado: falta PARTIDA na coluna |
+| Emergência acionada | robô sem potência até destravar o cogumelo | Emergência acionada |
 
-Para o robô voltar, a pessoa sai da zona e **quem está na tela do PC** dá o **RESET** e a **PARTIDA** na coluna de comando. Para uma demonstração contínua, ligue o **Operador automático** na aba Célula.
+Para o robô voltar, a pessoa sai da zona, vai até a coluna de comando e dá ela mesma o **RESET** e a **PARTIDA**, sem tirar o óculos: veja **Apertar os botões da coluna de comando**, logo abaixo. Quem está na tela do PC também pode apertar, como antes. Para uma demonstração contínua, ligue o **Operador automático** na aba Célula.
 
 Quem para o robô é o SZ-V, pela zona que está configurada. Por isso vale o mesmo aviso do modo Andar: **sem configuração transferida, com a zona pequena demais ou com o SZ-V em erro, a pessoa chega até a mesa e o robô não para.** O aviso no olhar diz "Atenção: o SZ-V não está protegendo".
 
@@ -125,7 +127,31 @@ A pessoa não atravessa paredes, cerca, mesa, coluna de comando, palete, esteira
 
 ![Dentro da zona de proteção: o aviso aparece no olhar e o robô está parado](guia/vr-protecao.png)
 
-O celular **não aperta botão e não muda parâmetro nenhum**. A coluna de comando, o display e o SZ-V Configurator continuam só na tela do PC. O único efeito de quem está de óculos é o de uma pessoa de verdade: ser detectada.
+### Apertar os botões da coluna de comando
+
+Quem está de óculos como **pessoa** aperta as botoeiras da coluna de comando: **RESET**, **PARTIDA**, **PARADA** e a **emergência**. Vale o que vale para o operador de verdade: é preciso **ir até a coluna**.
+
+1. Saia da zona de proteção.
+2. Vá até a coluna de comando. Dá para ir andando, ou trocar de ponto até **Coluna de comando** (o ponto 3), que já deixa você a menos de 1 m da porta.
+3. Olhe para a coluna: aparece uma **mira** (um anel pequeno) no centro do olhar.
+4. Leve a mira até o botão **RESET** (o azul). Aparece um **aro branco** em volta do botão e uma plaqueta com o nome dele.
+5. **Pelo olhar:** continue olhando. Um **arco verde** se fecha em volta do aro em 1,2 s e o botão é apertado. **Pelo controle:** aperte o botão **A**.
+6. O aviso no olhar confirma: **RESET apertado**. O SZ-V sai do interlock e a OSSD liga.
+7. Faça o mesmo com a **PARTIDA** (o verde). O robô volta ao ciclo.
+
+![Dentro do óculos, junto da coluna: o aro em volta do RESET e o arco verde se fechando](guia/vr-botao-reset.png)
+
+Regras, para ficar igual ao real:
+
+- **Alcance:** os olhos têm de estar a no máximo **1,3 m** do botão, do lado da porta. De mais longe aparece o aviso "Chegue mais perto da coluna para apertar".
+- **Só pessoa aperta.** Quem entrou como *Só câmera*, ou está no ponto *Do alto*, não aperta nada.
+- **RESET, PARTIDA e PARADA** são um toque de 0,35 s (o RESET do SZ-V pede pelo menos 100 ms). O botão afunda na cena, e todos veem.
+- **Emergência** é o cogumelo com trava: um olhar aciona, outro destrava.
+- Depois de apertar pelo olhar, é preciso **tirar o olhar do botão** para ele armar de novo. Ninguém aperta duas vezes sem querer.
+- Com o **menu do olhar** aberto (olhando para os pés), nenhum botão da coluna é apertado.
+- Com o CLP no comando (**Com comunicação**), o botão continua sendo só a entrada S1, S2, S3 ou S0 do CLP: quem decide é o programa.
+
+O celular continua **sem mudar parâmetro nenhum**. O display, o SZ-V Configurator e os objetos da cena (corpo de prova, carrinho) continuam só na tela do PC.
 
 ### Sem controle: o menu do olhar
 
@@ -148,6 +174,8 @@ O botão **Zonas** é o recurso desta célula. No equipamento real ninguém enxe
 
 O joystick para a frente anda na direção do olhar (1,4 m/s; com o gatilho, corre). Para os lados, gira o corpo em saltos de 30°. Os quatro botões principais fazem: próximo ponto, painel, zonas e recentrar.
 
+Junto da coluna de comando, com um botão da coluna na mira (aro branco em volta dele), o botão **A** aperta esse botão em vez de trocar de ponto.
+
 Controles baratos se apresentam ao celular de jeitos diferentes. Nos **Ajustes do óculos e do controle**, na tela de preparo, a última linha mostra o sinal que o seu controle manda: é por ali que se confere se ele foi reconhecido.
 
 ### Pontos de observação
@@ -157,7 +185,7 @@ Controles baratos se apresentam ao celular de jeitos diferentes. Nos **Ajustes d
 | --- | --- | --- | --- |
 | 1 | Área do operador, visão geral | 1,8 m à direita e 4,8 m à frente do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
 | 2 | De frente para o SZ-V, fora das zonas | 0,0 m à direita e 3,5 m à frente do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
-| 3 | Coluna de comando | 2,3 m à esquerda e 2,6 m à frente do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
+| 3 | Coluna de comando | 2,3 m à esquerda e 2,0 m à frente do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
 | 4 | Ao lado da célula, vendo o robô | 3,5 m à esquerda e 1,9 m atrás do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
 | 5 | Esteira de saída | 4,1 m à direita e 1,5 m atrás do SZ-V | só se andar até uma zona: o ponto fica fora delas (configuração de exemplo) |
 | 6 | Do alto | 1,5 m à direita e 6,3 m à frente do SZ-V, com os olhos a 3,7 m do piso | não: lá de cima ela não está na célula |
@@ -167,9 +195,15 @@ Controles baratos se apresentam ao celular de jeitos diferentes. Nos **Ajustes d
 
 ### Espelho do óculos
 
-Quando alguém entra de óculos, aparece na tela do PC o botão **Ver o que o óculos vê**. Com ele, a cena da tela passa a ser desenhada da cabeça da pessoa: a turma acompanha pelo projetor. A faixa embaixo diz o ponto, o comando e se ela entrou como pessoa. **Sair do espelho** (ou qualquer botão de vista) devolve a câmera.
+Quando alguém entra de óculos, aparece na tela do PC o botão **Ver o que o óculos vê**. Com ele, a cena da tela passa a ser desenhada da cabeça da pessoa: a turma acompanha pelo projetor. A faixa embaixo diz o ponto, o comando, se ela entrou como pessoa e, junto da coluna, qual botão ela está mirando. **Sair do espelho** (ou qualquer botão de vista) devolve a câmera.
+
+O espelho mostra o corpo da pessoa como ela mesma o vê no óculos: olhando para a frente não aparece nada do corpo; olhando para baixo aparecem o peito, os braços, as pernas e as botas, sem esticar em tela larga. O aro e o arco verde em volta do botão da coluna também aparecem, para a turma acompanhar o RESET e a PARTIDA.
 
 ![Espelho do óculos na tela do PC](guia/vr-espelho.png)
+
+![Espelho do óculos: a pessoa junto da coluna, com o RESET na mira](guia/vr-espelho-botao.png)
+
+![Espelho do óculos quando a pessoa olha para baixo: o corpo aparece como no óculos](guia/vr-espelho-corpo.png)
 
 ### Problemas comuns da realidade virtual
 
@@ -182,12 +216,14 @@ Quando alguém entra de óculos, aparece na tela do PC o botão **Ver o que o ó
 | A imagem trava ou o celular esquenta | Ajustes → Imagem leve |
 | A janela diz que a realidade virtual não iniciou | a porta 8240 está em uso por outro programa; a janela mostra o motivo |
 | Entrei na zona e o robô não parou | o SZ-V está sem configuração, em erro ou com a zona pequena (é o comportamento real); ou a entrada foi como "Só câmera"; ou você está no ponto "Do alto" |
-| O robô não volta depois que saí da zona | falta o RESET e a PARTIDA na coluna de comando (tela do PC), ou ligue o Operador automático |
+| O robô não volta depois que saí da zona | falta o RESET e a PARTIDA na coluna de comando: vá até ela e olhe para cada botão (ou peça a quem está na tela do PC), ou ligue o Operador automático |
+| Olho para o botão da coluna e ele não aperta | chegue mais perto (até 1,3 m, do lado da porta) e espere o aro branco aparecer em volta do botão; no modo *Pelo controle*, aperte o botão A; quem entrou como *Só câmera* não aperta. Se você já apertou, tire o olhar do botão e olhe de novo |
 
 ### O que é aproximação na realidade virtual
 
 - A cabeça só gira (3 graus de liberdade): inclinar o corpo ou dar um passo de verdade não move a câmera. Anda-se pelo menu do olhar ou pelo controle.
 - O corpo acompanha a direção do olhar e fica na mesma pose (não anima o passo). O laser enxerga duas pernas de Ø110 mm.
+- Os botões da coluna são apertados pelo olhar (ou pelo botão A do controle), não com a mão: o braço não se mexe. O alcance de 1,3 m faz o papel do braço.
 - Não há correção da distorção das lentes, e o campo de visão é estimado pelo tamanho da tela (há ajuste manual).
 - O óculos mostra o estado com o atraso da rede. Não foi medido em Wi-Fi real.
 - O display do SZ-V dentro do óculos mostra a tela de estado. Os menus que o professor abre no display da tela do PC não aparecem lá.

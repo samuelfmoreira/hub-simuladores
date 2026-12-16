@@ -10,8 +10,9 @@
  *     reaproveitado: o celular aceita o aviso "a conexão não é particular" uma vez só.
  *  2. Responde GET /api/vr: porta, endereços deste PC, celulares ligados. É o que a janela do QR Code lê.
  *  3. Recebe POST /api/vr/pose: a pose da cabeça de cada óculos (para o espelho na tela do PC) e a devolve
- *     no evento "v" da corrente de eventos (SSE). O celular não comanda nada: não há botão, tecla nem parâmetro
- *     que ele alcance. No SZ-V a pose tem UM efeito a mais, pedido pelo Samuel: quem entra "como pessoa" tem as
+ *     no evento "v" da corrente de eventos (SSE). Este módulo não deixa o celular comandar nada: não há botão, tecla
+ *     nem parâmetro que ele alcance por aqui. (No SZ-V, desde a 1.5.2, o server.js tem uma rota própria, /api/vr/botao,
+ *     para quem está de óculos apertar as botoeiras da coluna de comando: ver lá.) No SZ-V a pose tem UM efeito a mais, pedido pelo Samuel: quem entra "como pessoa" tem as
  *     pernas postas no mundo do laser (op.aoPose), para o scanner detectar e parar o robô como no real.
  *  4. (Só para simulador "tipo A", que simula dentro da página do PC e não no servidor.)
  *     POST /api/vr/estado + GET /api/vr/eventos: a página do PC publica o retrato da simulação e os celulares
@@ -79,7 +80,8 @@ function criarVR(op) {
     if (!Array.isArray(d.p) || d.p.length !== 3 || !Array.isArray(d.q) || d.q.length !== 4) return false;
     if (poses.size >= 40 && !poses.has(id)) return false;                         // uma sala inteira de óculos, com folga
     poses.set(id, { id, t: Date.now(), p: d.p.map((v) => num(v, -200, 200)), q: d.q.map((v) => num(v, -1, 1)), fov: num(d.fov, 30, 120) || 70, modo: d.modo === 'mono' ? 'mono' : 'vr',
-      ponto: txtCurto(d.ponto, 60), comando: d.comando === 'controle' ? 'controle' : 'olhar', mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando, pessoa: !!d.pessoa });
+      ponto: txtCurto(d.ponto, 60), comando: d.comando === 'controle' ? 'controle' : 'olhar', mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando, pessoa: !!d.pessoa,
+      corpo: d.corpo !== false, botao: /^[a-z]{1,12}$/.test(d.botao || '') ? d.botao : '', prog: num(d.prog, 0, 1) });   // ACRÉSCIMO DO SZ-V (1.5.2), só para o espelho: se o corpo aparece e qual botão da coluna está na mira
     if (op.aoPose) try { op.aoPose(poses.get(id), false); } catch (_) { /* o simulador cuida do erro dele */ }
     return true;
   }

@@ -148,6 +148,7 @@ function corpoJSON(req) {
 }
 async function atender(req, res) {                 // o mesmo tratador serve à tela (HTTP) e ao celular de óculos (HTTPS, src/vr-servidor.js)
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (url === '/api/vr/botao' && req.method === 'POST') { try { return json(res, 200, botaoDoOculos(await corpoJSON(req))); } catch (e) { return json(res, 400, { ok: false, erro: 'pedido inválido' }); } }
   if (vr.tratar(req, res, url)) return;            // /api/vr e /api/vr/pose
   if (url === '/api/estado') return json(res, 200, retrato());
   if (url === '/api/config') return json(res, 200, nucleo.configAtual());
@@ -196,7 +197,8 @@ setInterval(() => { if (!assinantes.size) return; const v = vr.eventoPoses(); if
 // ---------------------------------------------------------------- realidade virtual no celular (óculos tipo VR Box)
 // Quem entra "como pessoa" anda pela área e é DETECTADO pelo SZ-V, igual à pessoa do modo "Andar" da tela: a cada pose que o
 // celular manda (15x/s), as pernas vão para o mundo do laser. Daí em diante é a cadeia de sempre: zona de proteção, tempo de
-// resposta, OSSD, K1/K2, interlock. O celular não aperta botão nem muda parâmetro: só existe, como uma pessoa de verdade.
+// resposta, OSSD, K1/K2, interlock. O celular não muda parâmetro nem mexe em objeto: existe, como uma pessoa de verdade, e, como
+// uma pessoa de verdade, aperta as botoeiras da coluna de comando quando está junto dela (botaoDoOculos, logo abaixo).
 // Pés = 12 cm atrás dos olhos (como na tela). Quem está no ponto "Do alto" (olhos acima de 2,2 m) ou entrou como "só câmera" não conta.
 const PES_ATRAS_MM = 120;
 function poseDoOculos(pose, saiu) {
@@ -208,6 +210,28 @@ function poseDoOculos(pose, saiu) {
   if (n > 0.25) { fx /= n; fz /= n; ang = Math.atan2(-fz, fx); }                // olhando reto para o chão ou para o teto: mantém o rumo de antes
   const x = pose.p[0] * 1000 - Math.cos(ang) * PES_ATRAS_MM, y = -pose.p[2] * 1000 - Math.sin(ang) * PES_ATRAS_MM;
   nucleo.visitante(pose.id, true, x, y, ang);
+}
+// Botoeiras da coluna de comando apertadas por quem está de óculos (POST /api/vr/botao { id, botao }). Pedido do Samuel na 1.5.2: quem
+// invade a zona e para o robô precisa dar RESET e PARTIDA sem tirar o óculos. Vale o que vale para o operador de verdade:
+//   - só aperta quem é uma pessoa na célula (tem as pernas no mundo do laser): "só câmera" e quem olha do alto não apertam;
+//   - só aperta quem está junto da coluna, do lado da porta (core/szv-colisao.js: alcancaBotao, com 250 mm de folga pelo atraso da pose);
+//   - RESET, PARTIDA e PARADA são um toque de 350 ms, solto aqui mesmo (o Wi-Fi pode cair com o botão apertado; o RESET do SZ-V pede 100 ms);
+//   - a emergência é o cogumelo com trava: um pedido aciona, outro destrava.
+// Daí em diante é o mesmo botão que o mouse aperta na tela do PC (nucleo.botoes): com CLP, é o CLP que lê S1/S2/S3/S0 e decide.
+const COLISAO = require('./public/core/szv-colisao.js');
+const soltarBotao = {}, ultimoAperto = new Map();
+function botaoDoOculos(d) {
+  const id = String((d && d.id) || ''), bt = String((d && d.botao) || ''), b = Object.prototype.hasOwnProperty.call(COLISAO.BOTOEIRAS, bt) ? COLISAO.BOTOEIRAS[bt] : null;
+  if (!b) return { ok: false, erro: 'Botão desconhecido' };
+  const v = nucleo.mundo.visitantes.get(id);
+  if (!v) return { ok: false, erro: 'Só quem entrou como pessoa aperta botão' };
+  if (!COLISAO.alcancaBotao(bt, v.c[0] + Math.cos(v.ang) * PES_ATRAS_MM, v.c[1] + Math.sin(v.ang) * PES_ATRAS_MM, 250)) return { ok: false, erro: 'Chegue mais perto da coluna de comando' };
+  const agora = Date.now(); if (agora - (ultimoAperto.get(id) || 0) < 400) return { ok: false, erro: 'Espere um instante' };
+  if (ultimoAperto.size > 60) ultimoAperto.clear(); ultimoAperto.set(id, agora);
+  if (bt === 'emerg') { const novo = !nucleo.botoes.emerg; nucleo.comando({ c: 'botao', id: 'emerg', v: novo }); log(`coluna de comando: emergência ${novo ? 'acionada' : 'destravada'} por quem está de óculos`); return { ok: true, botao: bt, v: novo }; }
+  nucleo.comando({ c: 'botao', id: bt, v: true }); clearTimeout(soltarBotao[bt]); soltarBotao[bt] = setTimeout(() => nucleo.comando({ c: 'botao', id: bt, v: false }), 350);
+  log(`coluna de comando: ${b.nome} apertado por quem está de óculos`);
+  return { ok: true, botao: bt, v: true };
 }
 const vr = criarVR({
   atender, portaTela: PORTA_WEB, pastaDados: PASTA_DADOS, log, ipSim: IP, aoPose: poseDoOculos,

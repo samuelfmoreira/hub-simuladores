@@ -2,6 +2,11 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.61.0
+- **Scanner de segurança Keyence SZ-V 1.5.2.1: de óculos, a pessoa aperta os botões da coluna de comando.** Quem entra na realidade virtual como pessoa sai da zona de proteção, vai até a coluna e aperta **RESET**, **PARTIDA**, **PARADA** ou a **emergência** com o olhar (o arco verde se fecha em 1,2 s) ou com o botão A do controle, sem tirar o óculos. Igual ao real: só alcança quem está a até 1,3 m do botão, do lado da porta; quem entrou como *Só câmera* não aperta nada; com o CLP no comando, o botão continua sendo só a entrada do CLP.
+- No SZ-V também: o espelho na tela do PC (**Ver o que o óculos vê**) mostra o corpo da pessoa e o botão que ela está mirando, e o guia ganhou a seção **Apertar os botões da coluna de comando**, com figuras novas.
+- Ajustes do HUB reaplicados no SZ-V: a tela sem os ganchos de teste.
+
 ## 1.60.0
 - **Bancada didática WEG CFW500 1.12.0.1: realidade virtual no celular.** O botão **Realidade virtual**, embaixo, junto dos botões de vista, abre um QR Code. No celular, num óculos tipo VR Box ou Cardboard, o aluno fica diante **da bancada que montou no PC**: os mesmos componentes, fios e parâmetros. Pelo olhar (ou por um controle Bluetooth) ele aperta botões, gira chaves, mexe no potenciômetro, usa a HMI ampliada do inversor, lê o multímetro e o osciloscópio, e abre o **motor no ar**, girando na rotação que o inversor estiver dando, com corte, campo magnético e explicação de cada peça. O que se faz de um lado aparece no outro.
 - Na bancada também: menu **Exibir** no topo e tecla **P** para ocultar e reexibir o que fica sobre a bancada (para projetar ou gravar).

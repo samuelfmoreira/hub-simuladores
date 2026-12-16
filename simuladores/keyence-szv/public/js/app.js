@@ -58,7 +58,7 @@ let vrPessoa = true; try { if (localStorage.getItem('szv-vr-pessoa') === '0') vr
 const vr = ligarVR({
   cena: p3d, chave: 'szv',
   extraUrl: () => (vrPessoa ? '' : '&pessoa=0'),
-  resumo: (p) => [p.pessoa ? 'como pessoa: o SZ-V enxerga' : p.p && p.p[1] >= 2.2 ? 'do alto: o SZ-V não enxerga' : 'só câmera'],
+  resumo: (p) => [p.pessoa ? 'como pessoa: o SZ-V enxerga' : p.p && p.p[1] >= 2.2 ? 'do alto: o SZ-V não enxerga' : 'só câmera', p.botao && window.SZV_COLISAO.BOTOEIRAS[p.botao] ? 'mirando ' + window.SZV_COLISAO.BOTOEIRAS[p.botao].nome + ' na coluna' : ''],
 });
 document.querySelectorAll('input[name=vrQuem]').forEach((r) => { r.checked = (r.value === '1') === vrPessoa; r.onchange = () => { if (!r.checked) return; vrPessoa = r.value === '1'; try { localStorage.setItem('szv-vr-pessoa', vrPessoa ? '1' : '0'); } catch (_) { /* */ } vr.atualizar(); }; });
 

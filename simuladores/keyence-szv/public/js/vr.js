@@ -5,7 +5,10 @@
 // - sem controle nenhum, tudo se faz pelo olhar: olhar para os pés abre um menu, e ficar olhando um botão por 1 s escolhe;
 // - [SZ-V] quem entra "como pessoa" É uma pessoa na célula: o servidor põe as pernas dela no mundo do laser (a partir da pose que esta página já
 //   manda para o espelho) e o SZ-V a detecta. Entrou na zona de proteção, a OSSD desliga e o robô para, como no real. Se o SZ-V não estiver
-//   configurado, ou a zona estiver errada, o robô NÃO para. Esta página continua sem mandar comando nenhum: o único envio é a pose.
+//   configurado, ou a zona estiver errada, o robô NÃO para.
+// - [SZ-V] esta página manda duas coisas: a pose da cabeça e, desde a 1.5.2, o pedido de apertar uma botoeira da coluna de comando (RESET, PARTIDA,
+//   PARADA, emergência). Só aperta quem é uma pessoa na célula e está junto da coluna, olhando para o botão: é o operador apertando, como no real.
+//   Parâmetro, configuração, display e objetos da cena continuam fora do alcance do celular.
 // - [SZ-V] anda-se com a mesma regra de colisão da tela (core/szv-colisao.js): ninguém atravessa parede, cerca, mesa, coluna, palete ou carrinho.
 import * as THREE from 'three';
 import { criarProcesso3D } from './processo3d.js';
@@ -73,7 +76,7 @@ const difAng = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; 
 const PONTOS = [
   { nome: 'Área do operador, visão geral', pos: [1800, 4800], olha: [0, 300] },
   { nome: 'De frente para o SZ-V, fora das zonas', pos: [0, 3500], olha: [0, 0] },
-  { nome: 'Coluna de comando', pos: [-2300, 2600], olha: [-2300, 900] },
+  { nome: 'Coluna de comando', pos: [-2300, 2050], olha: [-2300, 900] },      // a 0,94 m da porta: os botões ficam ao alcance (ALCANCE_BOTAO = 1,3 m)
   { nome: 'Ao lado da célula, vendo o robô', pos: [-3500, -1900], olha: [0, -1550] },
   { nome: 'Esteira de saída', pos: [4100, -1500], olha: [2300, -2750] },
   { nome: 'Do alto', pos: [1500, 6300], olha: [0, 300], alt: 3.7, baixo: -0.5 },
@@ -124,6 +127,7 @@ function lerControle() {
 }
 let comPainel = !!cfg.painel, comEtiquetas = true, comZonas = true, andando = false;   // [SZ-V] comZonas: zonas e plano do laser desenhados (no real são invisíveis)
 function acao(a) {
+  if (a === 'ponto' && bot.ok) { if (performance.now() - bot.ult > 500) apertar(bot.foco); return; }   // [SZ-V] com um botão da coluna na mira, o botão A (ou Enter) aperta esse botão em vez de trocar de ponto
   if (a === 'ponto') irPonto(pontoAt + 1); else if (a === 'pontoAnt') irPonto(pontoAt - 1);
   else if (a === 'andar') { andando = !andando; aviso(andando ? 'Andando · para parar, olhe para os pés' : 'Parado'); }
   else if (a === 'painel') { comPainel = !comPainel; cfg.painel = comPainel; guardar(); const cp = $('#cPainel'); if (cp) cp.checked = comPainel; if (comPainel) gPainel.rotation.y = olhar().yaw + LADO_PAINEL; aviso(comPainel ? 'Painel ligado: fica à sua esquerda' : 'Painel oculto', true); }
@@ -191,11 +195,47 @@ function miraNoMenu(o) { const y = difAng(o.yaw, menu.g.rotation.y), cp = Math.c
 function menuDoOlhar(dt) {
   const o = olhar(); let abriu = false;
   if (!modo || cfg.comando !== 'olhar') menu.on = false; else if (!menu.on && o.pitch < MENU_ABRE) { menu.on = abriu = true; menu.g.rotation.y = o.yaw; } else if (menu.on && o.pitch > MENU_FECHA) menu.on = false;
-  menu.op += ((menu.on ? 1 : 0) - menu.op) * Math.min(1, 10 * dt); menu.g.position.y = cabeca.position.y; mira.visible = menu.on;
+  menu.op += ((menu.on ? 1 : 0) - menu.op) * Math.min(1, 10 * dt); menu.g.position.y = cabeca.position.y; mira.visible = menu.on || bot.mira;
   const foco = menu.on ? miraNoMenu(o) : -1;
   if (abriu) { menu.foco = foco; menu.t = 0; menu.armado = false; }                 // o que já estava na mira ao abrir não conta
   else if (foco !== menu.foco) { menu.foco = foco; menu.t = 0; menu.armado = true; } else if (foco >= 0 && menu.armado) { menu.t += dt; if (menu.t >= MENU_TEMPO) { menu.armado = false; menu.t = 0; acao(menu.bt[foco].id); } }
   menu.bt.forEach((b, i) => { b.m.visible = menu.op > 0.02; b.m.material.opacity = menu.op; if (b.m.visible) desenhaBotao(b, i === foco, i === foco && menu.armado ? menu.t / MENU_TEMPO : 0); });
+}
+// ---- [SZ-V] botoeiras da coluna de comando: apertar com o olhar, ou com o botão A do controle
+// Pedido do Samuel: quem invade a zona de óculos precisa dar RESET e PARTIDA sem tirar o óculos. Continua como no real: é preciso IR até a
+// coluna (olhos a no máximo 1,3 m do botão, do lado da porta) e ser uma pessoa na célula. Olhando para um botão aparece um aro em volta dele.
+// Pelo olhar, o arco verde fecha em 1,2 s e o botão é apertado; pelo controle, aperta-se com o botão A. O pedido vai ao servidor, que confere
+// de novo a distância e segura o botão por 0,35 s (o RESET do SZ-V exige pelo menos 100 ms). A emergência trava e destrava, como o cogumelo.
+// Depois de apertar pelo olhar, é preciso tirar o olhar do botão para armar de novo (ninguém aperta duas vezes sem querer).
+const BOT = COL.BOTOEIRAS, BOT_TEMPO = 1.2, bot = { foco: '', ok: false, t: 0, armado: true, mira: false, ult: 0, dica: '', tDica: 0 };
+const vOlho = new THREE.Vector3(), vDir = new THREE.Vector3(), qOlho = new THREE.Quaternion();
+/** onde o olhar bate na porta da coluna: { id do botão na mira ou '', naPorta, dist (mm, dos olhos à porta), ex, ey } */
+function olharNaColuna() {
+  cabeca.getWorldPosition(vOlho); vDir.set(0, 0, -1).applyQuaternion(cabeca.getWorldQuaternion(qOlho));
+  const ex = vOlho.x * 1000, ey = -vOlho.z * 1000, ez = vOlho.y * 1000, dx = vDir.x, dy = -vDir.z, dz = vDir.y, porta = COL.COLUNA.porta, r = { id: '', naPorta: false, dist: ey - porta, ex, ey };
+  if (dy > -0.2 || ey <= porta) return r;                                         // de costas para a porta, ou atrás dela
+  const t = (porta - ey) / dy, hx = ex + dx * t, hz = ez + dz * t; r.naPorta = Math.abs(hx - COL.COLUNA.x) < 400 && hz > 100 && hz < 2000;
+  for (const id of Object.keys(BOT)) if (Math.hypot(hx - BOT[id].x, hz - BOT[id].z) < BOT[id].r) r.id = id;
+  return r;
+}
+function dicaBotao(chave, txt, cor) { const t = performance.now(); if (bot.dica === chave && t - bot.tDica < 8000) return; bot.dica = chave; bot.tDica = t; hud(txt, cor || '#0a5fb4', 3.5); }
+function apertar(id) {
+  bot.armado = false; bot.t = 0; bot.ult = performance.now(); const nome = BOT[id].nome;
+  fetch('api/vr/botao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: meuId, botao: id }) }).then((r) => r.json())
+    .then((r) => { bot.resp = r; if (r.ok) hud(id === 'emerg' ? (r.v ? 'EMERGÊNCIA acionada' : 'EMERGÊNCIA destravada') : nome + ' apertado', id === 'emerg' && r.v ? '#c8281e' : '#1c8a3a', 3); else hud(r.erro || 'O botão não foi apertado', '#c98a00', 4); })
+    .catch(() => hud('Sem ligação com o simulador', '#c8281e', 4));
+}
+function botoeiras(dt) {
+  const o = modo && !menu.on ? olharNaColuna() : { id: '', naPorta: false, dist: 1e9 }, pessoa = cfg.pessoa && noChao();
+  bot.mira = o.naPorta && o.dist < 2500;                                          // perto da coluna e olhando para ela: aparece a mira no centro do olhar
+  let id = o.id, ok = !!id && pessoa && COL.alcancaBotao(id, o.ex, o.ey);
+  if (o.naPorta && o.dist < 3000 && !pessoa) dicaBotao('cam', 'Só câmera não aperta botão: entre como pessoa', '#55606b');
+  else if (o.naPorta && pessoa && o.dist > COL.ALCANCE_BOTAO && o.dist < 3000) dicaBotao('longe', 'Chegue mais perto da coluna para apertar');
+  if (!ok) id = '';
+  if (id !== bot.foco) { bot.foco = id; bot.t = 0; bot.armado = true; if (id) hud(cfg.comando === 'olhar' ? `${BOT[id].nome}: continue olhando para apertar` : `${BOT[id].nome}: aperte o botão A do controle`, '#0a5fb4', 2.5); }
+  bot.ok = ok;
+  if (ok && cfg.comando === 'olhar' && bot.armado) { bot.t += dt; if (bot.t >= BOT_TEMPO) apertar(id); }
+  cena.mirarBotao(id, ok && bot.armado ? bot.t / BOT_TEMPO : 0);
 }
 // dica na frente dos olhos, logo ao entrar
 const tgDica = etiqueta(1.5); let tDicaFim = 0;
@@ -209,7 +249,8 @@ const vPose = new THREE.Vector3(), qPose = new THREE.Quaternion(); let tPose = 0
 function mandaPose(t, fim) {
   if (poseIndo && t - tPose > 1000) poseIndo = false;                             // [SZ-V] um envio preso (Wi-Fi oscilou) não pode segurar os seguintes: é pela pose que o SZ-V enxerga a pessoa
   if (!fim && (!modo || poseIndo || t - tPose < 66)) return; tPose = t; cabeca.getWorldPosition(vPose); cabeca.getWorldQuaternion(qPose); const a3 = (v) => Math.round(v * 1000) / 1000;
-  const d = fim ? { id: meuId, fim: true } : { id: meuId, p: vPose.toArray().map(a3), q: qPose.toArray().map((v) => Math.round(v * 1e4) / 1e4), fov: modo === 'vr' ? camE.fov : camMono.fov, modo, ponto: pontoLivre ? 'Andando livre' : PONTOS[pontoAt].nome, comando: cfg.comando, mascara: false, painel: comPainel, menu: menu.on, andando, pessoa: cfg.pessoa && noChao() };
+  const d = fim ? { id: meuId, fim: true } : { id: meuId, p: vPose.toArray().map(a3), q: qPose.toArray().map((v) => Math.round(v * 1e4) / 1e4), fov: modo === 'vr' ? camE.fov : camMono.fov, modo, ponto: pontoLivre ? 'Andando livre' : PONTOS[pontoAt].nome, comando: cfg.comando, mascara: false, painel: comPainel, menu: menu.on, andando, pessoa: cfg.pessoa && noChao(),
+    corpo: !!cfg.corpo, botao: bot.foco, prog: Math.round((bot.armado ? bot.t / BOT_TEMPO : 0) * 20) / 20 };   // [SZ-V] para o espelho da tela do PC: se o corpo aparece e qual botão da coluna está na mira
   poseIndo = !fim; fetch('api/vr/pose', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d), keepalive: !!fim }).catch(() => {}).finally(() => { poseIndo = false; });
 }
 
@@ -229,7 +270,9 @@ function meuEstado() {
   if (S.protDet && z && naZona(z.protA)) return ['prot', 'ZONA DE PROTEÇÃO: robô parado', 'Você está na ZONA DE PROTEÇÃO: o SZ-V desligou a OSSD e o robô ficou sem potência.', '#c8281e'];
   if (S.protDet) return ['protO', 'Zona de proteção invadida', 'A zona de proteção está invadida (não por você): OSSD desligada, robô sem potência.', '#c8281e'];
   if ((S.wADet || S.wBDet) && z && (naZona(z.warnA) || naZona(z.warnB))) return ['aviso', 'Zona de aviso: o robô continua', 'Você está na zona de aviso: o SZ-V sinaliza, a OSSD continua ligada. Mais um passo e o robô para.', '#c98a00'];
-  if (S.interlock) return ['inter', 'Interlock: falta RESET e PARTIDA', 'Zona livre, mas o SZ-V está em interlock: o robô só volta com RESET e PARTIDA na coluna de comando.', '#c98a00'];
+  if (S.botoes && S.botoes.emerg) return ['emerg', 'Emergência acionada', 'A emergência está acionada: vá até a coluna de comando e destrave o cogumelo (olhe para ele). Depois, RESET e PARTIDA.', '#c8281e'];
+  if (S.interlock) return ['inter', 'Interlock: aperte RESET e PARTIDA na coluna', 'Zona livre, mas o SZ-V está em interlock: vá até a coluna de comando e aperte RESET e depois PARTIDA (é só olhar para o botão).', '#c98a00'];
+  if (S.ossd && S.maq.k1 && S.maq.k2 && !S.maq.rodando) return ['parado', 'Robô parado: falta PARTIDA na coluna', 'Zona livre e OSSD ligada, mas o robô está parado: aperte PARTIDA na coluna de comando (é só olhar para o botão).', '#c98a00'];
   return ['livre', 'Fora das zonas: o SZ-V não detecta você', 'Fora das zonas: o SZ-V não detecta você.', '#1c8a3a'];
 }
 let estadoAnt = '';
@@ -275,10 +318,10 @@ function quadro(dt, t) {
   if (temGiro) cabeca.quaternion.slerp(qGiro, 0.55); else cabeca.quaternion.setFromEuler(eul.set(olharPitch, olharYaw, 0, 'YXZ'));
   andar(dt);
   // [SZ-V] o meu corpo (peito, braços, pernas e botas, sem cabeça): aparece quando olho para baixo, só para quem entrou como pessoa
-  cena.meuCorpo(rig.position.x, rig.position.z, rig.rotation.y + olhar().yaw, !!modo && cfg.pessoa && cfg.corpo && noChao(), cabeca.position.y / 1.65);
+  cena.meuCorpo(rig.position.x, rig.position.z, rig.rotation.y + olhar().yaw, !!modo && cfg.pessoa && cfg.corpo && noChao(), cabeca.position.y / 1.65, olhar().pitch);
   // painel: acompanha o corpo e só "corre atrás" do olhar quando a cabeça vira bastante
   gPainel.position.y = cabeca.position.y; const d = difAng(olhar().yaw + LADO_PAINEL, gPainel.rotation.y); if (Math.abs(d) > 1.25) seguindoPainel = true; if (seguindoPainel) { gPainel.rotation.y += d * Math.min(1, 4 * dt); if (Math.abs(d) < 0.04) seguindoPainel = false; }
-  atualizaPainel(t); menuDoOlhar(dt); tgDica.s.visible = !!modo && performance.now() < tDicaFim; tgHud.s.visible = !!modo && !menu.on && performance.now() < tHudFim; mandaPose(performance.now());
+  atualizaPainel(t); botoeiras(dt); menuDoOlhar(dt); tgDica.s.visible = !!modo && performance.now() < tDicaFim; tgHud.s.visible = !!modo && !menu.on && performance.now() < tHudFim; mandaPose(performance.now());
   if (modo && cfg.comando === 'controle' && !avisouCtl && !ultCtl && performance.now() - tEntrou > 25000) { avisouCtl = true; dicaNaFrente('O controle não deu sinal. Toque na tela, saia e escolha "Pelo olhar".', 12); }
   // olhando para a frente o painel fica quase apagado (não atrapalha a cena); ao virar a cabeça para ele, acende
   painel.material.opacity = lim((0.72 - Math.abs(difAng(olhar().yaw, gPainel.rotation.y))) / 0.25, 0.12, 1);
@@ -336,6 +379,6 @@ function sair() {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && modo && tinhaTelaCheia) sair(); });
 function mostraBarra() { $('#barraVR').hidden = false; tBarra = performance.now(); setTimeout(() => { if (performance.now() - tBarra > 3800) $('#barraVR').hidden = true; }, 4000); }
 $('#btEntrar').onclick = () => entrar('vr'); $('#btMono').onclick = () => entrar('mono');
-$('#btSair').onclick = sair; $('#btRecentrar').onclick = () => { acao('recentrar'); $('#barraVR').hidden = true; }; $('#btProximo').onclick = () => { acao('ponto'); mostraBarra(); };
+$('#btSair').onclick = sair; $('#btRecentrar').onclick = () => { acao('recentrar'); $('#barraVR').hidden = true; }; $('#btProximo').onclick = () => { irPonto(pontoAt + 1); mostraBarra(); };   // direto: o toque na tela nunca aperta botão da coluna
 setInterval(() => { $('#avisoDeitar').hidden = !(modo === 'vr' && CELULAR && innerHeight > innerWidth); }, 500);
 

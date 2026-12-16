@@ -698,8 +698,9 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   cil(0.027, 0.008, MT.preto, 0, 0.4715, 0, torre, { seg: 20 }); fundir(torre);
 
   // ------------------------------------------------------------------ coluna de comando CC-01 (2,0 m; 0,8 x 0,4 m sobre rodapé; dispositivos na altura do operador)
-  const col = new THREE.Group(); col.position.set(-2.3, 0, -0.9); cena.add(col);
-  const ZP = -0.2125;                                // face externa da porta (voltada para o operador, -z)
+  const CC = window.SZV_COLISAO.COLUNA, BOT = window.SZV_COLISAO.BOTOEIRAS;      // posição da coluna e das botoeiras: tabela única em core/szv-colisao.js
+  const col = new THREE.Group(); col.position.set(CC.x / 1000, 0, -CC.y / 1000); cena.add(col);
+  const ZP = -(CC.porta - CC.y) / 1000;                                // face externa da porta (voltada para o operador, -z)
   { const c = MT.ral7035, porta = mat(0xd3d7d4, { roughness: 0.46, metalness: 0.15 });
     caixa(0.8, 0.1, 0.4, MT.ral9005, 0, 0.05, 0, col);
     caixa(0.8, 1.9, 0.02, c, 0, 1.05, 0.19, col); for (const s of [-1, 1]) caixa(0.02, 1.9, 0.4, c, s * 0.39, 1.05, 0, col); caixa(0.8, 0.02, 0.4, c, 0, 1.99, 0, col); caixa(0.8, 0.02, 0.4, c, 0, 0.11, 0, col); caixa(0.84, 0.012, 0.44, c, 0, 2.006, 0, col);
@@ -723,9 +724,9 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     const alvo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 12), m); alvo.rotation.x = Math.PI / 2; alvo.position.z = -0.012; alvo.visible = false; alvo.userData = { botao: id, solto: true }; g.add(alvo);       // alvo maior para o toque
     botoes[id] = { malha: b, mat: m }; legenda(r, x, y + 0.04); return b;
   };
-  botao('partida', 0x1fa83a, 0.18, 1.48, A.partida); botao('parada', 0xd02020, 0.06, 1.48, A.parada); botao('reset', 0x2a6fd8, -0.06, 1.48, A.reset);   // na altura dos olhos/mãos do operador em pé
+  for (const [id, cor] of [['partida', 0x1fa83a], ['parada', 0xd02020], ['reset', 0x2a6fd8]]) botao(id, cor, (BOT[id].x - CC.x) / 1000, BOT[id].z / 1000, A[id]);   // na altura dos olhos/mãos do operador em pé
   // emergência: cogumelo vermelho de 40 mm sobre placa amarela de 90 mm
-  const eg = new THREE.Group(); eg.position.set(-0.2, 1.3, ZP); eg.userData.solto = true; col.add(eg);
+  const eg = new THREE.Group(); eg.position.set((BOT.emerg.x - CC.x) / 1000, BOT.emerg.z / 1000, ZP); eg.userData.solto = true; col.add(eg);
   placaRedonda(A.emerg, 0.045, 0, 0, -0.0012, eg, Math.PI).userData.solto = true; cil(0.0155, 0.006, MT.cromo, 0, 0, -0.003, eg, { eixo: 'z', seg: 20 });
   const cogM = new THREE.MeshStandardMaterial({ color: 0xd01818, roughness: 0.35, envMapIntensity: 0.8 });
   const cog = new THREE.Group(); cog.userData.solto = true; eg.add(cog);
@@ -736,6 +737,23 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   const sinal = new THREE.MeshStandardMaterial({ color: 0xe9ecea, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.3 });
   { const g = new THREE.Group(); g.position.set(0.06, 1.66, ZP); col.add(g); cil(0.0148, 0.005, MT.cromo, 0, 0, -0.0025, g, { eixo: 'z', seg: 22 }); cil(0.0115, 0.01, sinal, 0, 0, -0.008, g, { eixo: 'z', seg: 22 }); esfera(0.0113, sinal, 0, 0, -0.0105, g, 14).scale.z = 0.45; legenda(A.potencia, 0.06, 1.704, 0.066, 0.0265); }
   fundir(col);
+  // Mira de quem está de óculos sobre um botão da coluna: um aro branco em volta do botão e, por fora, um arco verde que se fecha enquanto o
+  // olhar fica parado nele. Fechou, o botão é apertado (quem aperta é o servidor; ver vr.js e server.js). O mesmo desenho aparece no celular
+  // e, pelo espelho do óculos, na tela do PC, para a turma acompanhar.
+  const miraBot = new THREE.Group(); miraBot.visible = false; cena.add(miraBot);
+  { const mb = (cor) => new THREE.MeshBasicMaterial({ color: cor, side: THREE.DoubleSide, transparent: true, opacity: 0.95, toneMapped: false, fog: false, depthWrite: false });
+    const aro = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.036, 48), mb(0xffffff)), arco = new THREE.Mesh(new THREE.RingGeometry(0.04, 0.052, 48, 1, Math.PI / 2, -Math.PI * 2), mb(0x49f07a));
+    // plaqueta com o nome do botão na mira, logo acima do aro (dentro do óculos a gravação da plaqueta de verdade é pequena demais para ler)
+    const cn = document.createElement('canvas'); cn.width = 384; cn.height = 96; const tn = new THREE.CanvasTexture(cn); tn.colorSpace = THREE.SRGBColorSpace;
+    const nome = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.05), new THREE.MeshBasicMaterial({ map: tn, transparent: true, side: THREE.DoubleSide, toneMapped: false, fog: false, depthWrite: false })); nome.position.set(0, 0.092, 0); nome.rotation.y = Math.PI;
+    aro.renderOrder = arco.renderOrder = nome.renderOrder = 20; miraBot.add(aro, arco, nome);
+    miraBot.userData = { arco, id: '', nome(txt) { const g = cn.getContext('2d'); g.clearRect(0, 0, 384, 96); g.fillStyle = 'rgba(14,18,22,.92)'; g.beginPath(); g.roundRect(4, 4, 376, 88, 20); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; let f = 52; g.font = `700 ${f}px system-ui, Arial`; while (g.measureText(txt).width > 340 && f > 26) { f -= 2; g.font = `700 ${f}px system-ui, Arial`; } g.fillText(txt, 192, 50); tn.needsUpdate = true; } }; }
+  function mirarBotao(id, prog = 0) {
+    const b = BOT[id]; if (!b) { miraBot.visible = false; miraBot.userData.id = ''; return; }
+    if (miraBot.userData.id !== id) miraBot.userData.nome(b.nome);
+    miraBot.visible = true; miraBot.userData.id = id; miraBot.position.set(b.x / 1000, b.z / 1000, -CC.porta / 1000 - 0.05); miraBot.scale.setScalar(b.r / 50);
+    const a = miraBot.userData.arco; a.visible = prog > 0.01; a.geometry.setDrawRange(0, Math.round(Math.max(0, Math.min(1, prog)) * 48) * 6);
+  }
 
   // ------------------------------------------------------------------ eletrodutos no piso (abaixo do plano de detecção): coluna → SZ-V, torre e controlador
   { const r = 0.0125, y = 0.03;
@@ -1081,9 +1099,14 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   // câmera de quem anda ela não é desenhada. O painel tem a opção de esconder o corpo todo.
   // O laser enxerga as canelas (a 142 mm do piso), que ficam 12 cm atrás dos olhos. Frente da pessoa = -z do grupo.
   const pernas = new THREE.Group(); pernas.visible = false; cena.add(pernas); const matsCabeca = [], PES_ATRAS = 0.12;
+  // Ao olhar para baixo a cabeça gira no pescoço, não nos olhos: os olhos avançam em relação ao corpo. Sem isso, quem olha para os pés
+  // vê o próprio pescoço cortado. O corpo recua até 11 cm conforme o olhar desce (vale para o modo Andar, para o celular e para o espelho).
+  const recuoOlhar = (pitch) => { const u = Math.max(0, Math.min(1, -pitch - 0.3)); return 0.11 * u * u * (3 - 2 * u); };
+  const porCorpo = (g, x, z, yaw, pitch = 0) => { const r = recuoOlhar(pitch); g.position.set(x + Math.sin(yaw) * r, 0, z + Math.cos(yaw) * r); g.rotation.y = yaw; };
+  let golaFechada = null;               // tampa da gola: só existe para quem vê o corpo por dentro (primeira pessoa), no lugar do pescoço
   let esp = null, espVolta = null, pessoaPronta = false;        // esp: espelho do óculos (a câmera desta tela vai para a cabeça de quem está de óculos)
   const corpos = new Map();                                     // realidade virtual: id do óculos -> corpo de quem anda como pessoa (ver "pessoas de óculos", mais abaixo)
-  const cabecaDesenhada = (v) => { for (const m of matsCabeca) { m.colorWrite = v; m.depthWrite = v; } const c = esp && corpos.get(esp.id); if (c) for (const m of c.mats) { m.colorWrite = v; m.depthWrite = v; } };
+  const cabecaDesenhada = (v) => { for (const m of matsCabeca) { m.colorWrite = v; m.depthWrite = v; } if (golaFechada) golaFechada.visible = !v; const c = esp && corpos.get(esp.id); if (c) { for (const m of c.mats) { m.colorWrite = v; m.depthWrite = v; } if (c.gola) c.gola.visible = !v; } };
   { const couro = mat(0x2a211b, { roughness: 0.62 }), sola = mat(0x15140f, { roughness: 0.9 }), casco = mat(0xf1f1ee, { roughness: 0.42 }), lente = mat(0x20262b, { roughness: 0.2, metalness: 0.3 });
     const tecido = mat(0xffffff, { roughness: 0.86, vertexColors: true }), rosto = mat(0xffffff, { roughness: 0.7, vertexColors: true }); matsCabeca.push(rosto, casco, lente);
     const em = (g, m, x, y, z, o = {}) => { const q = sombra(new THREE.Mesh(g, m)); q.position.set(x, y, z); if (o.rx) q.rotation.x = o.rx; if (o.e) q.scale.set(...o.e); pernas.add(q); return q; };
@@ -1094,6 +1117,18 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
         g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.slice(q.o, oN)), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf.slice(oN, oC)), 3, true));
         g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(buf.slice(oC, oC + q.v * 3)), 3, true)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf.slice(oI, oI + q.i * 4)), 1));
         g.computeBoundingSphere(); const m = sombra(new THREE.Mesh(g, q.peca === 'cabeca' ? rosto : tecido)); m.frustumCulled = false; pernas.add(m);
+        if (q.peca !== 'corpo') continue;
+        // O pescoço vem na peça do corpo (a pele acima da gola). Para quem vê em primeira pessoa ele é parte da cabeça: sai junto com ela.
+        // No lugar fica a gola fechada, uma tampa na cor da camisa, para ninguém ver o corpo oco por dentro ao olhar para baixo.
+        const P = g.attributes.position.array, C = g.attributes.color.array, I = g.index.array, iCorpo = [], iPesc = []; let x1 = 9, x2 = -9, z1 = 9, z2 = -9, yg = 9;
+        const pele = (v) => P[v * 3 + 1] > info.olhos - 0.21 && Math.abs(P[v * 3]) < 0.09 && C[v * 3] > 100 && C[v * 3 + 1] < C[v * 3] * 0.75 && C[v * 3] > C[v * 3 + 2] * 1.8;
+        for (let t = 0; t < I.length; t += 3) { const ehP = pele(I[t]) && pele(I[t + 1]) && pele(I[t + 2]); (ehP ? iPesc : iCorpo).push(I[t], I[t + 1], I[t + 2]);
+          if (ehP) for (let k = 0; k < 3; k++) { const v = I[t + k]; x1 = Math.min(x1, P[v * 3]); x2 = Math.max(x2, P[v * 3]); z1 = Math.min(z1, P[v * 3 + 2]); z2 = Math.max(z2, P[v * 3 + 2]); yg = Math.min(yg, P[v * 3 + 1]); } }
+        if (!iPesc.length) continue;
+        g.setIndex(iCorpo); const gp = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) gp.setAttribute(k, g.attributes[k]); gp.setIndex(iPesc); gp.computeBoundingSphere();
+        const pesc = sombra(new THREE.Mesh(gp, rosto)); pesc.frustumCulled = false; pernas.add(pesc);
+        golaFechada = new THREE.Mesh(new THREE.CircleGeometry(1, 28), mat(0x090d13, { roughness: 0.86 })); golaFechada.rotation.x = -Math.PI / 2; golaFechada.userData.gola = true;
+        golaFechada.position.set((x1 + x2) / 2, yg + 0.004, (z1 + z2) / 2); golaFechada.scale.set((x2 - x1) / 2 * 1.3, (z2 - z1) / 2 * 1.3, 1); pernas.add(golaFechada);
       }
       // botas de segurança no lugar dos pés: sola, gáspea alongada com biqueira e cano
       const cz = info.canela.z;
@@ -1117,8 +1152,10 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
   function novoCorpo() {
     const g = pernas.clone(true), troca = new Map(), mats = [];
     g.traverse((o) => { if (!o.isMesh || !matsCabeca.includes(o.material)) return; if (!troca.has(o.material)) { const m = o.material.clone(); m.colorWrite = true; m.depthWrite = true; troca.set(o.material, m); mats.push(m); } o.material = troca.get(o.material); });
-    g.visible = true; g.scale.setScalar(1); cena.add(g); return { g, mats, cabeca: true };
+    let gola = null; g.traverse((o) => { if (o.userData.gola) gola = o; }); if (gola) gola.visible = false;     // de fora, a cabeça está lá: a tampa da gola não aparece
+    g.visible = true; g.scale.setScalar(1); cena.add(g); return { g, mats, gola, cabeca: true };
   }
+  const vEsp = new THREE.Vector3();
   function atualizarCorpos(dt) {
     const lista = (S && S.visitantes) || [], vivos = new Set(), k = Math.min(1, 12 * dt);
     if (pessoaPronta) for (const v of lista) {
@@ -1126,9 +1163,12 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
       vivos.add(v.id); const fx = Math.cos(v.ang), fz = -Math.sin(v.ang), x = v.c[0] / 1000 + fx * PES_ATRAS, z = -v.c[1] / 1000 + fz * PES_ATRAS, yaw = Math.atan2(-fx, -fz);
       let c = corpos.get(v.id); if (!c) { c = novoCorpo(); corpos.set(v.id, c); c.g.position.set(x, 0, z); c.g.rotation.y = yaw; renderer.shadowMap.needsUpdate = true; }
       const espelhado = !!esp && esp.id === v.id && !vr;
-      if (espelhado) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); c.g.position.set(camera.position.x, 0, camera.position.z); if (Math.hypot(f.x, f.z) > 0.25) c.g.rotation.y = Math.atan2(-f.x, -f.z); }   // no espelho o corpo fica preso à câmera, como no óculos
-      else { let d = yaw - c.g.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; c.g.position.x += (x - c.g.position.x) * k; c.g.position.z += (z - c.g.position.z) * k; c.g.rotation.y += d * k; }
-      if (c.cabeca === espelhado) { c.cabeca = !espelhado; for (const m of c.mats) { m.colorWrite = c.cabeca; m.depthWrite = c.cabeca; } }
+      if (espelhado) {                    // no espelho o corpo fica preso à câmera, exatamente como no óculos: mesmo rumo, mesma altura, mesmo recuo ao olhar para baixo
+        const f = vEsp.set(0, 0, -1).applyQuaternion(camera.quaternion), yawE = Math.hypot(f.x, f.z) > 0.02 ? Math.atan2(-f.x, -f.z) : c.g.rotation.y;
+        porCorpo(c.g, camera.position.x, camera.position.z, yawE, Math.asin(Math.max(-1, Math.min(1, f.y)))); c.g.scale.setScalar(Math.max(0.7, Math.min(1.2, camera.position.y / OLHOS))); c.g.visible = esp.corpo;
+      }
+      else { let d = yaw - c.g.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; c.g.position.x += (x - c.g.position.x) * k; c.g.position.z += (z - c.g.position.z) * k; c.g.rotation.y += d * k; if (c.g.scale.x !== 1) c.g.scale.setScalar(1); c.g.visible = true; }
+      if (c.cabeca === espelhado) { c.cabeca = !espelhado; for (const m of c.mats) { m.colorWrite = c.cabeca; m.depthWrite = c.cabeca; } if (c.gola) c.gola.visible = !c.cabeca; }
     }
     for (const [id, c] of corpos) if (!vivos.has(id)) { cena.remove(c.g); for (const m of c.mats) m.dispose(); corpos.delete(id); renderer.shadowMap.needsUpdate = true; }
   }
@@ -1178,7 +1218,7 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
       andando.x = q[0] / 1000; andando.z = -q[1] / 1000;
     }
     controles.enabled = false; camera.position.set(andando.x, OLHOS, andando.z); camera.rotation.set(andando.pitch, andando.yaw, 0);
-    pernas.position.set(andando.x, 0, andando.z); pernas.rotation.y = andando.yaw;
+    porCorpo(pernas, andando.x, andando.z, andando.yaw, andando.pitch);
     if (andando.pessoa && t - andando.envio > 90) { mandarPessoa(true); andando.envio = t; }             // posição ao servidor ~10x/s (também serve de "ainda estou aqui")
     const est = hud.querySelector('.estado'); let txt = 'Passeio: ninguém na célula percebe você.', cor = '';
     if (andando.pessoa && S) {
@@ -1237,7 +1277,8 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     if (andando.on) andarPasso(dt, t);
     else if (esp) {                        // espelho do óculos: a câmera persegue a cabeça com suavidade (as poses chegam bem mais devagar que o desenho)
       anim = null; const k = Math.min(1, 14 * dt); camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k);
-      if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); }
+      // campo de visão do óculos, sem passar de 92° na horizontal: numa tela larga, o campo vertical do óculos esticaria as bordas (e o corpo de quem olha para baixo)
+      const fovE = Math.min(esp.fov, 2 * Math.atan(1.0355 / camera.aspect) * 180 / Math.PI); if (Math.abs(camera.fov - fovE) > 0.5) { camera.fov = fovE; camera.updateProjectionMatrix(); }
     } else controles.update();
     atualizarCorpos(dt);
     teto.visible = camera.position.y < 4.0;
@@ -1296,12 +1337,15 @@ export function criarProcesso3D(host, { aoComando, aoClicarDisplay, displayCanva
     // o que os rótulos da tela do PC dizem (no óculos viram etiquetas desenhadas pelo vr.js): [título, texto ao vivo, posição na cena]
     rotulos3D: () => [['SZ-V32N', rSZV.querySelector('span').textContent, [0, 0.52, -0.02]], ['Robô R-01', rRobo.querySelector('span').textContent, [0, 2.42, Z_ROBO]], ['Coluna de comando', rCol.querySelector('span').textContent, [-2.3, 2.2, -0.9]]],
     // o corpo de quem está com ESTE celular (primeira pessoa, sem cabeça): x, z dos olhos na cena, rumo, se aparece e a escala pela altura dos olhos
-    meuCorpo(x, z, yaw, visivel, escala = 1) { pernas.position.set(x, 0, z); pernas.rotation.y = yaw; pernas.scale.setScalar(escala); pernas.visible = !!visivel && pessoaPronta; },
+    meuCorpo(x, z, yaw, visivel, escala = 1, pitch = 0) { porCorpo(pernas, x, z, yaw, pitch); pernas.scale.setScalar(escala); pernas.visible = !!visivel && pessoaPronta; },
+    // mira de quem está de óculos sobre um botão da coluna: id ('reset', 'partida', 'parada', 'emerg' ou '' para apagar) e quanto falta para apertar (0 a 1)
+    mirarBotao,
     // espelho do óculos: pose = { id, p: [x, y, z] em metros da cena, q: [x, y, z, w], fov }; null devolve a câmera de antes
     espelho(pose) {
       if (pose && !esp) { andar(false); espVolta = { pos: camera.position.clone(), alvo: controles.target.clone(), fov: camera.fov }; }
-      if (!pose) { if (esp && espVolta) { camera.position.copy(espVolta.pos); controles.target.copy(espVolta.alvo); camera.fov = espVolta.fov; camera.updateProjectionMatrix(); } esp = null; controles.enabled = !vr; if (!vr) controles.update(); return; }
-      const novo = !esp; esp = { id: pose.id || '', p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+      if (!pose) { mirarBotao(''); if (esp && espVolta) { camera.position.copy(espVolta.pos); controles.target.copy(espVolta.alvo); camera.fov = espVolta.fov; camera.updateProjectionMatrix(); } esp = null; controles.enabled = !vr; if (!vr) controles.update(); return; }
+      const novo = !esp; esp = { id: pose.id || '', p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70), corpo: pose.corpo !== false };
+      mirarBotao(pose.botao || '', pose.prog || 0);
       controles.enabled = false; if (novo) { anim = null; camera.position.copy(esp.p); camera.quaternion.copy(esp.q); }
     },
     espelhando: () => !!esp,
