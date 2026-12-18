@@ -1,0 +1,77 @@
+{
+  "id": "omron-i4l",
+  "nome": "Robô SCARA Omron i4L",
+  "fabricante": "Omron (simulado)",
+  "tipo": "Robô SCARA · eV+ e ACE",
+  "versao": "1.1.0.1",
+  "descricao": "Robô SCARA Omron i4L (i4-350L, 450L e 550L) com Front Panel, Pendant T20, janela de programação no padrão do ACE 4 (editor V+ com breakpoints) e célula de pick-and-place em 3D. Botão Simular com CLP virtual. Com o CODESYS, o robô fala EtherNet/IP e o processo fala Modbus TCP.",
+  "protocolos": [
+    "Modbus TCP",
+    "EtherNet/IP"
+  ],
+  "papel": "Servidor Modbus TCP e adapter EtherNet/IP",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3480,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": true,
+    "ipSugerido": "192.168.100.40",
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": "{modbus}",
+        "uso": "Modbus TCP"
+      },
+      {
+        "proto": "tcp",
+        "porta": 44818,
+        "uso": "EtherNet/IP explícito"
+      },
+      {
+        "proto": "udp",
+        "porta": 44818,
+        "uso": "ListIdentity"
+      },
+      {
+        "proto": "udp",
+        "porta": 2222,
+        "uso": "I/O cíclico"
+      }
+    ],
+    "seSemIp": {
+      "modbus": 5020
+    }
+  },
+  "variaveis": {
+    "modbus": 502
+  },
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": [
+      "docs/i4L_SIM.eds",
+      "docs/GVL_SIM.st",
+      "docs/PRG_Celula.st"
+    ]
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "laboratorio",
+    "modbus-tcp",
+    "ethernetip-cip",
+    "arquivo-eds",
+    "diagnostico"
+  ],
+  "cor": "#2F7FE0",
+  "icone": "icone.svg",
+  "ordem": 330,
+  "pacote": "sim-omron-i4l"
+}

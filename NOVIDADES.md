@@ -2,6 +2,15 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.67.0
+- **Novo simulador: Robô SCARA Omron i4L** (1.1.0.1, tela na porta 3480, IP 192.168.100.40). Os quatro modelos do i4L (i4-350L, 450L, 550L e 550L com Z de 350 mm), com dados do manual I658: Front Panel com High Power, Pendant T20 com botão de habilitação de três posições, LED do braço e freio.
+  - Janela no padrão do **ACE 4**: Multiview Explorer, editor **V+** com breakpoints, Task Status Control, Monitor Window, V+ Jog Control, Variables e Controller Settings, com os 9 programas do template padrão da Omron.
+  - **Célula de pick-and-place em 3D**: esteira de entrada com batente e sensor, garra de vácuo, esteira de saída com três pistas, descarte, porta com chave e unidade de ar.
+  - **Duas redes, como numa célula real**: o robô fala **EtherNet/IP** (adapter; soft signals 2033 a 2048 e `q_int`/`i_int`) e o processo fala **Modbus TCP** (servidor na 502). O cartão traz o EDS, a `GVL_SIM.st` e o `PRG_Celula.st` para o CODESYS. Sem CODESYS, o botão **▶ Simular** faz a partida com o CLP virtual.
+  - Ajustes do HUB: **ícone** novo (o i4L pegando uma peça na esteira, dentro da grade da célula, com a área de alcance desenhada na mesa), cartão ao lado dos outros robôs, fabricante "Omron (simulado)" e a **tela na porta 3480** (o pacote vinha na 3460, que é a do AMR KMP 600P).
+  - O assistente do HUB conhece o guia, tem uma ficha de "para que serve" do i4L e entende "SCARA", "i4L", "eV+", "ACE", "T20" e "soft signals".
+- **HUB:** o script de rede (`rede-hub.ps1`) voltou a ter quebras de linha do Windows (CRLF); as edições das versões 1.60.0 a 1.66.0 tinham deixado o arquivo só com LF. Ele funcionava assim mesmo, mas agora está como o original.
+
 ## 1.66.0
 - **AMR KMP 600P 1.4.0.1: demonstração de um clique.** O botão **Demonstração** liga o CLP virtual já com o programa pronto (o mesmo do `PRG_AMR.st`) e faz sozinho, na ordem em que o aluno faria, o roteiro para a fábrica andar: solta as emergências, liga a KMP em automático, dá a partida pela botoeira S1 e chama o AMR. Serve para mostrar a fábrica funcionando antes de programar. No HUB, o CLP virtual continua em 127.0.0.46, porta 502.
 - **Célula robótica 3D 1.4.1.1: a tela do CV-X480 diz por que não abriu.** Quando a tela do Sistema de Visão não aparece, a janela diz o motivo (CV-X480 parado, iniciando, não instalado ou sem resposta) e o que fazer, e confere de novo a cada 3 segundos. Se o HUB abrir o CV-X480 em outra porta, a célula descobre sozinha.

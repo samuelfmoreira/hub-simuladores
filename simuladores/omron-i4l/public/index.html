@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robô SCARA Omron i4L</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/ace.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<!-- ============================ barra do simulador (HUB) ============================ -->
+<header class="topo">
+  <div class="marca"><b>Robô SCARA Omron i4L</b><span id="subMarca">i4-350L · ACE em emulação</span></div>
+  <button class="botao simular" id="btSimular" title="Liga tudo e roda o ciclo completo com o CLP virtual: controlador, High Power, programa rob.monitor e partida">▶ Simular</button>
+  <div class="chip" id="chipSim" hidden></div>
+  <div class="chip" id="chipLed" title="LED do braço (manual 4-5-1)"><i class="bola"></i><span>—</span></div>
+  <div class="chip" id="chipClp" title="Robô em EtherNet/IP e processo em Modbus TCP">CLP: sem conexão</div>
+  <span class="esp"></span>
+  <button class="botao" id="btCel" title="Painel do CLP da célula, peças e falhas do processo (tecla C)">Célula</button>
+  <button class="botao" id="btBan" title="Modelo do robô, alimentação, freio e falhas (tecla B)">Bancada</button>
+  <button class="botao" id="btFP" title="Front Panel do robô (tecla F)">Front Panel</button>
+  <button class="botao" id="btT20" title="Pendant T20 (tecla T)">Pendant T20</button>
+  <button class="botao destaque" id="btRede">Comunicação com o CLP</button>
+  <button class="botao" id="btMis">Missões</button>
+  <a class="botao" href="guia.html" target="_blank" rel="noopener">Guia</a>
+  <button class="botao" id="btPaineis" title="Ocultar ou mostrar os painéis e deixar só o 3D (tecla P)">Ocultar</button>
+</header>
+<main class="corpo">
+  <!-- ============================ janela do ACE 4 ============================ -->
+  <section class="ace" id="ace">
+    <div class="ace-titulo"><i class="ace-logo"></i><span id="aceTitulo">ACE 4 Template Padrão V+ - i4L - i4-350L_0 - Automation Control Environment</span><span class="esp"></span><i class="jan">—</i><i class="jan">☐</i><i class="jan">✕</i></div>
+    <nav class="ace-menu" id="aceMenu"></nav>
+    <div class="ace-tool" id="aceTool"></div>
+    <div class="ace-meio">
+      <!-- Multiview Explorer -->
+      <aside class="mv" id="mv">
+        <div class="cap"><span>Multiview Explorer</span><i class="pt"></i><b title="Auto Hide" id="mvPin">⊣</b></div>
+        <div class="mv-dev"><select id="mvDev" title="Device"></select><i class="ctl-ico" title="Controller: clique com o botão direito para Add Device"></i></div>
+        <div class="mv-arv" id="arvore"></div>
+        <div class="cap baixo"><span>ⓘ Filter</span><span class="esp"></span><b>⤢</b></div>
+        <div class="cap"><span>Project Shortcut View</span><i class="pt"></i></div>
+        <div class="mv-atalho">▸ Shortcut Root Folder</div>
+      </aside>
+      <!-- Edit pane + Multifunction tabs -->
+      <div class="ace-centro">
+        <div class="docs" id="docs"></div>
+        <div class="doc-corpo" id="docCorpo">
+          <!-- editor V+ -->
+          <div class="doc" id="doc-prog" hidden>
+            <div class="ed-tool" id="edTool"></div>
+            <div class="ed-corpo"><div class="calha" id="calha"></div><div class="ed-area"><pre class="ed-hl" id="edHl" aria-hidden="true"></pre><textarea id="edTexto" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"></textarea></div></div>
+            <div class="ed-busca" id="edBusca" hidden><span>Search and Replace</span><input id="buscaO" placeholder="Search what"><input id="buscaP" placeholder="Replace with"><button id="buscaProx">Search Next</button><button id="buscaTroca">Replace</button><button id="buscaTudo">Replace All</button><button id="buscaFecha">✕</button></div>
+            <div class="ed-rodape"><span id="edEstado"></span><span id="edMsg" class="msg"></span><span class="esp"></span><span id="edPos">Ln 1, Col 1</span></div>
+          </div>
+          <!-- Variables -->
+          <div class="doc" id="doc-vars" hidden>
+            <div class="doc-nota">The variable values of the connected controller are monitored and displayed in [Value].<br>For an unexisting variable in the controller, a value input to [Value] will be set to the variable when transferred.</div>
+            <div class="vars-wrap">
+              <div class="vars-filtro"><div class="linha"><button id="varMais" class="ico" title="Add a new variable">✚</button><span class="esp"></span><button id="varLixo" class="ico" title="Delete the selected variable">🗑</button></div>
+                <fieldset><legend>Types</legend><label><input type="checkbox" data-vt="real" checked> Real</label><label><input type="checkbox" data-vt="string" checked> String</label><label><input type="checkbox" data-vt="loc" checked> Location</label><label><input type="checkbox" data-vt="pp" checked> Precision Point</label></fieldset>
+                <fieldset class="cresce"><legend>Categories</legend></fieldset></div>
+              <div class="vars-grade"><table class="grade" id="tabVar"><thead><tr><th style="width:26%">Name</th><th style="width:74px">Type</th><th>Value</th><th style="width:112px">Robot</th><th style="width:92px">Display Mode</th><th style="width:58px">Category</th><th style="width:52px">Class</th></tr></thead><tbody></tbody></table></div>
+            </div>
+          </div>
+          <!-- Monitor Window -->
+          <div class="doc" id="doc-mon" hidden>
+            <pre class="monitor" id="monSaida"></pre>
+            <div class="mon-linha"><b>.</b><input id="monEntrada" placeholder="V+ monitor command (ex.: WHERE, STATUS, EX 5 rob.monitor, DO SIGNAL 6, IO)" autocomplete="off" spellcheck="false"></div>
+          </div>
+          <!-- Controller Settings -->
+          <div class="doc rolavel" id="doc-ctrl" hidden></div>
+          <!-- Save Configuration -->
+          <div class="doc rolavel" id="doc-save" hidden></div>
+          <!-- Robot object -->
+          <div class="doc rolavel" id="doc-robo" hidden></div>
+          <div class="doc vazio" id="doc-vazio"><div>Dê dois cliques num item do <b>Multiview Explorer</b><br>(um programa em V+ Modules, Variables, Monitor Window, Controller Settings…)</div></div>
+        </div>
+        <div class="multi" id="multi">
+          <nav class="multi-abas" id="multiAbas"><button data-m="build" class="ativa">Build</button><button data-m="log">Event Log</button><button data-m="watch">V+ Watch</button><button data-m="out" title="Reserved for future use">Output</button><span class="esp"></span><b id="multiFecha" title="Hide">▾</b></nav>
+          <div class="multi-corpo">
+            <div id="m-build"><table class="grade" id="tabBuild"><thead><tr><th style="width:26px"></th><th>Description</th><th style="width:150px">Program</th><th style="width:70px">Location</th></tr></thead><tbody></tbody></table></div>
+            <div id="m-log" hidden><div class="log-filtro"><label><input type="checkbox" data-lf="e" checked> ⛔ Error</label><label><input type="checkbox" data-lf="w" checked> ⚠ Warning</label><label><input type="checkbox" data-lf="i" checked> ⓘ Information</label><span class="esp"></span><button id="logLimpa">Clear All</button></div><table class="grade" id="tabLog"><thead><tr><th style="width:26px"></th><th style="width:96px">Time Stamp</th><th>Message</th></tr></thead><tbody></tbody></table></div>
+            <div id="m-watch" hidden><div class="log-filtro"><input id="watchNome" placeholder="variable name (ex.: setup, robo.x, place.loc[1])" style="flex:1"><button id="watchAdd">New</button></div><table class="grade" id="tabWatch"><thead><tr><th style="width:38%">Name</th><th>Value</th><th style="width:30px"></th></tr></thead><tbody></tbody></table></div>
+            <div id="m-out" hidden><div class="doc-nota">Output Tab Page: reserved for future use (como no ACE 4).</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Special tools: Task Status Control e V+ Jog Control -->
+      <aside class="ace-dir" id="aceDir">
+        <section class="ferr" id="tsc">
+          <div class="cap clicavel" data-dobra="tsc"><span>Task Status Control</span><i class="pt"></i><b>▾</b></div>
+          <div class="ferr-corpo">
+            <div class="tsc-topo">
+              <button id="tscOn" class="ico" title="Online: conecta o ACE ao controlador">⏵ Online</button><button id="tscOff" class="ico" title="Offline: desconecta o ACE do controlador">⏹ Offline</button>
+              <button id="tscPower" class="power" title="Robot Power: liga/desliga o High Power (em Automático, confirme no botão piscante do Front Panel em 10 s)">⏻ <span>OFF</span></button>
+              <label title="Monitor Speed: escala de velocidade de todos os movimentos">Speed <input type="number" id="tscVel" min="1" max="100" value="50"><input type="range" id="tscVelR" min="1" max="100" value="50"></label>
+              <button id="tscMon" class="ico" title="Open the Monitor Window">▤ Monitor</button>
+            </div>
+            <nav class="tsc-abas" id="tscAbas"><button data-t="task" class="ativa">Task Manager</button><button data-t="io">IO Watcher</button><button data-t="file">V+ File Browser</button><button data-t="vfp">Virtual Front Panel</button><button data-t="prof">Profiler</button><button data-t="app">Application Manager Control</button></nav>
+            <div class="tsc-corpo">
+              <div id="t-task"><div class="tm-tool" id="tmTool"></div><div class="tm-lista" id="tmLista"></div></div>
+              <div id="t-io" hidden><div class="io-tool"><label class="chk"><input type="checkbox" id="ioForcar"> Forçar (clique: 1 → 0 → solta)</label></div><div id="ioGrupos"></div></div>
+              <div id="t-file" hidden><div class="fb-caminho">DISK&gt;D:\ARCHIVE\</div><div id="fbLista" class="fb-lista"></div><div class="doc-nota">Somente leitura no simulador: o workspace é salvo pelo HUB (pasta data/).</div></div>
+              <div id="t-vfp" hidden>
+                <fieldset><legend>Mode Selection</legend><label><input type="radio" name="vfpModo" value="manual"> Manual</label><label><input type="radio" name="vfpModo" value="auto"> Automatic</label></fieldset>
+                <div class="vfp-linha"><button id="vfpPower" class="vfp-hp" title="Robot Power (o botão HIGH POWER do Front Panel)">Robot<br>Power</button><button id="vfpEstop" class="vfp-es" title="E-Stop do Front Panel">E-STOP</button></div>
+                <fieldset><legend>ESTOP Channel</legend><div class="vfp-canais" id="vfpCanais"></div></fieldset>
+              </div>
+              <div id="t-prof" hidden><div class="doc-nota">Profiler: not available in Emulation Mode (como no ACE 4).</div></div>
+              <div id="t-app" hidden><div class="linha"><button disabled>Start</button><button disabled>Undock</button><button disabled>Abort</button><button disabled>Abort All</button></div><div class="doc-nota">Application Manager Control: este projeto não tem Application Manager (só o controlador do robô).</div></div>
+            </div>
+          </div>
+        </section>
+        <section class="ferr" id="jogc">
+          <div class="cap clicavel" data-dobra="jogc"><span>V+ Jog Control</span><i class="pt"></i><b>▾</b></div>
+          <div class="ferr-corpo">
+            <fieldset><legend>Robot</legend><div class="linha"><select id="jogRobo" style="flex:1"></select><button id="jogPower" class="power pq" title="Power: liga o High Power e calibra">⏻</button><button disabled title="Align: só para robôs de 6 eixos">Align</button></div>
+              <div class="linha"><span class="rot-ace">Tool</span><select id="jogTool" style="flex:1" title="Current Tool Transformation"></select></div></fieldset>
+            <fieldset><legend>Current Position</legend><div class="linha seg" id="jogVer"><button data-v="world" class="ativa">World</button><button data-v="joint">Joint</button></div><div class="jog-pos" id="jogPos"></div><div class="jog-estado" id="jogEstado">Ready</div></fieldset>
+            <fieldset><legend>Jog Control</legend>
+              <div class="linha seg" id="jogModo"><button data-m="comp" title="Comp: o computador (programa) comanda">Comp</button><button data-m="joint" class="ativa">Joint</button><button data-m="world">World</button><button data-m="tool">Tool</button></div>
+              <div class="jog-eixos" id="jogEixos"></div>
+              <div class="linha"><div class="seg linha" id="jogTipo" style="margin:0"><button data-j="vel" class="ativa">Speed</button><button data-j="inc">Increment</button></div><input type="number" id="jogVal" value="25" min="0.01" max="100" step="1" style="width:66px"><span id="jogUn">%</span></div>
+              <div class="msg" id="jogMsg"></div></fieldset>
+            <fieldset><legend>Location</legend>
+              <div class="linha"><select id="jogLoc" style="flex:1"></select><button id="jogHere" title="Here: grava a posição atual na location escolhida">Here</button><button id="jogNova" title="Add a new variable">✚</button></div>
+              <div class="linha"><label>Jog Speed <input type="number" id="jogVelLoc" value="20" min="1" max="100" style="width:56px"></label><label>Appro Height <input type="number" id="jogAlt" value="50" style="width:56px"></label></div>
+              <div class="linha"><button id="jogTo" class="segura" title="Segure para mover até a location">Jog To</button><button id="jogAppro" class="segura" title="Segure para mover até a altura de aproximação">Jog Appro</button></div></fieldset>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <div class="ace-status"><span id="stOnline">● Online</span><span id="stEmu">Emulation Mode</span><span id="stCtl"></span><span class="esp"></span><span id="stMsg"></span><span>Access level: Engineer</span></div>
+    <div class="ace-popup" id="acePopup" hidden></div>
+  </section>
+  <div class="divisor" id="divisor" title="Arraste para mudar o tamanho"></div>
+  <!-- ============================ cena 3D ============================ -->
+  <section class="cena" id="cenaBox">
+    <div id="cena"></div>
+    <div class="vistas" id="vistas">
+      <button data-v="geral">Visão geral</button><button data-v="robo">Robô</button><button data-v="pega">Esteiras</button><button data-v="painel">Painel</button><button data-v="rede" title="Painel de rede e E/S: switch, remota Modbus TCP, Q1/Q2">Rede e E/S</button><button data-v="cima">De cima</button>
+      <span class="sep"></span>
+      <button data-t="envelope" title="Área de trabalho do modelo">Envelope</button><button data-t="locs" title="Locations do workspace">Locations</button><button data-t="rastro" title="Caminho da ponta">Rastro</button><button data-t="rotulos" class="ativa">Etiquetas</button><button data-t="carenagem" class="ativa" title="Mostra ou esconde o fechamento de policarbonato">Fechamento</button>
+    </div>
+    <div class="hud" id="hud"></div>
+    <div class="aviso" id="aviso" hidden></div>
+  </section>
+</main>
+
+<!-- ============================ janelas do simulador ============================ -->
+<div class="float-win" id="winFP" hidden style="left:auto;right:24px;top:120px;width:360px"><div class="fw-barra"><b>Front Panel</b><span class="esp"></span><button data-fw="min">—</button><button data-fw="fechar">×</button></div><div class="fw-corpo" id="fpCorpo"></div><i class="fw-grip"></i></div>
+<div class="float-win" id="winT20" hidden style="left:auto;right:24px;top:300px;width:520px"><div class="fw-barra"><b>Pendant T20</b><span class="esp"></span><button data-fw="min">—</button><button data-fw="fechar">×</button></div><div class="fw-corpo" id="t20Corpo"></div><i class="fw-grip"></i></div>
+<div class="float-win" id="winRede" hidden style="left:90px;top:80px;width:880px"><div class="fw-barra"><b>Comunicação com o CLP</b><span class="esp"></span><button data-fw="min">—</button><button data-fw="fechar">×</button></div><div class="fw-corpo" id="redeCorpo"></div><i class="fw-grip"></i></div>
+<div class="float-win" id="winInicio" hidden style="left:50%;top:14%;width:560px;transform:translateX(-50%)"><div class="fw-barra"><b>Primeiros passos</b><span class="esp"></span><button data-fw="fechar">×</button></div><div class="fw-corpo" id="inicioCorpo"></div></div>
+<div class="float-win" id="winCel" hidden style="left:auto;right:24px;top:96px;width:470px"><div class="fw-barra"><b>Célula: painel do CLP e processo</b><span class="esp"></span><button data-fw="min">—</button><button data-fw="fechar">×</button></div><div class="fw-corpo">
+  <div class="painel-clp">
+    <div class="coluna-luz"><i id="luzR"></i><i id="luzA"></i><i id="luzV"></i></div>
+    <button class="bt-ind verde" id="celS1">S1<br>PARTIDA</button><button class="bt-ind vermelho" id="celS2">S2<br>PARADA</button><button class="bt-ind azul" id="celS3">S3<br>RESET</button>
+    <button class="bt-cog" id="celS0">S0<br>EMERG.</button>
+    <div class="seletor">Produto<div class="seg" id="celSel"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
+  </div>
+  <div class="linha"><button id="celPorta">Abrir a porta</button><label class="chk"><input type="checkbox" id="celDemo"> CLP virtual (interno)</label></div>
+  <div class="cards" id="celCards"></div>
+  <div class="linha"><label class="chk"><input type="checkbox" id="celAlim" checked> Chegam peças na esteira de entrada</label><button id="celLimpar">Tirar peças caídas</button><button id="celReiniciar">Reiniciar a célula</button></div>
+  <h3>Falhas do processo para diagnóstico</h3>
+  <div class="linha col"><label class="chk"><input type="checkbox" data-pfalha="ar"> Registro de ar comprimido fechado (SP1 cai, a garra não segura)</label><label class="chk"><input type="checkbox" data-pfalha="q1"> Disjuntor-motor Q1 desarmado (esteira de entrada não gira)</label><label class="chk"><input type="checkbox" data-pfalha="q2"> Disjuntor-motor Q2 desarmado (esteira de saída não gira)</label><label class="chk"><input type="checkbox" data-pfalha="b1"> Sensor B1 desalinhado (não vê a peça)</label></div>
+  <h3>Sinais ao vivo</h3><div id="celFios" class="fios"></div>
+</div><i class="fw-grip"></i></div>
+<div class="float-win" id="winBan" hidden style="left:auto;right:40px;top:110px;width:470px"><div class="fw-barra"><b>Bancada: robô, alimentação e falhas</b><span class="esp"></span><button data-fw="min">—</button><button data-fw="fechar">×</button></div><div class="fw-corpo">
+  <h3>Robô</h3>
+  <div class="linha"><label>Modelo <select id="banModelo"></select></label><span id="banFicha" class="nota"></span></div>
+  <h3>Alimentação</h3>
+  <div class="linha"><label class="chk"><input type="checkbox" id="ban24" checked> 24 VCC (Control Power)</label><label class="chk"><input type="checkbox" id="ban48" checked> 48 VCC (High Power)</label></div>
+  <h3>Freio e braço solto</h3>
+  <div class="linha"><button id="banFreio" class="segura">Botão do freio (segure)</button><label class="chk"><input type="checkbox" id="banApoio" checked> J3 apoiado com a mão</label></div>
+  <div id="banMao"></div>
+  <p class="nota">J1 e J2 não têm freio: com o High Power desligado dá para empurrar o braço. J3 e J4 têm freio, que só solta com 24 VCC e o botão do LED apertado.</p>
+  <h3>Falhas do robô para diagnóstico</h3>
+  <div class="linha col"><label class="chk"><input type="checkbox" data-falha="lampada"> Lâmpada do High Power queimada (−924)</label><label class="chk"><input type="checkbox" data-falha="quente"> Robô superaquecido (−606)</label><label class="chk"><input type="checkbox" data-falha="bateria"> Baterias dos encoders descarregadas</label></div>
+  <h3>Ligações</h3>
+  <div class="linha col"><label class="chk"><input type="checkbox" id="banOut8"> Saída 8 indica High Power</label><label class="chk"><input type="checkbox" id="banPend" checked> Pendant T20 conectado ao XMCP (sem ele, vai o jumper)</label></div>
+  <div class="linha"><button id="banRestaurar">Restaurar programas e variáveis de fábrica</button></div>
+</div><i class="fw-grip"></i></div>
+<div class="float-win" id="winMis" hidden style="left:auto;right:56px;top:124px;width:430px"><div class="fw-barra"><b>Missões</b><span class="esp"></span><button data-fw="min">—</button><button data-fw="fechar">×</button></div><div class="fw-corpo" id="missoes"></div><i class="fw-grip"></i></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

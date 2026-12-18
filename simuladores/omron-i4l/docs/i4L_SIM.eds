@@ -1,0 +1,249 @@
+$ EDS do SIMULADOR didatico do robo SCARA i4L (HUB de Simuladores).
+$ NAO e o EDS oficial da Omron e nao serve para um robo de verdade. Gerado por tools/gera-docs.js
+[File]
+        DescText = "Simulador didatico i4L-SIM: robo SCARA i4L em EtherNet/IP (o processo fala Modbus TCP)";
+        CreateDate = 12-18-2026;
+        CreateTime = 19:24:35;
+        ModDate = 12-18-2026;
+        ModTime = 19:24:35;
+        Revision = 1.1;
+
+[Device]
+        VendCode = 1234;
+        VendName = "HUB de Simuladores (didatico)";
+        ProdType = 12;
+        ProdTypeStr = "Communications Adapter";
+        ProdCode = 856;
+        MajRev = 1;
+        MinRev = 1;
+        ProdName = "i4L-SIM robo (simulador didatico)";
+        Catalog = "i4L-SIM-EIP";
+
+[Device Classification]
+        Class1 = EtherNetIP;
+
+[Params]
+        Param1 =
+                0,,,0x0000,0xC7,2,
+                "Bits_E_0","","0=Robo_Out1_Garra 1=Robo_Out2_SemFalhas 2=Robo_Out3_CicloAut",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param2 =
+                0,,,0x0000,0xC7,2,
+                "Bits_E_1","","0=Robo_Soft2001 1=Robo_Soft2002 2=Robo_Soft2003 3=Robo_Soft2",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param3 =
+                0,,,0x0000,0xC3,2,
+                "Robo_X","","Posicao X da ferramenta, mm - 10 (2500 = 250,0 mm)",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param4 =
+                0,,,0x0000,0xC3,2,
+                "Robo_Y","","Posicao Y da ferramenta, mm - 10",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param5 =
+                0,,,0x0000,0xC3,2,
+                "Robo_Z","","Posicao Z da ferramenta, mm - 10",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param6 =
+                0,,,0x0000,0xC3,2,
+                "Robo_Roll","","Giro (roll) da ferramenta, graus - 10",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param7 =
+                0,,,0x0000,0xC3,2,
+                "Robo_J1","","Junta 1, graus - 10",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param8 =
+                0,,,0x0000,0xC3,2,
+                "Robo_J2","","Junta 2, graus - 10",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param9 =
+                0,,,0x0000,0xC3,2,
+                "Robo_J3","","Junta 3 (eixo Z), mm - 10",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param10 =
+                0,,,0x0000,0xC3,2,
+                "Robo_J4","","Junta 4, graus - 10",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param11 =
+                0,,,0x0000,0xC3,2,
+                "Robo_VelMonitor","","Velocidade de monitor, %",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param12 =
+                0,,,0x0000,0xC3,2,
+                "Robo_Progresso","","Percentual concluido do movimento atual (como STATE(10))",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param13 =
+                0,,,0x0000,0xC3,2,
+                "Robo_Erro","","Codigo do ultimo erro do robo (negativo), 0 = nenhum",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param14 =
+                0,,,0x0000,0xC3,2,
+                "i_int_1","","Variavel externa do V+ i_int_1 (o programa do robo escreve, ",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param15 =
+                0,,,0x0000,0xC3,2,
+                "i_int_2","","Variavel externa do V+ i_int_2",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param16 =
+                0,,,0x0000,0xC3,2,
+                "i_int_3","","Variavel externa do V+ i_int_3",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param17 =
+                0,,,0x0000,0xC3,2,
+                "i_int_4","","Variavel externa do V+ i_int_4",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param18 =
+                0,,,0x0000,0xC7,2,
+                "Bits_S_0","","0=Robo_EstopOk 1=Robo_CicloAuto 2=Robo_PlaceOk 3=Robo_PlaceF",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param19 =
+                0,,,0x0000,0xC3,2,
+                "q_int_1","","Variavel externa do V+ q_int_1 (o CLP escreve, o programa do",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param20 =
+                0,,,0x0000,0xC3,2,
+                "q_int_2","","Variavel externa do V+ q_int_2",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param21 =
+                0,,,0x0000,0xC3,2,
+                "q_int_3","","Variavel externa do V+ q_int_3",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param22 =
+                0,,,0x0000,0xC3,2,
+                "q_int_4","","Variavel externa do V+ q_int_4",
+                ,,0,
+                ,,,,
+                ,,,,
+                0;
+        Param23 =
+                0,,,0x0000,0xC8,4,
+                "RPI","","Requested Packet Interval (us)",
+                1000,3200000,20000,
+                ,,,,
+                ,,,,
+                0;
+
+[Assembly]
+        Object_Name = "Assembly Object";
+        Object_Class_Code = 0x04;
+        Number_Of_Static_Instances = 2;
+        Assem100 =
+                "Entradas do CLP: saidas digitais, estado, posicao e soft signals do robo (T->O)",
+                "",
+                34,
+                0x0000,
+                ,,
+                16,Param1,
+                16,Param2,
+                16,Param3,
+                16,Param4,
+                16,Param5,
+                16,Param6,
+                16,Param7,
+                16,Param8,
+                16,Param9,
+                16,Param10,
+                16,Param11,
+                16,Param12,
+                16,Param13,
+                16,Param14,
+                16,Param15,
+                16,Param16,
+                16,Param17;
+        Assem150 =
+                "Saidas do CLP: soft signals 2033-2048 e q_int do robo (O->T)",
+                "",
+                10,
+                0x0001,
+                ,,
+                16,Param18,
+                16,Param19,
+                16,Param20,
+                16,Param21,
+                16,Param22;
+
+[Connection Manager]
+        Revision = 1;
+        Object_Name = "Connection Manager Object";
+        Object_Class_Code = 0x06;
+        MaxInst = 1;
+        Number_Of_Static_Instances = 1;
+        Max_Number_Of_Dynamic_Instances = 0;
+        Connection1 =
+                0x84010002,
+                0x44640405,
+                Param23,10,Assem150,
+                Param23,34,Assem100,
+                ,,
+                0,,
+                "Exclusive Owner (34 bytes de entrada, 10 de saida)",
+                "",
+                "20 04 24 01 2C 96 2C 64";
+
+[Capacity]
+        MaxIOConnections = 1;
+        MaxMsgConnections = 6;
+        TSpec1 = TxRx, 34, 1000;
+        TSpec2 = TxRx, 10, 1000;

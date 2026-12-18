@@ -122,6 +122,7 @@ Todo cartão tem o botão **Restaurar original**, que volta o simulador ao estad
 | 192.168.100.27 | Célula do UR5e: Modbus TCP na 502 das esteiras, máquina e sensores (IP adicional do mesmo simulador) |
 | 192.168.100.30 | Robô industrial KUKA KR AGILUS (EtherNet/IP + Modbus TCP na 502) |
 | 192.168.100.31 | Robô Yaskawa GP25 · solda MAG (EtherNet/IP + Modbus TCP na 502) |
+| 192.168.100.40 | Robô SCARA Omron i4L (robô em EtherNet/IP + processo em Modbus TCP na 502) |
 | — | Sistema de Incêndio + Soft SSW-05: cliente Modbus TCP, não ocupa IP (conecta no CLP) |
 | — | Bancada didática WEG CFW500 e Bancada didática Soft-Starter SSW05: sem CLP e sem rede, não ocupam IP |
 | — | Estação de bombeamento TQ-01: cliente OPC UA, não ocupa IP (conecta no CLP, porta 4840) |
@@ -165,6 +166,7 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Robô industrial KUKA KR AGILUS | 3300 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .30; sem a rede virtual, 5020). **8300**: realidade virtual no celular (HTTPS, porta da tela + 5000, em todas as placas) |
 | Robô Yaskawa GP25 · solda MAG | 3310 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .31; sem a rede virtual, 5020). **8310**: realidade virtual no celular (HTTPS, porta da tela + 5000, em todas as placas) |
 | AMR KMP 600P com KUKA.AMR Fleet | 3460 | 127.0.0.46:502 (CLP de demonstração; reserva 127.0.0.1:1502 a 1506). **8460**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
+| Robô SCARA Omron i4L | 3480 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .40; sem a rede virtual, 5020) |
 
 Simulador novo: porta de tela livre nesta tabela (de preferência entre 3401 e 3999) e, se tiver CLP de teste Modbus,
 um bloco de loopback livre que não cruze com os de cima (ex.: 127.0.0.201 a .229), sempre na porta 502. Ao adicionar um simulador cuja porta de tela já é de

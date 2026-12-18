@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<script>try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) {}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Guia · Robô SCARA Omron i4L</title><link rel="icon" href="favicon.svg">
+<style>body{font:15px/1.55 "Segoe UI",system-ui,Arial,sans-serif;max-width:920px;margin:0 auto;padding:24px;color:#1c2128;background:#f6f7f8}h1{font-size:26px}h2{margin-top:34px;border-bottom:2px solid #d6dbe0;padding-bottom:4px}h3{margin-top:22px}img{max-width:100%;border:1px solid #cfd5db;border-radius:6px}table{border-collapse:collapse;width:100%;font-size:13.5px;margin:10px 0}th,td{border:1px solid #cfd5db;padding:5px 8px;text-align:left;vertical-align:top}th{background:#e7ebef}code{background:#e7ebef;padding:1px 5px;border-radius:4px;font:13px Consolas,monospace}pre{background:#11151a;color:#dfe6ee;padding:12px;border-radius:8px;overflow:auto}pre code{background:none;color:inherit;padding:0}blockquote{border-left:4px solid #2f7fe0;margin:10px 0;padding:6px 12px;background:#eaf2fc}</style></head>
+<body><div id="g">Carregando o guia…</div>
+<script>
+const esc = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const inl = (t) => esc(t).replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="$2">').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>');
+function md(src) {
+  const L = src.replace(/\r/g, '').split('\n'); let h = '', i = 0, lista = null;
+  const fecha = () => { if (lista) { h += `</${lista}>`; lista = null; } };
+  while (i < L.length) {
+    const l = L[i];
+    if (l.startsWith('```')) { fecha(); let c = ''; i++; while (i < L.length && !L[i].startsWith('```')) c += L[i++] + '\n'; h += `<pre><code>${esc(c)}</code></pre>`; i++; continue; }
+    if (/^\|/.test(l) && /^\|[\s:|-]+\|?$/.test(L[i + 1] || '')) { fecha(); const cel = (x) => x.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()); h += '<table><tr>' + cel(l).map((c) => `<th>${inl(c)}</th>`).join('') + '</tr>'; i += 2; while (i < L.length && /^\|/.test(L[i])) h += '<tr>' + cel(L[i++]).map((c) => `<td>${inl(c)}</td>`).join('') + '</tr>'; h += '</table>'; continue; }
+    const t = /^(#{1,4})\s+(.*)$/.exec(l); if (t) { fecha(); h += `<h${t[1].length}>${inl(t[2])}</h${t[1].length}>`; i++; continue; }
+    const o = /^\s*(\d+)\.\s+(.*)$/.exec(l), u = /^\s*[-*]\s+(.*)$/.exec(l);
+    if (o || u) { const tp = o ? 'ol' : 'ul'; if (lista !== tp) { fecha(); h += `<${tp}>`; lista = tp; } h += `<li>${inl(o ? o[2] : u[1])}</li>`; i++; continue; }
+    if (l.startsWith('>')) { fecha(); h += `<blockquote>${inl(l.replace(/^>\s?/, ''))}</blockquote>`; i++; continue; }
+    if (!l.trim()) { fecha(); i++; continue; }
+    fecha(); h += `<p>${inl(l)}</p>`; i++;
+  }
+  fecha(); return h;
+}
+fetch('GUIA.md').then((r) => r.text()).then((t) => { document.getElementById('g').innerHTML = md(t); }).catch(() => { document.getElementById('g').textContent = 'Não consegui abrir o guia.'; });
+</script></body></html>
