@@ -28,7 +28,7 @@ Este simulador **não usa rede** nem CLP externo.
 A tela tem três partes:
 
 1. **Lateral**, com as abas *Sensores* (catálogo e estações), *Ajuste* (trimpot, chave, Teach, TUNE, distância, animação de funcionamento), *Esteira* (peças e contagem) e *Missões*.
-2. **Cena 3D**, com os botões de vista (geral, sensores, E1 a E4, expulsor, painel e S7-1200). As botoeiras do painel 3D funcionam com o mouse.
+2. **Cena 3D**, com os botões de vista (geral, sensores, E1 a E4, expulsor, painel e S7-1200) e o botão **Realidade virtual** (seção 9). As botoeiras do painel 3D funcionam com o mouse.
 3. **Parte de baixo**, com *Ligação elétrica* e *Programa Ladder*. Os três botões à direita mudam o tamanho: só 3D, dividido ou só a parte de baixo.
 
 ## 2. Mapa de dados: os endereços do S7-1200
@@ -598,10 +598,159 @@ O progresso fica guardado no navegador.
 | 10 | Separar o metal |
 | 11 | Garrafa cheia ou vazia com capacitivo |
 
-## 9. Usar no HUB
+## 9. Realidade virtual no celular
+
+Com um celular e um óculos tipo VR Box, o aluno fica **dentro do laboratório**: vê a mesma bancada que está aberta no PC, ao vivo, chega perto e **mexe nela pelo olhar**.
+A turma acompanha pelo projetor, com o botão **Ver o que o óculos vê**.
+
+![O que aparece no celular: uma imagem para cada olho](guia/vr-dois-olhos.jpg)
+
+### 9.1 O que precisa
+
+- Um celular com giroscópio (Android ou iPhone) e um óculos tipo VR Box ou Cardboard.
+- O celular no **mesmo Wi-Fi** do computador.
+- O simulador aberto pelo **HUB** ou pelo **`INICIAR_REALIDADE_VIRTUAL.bat`**. Esse arquivo precisa do Node.js: rode o `INSTALAR.bat` uma vez.
+- As portas **3360** e **8360** liberadas no firewall do Windows (o `INSTALAR.bat` pergunta).
+- Controle Bluetooth é opcional. Sem ele, tudo se faz pelo olhar.
+
+Aberto com dois cliques no arquivo (`INICIAR_SIMULADOR.bat`), o simulador funciona como sempre, mas não há servidor para o celular se ligar: o botão **Realidade virtual** só mostra um aviso.
+A bancada guardada num jeito de abrir não aparece no outro (o navegador guarda cada endereço separado).
+
+### 9.2 Como entrar
+
+1. No PC, clique em **Realidade virtual**, na barra de vistas da cena 3D. Abre uma janela com um QR Code.
+2. Escolha como a pessoa vai comandar: **pelo olhar** (sem controle) ou **pelo controle Bluetooth**.
+3. Aponte a câmera do celular para o QR Code e abra o endereço.
+4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com certificado próprio. No Android, toque em **Avançado** e **Continuar**. No iPhone, **Mostrar detalhes** e **visitar este site**. Aparece uma vez.
+5. Na tela de preparo, confira os avisos (bancada ligada, cena carregada, comandos liberados) e toque em **Entrar com o óculos**.
+6. Deite o celular e encaixe no óculos.
+
+Sem óculos também funciona: toque em **Ver sem óculos** e mova o celular para olhar em volta.
+
+![A janela do PC, com o QR Code e a chave do professor](guia/vr-janela.png)
+
+![A tela de preparo, no celular](guia/vr-preparo.png)
+
+**Deixe a tela do simulador aberta e visível no PC.** É ela que roda a simulação. Minimizada ou em outra aba, a bancada do óculos para.
+
+### 9.3 Andar e escolher
+
+**Pelo olhar (sem controle):** olhe para os seus pés. Aparece um menu com seis botões. Ficar olhando um botão por 1 segundo escolhe.
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | Leva ao próximo ponto de observação |
+| Painel | Mostra ou esconde o painel de informações (fonte, CLP, esteira, saída de cada sensor, contagem). Ele fica à esquerda: vire um pouco a cabeça |
+| Andar / Parar | Anda para onde você olha, até escolher Parar. Não atravessa a esteira, o painel elétrico nem as paredes |
+| Recentrar | Põe a cena de volta à sua frente |
+| Etiquetas | Mostra ou esconde as etiquetas das estações e do S7-1200 |
+| Multímetro | Pega ou guarda o multímetro |
+
+![O menu do olhar, aos pés](guia/vr-menu.jpg)
+
+**Pelo controle Bluetooth:** o joystick anda na direção do olhar e gira para os lados.
+
+| Botão (nos controles mais comuns) | O que faz |
+|---|---|
+| A | Próximo ponto |
+| B | Painel de informações |
+| C (ou X) | Aciona na hora o que está na mira |
+| D (ou Y) | Recentrar |
+| Gatilho esquerdo | Ponto anterior |
+| Gatilho direito, segurado | Correr |
+
+Com o controle, o olhar de 1 segundo também aciona. No computador, para testar: setas ou W A S D andam, Enter troca de ponto, F aciona, M pega o multímetro, P mostra o painel, R recentra, E esconde as etiquetas e Esc sai.
+
+Tocar na tela, a qualquer momento, mostra **Próximo ponto**, **Recentrar** e **Sair**.
+
+### 9.4 Mexer na bancada pelo olhar
+
+No centro da imagem há uma mira. Chegue perto (até 1,5 m, a distância do braço), ponha a mira no alvo e espere 1 segundo: o arco verde enche e o alvo é acionado.
+De longe aparece **chegue mais perto** e nada acontece. Continuar olhando não repete: para acionar de novo, desvie o olhar e volte.
+
+| Olhe para | O que acontece |
+|---|---|
+| Botoeira **B1** ou **B2** | Um toque no botão, como o clique do mouse |
+| Disjuntor **Q1** | Liga ou desliga a fonte de 24 V |
+| Um **sensor** (ou o amplificador de fibra) | Abre o quadro de ajuste daquele sensor |
+| O **multímetro** amarelo, no painel | Pega o multímetro. Olhar de novo guarda |
+
+O que você aciona acontece **de verdade na bancada do PC**, e a tela de lá mostra um aviso "Pelo óculos: …".
+
+**Quadro de ajuste.** Mostra o modelo, o valor atual e se a saída está ligada. Os botões são os ajustes que aquele sensor tem: sensibilidade, alcance, corte, chave L/D, Teach ou as teclas do amplificador (TUNE, limiar, MODE, L/D). Ficar olhando um botão de **+** ou **−** repete o passo. **Fechar** fecha; olhar para fora por uns 2 segundos também.
+
+![O quadro de ajuste de um sensor, aberto pelo olhar](guia/vr-ajuste.jpg)
+
+**Multímetro.**
+
+1. Vá ao ponto **Bornes do S7-1200, de perto**.
+2. Olhe 1 segundo para o multímetro (ou escolha **Multímetro** no menu). Aparecem pontos azuis nos bornes.
+3. Olhe 1 segundo para um ponto: vai a ponta **vermelha**.
+4. Olhe para outro ponto: vai a ponta **preta**. A leitura aparece junto do multímetro.
+5. Daí em diante a preta fica e a vermelha muda de ponto, como numa medição de verdade com a preta no 0 V.
+
+![Multímetro pelo olhar: ponta vermelha no +24 V, preta no 0 V](guia/vr-multimetro.jpg)
+
+**O que o óculos não faz:** não põe nem tira fio, não instala sensor, não mexe no programa Ladder e não zera nada. Isso continua na tela do PC.
+
+### 9.5 A chave do professor
+
+Na janela do QR Code há a caixa **Quem está de óculos pode comandar a bancada**. Ela vem marcada.
+Desmarcada, quem está de óculos continua vendo tudo e usando o multímetro, mas não aciona botoeira, disjuntor nem ajuste. Vale para todos os óculos ligados, na hora.
+
+### 9.6 Pontos de observação
+
+| Nº | Ponto | Para quê |
+|---|---|---|
+| 1 | Visão geral da bancada | É onde a pessoa começa: a bancada inteira à frente |
+| 2 | Painel elétrico (botoeiras, disjuntor e S7-1200) | Alcança as botoeiras B1 e B2, o disjuntor Q1 e o multímetro |
+| 3 | Bornes do S7-1200, de perto (para o multímetro) | Bem de perto, para pôr as pontas do multímetro |
+| 4 | Estações E1 e E2, de perto | Alcança os sensores das estações E1 e E2, para ajustar |
+| 5 | Estações E3 e E4, de perto | Alcança os sensores das estações E3 e E4, para ajustar |
+| 6 | Expulsor e caixas | O cilindro empurrando a peça e as duas caixas |
+| 7 | Do alto | A linha inteira vista de cima |
+| 8 | Carona na peça | Acompanha a peça na esteira e vê o feixe de cada sensor bater nela. Na carona não se aciona nada |
+
+Em qualquer ponto dá para sair andando. A carona acompanha a peça da entrada até antes do expulsor.
+
+### 9.7 Mostrar para a turma
+
+Com um celular ligado, o botão **Ver o que o óculos vê** (na janela e na barra de vistas) põe a cena 3D do PC na cabeça de quem está de óculos, ao vivo. Uma faixa mostra em que ponto a pessoa está. Qualquer botão de vista sai do espelho.
+
+O espelho mostra a cena e para onde a pessoa olha. A mira, o quadro de ajuste, os avisos e as pontas do multímetro só aparecem no óculos.
+
+![A tela do PC mostrando o que o óculos vê](guia/vr-espelho.png)
+
+### 9.8 Problemas com a realidade virtual
+
+| O que acontece | O que fazer |
+|---|---|
+| O botão diz que a realidade virtual não funciona | O simulador foi aberto pelo arquivo. Abra pelo HUB ou pelo `INICIAR_REALIDADE_VIRTUAL.bat` |
+| A janela diz que a realidade virtual não iniciou | A porta 8360 está em uso por outro programa. A janela mostra o motivo |
+| O celular não abre o endereço | Confira se está no mesmo Wi-Fi. Escolha outro endereço na lista da janela. Libere as portas no firewall (`INSTALAR.bat`). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, use um roteador próprio |
+| Aparece "a conexão não é particular" | É esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site) |
+| Abre, mas a imagem não acompanha a cabeça | A página foi aberta por `http://`, digitada à mão. Use o QR Code. No iPhone, permita "Movimento e orientação" quando perguntar |
+| Vejo duas imagens que não fecham | Na tela de preparo, Ajustes → distância entre as lentes |
+| A bancada do óculos parou | A tela do simulador no PC foi minimizada ou está em outra aba. Deixe-a visível |
+| Olho para o botão e nada acontece | Chegue mais perto (até 1,5 m). Se aparecer "o professor desligou os comandos", marque a caixa na janela do QR Code |
+| "A tela do PC não respondeu" | Possível causa: o PC está sobrecarregado e demorou mais de 2,5 s. Tente de novo; se repetir, em **Imagem**, escolha *leve* |
+| É difícil acertar um borne com o multímetro | Use o ponto **Bornes do S7-1200, de perto** e apoie a cabeça. Os bornes são pequenos de verdade |
+| A realidade virtual está "com a outra janela" | O simulador está aberto duas vezes no PC. Feche uma |
+
+### 9.9 O que é aproximação na realidade virtual
+
+- A cabeça só gira (giroscópio). Para andar, use o menu, o controle ou os pontos de observação.
+- O estado da bancada chega ao óculos 20 vezes por segundo.
+- Não há correção da distorção das lentes. Nos óculos comuns isso curva um pouco as bordas.
+- As pontas do multímetro postas pelo óculos não aparecem na tela do PC, nem no espelho.
+- O comando do óculos passa pela tela do PC. Em rede ou PC lento, pode levar uma fração de segundo.
+- Os testes foram feitos com um celular emulado no computador. Com celular, óculos e controle de verdade, o primeiro teste é o seu.
+
+## 10. Usar no HUB
 
 1. Abra o HUB e clique no cartão **Bancada de sensores industriais**.
 2. Não há rede para configurar. O cartão não pede IP.
+   A realidade virtual (seção 9) usa a porta 8360, além da 3360 da tela.
 3. O que você monta (sensores, fios, ajustes e programa) fica guardado na pasta `data` do simulador.
 4. **Restaurar original**, no HUB, apaga essa pasta e as missões cumpridas.
 
@@ -614,8 +763,9 @@ Não precisa de Node, de instalação nem de internet. Dá para copiar só esse 
 - O que você fez (sensores instalados, fios, ajustes e programa Ladder) fica guardado **no navegador daquele computador**. Em outro computador, ou em outro navegador, a bancada começa do zero.
 - No HUB, o botão *Restaurar original* apaga o que foi guardado.
 - Use um navegador atual (Edge, Chrome ou Firefox).
+- A **realidade virtual** não funciona nesse jeito de abrir. Para ela, use o HUB ou o `INICIAR_REALIDADE_VIRTUAL.bat` (seção 9).
 
-## 10. Problemas comuns
+## 11. Problemas comuns
 
 | Sintoma | Causa provável | Solução |
 |---|---|---|
@@ -633,7 +783,7 @@ Não precisa de Node, de instalação nem de internet. Dá para copiar só esse 
 | LED da saída piscando | Curto na saída | Tire o fio preto do potencial fixo |
 | Quero começar do zero | | **Restaurar original**, no HUB |
 
-## 11. O que é dado de catálogo e o que é aproximação
+## 12. O que é dado de catálogo e o que é aproximação
 
 **De catálogo:** alcance nominal, distância mínima, alvo padrão, tipo de luz, polarização, tipo de saída, cores e funções dos fios,
 indicadores, forma de ajuste, Sn dos indutivos, distância segura de 0,81 Sn, fatores de redução do aço, inox e alumínio.

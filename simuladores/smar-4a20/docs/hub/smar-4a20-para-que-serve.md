@@ -34,3 +34,19 @@ Copie este arquivo para `hub/conhecimento/curado/` ao integrar o simulador no HU
 ## Motor de indução (B-101 e M-101)
 
 **Para que serve:** aciona a bomba de descarga e o agitador. É trifásico, com rotor de gaiola de esquilo. A vista Motor mostra as 28 peças em vista explodida.
+
+## Painel local PL-101 (no 3D)
+
+**Para que serve:** é a porta de comando do skid. Tem os botões LIGA e DESLIGA, o cogumelo de EMERGÊNCIA, os sinaleiros, a IHM e as tomadas de medição.
+**Como usar:** clique na vista Painel (tecla 8) e aperte os comandos no próprio 3D. LIGA e DESLIGA são de impulso (valem enquanto o clique está seguro). O cogumelo trava com um clique e solta com outro. Os mesmos comandos estão na aba Operação.
+
+## Multímetro (na aba e no 3D)
+
+**Para que serve:** medir a malha 4–20 mA como na oficina.
+**Como ligar:** em mA, as pontas vão aos bornes TEST do instrumento (mede sem abrir a malha). Em V, vão aos bornes + e − (24 V menos a queda na carga; o transmissor precisa de 12 V). Para 1 a 5 V, vão às tomadas de medição do painel, no resistor de 250 Ω daquele sinal. No 3D, clique em "Medir no 3D" ou na tampa de trás do instrumento; clique no seletor do multímetro para trocar a medida.
+
+## Realidade virtual no celular
+
+**Para que serve:** ver o skid por dentro do galpão, com o celular num óculos tipo VR Box, e treinar o ajuste local dos instrumentos Smar sem sair do lugar.
+**Como ligar:** clique em "Realidade virtual" na tela do simulador, escolha o comando (pelo olhar ou pelo controle Bluetooth) e aponte a câmera do celular para o QR Code. O celular precisa estar no mesmo Wi-Fi do PC. O endereço é https na porta 8470; o aviso de "conexão não é particular" é esperado.
+**Como mexer:** olhar para os pés abre o menu. Perto de um instrumento aparecem o visor ampliado e os botões "Girar plaqueta", "Chave em Z" e "Chave em S"; ficar olhando 1 segundo aciona. No painel local, olhe para LIGA, DESLIGA ou EMERGÊNCIA. A caixa "O que o óculos pode fazer", na janela do QR Code, desliga a interação: aí o óculos só observa.

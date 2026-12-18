@@ -9,7 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { criarMotor, centroDaPeca } from './motor.js';
 
 import { V, EIXO_Y, BASE, ESC, mat, M, RAIO_X, cil, caixa, esfera, entre, tubo, flange } from './pecas.js';
-import { ambiente, plataforma, detalhesTanque, estacoes, eletrica, bombaCentrifuga, painelEletrico, fundir } from './industria.js';
+import { ambiente, plataforma, detalhesTanque, estacoes, eletrica, bombaCentrifuga, painelEletrico, fundir, fechamento } from './industria.js';
 
 /** partículas que correm por uma tubulação para mostrar a vazão */
 class Fluxo {
@@ -40,17 +40,20 @@ function carcaca301(tag) {
   // corpo em alumínio injetado, com dois compartimentos: eletrônica e visor na frente, borneira atrás
   const corpo = cil(0.085, 0.125, M.azulSmar, 40); corpo.rotation.x = Math.PI / 2; g.add(corpo);
   // tampas rosqueadas, com ressaltos para o aperto e parafuso de trava
+  const tampaTras = new THREE.Group(); g.add(tampaTras);                          // sai rosqueando para dar acesso à borneira
   for (const lado of [1, -1]) {
-    const t = cil(0.094, 0.058, M.azulSmar, 40); t.rotation.x = Math.PI / 2; t.position.z = lado * 0.089; g.add(t);
-    const chanfro = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 8, 40), M.azulSmar); chanfro.position.z = lado * 0.118; g.add(chanfro);
+    const onde = lado > 0 ? g : tampaTras;
+    const t = cil(0.094, 0.058, M.azulSmar, 40); t.rotation.x = Math.PI / 2; t.position.z = lado * 0.089; onde.add(t);
+    const chanfro = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 8, 40), M.azulSmar); chanfro.position.z = lado * 0.118; onde.add(chanfro);
     for (let i = 0; i < 12; i++) {
       const a = i / 12 * Math.PI * 2; if (Math.sin(a) > 0.8) continue;                 // sem ressalto no topo: ali gira a plaqueta
-      const r = caixa(0.03, 0.012, 0.046, M.azulSmar); r.position.set(Math.cos(a) * 0.097, Math.sin(a) * 0.097, lado * 0.089); r.rotation.z = a + Math.PI / 2; g.add(r);
+      const r = caixa(0.03, 0.012, 0.046, M.azulSmar); r.position.set(Math.cos(a) * 0.097, Math.sin(a) * 0.097, lado * 0.089); r.rotation.z = a + Math.PI / 2; onde.add(r);
     }
     const trava = cil(0.006, 0.016, M.inox, 8); trava.position.set(0.045, -0.083, lado * 0.058); g.add(trava);
   }
   // tampa traseira cega, com nervura
-  const nerv = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.005, 6, 28), M.azulSmar); nerv.position.z = -0.119; g.add(nerv);
+  const nerv = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.005, 6, 28), M.azulSmar); nerv.position.z = -0.119; tampaTras.add(nerv);
+  tampaTras.traverse(o => { if (o.isMesh) o.userData.acao = { tipo: 'tampa' }; });
   // tampa dianteira com visor: moldura, LCD (textura em canvas) e vidro
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -102,8 +105,25 @@ function carcaca301(tag) {
   // por dentro (aparece no Raio-X): placa eletrônica atrás do visor e borneira do lado oposto
   const ci = cil(0.07, 0.004, M.placaCi, 24); ci.rotation.x = Math.PI / 2; ci.position.z = 0.07; g.add(ci);
   const cpu = caixa(0.03, 0.03, 0.008, M.preto); cpu.position.set(0.01, 0, 0.062); g.add(cpu);
-  const borneira = caixa(0.08, 0.035, 0.03, M.preto); borneira.position.set(0, -0.01, -0.07); g.add(borneira);
-  for (const x of [-0.025, 0, 0.025]) { const b = cil(0.006, 0.012, M.ouro, 10); b.rotation.x = Math.PI / 2; b.position.set(x, -0.01, -0.088); g.add(b); }
+  // borneira, no lado oposto ao visor: bornes de alimentação (+ e −) e bornes de TESTE (medem a corrente sem abrir a malha)
+  const rosca = new THREE.Mesh(new THREE.TorusGeometry(0.081, 0.004, 6, 40), M.inox); rosca.position.z = -0.0635; g.add(rosca);
+  const isol = cil(0.074, 0.014, M.preto, 32); isol.rotation.x = Math.PI / 2; isol.position.z = -0.068; g.add(isol);
+  const tb = document.createElement('canvas'); tb.width = tb.height = 256; const b2 = tb.getContext('2d');
+  b2.fillStyle = '#16191c'; b2.beginPath(); b2.arc(128, 128, 127, 0, 7); b2.fill(); b2.fillStyle = '#e8eef5'; b2.textAlign = 'center';
+  b2.font = 'bold 40px sans-serif'; b2.fillText('+', 62, 48); b2.fillText('−', 194, 48); b2.font = 'bold 22px sans-serif'; b2.fillText('4–20 mA', 128, 118); b2.fillText('TEST', 128, 160);
+  const rotB = new THREE.Mesh(new THREE.CircleGeometry(0.072, 32), new THREE.MeshStandardMaterial({ map: texSrgb(tb), roughness: 0.7 })); rotB.rotation.y = Math.PI; rotB.position.z = -0.0755; g.add(rotB);
+  const borne = (x, y) => {
+    const b = cil(0.009, 0.01, M.ouro, 12); b.rotation.x = Math.PI / 2; b.position.set(x, y, -0.079); g.add(b);
+    const fenda = caixa(0.012, 0.002, 0.002, M.escuro); fenda.position.set(x, y, -0.0845); g.add(fenda); return b;
+  };
+  Object.assign(g.userData.ajuste, { tampaTras, tampaAberta: false, t: 0, bornes: { mais: borne(0.036, 0.03), menos: borne(-0.036, 0.03), t1: borne(0.022, -0.034), t2: borne(-0.022, -0.034) } });
+  // menos chamadas de desenho: o que não se mexe nem é clicável vira uma malha por material (a tampa traseira, outra)
+  const marcar = (o, v) => o.traverse(x => { if (x.isMesh) x.userData.dinamico = v; });
+  for (const o of [pivo, chave, tampaTras, ...Object.values(g.userData.ajuste.bornes)]) marcar(o, true);
+  g.traverse(x => { if (x.isMesh && x.userData.acao) x.userData.dinamico = true; });
+  fundir(g);
+  marcar(tampaTras, false); fundir(tampaTras);
+  tampaTras.traverse(o => { if (o.isMesh) { o.userData.acao = { tipo: 'tampa' }; o.userData.dinamico = true; } });
   g.userData.tag = tag; g.userData.lcd = { cv, tex, ultimo: '' };
   g.scale.setScalar(1.5);
   return g;
@@ -136,16 +156,46 @@ function desenharLcd(lcdObj, lcd) {
   lcdObj.tex.needsUpdate = true;
 }
 
+/** Tela da IHM do painel: mostra o que um CLP bem programado veria (escala de 4–20 mA e falha NE43). */
+function desenharIhm(ihm, e) {
+  const pct = m => Math.min(Math.max((m - 4) / 16 * 100, 0), 100), falha = m => m <= 3.65 || m >= 20.95;
+  const L = [['NÍVEL', 'LIT-101', pct(e.aiMa[0]).toFixed(0) + ' %', falha(e.aiMa[0])], ['VAZÃO', 'FIT-102', (pct(e.aiMa[1]) * 0.2).toFixed(1) + ' m³/h', falha(e.aiMa[1])],
+    ['TEMP.', 'TIT-103', pct(e.aiMa[2]).toFixed(1) + ' °C', falha(e.aiMa[2])], ['ÁGUA', 'LV-104', pct(e.aoMa[0]).toFixed(0) + ' %', false], ['VAPOR', 'TV-105', pct(e.aoMa[1]).toFixed(0) + ' %', false]];
+  const chave = JSON.stringify([L, e.do]);
+  if (chave === ihm.ultimo) return;
+  ihm.ultimo = chave;
+  const c = ihm.cv.getContext('2d');
+  c.fillStyle = '#0b1420'; c.fillRect(0, 0, 400, 240);
+  c.fillStyle = e.do.LAMP_ALARME ? '#b91c1c' : '#1f6feb'; c.fillRect(0, 0, 400, 30);
+  c.fillStyle = '#fff'; c.font = 'bold 16px sans-serif'; c.textAlign = 'left'; c.fillText('TQ-101 · AQUECIMENTO', 10, 21);
+  c.textAlign = 'right'; c.fillText(e.do.LAMP_ALARME ? 'ALARME' : e.do.LAMP_OPERACAO ? 'EM OPERAÇÃO' : 'PARADO', 390, 21);
+  const n = pct(e.aiMa[0]) / 100;                                    // tanque com o nível
+  c.strokeStyle = '#9fb0c0'; c.lineWidth = 3; c.strokeRect(22, 50, 84, 150);
+  c.fillStyle = '#2f9bff'; c.fillRect(24, 198 - 146 * n, 80, 146 * n);
+  c.fillStyle = '#fff'; c.font = 'bold 18px monospace'; c.textAlign = 'center'; c.fillText(L[0][2], 64, 130);
+  c.font = '13px sans-serif'; c.fillStyle = '#9fb0c0'; c.fillText('TQ-101', 64, 218);
+  L.forEach(([nome, tag, valor, f], k) => {
+    const y = 62 + k * 28;
+    c.textAlign = 'left'; c.font = '14px sans-serif'; c.fillStyle = '#9fb0c0'; c.fillText(nome, 128, y); c.fillText(tag, 196, y);
+    c.textAlign = 'right'; c.font = 'bold 17px monospace'; c.fillStyle = f ? '#ff6b6b' : '#e6ebf0'; c.fillText(f ? 'FALHA' : valor, 390, y);
+  });
+  [['B-101', e.do.BOMBA_B101, 128], ['M-101', e.do.AGITADOR_M101, 262]].forEach(([nome, lig, x]) => {
+    c.fillStyle = lig ? '#22c55e' : '#3a434d'; c.beginPath(); c.arc(x + 8, 214, 8, 0, 7); c.fill();
+    c.fillStyle = '#e6ebf0'; c.font = '14px sans-serif'; c.textAlign = 'left'; c.fillText(`${nome} ${lig ? 'ligado' : 'parado'}`, x + 22, 219);
+  });
+  ihm.tex.needsUpdate = true;
+}
+
 /** LD301: carcaça + célula capacitiva entre dois flanges de processo. tipo 'dp' leva manifold de 3 vias; 'nivel' leva flange de nível. */
-function ld301(tag, tipo) {
-  const g = new THREE.Group(), car = carcaca301(tag); g.add(car);
+function ld301(tag, tipo, giro = 0, ladoMM = 1) {
+  const g = new THREE.Group(), car = carcaca301(tag); car.rotation.y = giro; g.add(car); g.userData.carcaca = car; g.userData.ladoMM = ladoMM;
   const y = -0.33, DX = 0.0675;                                                     // tomadas de processo a 54 mm entre centros
   const cap = cil(0.085, 0.075, M.celula); cap.rotation.z = Math.PI / 2; cap.position.y = y; g.add(cap);      // célula capacitiva
   // por dentro da célula (Raio-X): diafragma sensor entre duas placas fixas, no fluido de enchimento
   const diaf = cil(0.066, 0.004, M.ouro, 28); diaf.rotation.z = Math.PI / 2; diaf.position.y = y; g.add(diaf);
   for (const x of [-0.024, 0.024]) { const pf = cil(0.05, 0.006, M.preto, 24); pf.rotation.z = Math.PI / 2; pf.position.set(x, y, 0); g.add(pf); }
   const oleo = cil(0.074, 0.06, M.oleo, 24); oleo.rotation.z = Math.PI / 2; oleo.position.y = y; oleo.castShadow = false; g.add(oleo);
-  g.userData.diafragma = diaf;
+  g.userData.diafragma = diaf; diaf.traverse(x => { x.userData.dinamico = true; });
   // flanges ovais de processo, com tomada 1/4 NPT embaixo e válvula de dreno/purga em cima
   for (const lado of [-1, 1]) {
     const f = cil(0.105, 0.05, M.aco, 32); f.rotation.z = Math.PI / 2; f.scale.set(1, 1, 0.82); f.position.set(lado * DX, y, 0); g.add(f);
@@ -170,21 +220,24 @@ function ld301(tag, tipo) {
     const col = cil(0.075, 0.12, M.inox, 24); col.rotation.x = Math.PI / 2; col.position.set(0, y, -0.12); g.add(col);
     const ext = cil(0.09, 0.08, M.aco); ext.rotation.x = Math.PI / 2; ext.position.set(0, y, -0.3); g.add(ext);
   }
+  fundir(g);                                                          // corpo fixo: uma malha por material
   g.userData.tag = tag; g.userData.lcd = car.userData.lcd; g.userData.ajuste = car.userData.ajuste; g.scale.setScalar(ESC);
   return g;
 }
 /** TT301: carcaça montada direto no poço, com niple, união e a cabeça do sensor Pt100. */
-function tt301(tag) {
-  const g = new THREE.Group(), car = carcaca301(tag); g.add(car);
+function tt301(tag, giro = 0, ladoMM = 1) {
+  const g = new THREE.Group(), car = carcaca301(tag); car.rotation.y = giro; g.add(car); g.userData.carcaca = car; g.userData.ladoMM = ladoMM;
+  g.userData.mmY = 0.2;                                               // o eletroduto sai desse lado: o multímetro fica acima dele
   const niple = cil(0.03, 0.1, M.inox); niple.position.y = -0.2; g.add(niple);
   const uniao = cil(0.05, 0.05, M.inox, 6); uniao.position.y = -0.25; g.add(uniao);
   const niple2 = cil(0.028, 0.08, M.inox); niple2.position.y = -0.3; g.add(niple2);
+  fundir(g);                                                          // corpo fixo: uma malha por material
   g.userData.tag = tag; g.userData.lcd = car.userData.lcd; g.userData.ajuste = car.userData.ajuste; g.scale.setScalar(ESC);
   return g;
 }
 /** FY301: carcaça sobre o transdutor pneumático (piezo + carretel), com manômetros e conexões 1/4 NPT. */
-function fy301(tag) {
-  const g = new THREE.Group(), car = carcaca301(tag); g.add(car);
+function fy301(tag, giro = 0, ladoMM = 1) {
+  const g = new THREE.Group(), car = carcaca301(tag); car.rotation.y = giro; g.add(car); g.userData.carcaca = car; g.userData.ladoMM = ladoMM;
   const bloco = caixa(0.22, 0.15, 0.2, M.azulSmar); bloco.position.y = -0.235; g.add(bloco);
   const basePiezo = caixa(0.24, 0.03, 0.22, M.aco); basePiezo.position.y = -0.325; g.add(basePiezo);
   for (const [x, rot] of [[-0.06, 'IN'], [0.06, 'OUT']]) {                                                    // manômetros de alimentação e de saída (1/8 NPT)
@@ -196,6 +249,7 @@ function fy301(tag) {
   for (const [x, yy] of [[0.118, -0.21], [0.118, -0.26], [-0.118, -0.235]]) { const cn = cil(0.016, 0.02, M.ouro, 6); cn.rotation.z = Math.PI / 2; cn.position.set(x, yy, -0.03); g.add(cn); }   // entrada de ar, saída 1 e saída 2
   const resp = cil(0.012, 0.012, M.preto, 10); resp.position.set(0, -0.345, 0.06); g.add(resp);                 // respiro
   const sup = caixa(0.26, 0.2, 0.012, M.aco); sup.position.set(0, -0.26, -0.115); g.add(sup);                    // suporte de montagem na torre da válvula
+  fundir(g);                                                          // corpo fixo: uma malha por material
   g.userData.tag = tag; g.userData.lcd = car.userData.lcd; g.userData.ajuste = car.userData.ajuste; g.scale.setScalar(ESC);
   return g;
 }
@@ -218,12 +272,12 @@ function valvulaControle(tagPos, corAtuador) {
   const topo = cil(0.05, 0.08, mAtu); topo.position.y = 0.82; g.add(topo);
   const haste = cil(0.013, 0.34, M.inox, 12); haste.position.y = 0.47; g.add(haste);
   const indicador = cil(0.045, 0.014, M.amarelo, 20); g.add(indicador);                                     // disco indicador de curso
-  const escala = caixa(0.012, 0.16, 0.05, M.painel); escala.position.set(0.1, 0.44, 0.03); g.add(escala);
-  const pos = fy301(tagPos); pos.position.set(0, 0.47, 0.1); g.add(pos);
+  const escala = caixa(0.012, 0.16, 0.05, M.painel); escala.position.set(-0.1, 0.44, 0.03); g.add(escala);
+  const pos = fy301(tagPos, Math.PI / 2, -1); pos.position.set(0, 0.47, 0.1); g.add(pos); pos.userData.ladoCam = -1;     // carcaça girada: visor de lado, borneira livre
   const braco = caixa(0.03, 0.03, 0.14, M.escuro); braco.position.set(0, 0.44, 0.07); g.add(braco);          // suporte do ímã / sensor Hall
   const ima = caixa(0.05, 0.018, 0.014, M.vermelho); ima.position.set(0, 0.44, 0.135); braco.add(ima); ima.position.set(0, 0, 0.06);
-  tubo([V(0.05, 0.37, 0.09), V(0.21, 0.37, 0.09), V(0.21, 0.66, 0.09)], 0.006, M.cobre, g);                  // saída 1 do posicionador → câmara do atuador
-  const niple = cil(0.012, 0.03, M.ouro, 6); niple.position.set(0.21, 0.665, 0.09); g.add(niple);
+  tubo([V(0.05, 0.37, 0.09), V(0.135, 0.37, 0.09), V(0.135, 0.37, -0.09), V(0.135, 0.66, -0.09)], 0.006, M.cobre, g);                  // saída 1 do posicionador → câmara do atuador
+  const niple = cil(0.012, 0.03, M.ouro, 6); niple.position.set(0.135, 0.665, -0.09); g.add(niple);
   g.userData.mover = p => { const y = 0.37 + 0.14 * p; indicador.position.y = y; haste.position.y = 0.47 + 0.14 * p - 0.07; braco.position.y = y; obturador.position.y = -0.02 + 0.09 * p; hasteInt.position.y = 0.13 + 0.09 * p; };
   g.userData.mover(0);
   g.userData.posicionador = pos;
@@ -232,37 +286,42 @@ function valvulaControle(tagPos, corAtuador) {
 
 // ============================================================ CENA
 export class Cena {
-  constructor(el, aoSelecionar, aoAcao) {
-    this.el = el; this.aoSelecionar = aoSelecionar; this.aoAcao = aoAcao || (() => {});
+  /**
+   * vr (opcional) = a página do celular chamando: { leve, pixelRatio, quadro(dt, t) }. A cena é a MESMA da tela do PC;
+   * no óculos só muda quem desenha o quadro (um olho de cada vez, em vr.js) e somem o mouse e os rótulos HTML.
+   */
+  constructor(el, aoSelecionar, aoAcao, vr = null) {
+    this.el = el; this.aoSelecionar = aoSelecionar || (() => {}); this.aoAcao = aoAcao || (() => {}); this.vr = vr; this.esp = null; this.espVolta = null; this.carregou = false;
     this.angB = 0; this.angAg = 0; this.explosao = 0; this.girarBancada = true; this.rotPecas = [];
     this.inst = {}; this.rotulos = {}; this.fluxos = {}; this.anim = { ag: 0, bomba: 0, vapor: [] };
     this.estado = null; this.parado = false;
 
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    const r = this.renderer = new THREE.WebGLRenderer({ antialias: !(vr && vr.leve), preserveDrawingBuffer: !vr });
+    r.setPixelRatio(vr ? vr.pixelRatio || 1 : Math.min(window.devicePixelRatio, 2));
+    r.shadowMap.enabled = !(vr && vr.leve); r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.88;
     el.appendChild(r.domElement);
     this.r2d = new CSS2DRenderer(); this.r2d.domElement.className = 'camada-rotulos'; el.appendChild(this.r2d.domElement);
+    if (vr) this.r2d.domElement.style.display = 'none';     // HTML não aparece em dois olhos: no óculos as etiquetas são sprites
 
     const s = this.scene = new THREE.Scene();
     s.background = new THREE.Color(0x23292f); s.fog = new THREE.Fog(0x23292f, 22, 48);
     s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture; s.environmentIntensity = 0.75;
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.03, 80);
     this.ctrl = new OrbitControls(this.camera, r.domElement);
-    this.ctrl.enableDamping = true; this.ctrl.maxPolarAngle = Math.PI * 0.495; this.ctrl.minDistance = 0.12; this.ctrl.maxDistance = 20;
+    this.ctrl.enabled = !vr; this.ctrl.enableDamping = true; this.ctrl.maxPolarAngle = Math.PI * 0.495; this.ctrl.minDistance = 0.12; this.ctrl.maxDistance = 20;
     const sol = new THREE.DirectionalLight(0xffffff, 2.2); sol.position.set(5, 9, 7); sol.castShadow = true;
     sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -8, right: 8, top: 7, bottom: -3, near: 1, far: 26 }); sol.shadow.bias = -0.0005;
     const contra = new THREE.DirectionalLight(0xffe2b8, 0.7); contra.position.set(-7, 5, -2);           // luz de enchimento, sem sombra
     s.add(sol, contra, new THREE.HemisphereLight(0xcfe0ff, 0x3a3d42, 0.55)); this.sol = sol;
-    this.imagem = 'auto'; this.fps = { t: 0, n: 0, lento: 0 };
+    this.imagem = vr ? 'fixa' : 'auto'; this.fps = { t: 0, n: 0, lento: 0 };
 
     this.montar();
     this.carregarMotores();
     this.vista('geral', true);
     this.redimensionar();
     new ResizeObserver(() => this.redimensionar()).observe(el);
-    this.cliques();
+    if (!vr) this.cliques();
     this.tAnt = performance.now(); this.tTotal = 0;
     r.setAnimationLoop(() => this.quadro());
   }
@@ -274,6 +333,7 @@ export class Cena {
     // galpão, piso, estruturas e utilidades: tudo o que é fixo vai para um grupo que depois é fundido por material
     const fixo = new THREE.Group(); g.add(fixo);
     ambiente(fixo); plataforma(fixo);
+    this.predio = fechamento(); this.scene.add(this.predio);
 
     // ---- TANQUE TQ-101 (costado translúcido para ver nível e serpentina)
     const tq = new THREE.Group(); g.add(tq);
@@ -323,11 +383,12 @@ export class Cena {
     const fit = this.inst['FIT-102'] = ld301('FIT-102', 'dp'); fit.position.set(-3.7, yA + 0.62 + 0.59 * ESC, 0); g.add(fit);
     this.rotulos['FIT-102'] = this.rotulo('FIT-102', V(-3.7, yA + 1.1, 0));
     // montagem como no campo: pedestal de 2" com suporte em L e grampo U
-    fixo.add(entre(V(-3.7, 0, -0.13), V(-3.7, yA + 0.95, -0.13), 0.03, M.eletro));
-    const sapata = caixa(0.2, 0.012, 0.2, M.escuro); sapata.position.set(-3.7, 0.016, -0.13); fixo.add(sapata);
-    const sl = caixa(0.13, 0.11, 0.008, M.aco); sl.position.set(-3.7, yA + 0.62 + 0.25 * ESC, -0.045); fixo.add(sl);
-    const sl2 = caixa(0.13, 0.008, 0.09, M.aco); sl2.position.set(-3.7, yA + 0.62 + 0.25 * ESC - 0.055, -0.086); fixo.add(sl2);
-    const gu = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.005, 6, 14, Math.PI), M.eletro); gu.rotation.x = -Math.PI / 2; gu.position.set(-3.7, yA + 0.62 + 0.25 * ESC, -0.13); fixo.add(gu);
+    const yS = yA + 0.62 + 0.25 * ESC;
+    fixo.add(entre(V(-3.9, 0, -0.12), V(-3.9, yA + 0.95, -0.12), 0.03, M.eletro));
+    const sapata = caixa(0.2, 0.012, 0.2, M.escuro); sapata.position.set(-3.9, 0.016, -0.12); fixo.add(sapata);
+    const sl = caixa(0.16, 0.1, 0.008, M.aco); sl.position.set(-3.82, yS, -0.075); fixo.add(sl);                       // aba presa ao tubo
+    const sl2 = caixa(0.008, 0.1, 0.08, M.aco); sl2.position.set(-3.745, yS, -0.035); fixo.add(sl2);                   // aba presa ao flange do transmissor
+    const gu = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.005, 6, 14, Math.PI), M.eletro); gu.rotation.x = Math.PI / 2; gu.position.set(-3.9, yS, -0.12); fixo.add(gu);
     // válvula de água
     const lv = this.lv = valvulaControle('FY-104', 0x2e8b57); lv.position.set(-2.6, yA, 0); g.add(lv);
     this.inst['FY-104'] = lv.userData.posicionador;
@@ -348,14 +409,14 @@ export class Cena {
     this.rotulos['FY-105'] = this.rotulo('FY-105', V(2.7, yV + 1.12, 0));
 
     // ---- LIT-101: LD301 flangeado no fundo do costado (mede a coluna d'água)
-    const lit = this.inst['LIT-101'] = ld301('LIT-101', 'nivel'); lit.position.set(0, BASE + 0.07 + 0.33 * ESC, 0.5 + 0.34 * ESC); g.add(lit);
+    const lit = this.inst['LIT-101'] = ld301('LIT-101', 'nivel', Math.PI / 2, -1); lit.position.set(0, BASE + 0.07 + 0.33 * ESC, 0.5 + 0.34 * ESC); g.add(lit);
     this.rotulos['LIT-101'] = this.rotulo('LIT-101', V(0, BASE + 0.43, 0.68));
 
     // ---- TIT-103: TT301 com Pt100 em poço termométrico
     const ang = 0.72, dir = V(Math.sin(ang), 0, Math.cos(ang));
     const poco = entre(dir.clone().multiplyScalar(0.2).setY(BASE + 0.95), dir.clone().multiplyScalar(0.62).setY(BASE + 0.95), 0.022, M.inox); g.add(poco);
     flange(dir.clone().multiplyScalar(0.53).setY(BASE + 0.95), dir, 0.06, M.inox, g);
-    const tit = this.inst['TIT-103'] = tt301('TIT-103'); tit.position.copy(dir.clone().multiplyScalar(0.64).setY(BASE + 0.95 + 0.35 * ESC)); tit.rotation.y = ang; g.add(tit);
+    const tit = this.inst['TIT-103'] = tt301('TIT-103', -Math.PI / 2, 1); tit.position.copy(dir.clone().multiplyScalar(0.64).setY(BASE + 0.95 + 0.35 * ESC)); tit.rotation.y = ang; g.add(tit);
     this.rotulos['TIT-103'] = this.rotulo('TIT-103', dir.clone().multiplyScalar(0.7).setY(BASE + 1.3));
 
     // ---- DESCARGA: fundo → bomba B-101 → consumo
@@ -368,7 +429,8 @@ export class Cena {
     this.rotulos['B-101'] = this.rotulo('B-101', V(1.6, 0.85, 1.5), 'chave');
 
     // ---- painel local com sinaleiros
-    const pn = painelEletrico(); pn.position.set(-4.55, 0, -1.55); g.add(pn); this.lamp = pn.userData.lamp;
+    const pn = painelEletrico(); pn.position.set(-4.55, 0, -1.55); g.add(pn); this.painel = pn; this.lamp = pn.userData.lamp;
+    this.criarMultimetro();
 
     // ---- estações de válvulas, suportes, eletrocalha, eletrodutos e ar de instrumento
     estacoes(fixo); eletrica(fixo);
@@ -378,6 +440,7 @@ export class Cena {
   /** Carrega o motor de indução (GLB) e cria as três instâncias: bomba, agitador e bancada da vista explodida. */
   async carregarMotores() {
     try {
+      setTimeout(() => { this.carregou = true; }, 15000);      // se o modelo do motor não vier, a cena segue sem ele
       this.mB = await criarMotor(); this.motorB.add(this.mB.grupo);
       this.mAg = await criarMotor(); this.motorAg.add(this.mAg.grupo);
       // bancada: o mesmo motor em escala 1,5 para estudar peça por peça
@@ -399,6 +462,7 @@ export class Cena {
       if (this.emRaioX) this.raioX(true);
       this.aoCarregarMotor?.(this.rotPecas.map(o => ({ numero: o.userData.numero, rotulo: o.userData.rotulo, el: o.element })));
     } catch (e) { console.warn('O modelo 3D do motor não carregou:', e.message); }
+    this.carregou = true;
   }
   explodirMotor(f) { this.explosao = Math.min(Math.max(f, 0), 1); }
   /** Pintura da carcaça dos instrumentos, conforme as opções do catálogo. */
@@ -430,22 +494,103 @@ export class Cena {
   cliques() {
     const ray = new THREE.Raycaster(), p = new THREE.Vector2(); let ini = null;
     const dom = this.renderer.domElement;
-    dom.addEventListener('pointerdown', e => { ini = [e.clientX, e.clientY]; });
+    const mirar = e => { const r = dom.getBoundingClientRect(); p.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(p, this.camera); };
+    const noPainel = e => {
+      mirar(e);
+      const h = ray.intersectObjects(this.painel.userData.interativos, true)[0];
+      for (let o = h?.object; o; o = o.parent) if (o.userData.painel) return o.userData.painel;
+      return null;
+    };
+    // comandos do painel: funcionam como na porta de verdade — o botão de impulso vale enquanto está apertado
+    dom.addEventListener('pointerdown', e => {
+      ini = [e.clientX, e.clientY];
+      const a = noPainel(e); if (!a) return;
+      this.foiPainel = true; this.ctrl.enabled = false;
+      if (a.tipo === 'emergencia') { this.preso = '-'; this.aoPainel('EMERGENCIA', !this.estado?.di.EMERGENCIA); }      // cogumelo: aperta e trava; outro clique gira e solta
+      else { this.preso = a.nome; this.aoPainel(a.nome, true); }
+    });
+    window.addEventListener('pointerup', () => { if (!this.preso) return; if (this.preso !== '-') this.aoPainel(this.preso, false); this.preso = null; this.ctrl.enabled = true; });
+    dom.addEventListener('pointermove', e => { if (!e.buttons) dom.style.cursor = noPainel(e) ? 'pointer' : ''; });
     dom.addEventListener('pointerup', e => {
+      if (this.foiPainel) { this.foiPainel = false; return; }
       if (!ini || Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) > 5) return;
-      const r = dom.getBoundingClientRect();
-      p.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-      ray.setFromCamera(p, this.camera);
+      mirar(e);
       const visivel = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+      if (this.mm.obj.visible && ray.intersectObject(this.mm.obj, true).some(h => h.object.userData.mm)) { this.aoMultimetro?.(); return; }   // seletor do multímetro
       for (const hit of ray.intersectObjects(Object.values(this.inst), true)) {
         if (!visivel(hit.object)) continue;
         let o = hit.object, acao = null;
         while (o && !o.userData.tag) { acao = acao || o.userData.acao; o = o.parent; }
         if (!o) continue;
-        // 1º clique seleciona o instrumento; com ele selecionado, plaqueta / orifícios / chave respondem
+        // 1º clique seleciona o instrumento; com ele selecionado, plaqueta / orifícios / chave / tampa respondem
         if (acao && o.userData.tag === this.selecionado) this.aoAcao(o.userData.tag, acao); else this.aoSelecionar(o.userData.tag);
         return;
       }
+    });
+  }
+
+  // ---------------------------------------------------------- multímetro 3D
+  /** Um multímetro para a cena: corpo, visor (canvas), seletor rotativo e pontas de prova que vão até os bornes. */
+  criarMultimetro() {
+    const m = new THREE.Group(); m.visible = false;
+    const capa = caixa(0.084, 0.162, 0.038, mat(0xf2b705, 0.05, 0.7)); m.add(capa);
+    const face = caixa(0.07, 0.148, 0.004, M.preto); face.position.z = 0.0195; m.add(face);
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 112; const tex = texSrgb(cv);
+    const lcd = new THREE.Mesh(new THREE.PlaneGeometry(0.058, 0.0255), new THREE.MeshBasicMaterial({ map: tex })); lcd.position.set(0, 0.05, 0.0218); m.add(lcd);
+    const ce = document.createElement('canvas'); ce.width = ce.height = 128; const c2 = ce.getContext('2d');
+    c2.fillStyle = '#111417'; c2.fillRect(0, 0, 128, 128); c2.fillStyle = '#f5f5f5'; c2.font = 'bold 20px sans-serif'; c2.textAlign = 'center';
+    c2.fillText('mA', 22, 34); c2.fillText('V', 108, 34); c2.fillText('OFF', 64, 124);
+    const esc = new THREE.Mesh(new THREE.PlaneGeometry(0.064, 0.064), new THREE.MeshBasicMaterial({ map: texSrgb(ce) })); esc.position.set(0, -0.014, 0.0217); m.add(esc);
+    const sel = new THREE.Group(); sel.position.set(0, -0.016, 0.022); m.add(sel);
+    const bt = cil(0.0145, 0.012, M.escuro, 24); bt.rotation.x = Math.PI / 2; bt.position.z = 0.006; sel.add(bt);
+    const pont = caixa(0.005, 0.026, 0.004, M.armario); pont.position.set(0, 0.004, 0.0125); sel.add(pont);
+    sel.traverse(o => { o.userData.mm = true; });
+    for (const [x, mj] of [[0.016, M.vermelho], [-0.016, M.preto]]) { const j = cil(0.006, 0.006, mj, 12); j.rotation.x = Math.PI / 2; j.position.set(x, -0.062, 0.0215); m.add(j); }
+    const alca = new THREE.Group(); m.add(alca);                                   // alça com ímã: só quando ele fica preso na porta do painel
+    const fita = caixa(0.03, 0.05, 0.004, M.escuro); fita.position.set(0, 0.1, -0.017); alca.add(fita);
+    const ima = caixa(0.04, 0.02, 0.012, M.preto); ima.position.set(0, 0.125, -0.013); alca.add(ima);
+    this.scene.add(m);
+    const cabos = new THREE.Group(); this.scene.add(cabos);
+    this.mm = { obj: m, cv, tex, sel, cabos, alca, ativo: false, modo: 'mA', tag: null, texto: '', unidade: '' };
+  }
+  leituraMM(texto, unidade) { this.mm.texto = texto; this.mm.unidade = unidade; }
+  /** Liga/desliga o multímetro 3D no instrumento e no modo dados: abre a tampa traseira, leva as pontas aos bornes certos. */
+  multimetro3d(ativo, tag, modo) {
+    const k = this.mm; Object.assign(k, { ativo: !!ativo, tag, modo });
+    const noInstrumento = modo === 'mA' || modo === 'V';
+    for (const [t, o] of Object.entries(this.inst)) o.userData.ajuste.tampaAberta = k.ativo && t === tag && noInstrumento;
+    for (const c of [...k.cabos.children]) { c.geometry.dispose(); k.cabos.remove(c); }
+    k.obj.visible = k.cabos.visible = k.ativo;
+    if (!k.ativo) return;
+    this.scene.updateMatrixWorld(true);
+    const o = this.inst[tag], Q = () => new THREE.Quaternion(), P = () => new THREE.Vector3();
+    let alvos, normal, desvio = V(0, -0.07, 0);
+    k.alca.visible = !noInstrumento;
+    if (noInstrumento) {                                             // mA nos bornes TEST · V nos bornes + e −
+      const car = o.userData.carcaca, q = car.getWorldQuaternion(Q()), p = car.getWorldPosition(P()), b = o.userData.ajuste.bornes;
+      normal = V(0, 0, -1).applyQuaternion(q);
+      const dy = o.userData.mmY ?? -0.01, dc = (dy + 0.01) * 0.5;
+      k.obj.position.copy(p).add(V(o.userData.ladoMM * 0.17, dy, -0.09).applyQuaternion(q));
+      k.obj.quaternion.copy(q).multiply(Q().setFromAxisAngle(V(0, 1, 0), Math.PI));
+      alvos = (modo === 'mA' ? [b.t1, b.t2] : [b.mais, b.menos]).map(x => x.getWorldPosition(P()));
+      this.alvoCam = { pos: p.clone().add(V(o.userData.ladoMM * 0.13, 0.17 + dc, -0.62).applyQuaternion(q)), alvo: p.clone().add(V(o.userData.ladoMM * 0.07, -0.02 + dc, -0.05).applyQuaternion(q)) };
+    } else {                                                         // 1 a 5 V no resistor de 250 Ω: tomadas de medição do painel
+      const sinal = { 'FY-104': 'ZT-104', 'FY-105': 'ZT-105' }[tag] || tag, q = this.painel.getWorldQuaternion(Q());
+      normal = V(0, 0, 1).applyQuaternion(q);
+      alvos = this.painel.userData.tomadas[sinal].map(x => x.getWorldPosition(P()));
+      const c = alvos[0].clone().add(alvos[1]).multiplyScalar(0.5);
+      k.obj.position.copy(c).add(V(0.065, -0.15, 0.021).applyQuaternion(q)); k.obj.quaternion.copy(q); desvio = V(-0.085, -0.05, 0).applyQuaternion(q);     // ímã da alça na porta do painel
+      this.alvoCam = { pos: c.clone().add(V(0.16, 0.04, 0.6).applyQuaternion(q)), alvo: c.clone().add(V(0.03, -0.06, 0).applyQuaternion(q)) };
+    }
+    k.sel.rotation.z = modo === 'mA' ? 0.85 : -0.85;
+    k.obj.updateMatrixWorld(true);
+    [[0.016, 0xc0392b], [-0.016, 0x111417]].forEach(([x, cor], n) => {
+      const a = k.obj.localToWorld(V(x, -0.062, 0.026)), b = alvos[n], m = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.6 });
+      const meio = a.clone().lerp(b, 0.5).add(desvio).addScaledVector(normal, 0.09);
+      const curva = new THREE.CatmullRomCurve3([a, a.clone().addScaledVector(normal, 0.03).add(V(0, -0.02, 0)), meio, b.clone().addScaledVector(normal, 0.1), b.clone().addScaledVector(normal, 0.075)]);
+      k.cabos.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 28, 0.0022, 6), m));
+      k.cabos.add(entre(b.clone().addScaledVector(normal, 0.018), b.clone().addScaledVector(normal, 0.08), 0.0045, m));       // cabo da ponta de prova
+      k.cabos.add(entre(b, b.clone().addScaledVector(normal, 0.02), 0.0013, M.inox));                                         // ponta metálica no borne
     });
   }
 
@@ -453,8 +598,8 @@ export class Cena {
   vistaInstrumento(tag) {
     const o = this.inst[tag]; if (!o) return;
     o.updateWorldMatrix(true, false);
-    const p = o.getWorldPosition(new THREE.Vector3()), q = o.getWorldQuaternion(new THREE.Quaternion());
-    this.alvoCam = { pos: p.clone().add(V(0.16, 0.27, 0.56).applyQuaternion(q)), alvo: p.clone().add(V(0, 0.02, 0)) };
+    const car = o.userData.carcaca || o, p = car.getWorldPosition(new THREE.Vector3()), q = car.getWorldQuaternion(new THREE.Quaternion());
+    this.alvoCam = { pos: p.clone().add(V(0.16 * (o.userData.ladoCam ?? 1), 0.27, 0.56).applyQuaternion(q)), alvo: p.clone().add(V(0, 0.02, 0)) };
   }
 
   vista(nome, imediato = false) {
@@ -463,7 +608,7 @@ export class Cena {
     if (this.inst[nome]) return this.vistaInstrumento(nome);
     const v = {
       geral: [[1.6, 4.0, 11.4], [-0.1, 1.9, -0.2]], tanque: [[2.6, 2.6, 5.2], [0, 1.9, 0]], vazao: [[-3.5, 2.3, 4.4], [-3.15, 1.6, 0]],
-      vapor: [[3.1, 3.2, 4.0], [2.5, 2.5, 0]], bomba: [[2.3, 1.0, 3.3], [1.3, 0.4, 1.5]], motor: [[0.2, 2.3, 9.4], [0.2, 1.85, 4.9]], topo: [[0, 13, 2.2], [0, 0, 0.6]],
+      vapor: [[3.1, 3.2, 4.0], [2.5, 2.5, 0]], bomba: [[2.3, 1.0, 3.3], [1.3, 0.4, 1.5]], motor: [[0.2, 2.3, 9.4], [0.2, 1.85, 4.9]], topo: [[0, 13, 2.2], [0, 0, 0.6]], painel: [[-4.3, 1.47, -0.5], [-4.55, 1.33, -1.34]],
       'LIT-101': [[1.3, 1.5, 3.5], [0, 0.95, 0.8]], 'FIT-102': [[-3.1, 2.6, 3.4], [-3.7, 1.75, 0]], 'TIT-103': [[1.9, 2.3, 3.0], [0.45, 1.8, 0.5]],
       'FY-104': [[-2.0, 2.4, 3.7], [-2.6, 1.55, 0.1]], 'FY-105': [[3.3, 3.6, 3.7], [2.7, 2.75, 0.1]],
     }[nome];
@@ -528,10 +673,24 @@ export class Cena {
       }
       // sinaleiros
       const pisca = Math.floor(t * 3) % 2;
-      this.lamp.LAMP_OPERACAO.material.emissiveIntensity = e.do.LAMP_OPERACAO ? 2.2 : 0;
-      this.lamp.LAMP_ALARME.material.emissiveIntensity = e.do.LAMP_ALARME && pisca ? 2.5 : 0;
-      this.lamp.BOMBA_B101.material.emissiveIntensity = e.do.BOMBA_B101 ? 2.2 : 0;
-      this.lamp.SIRENE.material.emissiveIntensity = e.do.SIRENE && pisca ? 3 : 0;
+      for (const [n, l] of Object.entries(this.lamp)) {                       // apagado: lente escura; aceso: cor viva
+        l.userData.cor ??= l.material.color.clone();
+        const brilho = !e.do[n] ? 0 : (n === 'LAMP_ALARME' || n === 'SIRENE') ? (pisca ? 1.6 : 0.15) : 0.9;
+        l.material.emissiveIntensity = brilho; l.material.color.copy(l.userData.cor).multiplyScalar(brilho > 0.5 ? 1 : 0.28);
+      }
+      // comandos do painel: o botão afunda enquanto apertado; o cogumelo fica travado
+      const pu = this.painel.userData;
+      for (const [n, curso] of [['BT_LIGA', 0.004], ['BT_DESLIGA', 0.006]]) pu.botoes[n].position.z = pu.botoes[n].userData.z0 - (e.di[n] ? curso : 0);
+      const cg = pu.botoes.EMERGENCIA; cg.position.z += (cg.userData.z0 - (e.di.EMERGENCIA ? 0.009 : 0) - cg.position.z) * Math.min(1, dt * 20);
+      cg.rotation.z += ((e.di.EMERGENCIA ? 0 : -1.2) - cg.rotation.z) * Math.min(1, dt * 10);
+      this.tTela = (this.tTela || 0) + dt;
+      if (this.tTela > 0.3) {
+        this.tTela = 0; desenharIhm(pu.ihm, e);
+        if (this.mm.ativo) {
+          const c = this.mm.cv.getContext('2d'); c.fillStyle = '#b7c3a4'; c.fillRect(0, 0, 256, 112); c.fillStyle = '#141a12'; c.textAlign = 'right';
+          c.font = 'bold 60px monospace'; c.fillText(this.mm.texto, 198, 80); c.font = 'bold 28px monospace'; c.fillText(this.mm.unidade, 250, 80); this.mm.tex.needsUpdate = true;
+        }
+      }
       // LCDs e rótulos
       for (const [tag, o] of Object.entries(this.inst)) {
         const i = e.inst[tag]; desenharLcd(o.userData.lcd, i.lcd);
@@ -542,6 +701,9 @@ export class Cena {
         r.d.classList.toggle('sel', tag === this.selecionado);
         // plaqueta gira para descobrir os orifícios; a chave magnética fica no orifício onde foi colocada
         const aj = o.userData.ajuste;
+        // tampa traseira: desrosqueia, sai e some; volta do mesmo jeito
+        aj.t += ((aj.tampaAberta ? 1 : 0) - aj.t) * Math.min(1, dt * 4);
+        aj.tampaTras.position.z = -0.1 * aj.t; aj.tampaTras.rotation.z = aj.t * 10; aj.tampaTras.visible = aj.t < 0.97;
         aj.pivo.rotation.y += ((aj.aberta ? 2.0 : 0) - aj.pivo.rotation.y) * Math.min(1, dt * 8);
         if (i.chave && aj.aberta) {
           if (!aj.chave.visible) aj.chave.position.y = 0.17;
@@ -560,8 +722,34 @@ export class Cena {
       if (this.girarBancada && this.explAtual < 0.02) { this.angBancada = (this.angBancada || 0) + dt * 6; this.mBancada.girar(this.angBancada); }
       for (const r of this.rotPecas) r.visible = this.explAtual > 0.6 && this.mostrarPecas !== false;
     } else if (this.rotPecas.length && this.rotPecas[0].visible) for (const r of this.rotPecas) r.visible = false;
-    this.ctrl.update();
+    // cobertura e paredes da frente e da direita: só para quem está dentro do galpão (de fora, tapariam a vista)
+    { const c = this.predio.userData.caixa, p = this.esp ? this.esp.p : this.camera.position; this.predio.visible = !!this.vr || (p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1 && p.y < c.y1); }
+    if (this.vr) { this.vr.quadro(dt, t); return; }        // realidade virtual: quem desenha (um olho de cada vez) é o vr.js
+    if (this.esp) {                                        // espelho do óculos: a câmera do PC persegue a cabeça de quem está de óculos
+      this.alvoCam = null; const k = Math.min(1, 14 * dt); this.camera.position.lerp(this.esp.p, k); this.camera.quaternion.slerp(this.esp.q, k);
+      if (Math.abs(this.camera.fov - this.esp.fov) > 0.5) { this.camera.fov = this.esp.fov; this.camera.updateProjectionMatrix(); }
+    } else this.ctrl.update();
     this.renderer.render(this.scene, this.camera);
     this.r2d.render(this.scene, this.camera);
+  }
+
+  // ---------------------------------------------------------- realidade virtual e espelho do óculos
+  /** true quando a cena e os modelos carregaram */
+  pronto() { return this.carregou; }
+  /** só para teste e foto: pausa o laço e desenha n quadros com passo fixo */
+  parar(on) { this.parado = !!on; }
+  desenhar(n = 1, ms = 50) { const p = this.parado; this.parado = false; for (let i = 0; i < n; i++) { this.tAnt = performance.now() - ms; this.quadro(); } this.parado = p; }
+  get tres() { return { THREE, cena: this.scene, renderer: this.renderer, mundo: this.scene, paraThree: p => new THREE.Vector3(p[0], p[2] || 0, p[1]), deThree: v => [v.x, v.z, v.y] }; }
+  camPose() { return { p: this.camera.position.toArray(), q: this.camera.quaternion.toArray(), fov: this.camera.fov }; }
+  /** pose = { p: [x, y, z] em metros, q: [x, y, z, w], fov }; null devolve a câmera de antes */
+  espelho(pose) {
+    const c = this.camera;
+    if (pose && !this.esp) this.espVolta = { pos: c.position.clone(), alvo: this.ctrl.target.clone(), fov: c.fov };
+    if (!pose) {
+      if (this.esp && this.espVolta) { c.position.copy(this.espVolta.pos); this.ctrl.target.copy(this.espVolta.alvo); c.fov = this.espVolta.fov; c.updateProjectionMatrix(); }
+      this.esp = null; this.ctrl.enabled = !this.vr; return;
+    }
+    const novo = !this.esp; this.esp = { p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+    this.ctrl.enabled = false; if (novo) { c.position.copy(this.esp.p); c.quaternion.copy(this.esp.q); }
   }
 }

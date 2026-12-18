@@ -26,6 +26,9 @@ const dyn = {};               // objetos animados
 const rotulos = [];
 let grupoSaida = null, chaveSaida = '';
 let animCam = null;
+// ---- realidade virtual (página do celular, vr.js) e espelho do óculos (tela do PC)
+let VR = null;                // gancho: { leve, pixelRatio, quadro(dt, t) }. Com ele, quem desenha é a página do celular (dois olhos)
+let esp = null, camAntes = null, parado = false, ceuDomo = null, ceuFundo = null, ultVR = null;
 
 // ---------------------------------------------------------------------------
 //  Texturas procedurais (feitas em canvas: nada é baixado)
@@ -154,6 +157,7 @@ function flanges(p, dir, rTubo, grupo, mat = M.aco) {
   g.position.copy(p); g.quaternion.setFromUnitVectors(CIMA, dir.clone().normalize()); grupo.add(g); return g;
 }
 // suporte de tubulação: sapata de concreto + coluna + berço
+function luva(x, z, r, grupo) { grupo.add(cil(r * 1.9, 0.07, M.concreto, 18).translateX(x).translateY(0.035).translateZ(z)); }   // passagem do tubo pelo piso
 function suporte(x, z, yTubo, rTubo, grupo) {
   const b = caixa(0.36, 0.14, 0.36, M.concreto); b.position.set(x, 0.07, z); grupo.add(b);
   const h = yTubo - rTubo - 0.14; if (h > 0.05) { const c = caixa(0.09, h, 0.09, M.aco); c.position.set(x, 0.14 + h / 2, z); grupo.add(c); }
@@ -163,12 +167,12 @@ function suporte(x, z, yTubo, rTubo, grupo) {
 // ---------------------------------------------------------------------------
 //  Rótulos (sprites de tamanho fixo na tela, com valor vivo)
 // ---------------------------------------------------------------------------
-function criarRotulo(pos, texto) {
+function criarRotulo(pos, texto, k = 1) {
   const c = document.createElement('canvas'); c.width = 416; c.height = 104;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, depthTest: false, transparent: true }));
-  s.scale.set(0.168, 0.042, 1); s.position.copy(pos); s.renderOrder = 10;
-  const r = { sprite: s, canvas: c, tex: t, texto, ultimo: '' };
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, sizeAttenuation: !!VR, depthTest: !!VR && k < 1.8, depthWrite: false, transparent: true, fog: !VR }));
+  if (VR) s.scale.set(0.36 * k, 0.09 * k, 1); else s.scale.set(0.168, 0.042, 1); s.position.copy(pos); s.renderOrder = 10;
+  const r = { sprite: s, canvas: c, tex: t, texto, ultimo: '', k };
   cena.add(s); rotulos.push(r); return r;
 }
 function pintarRotulo(r) {
@@ -329,13 +333,19 @@ function construirLinhas() {
   const g = new THREE.Group(); cena.add(g);
   const rC = 0.084;                                   // linha de carga 6"
   // sucção: vem do pipe rack (fundo) até a bomba
-  g.add(tubulacao([V(-8, 3.6, -9), V(-8, 3.6, -3.2), V(-8, 0.6, -3.2), V(-8, 0.6, -0.36)], rC, M.carga, 0.3));
+  g.add(tubulacao([V(-8, 0, -11), V(-8, 3.6, -11), V(-8, 3.6, -3.2), V(-8, 0.6, -3.2), V(-8, 0.6, -0.36)], rC, M.carga, 0.3)); luva(-8, -11, rC, g);   // vem da tubovia enterrada, sobe ao rack e desce para a bomba
   flanges(V(-8, 0.6, -0.4), V(0, 0, 1), 0.1, g); flanges(V(-8, 0.6, -2.4), V(0, 0, 1), rC, g);
   suporte(-8, -1.6, 0.6, rC, g);
   // válvula gaveta manual na sucção (volante)
   g.add(eixo(cil(0.13, 0.22, M.aco, 20), 'z', V(-8, 0.6, -2.0)));
   g.add(cil(0.025, 0.5, M.inoxFosco, 10).translateX(-8).translateY(0.95).translateZ(-2.0));
-  const vol = malha(new THREE.TorusGeometry(0.16, 0.015, 8, 28), M.vermelho); vol.rotation.x = Math.PI / 2; vol.position.set(-8, 1.2, -2.0); g.add(vol);
+  // volante de 4 raios (gira com a vazão pedida) e haste ascendente: quanto mais aberta, mais a ponta da haste aparece
+  dyn.volante = new THREE.Group(); dyn.volante.position.set(-8, 1.2, -2.0); g.add(dyn.volante);
+  const vol = malha(new THREE.TorusGeometry(0.16, 0.015, 8, 28), M.vermelho); vol.rotation.x = Math.PI / 2; dyn.volante.add(vol);
+  for (const a of [0, Math.PI / 2]) { const raio = caixa(0.31, 0.014, 0.02, M.vermelho); raio.rotation.y = a; dyn.volante.add(raio); }
+  dyn.volante.add(cil(0.036, 0.036, M.vermelho, 16));
+  g.add(cil(0.045, 0.05, M.aco, 16).translateX(-8).translateY(0.74).translateZ(-2.0));                 // castelo
+  dyn.hasteVol = cil(0.011, 0.2, M.inox, 10); dyn.hasteVol.position.set(-8, 1.14, -2.0); g.add(dyn.hasteVol);
   // descarga: sobe da bomba e segue até o bocal de entrada do forno
   g.add(tubulacao([V(-8, 1.06, 0), V(-8, 2.0, 0), V(-1.72, 2.0, 0)], rC, M.carga, 0.3));
   flanges(V(-8, 1.1, 0), CIMA, 0.1, g); flanges(V(-1.9, 2.0, 0), V(1, 0, 0), rC, g);
@@ -349,7 +359,7 @@ function construirLinhas() {
 
   // ---- gás combustível (amarelo) ----
   const rG = 0.045, zG = 3.2, yG = 0.8;
-  g.add(tubulacao([V(-14, yG, zG), V(0, yG, zG), V(0, yG, 0.44)], rG, M.gas, 0.18));
+  g.add(tubulacao([V(-14, 0, zG), V(-14, yG, zG), V(0, yG, zG), V(0, yG, 0.44)], rG, M.gas, 0.18)); luva(-14, zG, rG, g);                           // o gás aflora do piso no limite da unidade
   for (const x of [-11.5, -8.6, -6.0, -3.2, -1.0]) suporte(x, zG, yG, rG, g);
   suporte(0, 1.6, yG, rG, g);
   // PI-102: manômetro
@@ -357,6 +367,17 @@ function construirLinhas() {
   g.add(eixo(cil(0.07, 0.035, M.inoxFosco, 28), 'z', V(-9.6, yG + rG + 0.22, zG)));
   dyn.mano = eixo(cil(0.062, 0.004, new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.6 }), 28), 'z', V(-9.6, yG + rG + 0.22, zG + 0.019)); g.add(dyn.mano);
   dyn.ponteiro = caixa(0.004, 0.05, 0.002, M.vermelho); dyn.ponteiro.geometry.translate(0, 0.02, 0); dyn.ponteiro.position.set(-9.6, yG + rG + 0.22, zG + 0.023); g.add(dyn.ponteiro);
+
+  // HV-102: válvula esfera manual de bloqueio do gás, antes do manômetro (alavanca alinhada com o tubo = aberta)
+  const hv = new THREE.Group(); hv.position.set(-10.6, yG, zG); g.add(hv);
+  const corpoHV = malha(new THREE.SphereGeometry(0.075, 24, 16), M.aco); corpoHV.scale.set(1.3, 1, 1); hv.add(corpoHV);
+  flanges(V(-0.14, 0, 0), V(1, 0, 0), rG * 1.1, hv); flanges(V(0.14, 0, 0), V(1, 0, 0), rG * 1.1, hv);
+  hv.add(cil(0.018, 0.08, M.inoxFosco, 12).translateY(0.105));
+  hv.add(caixa(0.06, 0.008, 0.06, M.inoxFosco).translateY(0.143));                                         // placa de batente
+  dyn.hvAlav = new THREE.Group(); dyn.hvAlav.position.y = 0.152; hv.add(dyn.hvAlav);
+  const hasteAl = caixa(0.27, 0.008, 0.028, M.inoxFosco); hasteAl.position.x = 0.115; dyn.hvAlav.add(hasteAl);
+  const punho = caixa(0.14, 0.02, 0.036, M.amarelo); punho.position.x = 0.2; dyn.hvAlav.add(punho);
+  dyn.hvAlav.add(cil(0.013, 0.012, M.acoEscuro, 6).translateY(0.008));
 
   // XV-101: válvula esfera de bloqueio com atuador pneumático e solenoide
   const xv = new THREE.Group(); xv.position.set(-7, yG, zG); g.add(xv);
@@ -403,7 +424,7 @@ function construirSaida(e) {
   // trecho antes e depois da tomada (com chapa de alumínio); o miolo tem versão em corte
   const cam = M.isol;
   const a = tubulacao([V(1.75, 6.6, 0), V(3.3, 6.6, 0), V(3.3, yL, 0), V(xT - 0.7, yL, 0)], Riso, cam, 0.5);
-  const b = tubulacao([V(xT + 0.7, yL, 0), V(12.6, yL, 0), V(12.6, 4.3, 0), V(12.6, 4.3, -9)], Riso, cam, 0.5);
+  const b = tubulacao([V(xT + 0.7, yL, 0), V(12.6, yL, 0), V(12.6, 4.3, 0), V(12.6, 4.3, -11), V(12.6, 0, -11)], Riso, cam, 0.5); luva(12.6, -11, Riso, g);
   g.add(a, b);
   for (const x of [4.6, 8.4, 10.6]) suporte(x, 0, yL, Riso, g);
   // cintas do isolamento
@@ -474,14 +495,15 @@ function construirSaida(e) {
   const bojo = malha(new THREE.SphereGeometry(0.047, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.azul); bojo.scale.y = 0.66; bojo.position.y = 0.035; hd.add(bojo);
   hd.add(cil(0.047, 0.007, M.azul, 40).translateY(0.0375));
   const bloco = caixa(0.042, 0.03, 0.04, M.azul); bloco.position.set(-0.036, 0.021, 0); hd.add(bloco);          // bloco da entrada de cabo
-  hd.add(cil(0.048, 0.006, M.borracha, 40).translateY(0.044));
-  hd.add(cil(0.045, 0.009, M.cinzaClaro, 40).translateY(0.0515));
-  hd.add(cil(0.0392, 0.031, M.cinzaClaro, 48).translateY(0.0715));
+  const tampa = new THREE.Group(); hd.add(tampa);
+  tampa.add(cil(0.048, 0.006, M.borracha, 40).translateY(0.044));
+  tampa.add(cil(0.045, 0.009, M.cinzaClaro, 40).translateY(0.0515));
+  tampa.add(cil(0.0392, 0.031, M.cinzaClaro, 48).translateY(0.0715));
   for (let i = 0; i < 36; i++) {                                                                               // estrias da tampa rosqueada
     const an = (i / 36) * Math.PI * 2, r = caixa(0.0034, 0.029, 0.0026, M.cinzaClaro);
-    r.position.set(Math.sin(an) * 0.04, 0.0715, Math.cos(an) * 0.04); r.rotation.y = an; hd.add(r);
+    r.position.set(Math.sin(an) * 0.04, 0.0715, Math.cos(an) * 0.04); r.rotation.y = an; tampa.add(r);
   }
-  hd.add(cil(0.04, 0.006, M.cinzaClaro, 48, 0.033).translateY(0.09));
+  tampa.add(cil(0.04, 0.006, M.cinzaClaro, 48, 0.033).translateY(0.09));
   // prensa-cabo (eixo a 20,5 mm da base) e trava da tampa
   hd.add(eixo(cil(0.013, 0.014, M.inox, 6), 'x', V(-0.064, 0.0205, 0)));
   hd.add(eixo(cil(0.0105, 0.012, M.inoxFosco, 16), 'x', V(-0.077, 0.0205, 0)));
@@ -503,6 +525,25 @@ function construirSaida(e) {
   dyn.lcdCanvas = document.createElement('canvas'); dyn.lcdCanvas.width = 320; dyn.lcdCanvas.height = 160;
   dyn.lcdTex = new THREE.CanvasTexture(dyn.lcdCanvas); dyn.lcdTex.colorSpace = THREE.SRGBColorSpace; dyn.lcdUlt = '';
   const lcd = malha(new THREE.PlaneGeometry(0.12, 0.06), new THREE.MeshBasicMaterial({ map: dyn.lcdTex }), false); lcd.position.set(xT + xI, yI + 0.13, zI + 0.0655); g.add(lcd);
+  // ---- cabeçote aberto (falha "sensor aberto": alguém soltou um fio do Pt100). A tampa fica apoiada em cima do indicador de campo
+  //      e aparecem o transmissor de cabeçote TMT182 (Ø 44 mm), os bornes e os fios do sensor: 2 vermelhos e 1 branco (3 fios).
+  const mi = new THREE.Group(); mi.visible = false; hd.add(mi);
+  mi.add(cil(0.0415, 0.001, M.preto, 36).translateY(0.0416));                                                   // fundo do alojamento
+  const colar = malha(new THREE.CylinderGeometry(0.0445, 0.0445, 0.011, 40, 1, true), Object.assign(M.cinzaClaro.clone(), { side: THREE.DoubleSide }), false); colar.position.y = 0.0465; mi.add(colar);   // rosca da tampa
+  mi.add(cil(0.022, 0.017, new THREE.MeshStandardMaterial({ color: 0x2d6fb4, roughness: 0.45, metalness: 0.05 }), 36).translateY(0.0505));
+  mi.add(cil(0.0165, 0.0012, M.cinzaClaro, 32).translateY(0.0596));
+  mi.add(cil(0.0034, 0.0016, M.preto, 12).translateY(0.0598));                                                  // furo central: por aqui sobem os fios do inserto
+  const cobre = new THREE.MeshStandardMaterial({ color: 0xc87533, roughness: 0.35, metalness: 0.9 });
+  const fio = (pts, cor, raio = 0.0009) => malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => V(q[0], q[1], q[2]))), 14, raio, 6), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.6 }), false);
+  const borne = (an) => { const bx = Math.cos(an) * 0.0165, bz = Math.sin(an) * 0.0165; mi.add(cil(0.0027, 0.003, M.inox, 8).translateX(bx).translateY(0.0605).translateZ(bz)); return [bx, 0.0615, bz]; };
+  const b3 = borne(0.5), b4 = borne(1.3), b5 = borne(2.1), bMais = borne(3.5), bMenos = borne(4.3); borne(5.4);
+  mi.add(fio([[0, 0.0598, 0], [0.004, 0.066, 0.006], b4], 0xc8281e), fio([[0, 0.0598, 0], [-0.003, 0.066, 0.006], b5], 0xf2f2ee));
+  mi.add(fio([[-0.047, 0.03, 0.004], [-0.04, 0.05, 0.005], [-0.03, 0.064, 0.002], bMais], 0x8a1c14, 0.0011), fio([[-0.047, 0.03, -0.004], [-0.04, 0.05, -0.006], [-0.03, 0.064, -0.008], bMenos], 0x1b1b1b, 0.0011));   // laço 4–20 mA
+  const fioOk = fio([[0, 0.0598, 0], [0.007, 0.066, 0.003], b3], 0xc8281e); mi.add(fioOk);
+  const fioSolto = new THREE.Group(); mi.add(fioSolto);
+  fioSolto.add(fio([[0, 0.0598, 0], [0.006, 0.072, 0.002], [0.02, 0.079, 0.006], [0.034, 0.074, 0.012]], 0xc8281e));
+  const pontaNua = cil(0.0006, 0.006, cobre, 6); pontaNua.position.set(0.0365, 0.0732, 0.0129); pontaNua.rotation.z = -1.15; fioSolto.add(pontaNua);
+  dyn.tr66 = { hd, tampa, mi, fioOk, fioSolto, aberta: V(xI, yI + 0.18 - (yL + yT + Np) - 0.041, zI + 0.02), solto: null };
   // cabo do cabeçote ao indicador e eletroduto até o painel
   const yG = yT + Np + 0.0205;
   const cabo = new THREE.CatmullRomCurve3([V(xT - 0.089, yL + yG, 0), V(xT - 0.17, yL + yG - 0.02, -0.02), V(xT - 0.2, yL + yG - 0.18, -0.2), V(xT + 0.2, yI + 0.02, zI - 0.06), V(xT + xI - 0.05, yI + 0.07, zI - 0.03)]);
@@ -529,6 +570,66 @@ function construirPainel() {
   dyn.sirene = cil(0.06, 0.1, M.lampada, 20); dyn.sirene.position.y = 2.31; g.add(dyn.sirene);
   dyn.luzSirene = new THREE.PointLight(0xff2a1a, 0, 6, 2); dyn.luzSirene.position.y = 2.35; g.add(dyn.luzSirene);
 }
+// ---------------------------------------------------------------------------
+//  Botoeira local BL-101 (posto de comando no campo, ao lado do forno)
+//  Vale quando a fonte de comando é MANUAL (lâmpada LOCAL acesa). É nela que a
+//  pessoa de óculos liga a bomba, pede o queimador, rearma e abre o gás.
+// ---------------------------------------------------------------------------
+function construirBotoeira() {
+  const g = new THREE.Group(); g.position.set(-2.6, 0, 4.4); cena.add(g);
+  const yC = 1.45, L = 0.42, A = 0.66, P = 0.18, zP = P / 2 + 0.012;            // zP = face da porta
+  // base chumbada, coluna e abraçadeiras
+  g.add(caixa(0.22, 0.012, 0.22, M.aco).translateY(0.006).translateZ(-0.13));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cil(0.008, 0.02, M.acoEscuro, 6).translateX(sx * 0.085).translateY(0.022).translateZ(-0.13 + sz * 0.085));
+  g.add(caixa(0.06, 1.9, 0.06, M.aco).translateY(0.95).translateZ(-0.13));
+  g.add(caixa(0.07, 0.006, 0.07, M.acoEscuro).translateY(1.903).translateZ(-0.13));
+  for (const dy of [-0.2, 0.2]) g.add(caixa(0.3, 0.04, 0.012, M.aco).translateY(yC + dy).translateZ(-0.096));
+  // caixa, porta, dobradiças, fecho e chapéu contra chuva
+  g.add(caixa(L, A, P, M.cinzaClaro).translateY(yC));
+  g.add(caixa(L - 0.024, A - 0.024, 0.012, M.cinzaClaro).translateY(yC).translateZ(P / 2 + 0.006));
+  for (const dy of [-0.22, 0.22]) g.add(cil(0.008, 0.05, M.acoEscuro, 10).translateX(-L / 2 + 0.004).translateY(yC + dy).translateZ(P / 2 + 0.006));
+  g.add(eixo(cil(0.012, 0.008, M.acoEscuro, 14), 'z', V(L / 2 - 0.022, yC + 0.04, zP + 0.004)));
+  const chapeu = caixa(L + 0.1, 0.012, P + 0.14, M.cinzaClaro); chapeu.position.set(0, yC + A / 2 + 0.032, 0.035); chapeu.rotation.x = 0.16; g.add(chapeu);
+  // eletroduto que desce para o piso (vai enterrado até o painel do CLP)
+  g.add(cil(0.019, 0.03, M.inox, 6).translateX(0.13).translateY(yC - A / 2 - 0.015).translateZ(-0.01));
+  g.add(cil(0.013, yC - A / 2, M.inoxFosco, 12).translateX(0.13).translateY((yC - A / 2) / 2).translateZ(-0.01));
+  g.add(cil(0.035, 0.05, M.concreto, 14).translateX(0.13).translateY(0.025).translateZ(-0.01));
+
+  // plaquetas gravadas (fundo preto, letra branca)
+  const plaqueta = (txt, x, y, w = 0.1, h = 0.024) => {
+    const c = document.createElement('canvas'); c.width = Math.round(w * 2600); c.height = Math.round(h * 2600); const q = c.getContext('2d');
+    q.fillStyle = '#15181a'; q.fillRect(0, 0, c.width, c.height); q.fillStyle = '#f1f3f4'; q.textAlign = 'center'; q.textBaseline = 'middle';
+    let f = Math.round(c.height * 0.62); q.font = `700 ${f}px system-ui, Arial`; while (q.measureText(txt).width > c.width * 0.92 && f > 10) { f -= 1; q.font = `700 ${f}px system-ui, Arial`; }
+    q.fillText(txt, c.width / 2, c.height / 2 + 1);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const m = malha(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }), false); m.position.set(x, yC + y, zP + 0.0012); g.add(m);
+  };
+  const corBot = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.38, metalness: 0.05 });
+  const bl = dyn.bl = { botoes: {}, lamp: {}, centro: new THREE.Object3D() }; bl.centro.position.set(0, yC, zP); g.add(bl.centro);
+  const botao = (nome, x, y, cor, rotulo, larg) => {
+    g.add(eixo(cil(0.027, 0.006, M.inox, 28), 'z', V(x, yC + y, zP + 0.003)));
+    const cap = eixo(cil(0.0205, 0.012, corBot(cor), 28), 'z', V(x, yC + y, zP + 0.011)); g.add(cap);
+    bl.botoes[nome] = { cap, z0: zP + 0.011, t: 0 }; plaqueta(rotulo, x, y - 0.047, larg || 0.12);
+  };
+  const lampada = (nome, x, cor, rotulo) => {
+    g.add(eixo(cil(0.021, 0.006, M.inox, 24), 'z', V(x, yC + 0.225, zP + 0.003)));
+    const mat = new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 0.03, roughness: 0.25, transparent: true, opacity: 0.95 });
+    const d = malha(new THREE.SphereGeometry(0.017, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat, false); d.rotation.x = Math.PI / 2; d.scale.y = 0.7; d.position.set(x, yC + 0.225, zP + 0.005); g.add(d);
+    bl.lamp[nome] = mat; plaqueta(rotulo, x, 0.225 - 0.04, 0.078, 0.02);
+  };
+  plaqueta('BL-101 · BOTOEIRA LOCAL · FORNO H-101', 0, 0.297, 0.34, 0.03);
+  lampada('LOCAL', -0.135, 0xf4f4ee, 'LOCAL'); lampada('BOMBA', -0.045, 0x2fd46a, 'BOMBA'); lampada('CHAMA', 0.045, 0xffa51f, 'CHAMA'); lampada('TRIP', 0.135, 0xff3324, 'TRIP');
+  botao('BOMBA_LIGA', -0.075, 0.1, 0x1f9d4b, 'LIGA BOMBA'); botao('BOMBA_DESLIGA', 0.075, 0.1, 0xc8281e, 'DESLIGA BOMBA');
+  botao('QUEIM_LIGA', -0.075, -0.02, 0x1f9d4b, 'LIGA QUEIMADOR', 0.13); botao('QUEIM_DESLIGA', 0.075, -0.02, 0xc8281e, 'DESLIGA QUEIMADOR', 0.13);
+  botao('VALV_MENOS', -0.135, -0.14, 0x22262a, 'GÁS −10 %', 0.09); botao('VALV_MAIS', 0.135, -0.14, 0x22262a, 'GÁS +10 %', 0.09);
+  botao('RESET', 0, -0.255, 0x2a6fd0, 'RESET (REARME)', 0.13);
+  // mostrador da saída para a válvula de gás TV-101
+  g.add(caixa(0.14, 0.07, 0.008, M.preto).translateY(yC - 0.14).translateZ(zP + 0.004));
+  bl.cv = document.createElement('canvas'); bl.cv.width = 300; bl.cv.height = 132; bl.tex = new THREE.CanvasTexture(bl.cv); bl.tex.colorSpace = THREE.SRGBColorSpace; bl.ult = '';
+  g.add(malha(new THREE.PlaneGeometry(0.125, 0.055), new THREE.MeshBasicMaterial({ map: bl.tex }), false).translateY(yC - 0.14).translateZ(zP + 0.0085));
+  plaqueta('TV-101', 0, -0.14 - 0.047, 0.07);
+}
+function apertar(nome) { const b = dyn.bl && dyn.bl.botoes[nome]; if (b) b.t = 0.3; }
 function construirRack() {
   const g = new THREE.Group(); cena.add(g);
   for (const z of [-4, -8]) for (const x0 of [-10, 10.6]) {
@@ -536,7 +637,7 @@ function construirRack() {
     for (const y of [3.4, 4.05, 4.6]) { const v = caixa(4.2, 0.16, 0.16, M.aco); v.position.set(x0 + 2, y, z); g.add(v); }
   }
   // outras linhas passando no rack (só cenário)
-  [[-9.2, 3.62, 0.07, M.inoxFosco], [-6.6, 3.62, 0.11, M.isol], [11.4, 4.27, 0.09, M.inoxFosco], [13.9, 3.62, 0.13, M.isol], [13.2, 4.27, 0.06, M.gas]].forEach(([x, y, r, m]) => { g.add(entre(V(x, y, -12), V(x, y, -2.5), r, m)); });
+  [[-9.2, 3.62, 0.07, M.inoxFosco], [-6.6, 3.62, 0.11, M.isol], [11.4, 4.27, 0.09, M.inoxFosco], [13.9, 3.62, 0.13, M.isol], [13.2, 4.27, 0.06, M.gas]].forEach(([x, y, r, m]) => { g.add(tubulacao([V(x, 0, -11.5), V(x, y, -11.5), V(x, y, -2.9), V(x, 0, -2.9)], r, m, Math.max(0.25, r * 3))); luva(x, -11.5, r, g); luva(x, -2.9, r, g); });
 }
 
 // ---------------------------------------------------------------------------
@@ -544,17 +645,19 @@ function construirRack() {
 // ---------------------------------------------------------------------------
 const VISTAS = {
   geral: [V(9.5, 8.6, 22.5), V(-0.6, 3.5, 0)],
+  botoeira: [V(-2.05, 1.72, 5.75), V(-2.6, 1.43, 4.4)],
   forno: [V(5.2, 3.6, 7.4), V(0, 3.4, 0)],
   tr66: [V(6.4, 1.95, 0.8), V(6.03, 1.75, 0)],
   bomba: [V(-5.4, 2.0, 3.6), V(-8, 0.8, 0.4)],
   valvulas: [V(-4.0, 2.0, 6.2), V(-5.8, 1.0, 3.2)],
 };
 
-function iniciar(container) {
+function iniciar(container, vr = null) {
+  VR = vr;                                                  // página do celular: quem desenha é ela (dois olhos); aqui só se monta e anima a cena
   relogio = new THREE.Clock();
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer = new THREE.WebGLRenderer({ antialias: !(vr && vr.leve), powerPreference: 'high-performance', preserveDrawingBuffer: !vr });
+  renderer.setPixelRatio(vr ? vr.pixelRatio : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = vr && vr.leve ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   container.appendChild(renderer.domElement);
 
@@ -562,7 +665,12 @@ function iniciar(container) {
   // céu em degradê e névoa de distância
   const cc = document.createElement('canvas'); cc.width = 4; cc.height = 256; const cg = cc.getContext('2d'), gr = cg.createLinearGradient(0, 0, 0, 256);
   gr.addColorStop(0, '#5f8fc4'); gr.addColorStop(0.55, '#a9c6e0'); gr.addColorStop(1, '#dfe6ea'); cg.fillStyle = gr; cg.fillRect(0, 0, 4, 256);
-  const ceu = new THREE.CanvasTexture(cc); ceu.colorSpace = THREE.SRGBColorSpace; cena.background = ceu;
+  const ceu = new THREE.CanvasTexture(cc); ceu.colorSpace = THREE.SRGBColorSpace; cena.background = ceu; ceuFundo = ceu;
+  // de óculos (e no espelho do óculos) o céu precisa girar com a cabeça: uma cúpula, no lugar do fundo fixo da tela do PC
+  { const dc = document.createElement('canvas'); dc.width = 4; dc.height = 256; const dg = dc.getContext('2d'), g2 = dg.createLinearGradient(0, 0, 0, 256);
+    g2.addColorStop(0, '#4f82bd'); g2.addColorStop(0.36, '#8fb4d8'); g2.addColorStop(0.5, '#d6e0e8'); g2.addColorStop(1, '#d6e0e8'); dg.fillStyle = g2; dg.fillRect(0, 0, 4, 256);
+    const dt = new THREE.CanvasTexture(dc); dt.colorSpace = THREE.SRGBColorSpace;
+    ceuDomo = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.MeshBasicMaterial({ map: dt, side: THREE.BackSide, fog: false, depthWrite: false })); ceuDomo.visible = !!vr; cena.add(ceuDomo); if (vr) cena.background = null; }
   cena.fog = new THREE.Fog(0xd6e0e8, 28, 95);
   const pm = new THREE.PMREMGenerator(renderer); cena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; cena.environmentIntensity = 0.55;
 
@@ -571,28 +679,32 @@ function iniciar(container) {
   controles = new OrbitControls(camera, renderer.domElement);
   controles.target.copy(VISTAS.geral[1]); controles.enableDamping = true; controles.dampingFactor = 0.08;
   controles.maxPolarAngle = Math.PI / 2 - 0.02; controles.minDistance = 0.18; controles.maxDistance = 55;
-  controles.addEventListener('start', () => { animCam = null; });
+  controles.addEventListener('start', () => { animCam = null; }); controles.enabled = !vr;
 
   const sol = new THREE.DirectionalLight(0xfff3df, 2.6); sol.position.set(14, 22, 12); sol.castShadow = true;
-  sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.02;
+  sol.shadow.mapSize.set(vr && vr.leve ? 1024 : 2048, vr && vr.leve ? 1024 : 2048); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.02;
   Object.assign(sol.shadow.camera, { left: -18, right: 18, top: 18, bottom: -8, near: 1, far: 60 }); cena.add(sol);
   cena.add(new THREE.HemisphereLight(0xbcd4ee, 0x6e6a60, 0.75));
 
   criarMateriais();
-  construirTerreno(); construirForno(); construirBomba(); construirLinhas(); construirPainel(); construirRack();
+  construirTerreno(); construirForno(); construirBomba(); construirLinhas(); construirPainel(); construirBotoeira(); construirRack();
 
   // rótulos com valores vivos
   const A = '#f2a93b', Vd = '#3ecf8e', Vm = '#ff5a4f', Cz = '#dbe4ea';
-  criarRotulo(V(0, 9.3, 0), (e) => ['H-101 · ' + e.proc.bmsNome + (e.proc.bms === 1 ? ' ' + Math.max(0, Math.ceil(15 - e.proc.bmsTempo)) + ' s' : ''), e.proc.bms === 4 ? 'TRIP' : n1(e.proc.potencia / 1000) + ' MW', e.proc.bms === 4 ? Vm : e.proc.chama ? A : e.proc.bms ? '#4aa8ff' : Cz]);
+  criarRotulo(VR ? V(0, 10.9, 0) : V(0, 9.3, 0), (e) => ['H-101 · ' + e.proc.bmsNome + (e.proc.bms === 1 ? ' ' + Math.max(0, Math.ceil(15 - e.proc.bmsTempo)) + ' s' : ''), e.proc.bms === 4 ? 'TRIP' : n1(e.proc.potencia / 1000) + ' MW', e.proc.bms === 4 ? Vm : e.proc.chama ? A : e.proc.bms ? '#4aa8ff' : Cz], 2.4);
   criarRotulo(V(6, 2.55, 0), (e) => ['TT-101 · TR66', e.tr.pv == null ? 'FALHA' : n1(e.tr.pv) + ' ' + e.tr.pvUnidade + '  ' + n1(e.tr.mA, 2) + ' mA', e.tr.falhaSinal ? Vm : A]);
   criarRotulo(V(-5, 3.3, 0), (e) => ['FT-101', n1(e.proc.vazao) + ' m³/h', e.proc.fsl && e.proc.bombaLigada ? Vm : Cz]);
   criarRotulo(V(-8, 2.75, 0.9), (e) => ['P-101', e.proc.bombaLigada ? 'LIGADA' : 'PARADA', e.proc.bombaLigada ? Vd : Cz]);
   criarRotulo(V(-4.6, 2.2, 3.2), (e) => ['TV-101', n1(e.proc.valvPos) + ' %', Cz]);
   criarRotulo(V(-7, 1.65, 3.2), (e) => ['XV-101', e.proc.xvAberta ? 'ABERTA' : 'FECHADA', e.proc.xvAberta ? Vd : Cz]);
   criarRotulo(V(-9.9, 1.45, 3.2), (e) => ['PI-102', n1(e.proc.campo.pGas) + ' bar', e.proc.campo.pGas < 0.5 ? Vm : Cz]);
-  criarRotulo(V(2.5, 7.25, 0), (e) => ['TSHH-101 · 390 °C', n1(e.proc.tForno) + ' °C', e.proc.tshh || e.proc.trip === 2 ? Vm : Cz]);
+  criarRotulo(VR ? V(3.1, 6.3, 1.2) : V(2.5, 7.25, 0), (e) => ['TSHH-101 · 390 °C', n1(e.proc.tForno) + ' °C', e.proc.tshh || e.proc.trip === 2 ? Vm : Cz], 1.8);
+  criarRotulo(V(-8, 1.72, -2.0), (e) => ['HV-100 · volante da carga', n1(e.proc.campo.vazaoDem, 0) + ' m³/h pedidos', Cz]);
+  criarRotulo(V(-10.6, 1.2, 3.2), (e) => ['HV-102 · gás manual', e.proc.campo.pGas >= 0.5 ? 'ABERTA' : 'FECHADA', e.proc.campo.pGas >= 0.5 ? Vd : Vm]);
+  criarRotulo(V(-2.6, 2.12, 4.4), (e) => ['BL-101 · botoeira local', e.fonte === 'manual' ? 'LOCAL: vale' : 'REMOTO: o CLP manda', e.fonte === 'manual' ? Vd : Cz]);
 
   const obs = new ResizeObserver(() => redimensionar(container)); obs.observe(container); redimensionar(container);
+  window.Cena3D.tres = { THREE, cena, renderer, paraThree: (q) => new THREE.Vector3(q[0], q[2] || 0, q[1]), deThree: (v) => [v.x, v.z, v.y] };
   renderer.setAnimationLoop(quadro);
   return true;
 }
@@ -606,16 +718,21 @@ function redimensionar(container) {
 //  Animação
 // ---------------------------------------------------------------------------
 let tAcum = 0, tLento = 0;
-function quadro() {
-  const dt = Math.min(relogio.getDelta(), 0.1); tAcum += dt; tLento += dt;
-  if (!renderer.domElement.offsetParent) return;          // aba 3D escondida: não gasta CPU
+function quadro(_t, _f, dtFixo) {
+  const dt = dtFixo != null ? dtFixo : Math.min(relogio.getDelta(), 0.1); tAcum += dt; tLento += dt;
+  if (!VR && dtFixo == null && !renderer.domElement.offsetParent) return;          // aba 3D escondida: não gasta CPU
+  if (esp) {                                              // espelho do óculos: a câmera persegue a cabeça com suavidade (as poses chegam a 15 por segundo)
+    const k = esp.novo ? 1 : Math.min(1, dt * 12); esp.novo = false; camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k);
+    if (E) animar(dt); renderer.render(cena, camera); return;
+  }
   if (animCam) {
     animCam.t = Math.min(1, animCam.t + dt / 0.9); const k = animCam.t * animCam.t * (3 - 2 * animCam.t);
     camera.position.lerpVectors(animCam.p0, animCam.p1, k); controles.target.lerpVectors(animCam.a0, animCam.a1, k);
     if (animCam.t >= 1) animCam = null;
   }
-  controles.update();
+  if (!VR) controles.update();
   if (E) animar(dt);
+  if (VR) { VR.quadro(dt, tAcum); return; }               // a página do celular desenha (uma metade da tela para cada olho)
   renderer.render(cena, camera);
 }
 
@@ -650,6 +767,18 @@ function animar(dt) {
   dyn.xvInd.material.emissive.set(p.xvAberta ? 0x3ecf8e : 0xff3b30); dyn.xvInd.material.emissiveIntensity = 0.9;
   dyn.xvSeta.rotation.y = p.xvAberta ? 0 : Math.PI / 2;
   dyn.ponteiro.rotation.z = 2.2 - (p.campo.pGas / 4) * 4.4;
+  // volante da válvula de carga (3 voltas de fechada a toda aberta), haste ascendente e alavanca da válvula manual do gás
+  const fr = Math.min(1, p.campo.vazaoDem / 120), kk = Math.min(1, dt * 4);
+  dyn.volante.rotation.y += (fr * Math.PI * 6 - dyn.volante.rotation.y) * kk; dyn.hasteVol.position.y += (1.14 + 0.1 * fr - dyn.hasteVol.position.y) * kk;
+  dyn.hvAlav.rotation.y += ((1 - Math.min(1, p.campo.pGas / 2.5)) * Math.PI / 2 - dyn.hvAlav.rotation.y) * Math.min(1, dt * 6);
+  // botoeira local: lâmpadas, botão apertado e mostrador da válvula
+  const bl = dyn.bl, man = E.fonte === 'manual', pisc = Math.sin(tAcum * 7) > 0;
+  bl.lamp.LOCAL.emissiveIntensity = man ? 1.5 : 0.03; bl.lamp.BOMBA.emissiveIntensity = p.bombaLigada ? 1.7 : 0.03;
+  bl.lamp.CHAMA.emissiveIntensity = p.chama ? 1.9 : (p.bms === 1 || p.bms === 2) && pisc ? 1.2 : 0.03; bl.lamp.TRIP.emissiveIntensity = p.bms === 4 ? (pisc ? 2.3 : 0.35) : 0.03;
+  for (const b of Object.values(bl.botoes)) { if (b.t > 0) b.t -= dt; b.cap.position.z = b.z0 - (b.t > 0 ? 0.006 : 0); }
+  // cabeçote do TR66: aberto, com um fio do sensor solto, enquanto a falha "sensor aberto" estiver ligada
+  const c66 = dyn.tr66, solto = !!(E.falhas && E.falhas.ruptura);
+  if (c66 && c66.solto !== solto) { c66.solto = solto; c66.mi.visible = solto; c66.fioOk.visible = !solto; c66.fioSolto.visible = solto; if (solto) c66.tampa.position.copy(c66.aberta); else c66.tampa.position.set(0, 0, 0); }
   // sinaleiro
   const pisca = p.cmd.sirene && Math.sin(tAcum * 9) > 0;
   M.lampada.emissiveIntensity = pisca ? 3 : 0; dyn.luzSirene.intensity = pisca ? 8 : 0;
@@ -668,6 +797,10 @@ function animar(dt) {
     for (let i = 0; i < n; i++) { c.lerpColors(c0, c1, Math.floor(i / porAnel) / (n / porAnel)); cor.setXYZ(i, c.r, c.g, c.b); }
     cor.needsUpdate = true;
     if (mostrarRotulos) rotulos.forEach(pintarRotulo);
+    if (VR && VR.olho) { const o = VR.olho(); for (const r of rotulos) r.sprite.visible = mostrarRotulos && (r.k >= 1.8 || r.sprite.position.distanceTo(o) < 8); }
+    { const txt = (man ? 'SAÍDA ' + n1(E.manual.valvula, 0) : 'REMOTO ' + n1(p.valvPos, 0)) + ' %|' + 'posição ' + n1(p.valvPos, 0) + ' %';
+      if (txt !== bl.ult) { bl.ult = txt; const q = bl.cv.getContext('2d'); q.fillStyle = '#0c1a12'; q.fillRect(0, 0, 300, 132); q.fillStyle = man ? '#62f59a' : '#f2c14b'; q.textAlign = 'center';
+        q.font = '700 44px ui-monospace, Consolas, monospace'; q.fillText(txt.split('|')[0], 150, 58); q.font = '600 26px system-ui, Arial'; q.fillStyle = '#9fb7a8'; q.fillText(txt.split('|')[1], 150, 104); bl.tex.needsUpdate = true; } }
     // visor do indicador de campo
     const txt = tr.mA <= 0 ? '' : tr.pv == null ? 'FALHA' : n1(tr.pv, 1);
     if (txt !== dyn.lcdUlt && dyn.lcdCanvas) {
@@ -686,6 +819,8 @@ function animar(dt) {
 // ---------------------------------------------------------------------------
 function atualizar(e) {
   E = e;
+  // botão apertado pelo óculos: o servidor registra cada comando aceito; o botão afunda aqui e na tela do PC
+  { const u = e.vrLog && e.vrLog[e.vrLog.length - 1]; if (u && u.n !== ultVR) { if (ultVR !== null && u.alvo) apertar(u.alvo); ultVR = u.n; } else if (!u && ultVR === null) ultVR = 0; }
   const chave = JSON.stringify([e.geo, e.cfg.tag, e.tx.p.tag]);
   if (chave !== chaveSaida) { chaveSaida = chave; construirSaida(e); aplicarCorte(); }
 }
@@ -703,6 +838,30 @@ window.Cena3D = {
   iniciar, atualizar, vista,
   corte: (b) => { mostrarCorte = b; aplicarCorte(); },
   rotulos: (b) => { mostrarRotulos = b; rotulos.forEach((r) => { r.sprite.visible = b; }); },
-  pronto: true,
+  // ---- realidade virtual e espelho do óculos ----
+  pronto: () => !!grupoSaida,                              // a cena só está inteira depois do 1º estado (o TR66 é montado com a geometria que vem do servidor)
+  tres: null,                                              // preenchido em iniciar(): { THREE, cena, renderer, paraThree, deThree }
+  camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }),
+  /** espelho do óculos: pose = { p: [x, y, z] em metros da cena, q: [x, y, z, w], fov }; null devolve a câmera de antes */
+  espelho(pose) {
+    if (pose) {
+      if (!esp) camAntes = { p: camera.position.clone(), a: controles.target.clone(), fov: camera.fov };
+      esp = { p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q), novo: !esp };
+      const fov = pose.fov || 70; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      controles.enabled = false; animCam = null; ceuDomo.visible = true; cena.background = null;
+    } else if (esp) {
+      esp = null; camera.position.copy(camAntes.p); controles.target.copy(camAntes.a); camera.fov = camAntes.fov; camera.updateProjectionMatrix(); camera.lookAt(controles.target);
+      controles.enabled = true; ceuDomo.visible = false; cena.background = ceuFundo;
+    }
+  },
+  /** onde ficam, no mundo, os componentes em que a pessoa de óculos mexe (vr.js põe os alvos do olhar neles) */
+  ancoras() {
+    const w = (o) => o.getWorldPosition(new THREE.Vector3()), botoes = {}; for (const [k, b] of Object.entries(dyn.bl.botoes)) botoes[k] = w(b.cap);
+    return { botoeira: w(dyn.bl.centro), botoes, volante: w(dyn.volante), gas: w(dyn.hvAlav), tr66: dyn.tr66 ? w(dyn.tr66.hd) : null, lcd: dyn.lcdTex || null };
+  },
+  apertar,
+  // só para teste e foto: pausar o laço e avançar quadros na mão
+  parar(b) { parado = !!b; renderer.setAnimationLoop(parado ? null : quadro); },
+  desenhar(n = 1, ms = 33) { for (let i = 0; i < n; i++) quadro(0, null, ms / 1000); },
 };
 window.dispatchEvent(new Event('cena3d-pronta'));

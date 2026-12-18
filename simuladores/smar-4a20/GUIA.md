@@ -1,7 +1,7 @@
 # Instrumentação 4–20 mA Smar (LD301 · TT301 · FY301)
 
 Skid de aquecimento de água **TQ-101** em 3D, com instrumentos Smar da linha 301 (HART / 4–20 mA)
-trocando dados com o CLP por **Modbus TCP**. Versão 1.3.0. Não tem dependências: só precisa do Node.js.
+trocando dados com o CLP por **Modbus TCP**. Versão 1.5.0. Não tem dependências: só precisa do Node.js.
 
 ![Vista geral do skid](guia/01-geral.jpg)
 
@@ -48,12 +48,29 @@ O skid fica dentro de um galpão, montado como no campo:
 | `R` | rótulos |
 | `X` | Raio-X |
 | `T` | tendência |
-| `1` a `7` | vistas: Geral, Tanque, Vazão, Vapor, Bomba, Topo, Motor |
+| `1` a `8` | vistas: Geral, Tanque, Vazão, Vapor, Bomba, Topo, Motor, Painel |
+| `H` | oculta ou mostra tudo o que fica por cima do 3D |
 | `?` | primeiros passos |
 
 O seletor **Imagem** tem Automática (alivia sozinha se o PC ficar abaixo de 24 quadros por segundo), Alta e Leve.
 
 ![Aula guiada](guia/14-aula.jpg)
+
+### O painel local PL-101 funciona no 3D
+
+Clique na vista **Painel** (tecla `8`). Os comandos da porta são os mesmos da aba Operação e respondem no próprio 3D:
+
+| Comando | Como age |
+|---|---|
+| **LIGA** (verde, marca `I`) e **DESLIGA** (vermelho, marca `O`) | botões de impulso de 22 mm: valem enquanto você segura o clique, e o atuador afunda |
+| **EMERGÊNCIA** | cogumelo com trava: um clique aperta e ele fica; outro clique gira e solta |
+| Sinaleiros | Operação, Alarme (pisca), Bomba B-101 e Agitador M-101, com a lente escura quando apagados |
+| IHM | mostra nível, vazão, temperatura, as duas válvulas e os motores; escreve `FALHA` quando a corrente sai da faixa NE43 |
+| Tomadas de medição | um par (vermelho e preto) por sinal analógico, para medir 1 a 5 V com o multímetro |
+
+O que você aperta no 3D aparece na aba Operação, e o que aperta na aba aparece no 3D: é o mesmo sinal indo ao CLP.
+
+![Painel local no 3D](guia/15-painel-3d.jpg)
 
 ## 3. Mexer no instrumento como no real
 
@@ -119,18 +136,34 @@ O FY301 precisa de **3,8 mA** para funcionar. Abaixo disso ele desliga e a mola 
 
 ### Multímetro: a malha elétrica
 
-A aba Instrumentos tem um multímetro ligado nos bornes do instrumento selecionado. A malha é a de sempre:
+A aba Instrumentos tem um multímetro ligado no instrumento selecionado. A malha é a de sempre:
 fonte de 24 Vcc, transmissor a 2 fios e a carga de 250 Ω do cartão do CLP.
 
-| Medida | O que mostra |
-|---|---|
-| mA nos bornes **TEST** | a corrente da malha, sem abrir o circuito |
-| V nos bornes **+ −** | 24 V menos a queda na carga. O transmissor precisa de 12 V |
-| V na **carga de 250 Ω** | 1 a 5 V para 4 a 20 mA |
+| Medida | Onde ficam as pontas | O que mostra |
+|---|---|---|
+| mA | bornes **TEST** do instrumento | a corrente da malha, sem abrir o circuito |
+| V | bornes **+ −** do instrumento | 24 V menos a queda na carga. O transmissor precisa de 12 V |
+| V na carga | tomadas de medição do **painel** | 1 a 5 V no resistor de 250 Ω, para 4 a 20 mA |
 
-No FY301 a queda é a da impedância equivalente de 550 Ω (11 V a 20 mA).
+No FY301 a queda é a da impedância equivalente de 550 Ω (11 V a 20 mA), e a terceira medida é o retorno de
+posição (ZT) nas tomadas do painel: 1 V = fechada, 5 V = aberta.
 
 ![Multímetro](guia/13-multimetro.jpg)
+
+### Medir no 3D
+
+Clique em **Medir no 3D** (ou, com o instrumento selecionado, clique na tampa de trás dele):
+
+1. a tampa traseira desrosqueia e aparece a borneira, com os bornes `+`, `−` e `TEST`;
+2. o multímetro vem para o lado do instrumento e as pontas vão aos bornes da medida escolhida;
+3. clique no **seletor** do multímetro para trocar a medida: as pontas mudam de borne;
+4. na medida de 1 a 5 V o multímetro vai para a porta do painel, preso pelo ímã da alça, nas tomadas daquele sinal.
+
+O visor do multímetro 3D mostra o mesmo valor do multímetro da aba. **Guardar o multímetro** fecha a tampa.
+
+![Multímetro nos bornes TEST](guia/16-multimetro-3d-bornes.jpg)
+
+![Multímetro nas tomadas do painel](guia/17-multimetro-3d-painel.jpg)
 
 ## 5. Peças por dentro: Raio-X e o motor de indução
 
@@ -220,7 +253,116 @@ A aba **Malhas** mostra, ao vivo, a corrente e o registro de cada sinal.
 de referência (em `127.0.0.2:502`; se o sistema recusar, em `127.0.0.1:5020`) e já conecta nele.
 O `TESTAR.bat` faz o mesmo em um processo separado, na porta 5020.
 
-## 9. O que é fiel e o que foi simplificado
+## 9. Realidade virtual no celular
+
+Com o celular num óculos tipo VR Box, o aluno fica **dentro do galpão**, ao lado do skid, vendo tudo ao vivo.
+Neste simulador o óculos também **mexe**: pelo olhar, usa a chave magnética dos instrumentos Smar e os três comandos do painel local.
+
+**O que precisa:** celular com giroscópio, óculos tipo VR Box (ou Cardboard) e o celular no **mesmo Wi-Fi** do PC. Controle Bluetooth é opcional.
+
+### Como entrar
+
+1. Na tela do simulador, clique em **Realidade virtual**. Abre uma janela com um QR Code.
+2. Escolha **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth.
+3. Em **O que o óculos pode fazer**, deixe marcado para o aluno usar a chave magnética e o painel. Desmarcado, o óculos só observa.
+4. Aponte a câmera do celular para o QR Code e abra o endereço.
+5. O celular avisa que **a conexão não é particular**. É esperado (o certificado é do próprio simulador). Android: **Avançado** e **Continuar**. iPhone: **Mostrar detalhes** e **visitar este site**. No iPhone, permita **Movimento e orientação**.
+6. Toque em **Entrar com o óculos**, deite o celular e encaixe no óculos.
+
+![Janela do QR Code](guia/18-vr-janela-qr.jpg)
+
+![Tela de preparo no celular](guia/19-vr-preparo.jpg)
+
+![Os dois olhos](guia/20-vr-dois-olhos.jpg)
+
+### Menu do olhar (sem controle)
+
+Olhe para os seus pés: aparece o menu. Ficar olhando um botão por 1 segundo escolhe.
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | leva ao ponto de observação seguinte |
+| Painel | liga ou oculta o painel de informações (fica à esquerda; começa oculto) |
+| Andar / Parar | anda para onde você olha, até escolher Parar |
+| Recentrar | põe o equipamento de novo à sua frente |
+| Etiquetas | liga ou oculta as etiquetas com TAG, corrente e valor |
+| Raio-X | carcaças translúcidas: célula capacitiva, placas, obturador e rotor |
+
+![Menu do olhar](guia/21-vr-menu.jpg)
+
+### Pelo controle Bluetooth
+
+| Comando | O que faz |
+|---|---|
+| Joystick | anda na direção do olhar; para os lados, gira aos saltos de 30° |
+| Botão A | próximo ponto |
+| Botão B | painel de informações |
+| Botão C | aciona na hora o que está na mira (botão do painel ou do instrumento) |
+| Botão D | recentrar |
+
+A letra de cada botão depende do controle. Em **Ajustes** há um diagnóstico que mostra o que o controle manda.
+
+### Mexer nos instrumentos pelo olhar
+
+Vá com **Próximo ponto** até um instrumento. Ao lado dele aparecem o **visor ampliado** e três botões:
+
+1. olhe para **Girar plaqueta**: a plaqueta gira e descobre os orifícios;
+2. olhe para **Chave em Z**: a chave magnética entra em Z e as opções passam no visor;
+3. quando chegar a opção que você quer, olhe para **Tirar de Z** (meio segundo basta);
+4. olhe para **Chave em S** para atuar, e para **Tirar de S** para soltar;
+5. **Fechar plaqueta** tira a chave e cobre os orifícios.
+
+É o mesmo ajuste local da seção 3: a chave **fica** no orifício até ser tirada. O visor ampliado fica no meio para você ler enquanto usa a chave.
+
+![Chave magnética em Z, pelo olhar](guia/22-vr-instrumento.jpg)
+
+### Painel local pelo olhar
+
+No ponto **Painel local PL-101**, olhe para **LIGA**, **DESLIGA** ou **EMERGÊNCIA** por 1 segundo. Um anel verde em volta da mira mostra o tempo.
+LIGA e DESLIGA dão um pulso; a EMERGÊNCIA trava, e olhar de novo solta.
+
+![Painel local pelo olhar](guia/23-vr-painel.jpg)
+
+### Pontos de observação
+
+| Nº | Ponto | Altura dos olhos |
+|---|---|---|
+| 1 | Frente do skid, visão geral | a sua |
+| 2 | Painel local PL-101 | a sua |
+| 3 | Vazão: FIT-102 (LD301) | 2,20 m (o instrumento fica no alto da tubulação) |
+| 4 | Válvula de água: FY-104 (FY301) | 1,66 m |
+| 5 | Nível: LIT-101 (LD301) | 1,05 m (agachado, ao pé do tanque) |
+| 6 | Temperatura: TIT-103 (TT301) | 1,93 m |
+| 7 | Válvula de vapor: FY-105 (FY301) | 2,86 m (linha de vapor, no alto) |
+| 8 | Bomba B-101 e motor | a sua |
+
+### Espelho do óculos
+
+Com alguém de óculos, aparece na tela do PC o botão **Ver o que o óculos vê**. A turma acompanha pelo projetor.
+A faixa diz o ponto, o comando e se o Raio-X ou a plaqueta estão abertos lá dentro.
+
+![Espelho do óculos na tela do PC](guia/24-vr-espelho.jpg)
+
+### Problemas comuns da realidade virtual
+
+| O que acontece | O que fazer |
+|---|---|
+| O celular não abre o endereço | conferir se está no mesmo Wi-Fi; escolher outro endereço na lista da janela; liberar as portas 3470 e 8470 no firewall (`INSTALAR.bat`). Possível causa: a rede isola os aparelhos entre si; nesse caso, usar um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | a página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação" |
+| Aparece "a conexão não é particular" | é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site) |
+| Vejo duas imagens que não fecham | Ajustes → distância entre as lentes |
+| Os botões do instrumento não aparecem | a caixa **O que o óculos pode fazer** está desmarcada na tela do PC, ou você está a mais de 0,9 m do instrumento |
+| A janela diz que a realidade virtual não iniciou | a porta 8470 está em uso por outro programa; a janela mostra o motivo |
+
+### O que é aproximação na realidade virtual
+
+- não há correção da distorção das lentes, e o campo de visão é estimado pelo tamanho da tela;
+- a cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera;
+- os botões do olhar e o visor ampliado são um recurso de aula (de óculos não há mão para segurar a chave);
+- nos pontos altos e no agachado a pessoa é posta na altura dos olhos de quem trabalharia ali; não há escada nem andaime desenhados;
+- o óculos mostra o estado com o atraso da rede (não medido em Wi-Fi real).
+
+## 10. O que é fiel e o que foi simplificado
 
 | | |
 |---|---|
@@ -231,22 +373,26 @@ O `TESTAR.bat` faz o mesmo em um processo separado, na porta 5020.
 | **Simplificado** | auto setup do FY301 em ~24 s (o real leva cerca de 4 min); servo do FY301 reduzido a 1ª ordem; senha do TRIM, totalizador, PID interno, tabela de 16 pontos e HART digital não foram feitos |
 | **Visual dos instrumentos** | detalhes tirados das listas de materiais e conexões dos manuais (1/2-14 NPT, 1/4-18 NPT, parafusos 7/16 UNF, manômetros 1/8 NPT, opções de pintura). As **fotos e os desenhos dimensionais não foram lidos**: a forma exata das peças é interpretação |
 | **Escala** | 1 unidade = 1 m. Tanque, tubos e motor em medida real. As carcaças dos instrumentos foram **proporcionadas sem cota** (cerca de Ø 110 mm): os desenhos dimensionais dos manuais são imagens e não foram lidos |
+| **Galpão** | cobertura, parede da frente com portão e parede da direita aparecem só para quem está **dentro** do galpão (de fora, tapariam a vista da tela do PC). São cenário: não vêm de projeto |
+| **Painel e multímetro** | botões e sinaleiros de 22 mm em tamanho real, marcas `I` e `O` conforme IEC 60417. O multímetro é genérico (não é um modelo de catálogo). A **disposição dos bornes** `+`, `−` e `TEST` na borneira e as **tomadas de medição** na porta do painel são interpretação didática |
 | **Malha elétrica** | fonte de 24 Vcc e carga de 250 Ω são valores de exemplo; os 12 V mínimos, a proteção contra polaridade reversa e os 550 Ω do FY301 vêm dos manuais |
 
 Fontes e valores em `docs/fontes.md`.
 
-## 10. Abrir, guardar e restaurar
+## 11. Abrir, guardar e restaurar
 
 O que você altera (rede e parâmetros dos instrumentos) fica em `data/config.json`. A qualidade da imagem e o aviso de primeiros passos ficam no navegador.
 O **Restaurar original** do HUB apaga a pasta e limpa o navegador (`?hubRestaurar=1`). **Padrão de fábrica** e **Ajuste rápido** mudam só os instrumentos.
 
-## 11. Instalar fora do HUB
+## 12. Instalar fora do HUB
 
 1. Instale o Node.js 18 ou mais novo (`INSTALAR.bat` confere). Não há `npm install`: o simulador não tem dependências e o three.js vai junto.
 2. `INICIAR_SIMULADOR.bat` ou `node server.js`. Outra porta: `node server.js --http 3471`.
-3. Testes do núcleo e do Modbus: `node tools/teste.js` (85 verificações).
+3. Para a realidade virtual, o `INSTALAR.bat` pergunta se pode liberar no firewall as portas **3470** (tela) e **8470** (celular, HTTPS). Outra porta para o celular: variável `SIM_VR_PORT`; `SIM_SEM_VR=1` desliga.
+4. Testes: `node tools/teste.js` (núcleo e Modbus, 85 verificações) e `node tools/teste-rede.js` (rede e realidade virtual, 18 verificações). O `TESTAR.bat` roda os dois.
+5. As figuras deste guia saem do próprio simulador: `tools/gerar-prints.py` (01 a 17) e `tools/teste-vr.py` (18 a 24, realidade virtual). `tools/fotos-vr.py` gera a planta e a vista de cada ponto de observação, para conferir.
 
-## 12. Problemas comuns
+## 13. Problemas comuns
 
 | Sintoma | Causa provável |
 |---|---|

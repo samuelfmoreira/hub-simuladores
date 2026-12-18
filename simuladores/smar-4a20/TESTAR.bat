@@ -1,7 +1,12 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title CLP de teste (Modbus TCP na porta 5020)
-echo CLP de teste: no simulador, aba Rede, IP 127.0.0.1 e porta 5020, depois Conectar.
-node tools\clp-teste.js 5020
+title Testes do simulador
+echo 1) Nucleo (instrumentos, planta, logica)
+node tools\teste.js
+echo.
+echo 2) Rede e realidade virtual (sobe um servidor de teste nas portas 3479 e 8479)
+node tools\teste-rede.js
+echo.
+echo Para o CLP de teste na porta 5020: node tools\clp-teste.js 5020
 pause

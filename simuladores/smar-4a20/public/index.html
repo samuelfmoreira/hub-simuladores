@@ -40,13 +40,16 @@
       <button data-vista="bomba">Bomba</button>
       <button data-vista="topo">Topo</button>
       <button data-vista="motor" title="Motor de indução em bancada, com vista explodida">Motor</button>
+      <button data-vista="painel" title="Painel local PL-101: aperte os botões no próprio 3D">Painel</button>
       <span class="sep-vistas"></span>
       <label class="alterna"><input type="checkbox" id="chkRotulos" checked> Rótulos</label>
       <label class="alterna"><input type="checkbox" id="chkTendencia" checked> Tendência</label>
       <label class="alterna" title="Carcaças translúcidas: veja a célula, o obturador e o rotor (tecla X)"><input type="checkbox" id="chkRaioX"> Raio-X</label>
       <select id="selImagem" title="Qualidade da imagem 3D"><option value="auto">Imagem: automática</option><option value="alta">Imagem: alta</option><option value="leve">Imagem: leve</option></select>
       <button id="btAjuda" title="Primeiros passos e atalhos (tecla ?)">?</button>
-      <button id="btPainel" title="Ocultar / mostrar o painel lateral (tecla P)">Painel ⇥</button>
+      <button id="btPainel" title="Ocultar / mostrar o painel lateral (tecla P)">Ocultar ⇥</button>
+      <button id="btVR" class="bt-vr" title="Ver o skid em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real; pelo olhar, a pessoa usa a chave magnética e o painel local.">Realidade virtual</button>
+      <button id="btEspelho" class="bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
     </div>
 
     <section class="painel-motor oculto" id="painelMotor">
@@ -59,6 +62,11 @@
     </section>
 
     <div class="dica-inst oculto" id="dicaInst"></div>
+    <!-- tudo o que fica por cima do 3D pode ser ocultado de uma vez (tecla H) -->
+    <button id="btLimpo" class="bt-limpo" title="Ocultar / mostrar tudo o que fica por cima do 3D (tecla H)">Ocultar janelas</button>
+    <!-- espelho do óculos: faixa no canto de baixo, à direita -->
+    <div class="esp-mascara" id="espMascara" hidden></div>
+    <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button class="bt" id="espSair">Sair do espelho</button></div>
 
     <section class="tendencia" id="tendencia">
       <div class="tend-legenda">
@@ -165,6 +173,7 @@
           <div class="mm-visor"><span id="mmValor">0.00</span><small id="mmUn">mA</small></div>
           <div class="seg" id="mmSel"></div>
         </div>
+        <div class="linha-bt" style="margin-top:8px"><button class="bt" id="btMm3d">Medir no 3D</button></div>
         <p class="dica" id="mmDica"></p>
       </div>
       <div class="cartao">
@@ -244,13 +253,44 @@
   <ol>
     <li>Clique em <b>⚡ Ajuste rápido</b> para ver o processo funcionando com o CLP virtual.</li>
     <li>Clique em um instrumento no 3D: a câmera vai até ele.</li>
+    <li>Vista <b>Painel</b>: os botões, o cogumelo de emergência e a IHM funcionam no próprio 3D.</li>
+    <li><b>Realidade virtual</b>: o celular lê um QR Code e, num óculos tipo VR Box, o aluno anda pelo skid e usa a chave magnética pelo olhar.</li>
     <li>Clique na <b>plaqueta</b>, depois em <b>Z</b> ou <b>S</b>, para usar a chave magnética.</li>
     <li>Abra a aba <b>Aula</b> para a aula guiada com perguntas.</li>
     <li>Para treinar de verdade: <b>Padrão de fábrica</b>, parametrize os instrumentos e conecte o seu CLP na aba <b>Rede</b>.</li>
   </ol>
-  <p class="atalhos"><b>Atalhos:</b> <kbd>P</kbd> painel · <kbd>R</kbd> rótulos · <kbd>X</kbd> Raio-X · <kbd>T</kbd> tendência · <kbd>1</kbd>…<kbd>7</kbd> vistas · <kbd>?</kbd> esta janela</p>
+  <p class="atalhos"><b>Atalhos:</b> <kbd>P</kbd> painel · <kbd>R</kbd> rótulos · <kbd>X</kbd> Raio-X · <kbd>T</kbd> tendência · <kbd>1</kbd>…<kbd>8</kbd> vistas · <kbd>H</kbd> oculta as janelas · <kbd>?</kbd> esta janela</p>
   <form method="dialog"><button class="bt primario">Começar</button></form>
 </dialog>
+<!-- realidade virtual: QR Code para abrir o skid no celular (óculos tipo VR Box) -->
+<div class="vr-fundo" id="vrFundo" hidden>
+  <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">
+    <button class="vr-x" id="vrFechar" title="Fechar" aria-label="Fechar">×</button>
+    <h2>Realidade virtual no celular</h2>
+    <div class="vr-cols">
+      <div class="vr-qr">
+        <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
+        <div class="vr-url" id="vrUrl"></div>
+        <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+        <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Pelo controle Bluetooth</label></fieldset>
+        <fieldset class="vr-comando"><legend>O que o óculos pode fazer</legend><label><input type="checkbox" id="vrInterage" checked> Usar a chave magnética dos instrumentos e os comandos do painel local</label></fieldset>
+        <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+        <button class="bt primario" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
+      </div>
+      <ol class="vr-passos">
+        <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
+        <li>Escolha ao lado <b>como a pessoa vai comandar</b> (olhar ou controle) e <b>o que o óculos pode fazer</b>. Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+        <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
+        <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
+        <li>Olhe em volta. <b>Sem controle:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Com controle:</b> o joystick anda e os botões trocam de ponto, mostram o painel e acionam o que está na mira.</li>
+        <li><b>Para mexer:</b> perto de um instrumento aparecem o visor ampliado e os botões <b>Girar plaqueta</b>, <b>Chave em Z</b> e <b>Chave em S</b>. No painel local, basta olhar para <b>LIGA</b>, <b>DESLIGA</b> ou <b>EMERGÊNCIA</b>.</li>
+      </ol>
+    </div>
+    <p class="vr-erro" id="vrErro" hidden></p>
+    <p class="quieto">Pelo óculos só se comandam a chave magnética e os três botões do painel local, e só com a caixa acima marcada. Sem óculos também funciona (botão "Ver sem óculos"). <a id="vrPrev" href="vr.html" target="_blank" rel="noopener">Abrir a prévia neste computador</a></p>
+  </div>
+</div>
+<script src="vendor/qrcode-generator/qrcode.js"></script>
 <script type="module" src="script.js"></script>
 </body>
 </html>

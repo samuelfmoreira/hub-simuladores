@@ -4,6 +4,7 @@
  */
 import { Cena } from './cena.js';
 import { criarCanal } from './canal.js';
+import { ligarVR } from './tela-vr.js';
 import { PASSOS } from './aula.js';
 
 const socket = criarCanal();          // on()/emit() sobre SSE + POST
@@ -16,9 +17,11 @@ let cfg = null;          // configuração de rede
 let sel = 'LIT-101';     // instrumento selecionado
 const TAGS = ['LIT-101', 'FIT-102', 'TIT-103', 'FY-104', 'FY-105'];
 
+const chaveAnt = {};
 const plaquetas = {};   // plaqueta de cada instrumento: fechada cobre os orifícios Z e S
 const cena = new Cena($('#cena'), tag => selecionar(tag, true), acaoInstrumento);
 cena.selecionado = sel;
+cena.aoPainel = (nome, valor) => socket.emit('botao', { nome, valor });      // comandos apertados no painel 3D
 // legenda do motor (os 28 itens do desenho): passar o mouse destaca o balão da peça
 cena.aoCarregarMotor = pecas => {
   const ol = $('#legendaMotor');
@@ -37,7 +40,7 @@ function aba(nome) {
 }
 $$('.vistas button[data-vista]').forEach(b => b.addEventListener('click', () => {
   $$('.vistas button[data-vista]').forEach(x => x.classList.toggle('ativo', x === b));
-  cena.vista(b.dataset.vista);
+  vr.sairDoEspelho(); cena.vista(b.dataset.vista);
   $('#painelMotor').classList.toggle('oculto', b.dataset.vista !== 'motor');
   $('#viewport').classList.toggle('vista-motor', b.dataset.vista === 'motor');
 }));
@@ -67,15 +70,30 @@ document.addEventListener('keydown', e => {
   if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
   const k = e.key.toLowerCase(), vistas = $$('.vistas button[data-vista]');
   if (k === 'p') $('#app').classList.toggle('sem-painel');
+  else if (k === 'h') $('#btLimpo').click();
   else if (k === 'r') $('#chkRotulos').click();
   else if (k === 't') $('#chkTendencia').click();
   else if (k === 'x') $('#chkRaioX').click();
   else if (k === '?') $('#dlgPassos').showModal();
-  else if (k >= '1' && k <= '7' && vistas[Number(k) - 1]) vistas[Number(k) - 1].click();
+  else if (k >= '1' && k <= '8' && vistas[Number(k) - 1]) vistas[Number(k) - 1].click();
 });
 $('#chkRotulos').addEventListener('change', e => cena.mostrarRotulos(e.target.checked));
 $('#chkTendencia').addEventListener('change', e => $('#tendencia').classList.toggle('oculto', !e.target.checked));
 $('#btPainel').addEventListener('click', () => $('#app').classList.toggle('sem-painel'));
+$('#btLimpo').addEventListener('click', () => { const on = $('#viewport').classList.toggle('limpo'); $('#btLimpo').textContent = on ? 'Mostrar janelas' : 'Ocultar janelas'; });
+
+// ============================================================ realidade virtual: janela do QR Code e espelho do óculos
+let posesVR = [];
+/** no espelho, a tela do PC acompanha também o que a pessoa ligou lá dentro (o texto do ponto traz o Raio-X e a plaqueta) */
+function acompanharOculos() {
+  if (!vr.espelhando() || !posesVR.length) return;
+  const p = posesVR.find(x => x.id === $('#espQual').value) || posesVR[0], tag = (/[A-Z]{2,3}-\d{3}/.exec(p.ponto) || [])[0];
+  cena.raioX(/· Raio-X/.test(p.ponto));
+  if (tag && cena.inst[tag]) { const ab = /plaqueta aberta/.test(p.ponto); if (!!plaquetas[tag] !== ab && !(est?.inst[tag]?.chave)) { plaquetas[tag] = ab; cena.definirPlaqueta(tag, ab); } }
+}
+const vr = ligarVR({ cena, chave: 'smar4a20', aoEspelhar: on => { if (on) setTimeout(acompanharOculos, 0); else { cena.raioX($('#chkRaioX').checked); $$('.vistas button[data-vista]').forEach(x => x.classList.remove('ativo')); } } });
+socket.on('v', lista => { posesVR = lista; vr.poses(lista); acompanharOculos(); });
+$('#vrInterage').addEventListener('change', e => socket.emit('set_vr', { interage: e.target.checked }));
 
 // ============================================================ operação
 $$('[data-botao]').forEach(b => {
@@ -205,6 +223,7 @@ function acaoInstrumento(tag, acao) {
   if (acao.tipo === 'plaqueta') alternarPlaqueta(tag);
   else if (acao.tipo === 'furo') colocarChave(tag, acao.chave);
   else if (acao.tipo === 'chave') socket.emit('chave', { tag, chave: null });
+  else if (acao.tipo === 'tampa') { mm3d = true; aplicarMm3d(); }                // clicar na tampa traseira: abre e traz o multímetro
 }
 function ligarFuros() {
   $('#frontal #plaq').addEventListener('click', () => alternarPlaqueta(sel));
@@ -220,9 +239,10 @@ function log3(txt) { const d = $('#dicaInst'); d.textContent = txt; d.classList.
 function selecionar(tag, moverCamera) {
   sel = tag; cena.selecionado = tag; formTag = '';
   aba('instrumentos');
-  if (moverCamera) { cena.vista(tag); $$('.vistas button[data-vista]').forEach(x => x.classList.remove('ativo')); $('#painelMotor').classList.add('oculto'); $('#viewport').classList.remove('vista-motor'); }
-  log3('No 3D: clique na plaqueta para girá-la, depois em Z ou S para colocar a chave magnética. Clique na chave para retirar.');
+  if (moverCamera) { vr.sairDoEspelho(); cena.vista(tag); $$('.vistas button[data-vista]').forEach(x => x.classList.remove('ativo')); $('#painelMotor').classList.add('oculto'); $('#viewport').classList.remove('vista-motor'); }
+  log3('No 3D: clique na plaqueta para girá-la, depois em Z ou S para colocar a chave magnética. Clique na tampa de trás para medir com o multímetro.');
   if (est) atualizarInstrumento();
+  if (mm3d) aplicarMm3d();
 }
 
 const campo = (rot, c, html) => `<label>${rot}${html.replace(/^<(input|select)/, `<$1 data-campo="${c}"`)}</label>`;
@@ -290,20 +310,30 @@ function preencherForm(i) {
 const posMa = mA => (mA <= 3.6 ? mA / 3.6 * 10 : mA <= 4 ? 10 + (mA - 3.6) / 0.4 * 2 : mA <= 20 ? 12 + (mA - 4) / 16 * 80 : mA <= 21 ? 92 + (mA - 20) * 3 : 95 + Math.min(mA - 21, 1) * 5);
 
 // ---- multímetro: o que se mede nos bornes do instrumento selecionado
-let mmModo = 'mA', mmTipo = '';
+let mmModo = 'mA', mmTipo = '', mm3d = false;
+/** Liga o multímetro 3D no instrumento selecionado: abre a tampa traseira e leva as pontas aos bornes do modo escolhido. */
+function aplicarMm3d() {
+  cena.multimetro3d(mm3d, sel, mmModo);
+  $('#btMm3d').classList.toggle('ativo', mm3d); $('#btMm3d').textContent = mm3d ? 'Guardar o multímetro' : 'Medir no 3D';
+  if (mm3d) { $$('.vistas button[data-vista]').forEach(x => x.classList.toggle('ativo', x.dataset.vista === 'painel' && !['mA', 'V'].includes(mmModo))); $('#painelMotor').classList.add('oculto'); $('#viewport').classList.remove('vista-motor'); }
+}
+$('#btMm3d').addEventListener('click', () => { mm3d = !mm3d; aplicarMm3d(); if (!mm3d) cena.vista(sel); });
+cena.aoMultimetro = () => { const bs = $$('#mmSel button'), k = bs.findIndex(b => b.classList.contains('ativo')); bs[(k + 1) % bs.length].click(); };   // clique no seletor do multímetro 3D
 function multimetro(i) {
   const fy = i.tipo === 'FY301';
   if (mmTipo !== i.tipo) {
     mmTipo = i.tipo; mmModo = 'mA';
-    $('#mmSel').innerHTML = (fy ? [['mA', 'mA · entrada'], ['V', 'V · bornes + −'], ['ZT', 'mA · retorno ZT']] : [['mA', 'mA · bornes TEST'], ['V', 'V · bornes + −'], ['R', 'V · carga 250 Ω']])
+    $('#mmSel').innerHTML = (fy ? [['mA', 'mA · bornes TEST'], ['V', 'V · bornes + −'], ['ZT', 'V · retorno ZT 250 Ω']] : [['mA', 'mA · bornes TEST'], ['V', 'V · bornes + −'], ['R', 'V · carga 250 Ω']])
       .map(([k, r]) => `<button data-mm="${k}" class="${k === 'mA' ? 'ativo' : ''}">${r}</button>`).join('');
-    $$('#mmSel button').forEach(b => b.addEventListener('click', () => { mmModo = b.dataset.mm; $$('#mmSel button').forEach(x => x.classList.toggle('ativo', x === b)); }));
+    $$('#mmSel button').forEach(b => b.addEventListener('click', () => { mmModo = b.dataset.mm; $$('#mmSel button').forEach(x => x.classList.toggle('ativo', x === b)); if (mm3d) aplicarMm3d(); }));
+    if (mm3d) aplicarMm3d();
   }
-  const m = i.malha, v = { mA: [i.mA, 'mA', 2], V: [m.vBornes, 'V', 2], R: [m.vCarga, 'V', 3], ZT: [i.fb, 'mA', 2] }[mmModo];
+  const m = i.malha, v = { mA: [i.mA, 'mA', 2], V: [m.vBornes, 'V', 2], R: [m.vCarga, 'V', 3], ZT: [i.fb * 0.25, 'V', 3] }[mmModo];
+  cena.leituraMM(v[0].toFixed(v[2]), v[1]);
   $('#mmValor').textContent = v[0].toFixed(v[2]); $('#mmUn').textContent = v[1];
   $('#mmDica').textContent = fy
-    ? { mA: 'Corrente que o CLP manda. O FY301 é alimentado por ela: precisa de 3,8 mA.', V: 'Queda no posicionador: impedância equivalente de 550 Ω (11 V a 20 mA). O cartão do CLP precisa conseguir essa tensão.', ZT: 'Retorno de posição: 4 mA = fechada, 20 mA = aberta.' }[mmModo]
-    : { mA: 'Os bornes TEST medem a corrente sem abrir a malha.', V: `Fonte de ${m.vFonte} Vcc menos a queda na carga. O transmissor precisa de pelo menos 12 V nos bornes.${i.limitado ? ' AGORA NÃO TEM: a corrente está limitada.' : ''}`, R: 'No resistor de 250 Ω do cartão: 1 a 5 V correspondem a 4 a 20 mA.' }[mmModo];
+    ? { mA: 'Corrente que o CLP manda. O FY301 é alimentado por ela: precisa de 3,8 mA.', V: 'Queda no posicionador: impedância equivalente de 550 Ω (11 V a 20 mA). O cartão do CLP precisa conseguir essa tensão.', ZT: 'Retorno de posição medido nas tomadas do painel: 1 V = fechada, 5 V = aberta.' }[mmModo]
+    : { mA: 'Os bornes TEST medem a corrente sem abrir a malha.', V: `Fonte de ${m.vFonte} Vcc menos a queda na carga. O transmissor precisa de pelo menos 12 V nos bornes.${i.limitado ? ' AGORA NÃO TEM: a corrente está limitada.' : ''}`, R: 'No resistor de 250 Ω do cartão, pelas tomadas de medição do painel: 1 a 5 V correspondem a 4 a 20 mA.' }[mmModo];
 }
 
 function atualizarInstrumento() {
@@ -423,7 +453,7 @@ socket.on('config_update', c => {
   $('#selFormato').innerHTML = Object.entries(c.formatos).map(([k, r]) => `<option value="${k}">${r}</option>`).join('');
   const v = { '#selFormato': c.formato, '#inUnit': c.unitId, '#inPolling': c.pollingRate, '#inCoilBase': c.coilBase, '#selBitTipo': c.bitTipo, '#inBitBase': c.bitBase, '#inAiBase': c.aiBase, '#selAoTipo': c.aoTipo, '#inAoBase': c.aoBase, '#inIp': c.ip, '#inPorta': c.port };
   for (const [s, x] of Object.entries(v)) $(s).value = x;
-  $('#chkSim').checked = c.simulacao;
+  $('#chkSim').checked = c.simulacao; $('#vrInterage').checked = c.vrInterage !== false;
   $('#btClpTeste').textContent = c.clpTeste ? `Desligar o CLP de teste interno (${c.clpTeste.host}:${c.clpTeste.porta})` : 'CLP de teste interno';
   $('#btClpTeste').classList.toggle('ativo', !!c.clpTeste);
   formula();
@@ -439,6 +469,7 @@ socket.on('disconnect', () => { $('#chipConexao').textContent = 'Servidor do sim
 socket.on('estado', e => {
   est = e;
   cena.atualizar(e);
+  for (const [tag, i] of Object.entries(e.inst)) { const c = i.chave || ''; if (c && !chaveAnt[tag] && !plaquetas[tag]) { plaquetas[tag] = true; cena.definirPlaqueta(tag, true); } chaveAnt[tag] = c; }   // chave que ACABOU de ser posta pelo óculos: a plaqueta só pode estar girada
   if (!cfg) return;
   const p = e.planta, r = e.rede;
 

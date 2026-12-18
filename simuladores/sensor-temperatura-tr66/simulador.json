@@ -3,8 +3,8 @@
   "nome": "Sensor de temperatura PT100 TR66",
   "fabricante": "Didático · Omnigrad S TR66",
   "tipo": "Termorresistência com transmissor 4–20 mA",
-  "versao": "1.3.1.2",
-  "descricao": "Termômetro Pt100 com poço de barra usinada na saída de um forno de carga de petróleo, em 3D e em desenho em escala. O transmissor do cabeçote (configurado por comunicador HART) entrega 4–20 mA; o CLP faz a escala, trata a falha do transmissor, parte o forno com intertravamento e controla a temperatura. Atraso do poço, ligação a 2, 3 e 4 fios, laço de corrente e falhas para diagnosticar. Com Ajuste rápido (CLP virtual) para demonstração.",
+  "versao": "1.4.0.1",
+  "descricao": "Termômetro Pt100 com poço de barra usinada na saída de um forno de carga de petróleo, em 3D e em desenho em escala. O transmissor do cabeçote (configurado por comunicador HART) entrega 4–20 mA; o CLP faz a escala, trata a falha do transmissor, parte o forno com intertravamento e controla a temperatura. Atraso do poço, ligação a 2, 3 e 4 fios, laço de corrente e falhas para diagnosticar. Com Ajuste rápido (CLP virtual) para demonstração. Com realidade virtual no celular (óculos tipo VR Box): QR Code na tela, a planta ao vivo, botoeira local e componentes de campo acionados pelo olhar, e espelho do óculos na tela do PC.",
   "protocolos": [
     "Modbus TCP"
   ],
@@ -21,7 +21,13 @@
   },
   "rede": {
     "precisaIp": false,
-    "portas": []
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": 8410,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
+      }
+    ]
   },
   "variaveis": {},
   "arquivos": {

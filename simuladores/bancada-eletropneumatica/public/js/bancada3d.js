@@ -19,13 +19,17 @@ const VISTAS = {
   cima: [[0, 2.5, 0.25], [0, 0.8, 0]], placa: [[0, 1.75, 0.95], [0, 0.82, 0]],
 };
 
-export function criarBancada3D(host, F, api) {
+// vr = null na tela do PC. Na página do celular (realidade virtual) vem { leve, pixelRatio, quadro(dt, t), ponto() }: a cena é a mesma,
+// mas quem desenha (um olho de cada vez) é o vr.js, o mouse não comanda nada e os nomes em HTML ficam escondidos.
+export function criarBancada3D(host, F, api, vr = null) {
   const cena = new THREE.Scene(); cena.background = new THREE.Color(0xe9ebe6); cena.fog = new THREE.Fog(0xe9ebe6, 9, 22);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.02, 60); camera.position.set(...VISTAS.bancada[0]);
-  const R = criarRender(host, cena, camera, { exposicao: 1.05, raioAO: 0.05, forcaAO: 0.8, aoCair: () => api.imagemCaiu && api.imagemCaiu() });
+  const R = criarRender(host, cena, camera, { exposicao: 1.05, raioAO: 0.05, forcaAO: 0.8, aoCair: () => api.imagemCaiu && api.imagemCaiu(), vr });
   const renderer = R.renderer;
-  const rot = new CSS2DRenderer(); rot.domElement.className = 'p3d-labels'; host.appendChild(rot.domElement);
-  const controles = new OrbitControls(camera, renderer.domElement); controles.enableDamping = true; controles.dampingFactor = 0.09; controles.target.set(...VISTAS.bancada[1]); controles.maxPolarAngle = Math.PI * 0.53; controles.minDistance = 0.12; controles.maxDistance = 9; controles.zoomSpeed = 0.9;
+  const rot = new CSS2DRenderer(); rot.domElement.className = 'p3d-labels'; host.appendChild(rot.domElement); if (vr) rot.domElement.style.display = 'none';
+  const controles = new OrbitControls(camera, renderer.domElement); controles.enableDamping = true; controles.dampingFactor = 0.09; controles.target.set(...VISTAS.bancada[1]); controles.maxPolarAngle = Math.PI * 0.53; controles.minDistance = 0.12; controles.maxDistance = 9; controles.zoomSpeed = 0.9; controles.enabled = !vr;
+  const ouvir = (alvo, tipo, f) => { if (!vr) alvo.addEventListener(tipo, f); };       /* de óculos, o ponteiro não mexe em nada da cena */
+  let esp = null, espVolta = null;                     /* espelho do óculos: a câmera desta tela segue a cabeça de quem está de óculos */
   const raiz = new THREE.Group(); cena.add(raiz);
   const K = criarKit(raiz), PC = criarPecas(K), EL = criarEletrica(K, PC), { M, malha, caixa, caixaR, cil, tubo, perfil, plaqueta, textura, mat } = K, m = PC.m;
   K.ambiente(renderer, cena);
@@ -51,12 +55,40 @@ export function criarBancada3D(host, F, api) {
     mt.onBeforeCompile = (sh) => { sh.uniforms.uPontoF = uPonto; sh.uniforms.uRaioF = uR; sh.vertexShader = 'uniform float uPontoF;\nuniform float uRaioF;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float dF = -( modelViewMatrix * vec4( transformed, 1.0 ) ).z; transformed += normalize( objectNormal ) * max( 0.0, dF * uPontoF * 0.6 - uRaioF ); }'); };
     mt.customProgramCacheKey = () => 'fino'; return mt; }
   cena.add(new THREE.HemisphereLight(0xffffff, 0x8a8f8a, 0.55));
-  const sol = new THREE.DirectionalLight(0xffffff, 2.1); sol.position.set(1.6, 4.2, 3.0); sol.target.position.set(-0.6, 0.6, 0); sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); Object.assign(sol.shadow.camera, { left: -3.8, right: 2.2, top: 2.6, bottom: -1.6, near: 0.5, far: 12 }); sol.shadow.bias = -0.00012; sol.shadow.normalBias = 0.004; cena.add(sol, sol.target);
+  const sol = new THREE.DirectionalLight(0xffffff, 2.1); sol.position.set(1.6, 4.2, 3.0); sol.target.position.set(-0.6, 0.6, 0); sol.castShadow = true; sol.shadow.mapSize.set(vr ? 2048 : 4096, vr ? 2048 : 4096); Object.assign(sol.shadow.camera, { left: -3.8, right: 2.2, top: 2.6, bottom: -1.6, near: 0.5, far: 12 }); sol.shadow.bias = -0.00012; sol.shadow.normalBias = 0.004; cena.add(sol, sol.target);
   const luz2 = new THREE.DirectionalLight(0xdfe8ff, 0.5); luz2.position.set(-3, 2.5, 2); cena.add(luz2);
 
   // ------------------------------------------------------------------ sala
   { const piso = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), M(0xffffff, { map: K.tex.piso, roughness: 0.82 })); K.tex.piso.repeat.set(16, 11); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; raiz.add(piso);
     const parede = new THREE.Mesh(new THREE.PlaneGeometry(24, 4.2), M(0xe4e6e0, { roughness: 0.9 })); parede.position.set(0, 2.1, -0.95); parede.receiveShadow = true; raiz.add(parede); caixa(24, 0.1, 0.02, M(0x8f9692, { roughness: 0.7 }), 0, 0.05, -0.94, raiz); caixa(24, 0.16, 0.006, M(0x1f5fb4, { roughness: 0.6 }), 0, 1.02, -0.947, raiz); }
+
+  // ------------------------------------------------------------------ laboratório fechado (teto, três paredes e porta): só aparece para quem olha de dentro
+  // A câmera da tela do PC olha de fora, pela frente, e por isso a sala só tinha o piso e a parede do fundo. De óculos a pessoa olha
+  // para os lados, para trás e para cima. Este grupo aparece na realidade virtual e no espelho do óculos; nas vistas da tela do PC, não.
+  const SALA = { x0: -4.6, x1: 3.6, z0: -0.95, z1: 5.2, y1: 3.0 }, sala = new THREE.Group(); sala.visible = !!vr; raiz.add(sala);
+  { const L = SALA.x1 - SALA.x0, P = SALA.z1 - SALA.z0, cx = (SALA.x0 + SALA.x1) / 2, cz = (SALA.z0 + SALA.z1) / 2, H = SALA.y1;
+    const mp = M(0xe4e6e0, { roughness: 0.9 }), mr = M(0x8f9692, { roughness: 0.7 }), mz = M(0x1f5fb4, { roughness: 0.6 });
+    /* a parede da porta fica de costas para a luz principal da cena: um pouco de luz própria, para não parecer outra tinta */
+    const mpF = M(0xe4e6e0, { roughness: 0.9, emissive: 0xe4e6e0, emissiveIntensity: 0.2 }), mzF = M(0x1f5fb4, { roughness: 0.6, emissive: 0x1f5fb4, emissiveIntensity: 0.25 });
+    const pl = (w, h, mt, x, y, z, rx, ry) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mt); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); sala.add(o); return o; };
+    pl(P, H, mp, SALA.x0, H / 2, cz, 0, Math.PI / 2); pl(P, H, mp, SALA.x1, H / 2, cz, 0, -Math.PI / 2); pl(L, H, mpF, cx, H / 2, SALA.z1, 0, Math.PI);
+    // forro modular (placas de 62,5 cm) com seis luminárias de LED embutidas
+    let sd = 11; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };       /* ruído próprio: não mexe na sequência das outras texturas da cena */
+    const forro = textura((g, W, Hh) => { g.fillStyle = '#eef0ec'; g.fillRect(0, 0, W, Hh); for (let i = 0; i < 2600; i++) { const v = rn() > 0.5 ? 255 : 120; g.fillStyle = `rgba(${v},${v},${v},${rn() * 0.06})`; g.fillRect(rn() * W, rn() * Hh, 2, 2); } g.strokeStyle = '#c3c7c2'; g.lineWidth = 5; g.strokeRect(0, 0, W, Hh); }, 256, 256, [L / 0.625, P / 0.625]);
+    pl(L, P, M(0xffffff, { map: forro, roughness: 0.95, emissive: 0xffffff, emissiveIntensity: 0.42 }), cx, H, cz, Math.PI / 2, 0);
+    const led = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), aro = M(0xd9dcd8, { roughness: 0.5, metalness: 0.3 });
+    for (const x of [cx - 2.5, cx, cx + 2.5]) for (const z of [cz - 1.5625, cz + 1.5625]) { pl(1.19, 0.565, led, x, H - 0.004, z, Math.PI / 2, 0); pl(1.25, 0.625, aro, x, H - 0.002, z, Math.PI / 2, 0); }
+    // rodapé e faixa azul continuam nas três paredes novas
+    caixa(0.02, 0.1, P, mr, SALA.x0 + 0.01, 0.05, cz, sala); caixa(0.02, 0.1, P, mr, SALA.x1 - 0.01, 0.05, cz, sala); caixa(L, 0.1, 0.02, mr, cx, 0.05, SALA.z1 - 0.01, sala);
+    caixa(0.006, 0.16, P, mz, SALA.x0 + 0.003, 1.02, cz, sala); caixa(0.006, 0.16, P, mz, SALA.x1 - 0.003, 1.02, cz, sala); caixa(L, 0.16, 0.006, mzF, cx, 1.02, SALA.z1 - 0.003, sala);
+    // porta de saída (fechada), na parede oposta à bancada
+    { const px = 2.3, z = SALA.z1, folha = M(0xc9cfd2, { roughness: 0.55 }), bat = M(0x6f777b, { roughness: 0.5, metalness: 0.4 });
+      caixa(0.92, 2.1, 0.045, folha, px, 1.05, z - 0.0225, sala); caixa(0.07, 2.17, 0.07, bat, px - 0.495, 1.085, z - 0.035, sala); caixa(0.07, 2.17, 0.07, bat, px + 0.495, 1.085, z - 0.035, sala); caixa(1.06, 0.07, 0.07, bat, px, 2.135, z - 0.035, sala);
+      caixa(0.035, 0.16, 0.012, bat, px - 0.37, 1.05, z - 0.05, sala); caixa(0.13, 0.022, 0.022, bat, px - 0.32, 1.07, z - 0.085, sala); caixa(0.022, 0.022, 0.04, bat, px - 0.37, 1.07, z - 0.066, sala);
+      plaqueta(K.rotuloTex([['SAÍDA', 0.62, 700]], 300, 90, '#127a3a', '#ffffff'), 0.3, 0.09, px, 2.27, z - 0.004, sala).rotation.y = Math.PI; }
+    sala.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  }
+  const naSala = (p) => p.x > SALA.x0 && p.x < SALA.x1 && p.z > SALA.z0 && p.z < SALA.z1 && p.y < SALA.y1;
 
   // ------------------------------------------------------------------ registro de itens, pontos de ligação e rótulos
   const pontos = {};                                   // id -> { p, d, alt, on } no mundo: onde cada tubo ou cabo encaixa
@@ -297,6 +329,16 @@ export function criarBancada3D(host, F, api) {
   }
   miniatura.pronta = (t) => minis[t] || null;
   let nSinc = 0;
+  /** O que a pessoa de óculos pode acionar nas peças que estão na bancada (botoeiras, chave, emergência e o acionamento manual das válvulas): um grupo por item, com o centro de cada acionamento no mundo. */
+  let acoesSinc = -1, acoesLista = [];
+  function acoes() {
+    if (acoesSinc === nSinc) return acoesLista; acoesSinc = nSinc; acoesLista = [];
+    for (const id in itens) { const it = itens[id], mapa = new Map(); if (!it.h.visible) continue; it.h.updateWorldMatrix(true, true);
+      it.h.traverse((o) => { const a = o.userData.acao; if (!o.isMesh || !a || (a.cmd !== 'botao' && a.cmd !== 'chave' && a.cmd !== 'manual')) return; const k = `${a.cmd}|${a.id}|${a.lado || ''}`; if (!mapa.has(k)) mapa.set(k, { cmd: a.cmd, id: a.id, lado: a.lado || '', cx: new THREE.Box3() }); mapa.get(k).cx.expandByObject(o); });
+      if (!mapa.size) continue; const cx = new THREE.Box3(); for (const [obj] of it.lista) cx.expandByObject(obj);
+      acoesLista.push({ item: id, nome: it.nome, plano: it.plano, centro: cx.getCenter(new THREE.Vector3()), tam: cx.getSize(new THREE.Vector3()), acoes: [...mapa.values()].map((q) => ({ cmd: q.cmd, id: q.id, lado: q.lado, pos: q.cx.getCenter(new THREE.Vector3()) })) }); }
+    return acoesLista;
+  }
   function sincronizar() { nSinc++;
     const na = new Set(S.montados); for (const id of ['G1', '0Z', '0D', 'MM']) na.add(id);
     for (const id in itens) if (!na.has(id) || (itens[id].tipo !== undefined && itens[id].tipo !== tipoDe(id))) desfazer(id);     // saiu da bancada, ou o mesmo nome agora é de outro tipo de peça (abrir montagem, desfazer)
@@ -401,7 +443,7 @@ export function criarBancada3D(host, F, api) {
   /** Pegar um tubo ou cabo pelo corpo: o ponto de forma mais perto de onde pegou passa a acompanhar o ponteiro. */
   function puxar(k, pt) { const as = gAlcas.children.filter((q) => q.userData.alca.k === k); if (!as.length) return false; as.sort((x, y) => x.position.distanceToSquared(pt) - y.position.distanceToSquared(pt)); const al = as[0], u = al.userData.alca;
     camera.getWorldDirection(tmp); planoAlca.setFromNormalAndCoplanarPoint(tmp.clone().negate(), pt); arrasto = { tipo: 'alca', k: u.k, n: u.n, base: u.base, d: (S.formas[u.k] || [0, 0, 0, 0, 0, 0]).slice(), off: al.position.clone().sub(pt) }; controles.enabled = false; return true; }
-  renderer.domElement.addEventListener('pointermove', (ev) => {
+  ouvir(renderer.domElement, 'pointermove', (ev) => {
     if (arrasto && arrasto.tipo === 'fio') { elastico(ev, mira(ev)); return; }
     if (arrasto && !arrasto.solto) { mira(ev);
       if (arrasto.tipo === 'item') { const it = itens[arrasto.id], q = noPlano(it); if (!q) return; const nx = Math.round((q[0] - arrasto.dx) * 200) / 200, nz = it.soX ? arrasto.z : Math.round((q[1] - arrasto.dz) * 200) / 200, r = S.pos[arrasto.id][2], at = [arrasto.x, arrasto.z, r];
@@ -410,27 +452,27 @@ export function criarBancada3D(host, F, api) {
       return; }
     if (ev.buttons) return; const a = alvo(ev); renderer.domElement.style.cursor = !a ? '' : a.item || a.alca || a.ligSob || a.fixo ? 'grab' : a.ponto ? 'crosshair' : 'pointer';
     const s = a && (a.sob || a.item) ? (a.sob || a.item).id : null, l = a && a.ligSob ? a.ligSob : null; if (s !== sobAgora.i || l !== sobAgora.l) { sobAgora = { i: s, l }; if (api.sobre) api.sobre(s); if (api.sobreLig) api.sobreLig(l); } });
-  renderer.domElement.addEventListener('pointerleave', () => { if (sobAgora.i || sobAgora.l) { sobAgora = { i: null, l: null }; if (api.sobre) api.sobre(null); if (api.sobreLig) api.sobreLig(null); } });
-  renderer.domElement.addEventListener('pointerdown', (ev) => { baixou = [ev.clientX, ev.clientY]; if (arrasto) return; const a = alvo(ev); if (!a) return;
+  ouvir(renderer.domElement, 'pointerleave', () => { if (sobAgora.i || sobAgora.l) { sobAgora = { i: null, l: null }; if (api.sobre) api.sobre(null); if (api.sobreLig) api.sobreLig(null); } });
+  ouvir(renderer.domElement, 'pointerdown', (ev) => { baixou = [ev.clientX, ev.clientY]; if (arrasto) return; const a = alvo(ev); if (!a) return;
     if (a.ponto && modo !== 'mm') { arrasto = { tipo: 'fio', de: a.ponto, para: null, via: ehVia(a.ponto), mexeu: false }; controles.enabled = false; return; }
     if (a.k && a.pt && modo !== 'mm' && puxar(a.k, a.pt)) return;
     if (a.acao && a.acao.segura) { segurando = a.acao; controles.enabled = false; api.enviar({ cmd: a.acao.cmd, id: a.acao.id, lado: a.acao.lado, v: true }); }
     else if (a.item) { const it = a.item, p = S.pos[it.id], q = noPlano(it) || [p[0], p[1]]; arrasto = { tipo: 'item', id: it.id, x: p[0], z: p[1], dx: q[0] - p[0], dz: q[1] - p[1] }; controles.enabled = false; api.escolherFixo(it.id); renderer.domElement.style.cursor = 'grabbing'; }
     else if (a.alca) { const u = a.alca.userData.alca; camera.getWorldDirection(tmp); planoAlca.setFromNormalAndCoplanarPoint(tmp.clone().negate(), a.alca.position); arrasto = { tipo: 'alca', k: u.k, n: u.n, base: u.base, d: (S.formas[u.k] || [0, 0, 0, 0, 0, 0]).slice() }; controles.enabled = false; } });
-  window.addEventListener('pointerup', () => {
+  ouvir(window, 'pointerup', () => {
     if (arrasto && arrasto.tipo === 'fio') { const a = arrasto; arrasto = null; controles.enabled = true; semElastico(); aplicarModo(); if (a.mexeu && a.para) api.ligar(a.de, a.para); else if (a.mexeu) api.avisar(a.via ? 'Solte o tubo em cima de outra conexão (ponto azul).' : 'Solte o cabo em cima de outro borne (ponto amarelo).'); return; }
     if (segurando) { api.enviar({ cmd: segurando.cmd, id: segurando.id, lado: segurando.lado, v: false }); segurando = null; controles.enabled = true; }
     if (arrasto && !arrasto.solto) { const a = arrasto; controles.enabled = true; renderer.domElement.style.cursor = ''; if (!a.mexeu) { arrasto = null; return; }
       a.solto = t;                                     // fica na posição solta até o núcleo confirmar (a revisão muda)
       if (a.tipo === 'item') api.enviar({ cmd: 'mover', id: a.id, x: a.x, z: a.z }); else api.enviar({ cmd: 'forma', k: a.k, d: a.d }); } });
   let sujo = false, assSombra = '', tMovSombra = 0;
-  renderer.domElement.addEventListener('click', (ev) => { if (baixou && Math.hypot(ev.clientX - baixou[0], ev.clientY - baixou[1]) > 5) return; const a = alvo(ev); if (!a) { api.escolherFixo(null); return; }
+  ouvir(renderer.domElement, 'click', (ev) => { if (baixou && Math.hypot(ev.clientX - baixou[0], ev.clientY - baixou[1]) > 5) return; const a = alvo(ev); if (!a) { api.escolherFixo(null); return; }
     if (a.ponto) return api.ponto(a.ponto); if (a.lig) return api.remover(a.lig); if (a.item || a.alca || a.ligSob) return;
     if (!a.acao) { if (a.sob && api.escolher) api.escolher(a.sob.id); return; }
     const c = a.acao; if (c.segura) return; if (c.ajuste) return api.ajustar(c, ev.clientX, ev.clientY);
     if (c.cmd === 'emergComp') return api.enviar({ cmd: 'compressor', emerg: 'alternar' }); if (c.cmd === 'multimetroModo') return api.multimetroModo(); api.enviar(Object.assign({}, c)); });
-  renderer.domElement.addEventListener('contextmenu', (ev) => { const a = alvo(ev), l = a && (a.lig ? (a.lig.tipo === 'fio' ? a.k : null) : a.ligSob); if (l && !ehVia(l.split('|')[0]) && api.pintar) { ev.preventDefault(); api.pintar(l); } });
-  renderer.domElement.addEventListener('dblclick', (ev) => { if (modo) return; mira(ev);
+  ouvir(renderer.domElement, 'contextmenu', (ev) => { const a = alvo(ev), l = a && (a.lig ? (a.lig.tipo === 'fio' ? a.k : null) : a.ligSob); if (l && !ehVia(l.split('|')[0]) && api.pintar) { ev.preventDefault(); api.pintar(l); } });
+  ouvir(renderer.domElement, 'dblclick', (ev) => { if (modo) return; mira(ev);
     if (arrumando) { const a = perto(gAlcas.children, renderer.domElement.getBoundingClientRect(), 16); if (a) api.enviar({ cmd: 'forma', k: a.userData.alca.k, d: null }); return; }
     for (const x of raio.intersectObjects(raiz.children, true)) { if (!x.object.visible || !x.object.isMesh) continue; if (x.object.userData.comp) return api.estudio(x.object.userData.comp); if (x.object.material && !Array.isArray(x.object.material) && x.object.material.opacity < 0.5) continue; return; } });
   function selecionar(id) { selecionado = id && itens[id] ? id : null; aplicarModo(); }
@@ -442,8 +484,12 @@ export function criarBancada3D(host, F, api) {
   new ResizeObserver(tamanho).observe(host); tamanho();
   function passo(dt) {
     if (voo) { voo.k = Math.min(1, voo.k + dt / 0.7); const e = voo.k * voo.k * (3 - 2 * voo.k); camera.position.lerpVectors(voo.p0, voo.p1, e); controles.target.lerpVectors(voo.t0, voo.t1, e); if (voo.k >= 1) voo = null; }
-    controles.dampingFactor = Math.min(0.5, 1 - Math.pow(0.91, dt * 60));     // a câmera "assenta" no mesmo tempo num computador rápido ou lento
-    controles.update();
+    if (esp) { voo = null; const k = Math.min(1, 14 * dt); camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k); if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); } }
+    else if (!vr) {
+      controles.dampingFactor = Math.min(0.5, 1 - Math.pow(0.91, dt * 60));     // a câmera "assenta" no mesmo tempo num computador rápido ou lento
+      controles.update();
+    }
+    sala.visible = !!vr || (!!esp && naSala(esp.p));
     if (modo || arrumando) { const k = (2 * Math.tan(camera.fov * Math.PI / 360) / h), esc = (o, px, raioGeo, f = 1) => o.scale.setScalar(Math.max(1, camera.position.distanceTo(o.position) * k * px / raioGeo) * f); if (modo) for (const id in marcas) { const o = marcas[id]; if (o.visible) esc(o, 6.5, 0.0045, quente(id) ? 1.6 : 1); } if (arrumando) for (const o of gAlcas.children) esc(o, 7, 0.0055); }
     if (S) {
       if (arrasto && arrasto.solto && t - arrasto.solto > 0.6) { arrasto = null; rev = -1; }
@@ -454,6 +500,7 @@ export function criarBancada3D(host, F, api) {
       { const pn = S.pn, c = pn.cil; let a = `${S.rev}|${pn.registro}|${pn.comp.emerg}`; for (const id in c) a += '|' + c[id].x; a += JSON.stringify(S.proc) + JSON.stringify(S.el.acion) + JSON.stringify(pn.botao) + JSON.stringify(pn.manual) + JSON.stringify(S.el.rele) + (S.mm ? JSON.stringify(S.mm) : '');
         if (a !== assSombra) { assSombra = a; tMovSombra = t; } if (t - tMovSombra < 0.6 || arrasto) R.sombra(); }
     }
+    if (vr) { if (vr.ponto) uPonto.value = vr.ponto(); R.sombrear(); vr.quadro(dt, t); return; }       /* realidade virtual: quem desenha, um olho de cada vez, é o vr.js */
     nitidez();
     R.desenhar(); rot.render(cena, camera);
   }
@@ -468,7 +515,7 @@ export function criarBancada3D(host, F, api) {
     for (const o of rotulos) { const e = o.element; if (!e.classList.contains('tag')) continue; const d = o.getWorldPosition(vRot).distanceTo(camera.position), z = d < 2.6 ? 1 : d > 6 ? 0.72 : Math.round((1 - (d - 2.6) / 3.4 * 0.28) * 25) / 25, f = d > 7.2 ? 2 : d > 4.4 ? 1 : 0;
       if (o.userData.z !== z) { o.userData.z = z; e.style.fontSize = z === 1 ? '' : `${(11 * z).toFixed(1)}px`; } if (o.userData.f !== f) { o.userData.f = f; e.classList.toggle('longe', f === 1); e.classList.toggle('some', f === 2); } }
   }
-  function quadro() { requestAnimationFrame(quadro); const agora = performance.now(), dt = Math.min(0.1, (agora - antes) / 1000); antes = agora; t += dt; if (!w || pausado || host.offsetParent === null) return; passo(dt); }
+  function quadro() { requestAnimationFrame(quadro); const agora = performance.now(), dt = Math.min(0.1, (agora - antes) / 1000); antes = agora; t += dt; if (!w || pausado || (!vr && host.offsetParent === null)) return; passo(dt); }
   requestAnimationFrame(quadro);
 
   return {
@@ -482,6 +529,19 @@ export function criarBancada3D(host, F, api) {
     girar(id) { const it = itens[id]; if (!it || it.soX || !S.pos[id]) return false; const p = S.pos[id]; for (const r of [p[2] + 1, p[2] + 2, p[2] + 3]) if (livre(it, p[0], p[1], r, p)) { api.enviar({ cmd: 'mover', id, r }); return true; } return false; },
     rotulos(v) { rotulos.forEach((o) => { o.visible = v; }); }, pressao(v) { verPressao = v; }, imagem(v) { R.imagem(v); },
     pausa(v) { pausado = v; },
+    // ---- realidade virtual: a página do celular usa esta mesma cena (parâmetro vr); a tela do PC usa o espelho do óculos
+    tres: { THREE, cena, renderer, mundo: raiz, paraThree: (p) => new THREE.Vector3(p[0], p[2] || 0, p[1]), deThree: (v) => [v.x, v.z, v.y] },
+    pronto: () => !!S && rev === S.rev,
+    parar(v) { pausado = !!v; }, desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) { t += ms / 1000; passo(ms / 1000); } },
+    camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }),
+    acoes, sala: () => ({ ...SALA, visivel: sala.visible }),
+    /** Espelho do óculos: pose = { p: [x, y, z], q: [x, y, z, w], fov }; null devolve a câmera de antes. */
+    espelho(pose) {
+      if (pose && !esp) espVolta = { pos: camera.position.clone(), alvo: controles.target.clone(), fov: camera.fov };
+      if (!pose) { if (esp && espVolta) { camera.position.copy(espVolta.pos); controles.target.copy(espVolta.alvo); camera.fov = espVolta.fov; camera.updateProjectionMatrix(); } esp = null; controles.enabled = !vr; return; }
+      const novo = !esp; esp = { p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+      controles.enabled = false; voo = null; if (novo) { camera.position.copy(esp.p); camera.quaternion.copy(esp.q); }
+    },
     // ---- só para os testes automáticos e para gerar as figuras do guia
     centroAcao(cmd, id) { let r = null; raiz.traverse((o) => { const a = o.userData.acao; if (!r && a && a.cmd === cmd && (id === undefined || a.id === id)) r = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); }); return r; },
     centroItem(id) { const b = new THREE.Box3().setFromObject(itens[id].lista[0][0]); return b.getCenter(new THREE.Vector3()); },

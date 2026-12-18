@@ -1,0 +1,19 @@
+/* Guia do simulador (página gerada por tools/gerar-guia.py) */
+:root { --texto: #20262a; --quieto: #5d6a72; --borda: #d9ddd8; --destaque: #e8641b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f4f5f2; color: var(--texto); font: 16px/1.6 'Barlow', 'Segoe UI', system-ui, sans-serif; }
+.g-body { max-width: 980px; margin: 0 auto; padding: 28px 28px 80px; background: #fff; min-height: 100vh; box-shadow: 0 0 30px #0001; }
+.g-body img { max-width: 100%; height: auto; display: block; margin: 14px auto; border-radius: 8px; border: 1px solid var(--borda); }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 10px; border-bottom: 4px solid var(--destaque); padding-bottom: 10px; }
+h2 { font-size: 23px; margin: 40px 0 10px; padding-top: 12px; border-top: 1px solid var(--borda); }
+h3 { font-size: 18px; margin: 26px 0 8px; color: #b7480c; }
+p, li { max-width: 78ch; }
+.tw { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--borda); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: #eef0ec; }
+tr:nth-child(even) td { background: #fafbf9; }
+code { font-family: ui-monospace, Consolas, monospace; background: #eef0ec; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+pre { background: #1e2327; color: #e6eae7; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+strong { color: #14181b; }

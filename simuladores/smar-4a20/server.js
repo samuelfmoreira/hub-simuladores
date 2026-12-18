@@ -12,6 +12,11 @@
  * Criar todos os endereços no CLP é OPCIONAL: área recusada fica em zero e a conexão continua.
  *
  * Contrato do HUB: porta da tela em SIM_HTTP_PORT; dados do usuário em data/.
+ *
+ * Realidade virtual no celular: a mesma tela sai também por HTTPS, na porta da tela + 5000 (3470 → 8470), porque o
+ * giroscópio do celular só funciona em página segura. SIM_VR_PORT troca a porta; SIM_SEM_VR=1 desliga;
+ * SIM_SEM_GRAVAR=1 (testes) não lê nem grava nada em data/.
+ * O óculos pode usar a chave magnética e os comandos do painel local, por /api/vr/comando, enquanto a tela do PC permitir.
  */
 'use strict';
 const http = require('http');
@@ -21,6 +26,7 @@ const { Nucleo, DI, DO, AI, AO, TANQUE } = require('./src/nucleo');
 const { FORMATOS, maParaRegistro, registroParaMa } = require('./src/formatos');
 const { ClienteModbus } = require('./src/modbus/cliente');
 const { ClpDeTeste } = require('./src/clp-teste');
+const { criarVR } = require('./src/vr-servidor');
 
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
 const PORTA_HTTP = Number(arg('--http') || process.env.SIM_HTTP_PORT || process.env.PORT || 3470);
@@ -36,11 +42,14 @@ const PADRAO = {
   aiBase: 0,                           // 5 holding registers escritos (FC16): corrente dos transmissores
   aoBase: 0, aoTipo: 'input',          // 2 registros lidos: 'input' = FC4 · 'holding' = FC3
   instrumentos: null,
+  vrInterage: true,                    // o óculos pode usar a chave magnética e o painel local (escolha na janela da realidade virtual)
 };
-function carregarConfig() { try { return { ...PADRAO, ...JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8')) }; } catch { return { ...PADRAO }; } }
+const SEM_GRAVAR = process.env.SIM_SEM_GRAVAR === '1';          // testes: não lê nem grava nada em data/
+function carregarConfig() { if (SEM_GRAVAR) return { ...PADRAO }; try { return { ...PADRAO, ...JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8')) }; } catch { return { ...PADRAO }; } }
 let cfg = carregarConfig();
 let salvarTimer = null;
 function salvarConfig() {
+  if (SEM_GRAVAR) return;
   clearTimeout(salvarTimer);
   salvarTimer = setTimeout(() => {
     cfg.instrumentos = nucleo.exportar(); cfg.simulacao = nucleo.clpVirtual;
@@ -172,8 +181,9 @@ setInterval(() => {
   if (++nEnvio % 2) return;                           // estado para a tela a 10 Hz
   const e = nucleo.entradasParaClp();
   if (!connected) { aiReg = e.aiMa.map(m => maParaRegistro(m, cfg.formato)); aoReg = nucleo.aoMa.map(m => maParaRegistro(m, cfg.formato)); }
-  enviar('estado', { ...nucleo.retrato(), aiReg, aoReg, rede: { connected, simulando: nucleo.simulando, ...stats, ausentes: [...areasAusentes] } });
+  enviar('estado', { ...nucleo.retrato(), aiReg, aoReg, vrInterage: cfg.vrInterage !== false, rede: { connected, simulando: nucleo.simulando, ...stats, ausentes: [...areasAusentes] } });
 }, 50);
+setInterval(() => { if (!telas.size) return; const v = vr.eventoPoses(); if (v) for (const r of telas) r.write(v); }, 33);   // poses dos óculos, para o espelho da tela do PC
 
 // ============================================================ COMANDOS DA TELA
 const COMANDOS = {
@@ -186,6 +196,7 @@ const COMANDOS = {
   ajuste_rapido: () => nucleo.comando({ tipo: 'ajuste_rapido' }),
   padrao_fabrica: () => nucleo.comando({ tipo: 'padrao_fabrica' }),
   resetar: () => nucleo.comando({ tipo: 'resetar' }),
+  set_vr: d => { cfg.vrInterage = !!d.interage; log(cfg.vrInterage ? 'Realidade virtual: o óculos pode usar a chave magnética e o painel local.' : 'Realidade virtual: o óculos só observa.'); return { ok: true }; },
   set_simulacao: ativo => { const r = nucleo.comando({ tipo: 'clp_virtual', ativo }); if (!r.ok) log(r.msg); return r; },
   connect_plc: d => { conectarCLP(String(d.ip || '').trim(), Number(d.port) || 502); return { ok: true }; },
   disconnect_plc: () => { desconectarCLP(); return { ok: true }; },
@@ -226,8 +237,37 @@ function arquivo(res, base, rel) {
   });
 }
 const PUB = path.join(__dirname, 'public');
-const servidor = http.createServer((req, res) => {
+// ---- comandos do óculos: só a chave magnética e os três comandos do painel local, e só enquanto a tela do PC permitir.
+// O botão de impulso é solto pelo próprio servidor: se o celular perder o Wi-Fi com o botão apertado, ele não fica preso.
+const pulsosVR = {};
+function comandoVR(d) {
+  if (cfg.vrInterage === false) return { ok: false, erro: 'A interação pelo óculos está desligada na tela do PC.' };
+  if (d.tipo === 'chave' && nucleo.inst[d.tag] && [null, 'Z', 'S'].includes(d.chave ?? null)) {
+    const antes = nucleo.inst[d.tag].chave ?? null, r = nucleo.comando({ tipo: 'chave', tag: d.tag, chave: d.chave ?? null });
+    if ((d.chave ?? null) !== antes) log(d.chave ? `Óculos: chave magnética em ${d.chave} no ${d.tag}.` : `Óculos: chave magnética retirada do ${d.tag}.`);
+    return r;
+  }
+  if (d.tipo === 'botao' && ['BT_LIGA', 'BT_DESLIGA'].includes(d.nome)) {
+    nucleo.comando({ tipo: 'botao', nome: d.nome, valor: true }); clearTimeout(pulsosVR[d.nome]);
+    pulsosVR[d.nome] = setTimeout(() => nucleo.comando({ tipo: 'botao', nome: d.nome, valor: false }), 600);
+    log(`Óculos: botão ${d.nome === 'BT_LIGA' ? 'LIGA' : 'DESLIGA'} do painel local.`);
+    return { ok: true };
+  }
+  if (d.tipo === 'emergencia') return nucleo.comando({ tipo: 'botao', nome: 'EMERGENCIA', valor: !!d.valor });
+  return { ok: false, erro: 'comando não aceito pelo óculos' };
+}
+function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (vr.tratar(req, res, url)) return;               // /api/vr e /api/vr/pose
+  if (req.method === 'POST' && url === '/api/vr/comando') {
+    let corpo = '';
+    req.on('data', d => { corpo += d; if (corpo.length > 500) req.destroy(); });
+    req.on('end', () => {
+      let resp; try { resp = comandoVR(JSON.parse(corpo || '{}')) || { ok: true }; salvarConfig(); } catch (e) { resp = { ok: false, erro: 'pedido inválido' }; }
+      res.writeHead(resp.ok ? 200 : 403, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(resp));
+    });
+    return;
+  }
   if (req.method === 'POST' && url === '/comando') {
     let corpo = '';
     req.on('data', d => { corpo += d; if (corpo.length > 1e5) req.destroy(); });
@@ -238,7 +278,7 @@ const servidor = http.createServer((req, res) => {
         if (!COMANDOS[evento]) resp = { ok: false, erro: 'comando desconhecido' };
         else {
           resp = (await COMANDOS[evento](dados ?? {})) || { ok: true }; salvarConfig();
-          if (['set_rede', 'set_simulacao', 'clp_teste', 'ajuste_rapido'].includes(evento)) enviar('config_update', pacoteConfig());
+          if (['set_rede', 'set_simulacao', 'clp_teste', 'ajuste_rapido', 'set_vr'].includes(evento)) enviar('config_update', pacoteConfig());
         }
       } catch (e) { resp = { ok: false, erro: e.message }; }
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(resp));
@@ -250,13 +290,23 @@ const servidor = http.createServer((req, res) => {
     telas.add(res); req.on('close', () => telas.delete(res));
     enviar('config_update', pacoteConfig(), res); enviar('status_update', { connected }, res);
     historico.forEach(l => enviar('log', l, res));
+    res.write(vr.linhaPoses()); vr.assinante(req);     // conta o celular (?vr=1) e manda as poses de agora
     return;
   }
   if (url === '/' || url === '/index.html') return arquivo(res, PUB, 'index.html');
   if (url === '/icone.svg' || url === '/GUIA.md') return arquivo(res, __dirname, url.slice(1));
   if (url.startsWith('/guia/') || url.startsWith('/docs/')) return arquivo(res, __dirname, url.slice(1));
   arquivo(res, PUB, url.slice(1));
+}
+const servidor = http.createServer(atender);
+const vr = criarVR({
+  atender, portaTela: PORTA_HTTP, pastaDados: PASTA_DADOS, log, ipSim: process.env.SIM_IP,
+  nome: 'Simulador Instrumentacao 4-20 mA Smar (HUB de Simuladores)',
+  porta: Number(process.env.SIM_VR_PORT) || undefined,
+  semGravar: SEM_GRAVAR,
+  desligada: process.env.SIM_SEM_VR === '1',
 });
 servidor.on('error', e => { log(e.code === 'EADDRINUSE' ? `A porta ${PORTA_HTTP} já está em uso.` : e.message); process.exit(1); });
-process.on('SIGTERM', () => process.exit(0)); process.on('SIGINT', () => process.exit(0));
+const encerrar = () => { try { vr.fechar(); } catch { /* já fechado */ } process.exit(0); };
+process.on('SIGTERM', encerrar); process.on('SIGINT', encerrar);
 servidor.listen(PORTA_HTTP, '0.0.0.0', () => log(`Instrumentação 4–20 mA Smar pronta: http://localhost:${PORTA_HTTP}${nucleo.clpVirtual ? ' · CLP virtual ativo' : ''}`));

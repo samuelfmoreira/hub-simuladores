@@ -457,3 +457,39 @@ body.levando { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 
 /* 1.8.0 — nomes das peças vistos de longe: menores, sem o valor, e somem quando não dá mais para ler */
 .rotulo.tag.longe span { display: none; } .rotulo.tag.longe b { margin-right: 0; } .rotulo.tag.some { visibility: hidden; }
+
+/* ====================================================================== realidade virtual (janela do QR Code e espelho do óculos) */
+/* Realidade virtual: estilos da TELA DO PC (botões, janela do QR Code e espelho do óculos). Veio do simulador Yaskawa GP25.
+   ADAPTAR: ".vistas" é a barra de botões da cena no GP25; troque pelo seletor da barra do simulador novo.
+   A janela é clara de propósito: o QR Code precisa de fundo branco para o celular ler de longe, no projetor. */
+.vistas .bt-vr { background: #5a3fc0; border-color: #5a3fc0; color: #fff; font-weight: 600; } .vistas .bt-vr:hover { background: #6b50d6; border-color: #6b50d6; }
+.vr-fundo { position: fixed; inset: 0; z-index: 40; background: rgba(16, 20, 24, .55); display: grid; place-items: center; padding: 16px; } .vr-fundo[hidden] { display: none; }
+.vr-janela { position: relative; background: #fff; color: #1b1f23; border-radius: 10px; padding: 20px 22px 14px; width: min(860px, 100%); max-height: 100%; overflow: auto; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+.vr-janela h2 { margin: 0 34px 14px 0; font-size: 20px; } .vr-x { position: absolute; right: 10px; top: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: #55606b; border-radius: 6px; } .vr-x:hover { background: #eef1f3; }
+.vr-cols { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; } .vr-qr { flex: 0 0 248px; display: grid; gap: 8px; } .vr-passos { flex: 1 1 320px; margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.45; } .vr-passos li { margin-bottom: 8px; }
+#vrQr { width: 248px; height: 248px; background: #fff; border: 1px solid #d5dade; border-radius: 6px; display: grid; place-items: center; } #vrQr svg { width: 100%; height: 100%; display: block; }
+.vr-url { font: 600 13px ui-monospace, Consolas, monospace; word-break: break-all; text-align: center; color: #10233b; } .vr-qr label { font-size: 13px; color: #55606b; display: grid; gap: 3px; } .vr-qr select { font: inherit; padding: 5px 6px; border: 1px solid #b9c1c8; border-radius: 6px; }
+.vr-comando { border: 1px solid #d5dade; border-radius: 6px; padding: 6px 10px 8px; margin: 0; display: grid; gap: 4px; font-size: 14px; } .vr-comando legend { font-size: 13px; color: #55606b; padding: 0 4px; } .vr-comando label { display: flex !important; grid-template-columns: none; gap: 7px; align-items: center; color: #1b1f23 !important; font-size: 14px !important; cursor: pointer; }
+#vrEspelho { width: 100%; } #vrEspelho:disabled { opacity: .5; cursor: default; }
+/* espelho do óculos: faixa no alto da cena e filtro verde quando a pessoa está de máscara abaixada */
+.esp-barra { position: absolute; right: 10px; bottom: 14px; z-index: 3; display: flex; align-items: center; gap: 10px; background: rgba(30,35,39,.95); color: #fff; border-left: 4px solid #8a6cf0; border-radius: 6px; padding: 7px 10px 7px 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: min(620px, calc(100% - 20px)); } .esp-barra b { white-space: nowrap; } .esp-barra[hidden], .esp-mascara[hidden] { display: none; }
+.esp-barra i { width: 10px; height: 10px; border-radius: 50%; background: #8a6cf0; box-shadow: 0 0 6px #8a6cf0; flex: none; } .esp-barra.sem i { background: #c98a00; box-shadow: none; } .esp-barra span { color: #cfd5d2; } .esp-barra .botao { min-height: 30px; padding: 4px 10px; font-size: 13.5px; } .esp-barra select { font: inherit; font-size: 13px; }
+.esp-mascara { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(3, 28, 10, .42); transition: background .08s; } .esp-mascara.arco { background: rgba(3, 28, 10, .9); }
+.vr-ligados { font-size: 14px; padding: 6px 10px; border-radius: 6px; background: #eef1f3; color: #55606b; text-align: center; } .vr-ligados.on { background: #dff3e4; color: #14602a; font-weight: 600; }
+.vr-erro { background: #fde8e6; color: #8f1d14; padding: 8px 12px; border-radius: 6px; font-size: 14.5px; } .vr-janela .quieto { font-size: 13.5px; color: #55606b; margin: 12px 0 0; }
+
+/* nesta tela o canto de baixo à direita é do multímetro e da peça selecionada: a faixa do espelho fica embaixo, no meio */
+.esp-barra { right: auto; left: 50%; transform: translateX(-50%); bottom: 34px; width: max-content; } .esp-barra .botao { color: var(--tinta); white-space: nowrap; }
+.vr-janela .vr-comando input { width: auto; flex: none; }
+
+/* a ajuda inicial cabe em qualquer altura de janela: rola por dentro, e o botão "Começar" fica sempre alcançável */
+.modal .folha { max-height: calc(100vh - 28px); overflow-y: auto; }
+
+/* "Ocultar tudo": um botão só, no canto de baixo à esquerda do 3D, tira da frente tudo o que fica por cima do desenho
+   (barra de botões, nomes das peças, dicas, orelha do painel, seleção, multímetro e a faixa do espelho). Fica só ele, para mostrar de novo. */
+.btn-tudo { position: absolute; left: 6px; bottom: 5px; z-index: 7; padding: 3px 9px; border-radius: 4px; border: 1px solid #b7bbb5; background: #fffd; color: var(--tinta); font-size: 12.5px; cursor: pointer; white-space: nowrap; } .btn-tudo:hover { background: #fff; border-color: var(--aco); }
+.dica-cena, .dica-ligar { left: 104px; }
+.cena.limpa > :not(#cena3d):not(#btnTudo) { display: none !important; } .cena.limpa .p3d-labels { visibility: hidden; }
+body.cena-limpa .elo { display: none !important; }       /* a linha que liga o símbolo do diagrama à peça também passa por cima do 3D */
+.cena.limpa .btn-tudo { opacity: .72; } .cena.limpa .btn-tudo:hover { opacity: 1; }
+@media (pointer: coarse) { .btn-tudo { padding: 7px 11px; } .dica-cena, .dica-ligar { left: 118px; } }

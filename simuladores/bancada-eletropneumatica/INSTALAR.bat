@@ -56,8 +56,9 @@ echo  [3/4] Criando atalho "Bancada de eletropneumatica" na area de trabalho...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\criar-atalho.ps1" -Pasta "%~dp0."
 
 echo  [4/4] Acesso por outros PCs da rede
-echo        Necessario so se alunos/outros PCs forem abrir o simulador pelo navegador.
-choice /c SN /n /m "        Liberar a porta 3420 no firewall do Windows? [S/N] "
+echo        Necessario se outros PCs forem abrir o simulador pelo navegador (porta 3420)
+echo        ou se um celular for usar a realidade virtual com o oculos (porta 8420).
+choice /c SN /n /m "        Liberar as portas 3420 e 8420 no firewall do Windows? [S/N] "
 if errorlevel 2 goto done
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\liberar-firewall.ps1"
 

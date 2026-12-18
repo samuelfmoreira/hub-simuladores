@@ -15,14 +15,16 @@ const HF = 0.035;           // altura do feixe acima da correia
 const LB = 0.2;             // largura da correia
 const DIM = { caixa: [0.09, 0.07, 0.07], bloco: [0.07, 0.05, 0.05], cilindro: [0.06, 0.05, 0.06], garrafa: [0.065, 0.175, 0.065] };   // comprimento, altura, profundidade
 
-export function criarProcesso3D(host, F, api) {
+// vr: a página do celular (realidade virtual) usa esta MESMA cena. Com vr preenchido: sem rótulos HTML, sem órbita do mouse,
+// sem oclusão de ambiente, e o desenho final de cada quadro fica com vr.quadro(dt, t), que desenha um olho de cada vez.
+export function criarProcesso3D(host, F, api, vr = null) {
   const L = F.proc.comp, wx = (x) => x - L / 2;
   const cena = new THREE.Scene(); cena.background = new THREE.Color(0xcfd3cf);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.01, 60);
-  const R = criarRender(host, cena, camera, { perto: 0.01, alvo: () => controles.target, exposicao: 0.86, raioAO: 0.09, forcaAO: 0.85, aoCair: api.imagemCaiu, aoRestaurar: () => refazerAmbiente() }), renderer = R.renderer;
-  const rotulos = new CSS2DRenderer(); rotulos.domElement.className = 'p3d-labels'; host.appendChild(rotulos.domElement);
+  const R = criarRender(host, cena, camera, { vr, perto: 0.01, alvo: () => controles.target, exposicao: 0.86, raioAO: 0.09, forcaAO: 0.85, aoCair: api.imagemCaiu, aoRestaurar: () => refazerAmbiente() }), renderer = R.renderer;
+  const rotulos = new CSS2DRenderer(); rotulos.domElement.className = 'p3d-labels'; host.appendChild(rotulos.domElement); if (vr) rotulos.domElement.style.display = 'none';
   const controles = new OrbitControls(camera, renderer.domElement);
-  controles.enableDamping = true; controles.maxPolarAngle = Math.PI * 0.495; controles.minDistance = 0.12; controles.maxDistance = 6.5;
+  controles.enabled = !vr; controles.enableDamping = true; controles.maxPolarAngle = Math.PI * 0.495; controles.minDistance = 0.12; controles.maxDistance = 6.5;
 
   const K = criarKit(cena);
   const { M, mat, tex, malha, caixa, cil, geoR, caixaR, tubo, torno, plaqueta, led, acende, perfil, parafuso, rotuloTex, textura, escovado, corpoSensor } = K;
@@ -32,7 +34,7 @@ export function criarProcesso3D(host, F, api) {
   // ---------------------------------------------------------------- ambiente: sala, piso, luz
   K.ambiente(renderer, cena);
   cena.add(new THREE.HemisphereLight(0xffffff, 0x8a8f88, 0.55));
-  const sol = new THREE.DirectionalLight(0xfff6e8, 2.0); sol.position.set(1.8, 4.6, 3.2); sol.castShadow = true; sol.shadow.mapSize.set(3072, 3072);
+  const sol = new THREE.DirectionalLight(0xfff6e8, 2.0); sol.position.set(1.8, 4.6, 3.2); sol.castShadow = true; sol.shadow.mapSize.set(vr ? 1536 : 3072, vr ? 1536 : 3072);
   Object.assign(sol.shadow.camera, { left: -3, right: 2.4, top: 2.6, bottom: -2.2, near: 0.5, far: 12 }); sol.shadow.bias = -0.00025; sol.shadow.normalBias = 0.012; sol.shadow.radius = 3; cena.add(sol);
   const contra = new THREE.DirectionalLight(0xdfe9ff, 0.5); contra.position.set(-3, 2.5, -2); cena.add(contra);
   malha(new THREE.PlaneGeometry(14, 10), M(0xb0b4af, { map: tex.piso, roughness: 0.3, metalness: 0.05 }), 0, 0, 1.2, cena, false).rotation.x = -Math.PI / 2;
@@ -42,10 +44,27 @@ export function criarProcesso3D(host, F, api) {
   malha(new THREE.PlaneGeometry(14, 0.9), M(0x7f8c93, { roughness: 0.85 }), 0, 0.45, -1.415, cena, false); caixa(14, 0.1, 0.02, M(0x4a5055), 0, 0.05, -1.405);
   caixa(8, 0.06, 0.1, M(0xb9beba, { metalness: 0.7, roughness: 0.4 }), -0.5, 2.55, -1.36); for (let x = -4; x <= 3; x += 1.4) caixa(0.03, 0.12, 0.04, mat.zinco, x, 2.6, -1.39);
   cil(0.011, 8, M(0x2a6fc0, { roughness: 0.4, metalness: 0.3 }), -0.5, 2.3, -1.39, 'x'); for (let x = -4; x <= 3; x += 1) caixa(0.02, 0.03, 0.03, mat.zinco, x, 2.3, -1.4);
-  { const p = malha(new THREE.PlaneGeometry(4.2, 3.4), M(0xe6e8e3, { roughness: 0.9 }), -3.3, 1.7, 0.6, cena, false); p.rotation.y = Math.PI / 2; const r = malha(new THREE.PlaneGeometry(4.2, 0.9), M(0x7f8c93, { roughness: 0.85 }), -3.295, 0.45, 0.6, cena, false); r.rotation.y = Math.PI / 2; }
+  { const p = malha(new THREE.PlaneGeometry(4.96, 3.4), M(0xe6e8e3, { roughness: 0.9 }), -3.3, 1.7, 0.98, cena, false); p.rotation.y = Math.PI / 2; const r = malha(new THREE.PlaneGeometry(4.96, 0.9), M(0x7f8c93, { roughness: 0.85 }), -3.295, 0.45, 0.98, cena, false); r.rotation.y = Math.PI / 2;   /* vai do fundo até a parede da frente (z = 3,45): a sala fecha no canto da porta */
+    const rp = malha(new THREE.PlaneGeometry(4.96, 0.1), M(0x4a5055, { roughness: 0.6 }), -3.29, 0.05, 0.98, cena, false); rp.rotation.y = Math.PI / 2; }
+
+  // parede da direita (quadro branco) e da frente (porta): no PC a câmera quase nunca olha para lá, mas de óculos a pessoa vira e vê.
+  // São planos de um lado só, virados para dentro: vistos de fora da sala (câmera longe, no PC) não aparecem.
+  // Cada parede: a pintura clara em cima, a faixa cinza embaixo (no mesmo plano, uma acima da outra: nada sobreposto para "brigar" de longe) e o rodapé, 12 mm à frente.
+  { const parede = (w, x, z, ry) => { for (const [h, y, cor, d] of [[2.5, 2.15, 0xe6e8e3, 0], [0.9, 0.45, 0x7f8c93, 0], [0.1, 0.05, 0x4a5055, 0.012]]) { const m = malha(new THREE.PlaneGeometry(w, h), M(cor, { roughness: cor === 0x4a5055 ? 0.6 : 0.9 }), x + Math.sin(ry) * d, y, z + Math.cos(ry) * d, cena, false); m.rotation.y = ry; } };
+    parede(4.9, 3.0, 1.0, -Math.PI / 2); parede(6.33, -0.15, 3.45, Math.PI);
+    const porta = textura((g, W, H) => { g.fillStyle = '#c9cec9'; g.fillRect(0, 0, W, H); g.fillStyle = '#8b9396'; g.fillRect(0, 0, W, 18); g.fillRect(0, 0, 18, H); g.fillRect(W - 18, 0, 18, H);
+      const gr = g.createLinearGradient(30, 0, W - 30, 0); gr.addColorStop(0, '#9aa4a8'); gr.addColorStop(0.5, '#b3bcbf'); gr.addColorStop(1, '#949ea2'); g.fillStyle = gr; g.fillRect(30, 26, W - 60, H - 26);
+      g.fillStyle = '#26333a'; g.fillRect(70, 90, W - 140, 150); g.fillStyle = 'rgba(190,215,230,.35)'; g.fillRect(76, 96, W - 152, 138); g.strokeStyle = '#6d777b'; g.lineWidth = 3; g.strokeRect(30, 26, W - 60, H - 26);
+      g.fillStyle = '#3a4246'; g.fillRect(W - 82, 520, 46, 14); g.beginPath(); g.arc(W - 60, 527, 12, 0, Math.PI * 2); g.fill(); g.fillStyle = '#e2e6e3'; g.fillRect(W - 90, 560, 20, 30);
+      g.fillStyle = '#1f8a3a'; g.fillRect(W / 2 - 70, 300, 140, 64); g.fillStyle = '#fff'; g.font = '700 30px Arial'; g.textAlign = 'center'; g.fillText('SAÍDA', W / 2, 342); }, 256, 600);
+    const pt = malha(new THREE.PlaneGeometry(1.0, 2.15), M(0xffffff, { map: porta, roughness: 0.55, metalness: 0.3 }), -2.3, 1.075, 3.43, cena, false); pt.rotation.y = Math.PI;
+    const quadroB = textura((g, W, H) => { g.fillStyle = '#b9bfc2'; g.fillRect(0, 0, W, H); g.fillStyle = '#f7f8f6'; g.fillRect(12, 12, W - 24, H - 40); g.fillStyle = '#9aa1a4'; g.fillRect(40, H - 26, W - 80, 14);
+      g.strokeStyle = '#1d4f9c'; g.lineWidth = 4; g.font = '600 34px "Segoe Print", "Comic Sans MS", cursive'; g.fillStyle = '#1d4f9c'; g.fillText('Sensor PNP: a saída fornece +24 V', 40, 70); g.fillText('Sensor NPN: a saída leva ao 0 V', 40, 120);
+      g.strokeStyle = '#b3261e'; g.beginPath(); g.moveTo(60, 200); g.lineTo(260, 200); g.lineTo(260, 300); g.moveTo(330, 250); g.lineTo(560, 250); g.stroke(); g.strokeRect(220, 300, 80, 60); g.fillStyle = '#b3261e'; g.fillText('L+', 20, 210); g.fillText('I0.0', 575, 262); g.fillText('M', 230, 400); }, 640, 360);
+    const qb = malha(new THREE.PlaneGeometry(1.8, 1.0), M(0xffffff, { map: quadroB, roughness: 0.35 }), 2.985, 1.5, 1.1, cena, false); qb.rotation.y = -Math.PI / 2; }
 
   // teto, luminárias lineares de LED penduradas e janelas na parede lateral
-  malha(new THREE.PlaneGeometry(14, 10), M(0xd9dcd7, { roughness: 0.95 }), 0, 3.4, 1.2, cena, false).rotation.x = Math.PI / 2;
+  malha(new THREE.PlaneGeometry(14, 10), M(0xd9dcd7, { roughness: 0.95, emissive: 0xd9dcd7, emissiveIntensity: 0.3 }), 0, 3.4, 1.2, cena, false).rotation.x = Math.PI / 2;   /* o teto só recebe luz rebatida: sem este reforço ficava escuro demais para um teto branco (de óculos a pessoa olha para cima) */
   for (const x of [-1.6, 0.2, 2.0]) { caixa(1.5, 0.05, 0.16, M(0xe6e8e4, { roughness: 0.5, metalness: 0.3 }), x, 2.95, 0.5).castShadow = false; malha(new THREE.BoxGeometry(1.46, 0.006, 0.13), new THREE.MeshBasicMaterial({ color: 0xfffaf0 }), x, 2.922, 0.5, cena, false); for (const dx of [-0.6, 0.6]) cil(0.003, 0.45, mat.zinco, x + dx, 3.18, 0.5, 'y', cena, 6).castShadow = false; }
   { const ceu = textura((g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#a9cdf2'); gr.addColorStop(0.7, '#dcebf8'); gr.addColorStop(1, '#eef3f2'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.75)'; for (const [x, y, r] of [[60, 60, 36], [100, 70, 30], [190, 110, 26], [220, 100, 34]]) { g.beginPath(); g.ellipse(x, y, r * 1.6, r * 0.5, 0, 0, 7); g.fill(); } }, 256, 192);
     for (const z of [-0.35, 1.45]) { const v = malha(new THREE.PlaneGeometry(1.5, 1.05), new THREE.MeshBasicMaterial({ map: ceu }), -3.288, 1.95, z, cena, false); v.rotation.y = Math.PI / 2;
@@ -292,7 +311,7 @@ export function criarProcesso3D(host, F, api) {
   // ---------------------------------------------------------------- cliques nas botoeiras do painel
   const raio = new THREE.Raycaster(), mouse = new THREE.Vector2(); let apertado = null;
   renderer.domElement.addEventListener('pointerdown', (ev) => {
-    alvoCam = null;
+    if (vr) return; alvoCam = null; sairEspelho();
     const r = renderer.domElement.getBoundingClientRect(); mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     raio.setFromCamera(mouse, camera);
     if (aparelhos.pegar(raio)) { naMao = true; controles.enabled = false; renderer.domElement.style.cursor = 'grabbing'; ev.preventDefault(); return; }
@@ -320,7 +339,7 @@ export function criarProcesso3D(host, F, api) {
   }
   function mostrarDica(o) { if (!o) { dica3d.visible = false; return; } const t = textoAlca(o); if (!t) { dica3d.visible = false; return; } o.getWorldPosition(dica3d.position); dica3d.position.y += 0.014; html(dica3d.element, t); dica3d.visible = true; }
   renderer.domElement.addEventListener('pointermove', (ev) => {
-    if (arr || naMao) return;
+    if (arr || naMao || vr) return;
     const r = renderer.domElement.getBoundingClientRect(); mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); raio.setFromCamera(mouse, camera);
     const lg = aparelhos.sobre(raio); sobreLig = lg; if (lg) { sobre = null; renderer.domElement.style.cursor = 'pointer'; return; }
     const h = raio.intersectObjects(est.flatMap((E) => E.alcas || []))[0]; sobre = h ? h.object : null; renderer.domElement.style.cursor = sobre ? 'pointer' : '';
@@ -347,6 +366,7 @@ export function criarProcesso3D(host, F, api) {
   window.addEventListener('pointerup', () => { if (apertado) { api.enviar({ cmd: 'botao', b: apertado, v: false }); apertado = null; controles.enabled = true; } });
 
   // ---------------------------------------------------------------- atualização
+  let esp = null, espVolta = null, parado = false;                                   // espelho do óculos e pausa (testes)
   let S = null, mostrarFeixes = true, tEstado = 0, extV = 0, tLuz = 0;
   // Economia: com a linha parada e ninguém mexendo, a cena só é redesenhada umas duas vezes por segundo. Qualquer mudança visível acorda o laço.
   let ativoAte = performance.now() + 5000, chaveVis = '', tOcioso = 0, mexendo = false; const acordar = (ms = 1500) => { ativoAte = Math.max(ativoAte, performance.now() + ms); };
@@ -418,20 +438,93 @@ export function criarProcesso3D(host, F, api) {
   function refazerAmbiente() { K.ambiente(renderer, cena); cena.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { if (m.map) m.map.needsUpdate = true; m.needsUpdate = true; } }); }
   new ResizeObserver(() => { redimensionar(); acordar(); }).observe(host); redimensionar();
   let ant = performance.now();
-  (function laco() {
+  function laco() {
     requestAnimationFrame(laco);
     const agora = performance.now(), dt = Math.min(0.1, (agora - ant) / 1000); ant = agora;
+    if (esp) alvoCam = null;                                                       /* com o espelho do óculos ligado, quem manda na câmera é a cabeça da pessoa */
     if (alvoCam) { alvoCam.k = Math.min(1, alvoCam.k + dt * 2.2); const f = alvoCam.k >= 1 ? 1 : 0.12; camera.position.lerp(alvoCam.p, f); controles.target.lerp(alvoCam.t, f); if (alvoCam.k >= 1) alvoCam = null; }
-    if (!visivel()) return;
+    if (parado || !visivel()) return;
+    passo(dt, agora);
+  }
+  if (vr) requestAnimationFrame(laco); else laco();                                // no celular o primeiro quadro espera a página do óculos terminar de montar
+  /** Um quadro: anima, e desenha (ou, na realidade virtual, entrega ao vr.js o desenho). */
+  function passo(dt, agora) {
+    if (vr) { quadro(dt); R.prepararSombra(agora); vr.quadro(dt, agora); return; }                 /* agora em milissegundos, como o vr.js espera */
+    if (esp) {                                                                       // espelho do óculos: a câmera persegue a cabeça (as poses chegam 15 vezes por segundo; o desenho é a 60)
+      alvoCam = null; const k = Math.min(1, 14 * dt); camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k);
+      if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); } quadro(dt); R.desenhar(); rotulos.render(cena, camera); return;
+    }
     const ativo = agora < ativoAte || alvoCam || naMao || arr || mexendo || (S && S.proc.v > 0.001);
     if (!ativo) { if (agora - tOcioso < 400) return; tOcioso = agora; quadro(dt); controles.update(); R.desenhar(true); rotulos.render(cena, camera); return; }
     tOcioso = agora; quadro(dt); controles.update(); R.desenhar(); rotulos.render(cena, camera);
-  })();
+  }
+  // ---------------------------------------------------------------- espelho do óculos (a tela do PC mostra a vista da cabeça de quem está de óculos)
+  function espelho(pose) {
+    if (pose && !esp) espVolta = { pos: camera.position.clone(), alvo: controles.target.clone(), fov: camera.fov };
+    if (!pose) { if (esp && espVolta) { camera.position.copy(espVolta.pos); controles.target.copy(espVolta.alvo); camera.fov = espVolta.fov; camera.updateProjectionMatrix(); camera.lookAt(controles.target); } esp = null; controles.enabled = !vr; acordar(); return; }
+    const novo = !esp; esp = { p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+    controles.enabled = false; if (novo) { camera.position.copy(esp.p); camera.quaternion.copy(esp.q); }
+  }
+  let aoSairEspelho = null; function sairEspelho() { if (esp && aoSairEspelho) aoSairEspelho(); }
+
+  // ---------------------------------------------------------------- realidade virtual: o que se alcança com o olhar
+  // Cada alvo: tipo, posição no mundo (p), raio (r) e o texto da etiqueta. Quem decide a mira e o tempo de olhar é o vr.js.
+  const vA = new THREE.Vector3(), caixaV = new THREE.Box3(), esfV = new THREE.Sphere();
+  const centroDe = (o) => { caixaV.setFromObject(o); caixaV.getBoundingSphere(esfV); return { p: esfV.center.clone(), r: Math.max(0.012, Math.min(0.05, esfV.radius)) }; };
+  function alvosVR(medindo) {
+    if (!S) return [];
+    const n = new THREE.Vector3(Math.sin(painel.rotation.y), 0, Math.cos(painel.rotation.y));     // para onde a frente do painel está virada: por trás dele não se alcança nada
+    const medidor = { tipo: 'medidor', p: aparelhos.medidorCorpo(), r: 0.035, n, nome: 'Multímetro' };
+    if (medindo) return aparelhos.marcadores.filter((m) => m.visible).map((m) => ({ tipo: 'borne', id: m.userData.borne, p: m.getWorldPosition(new THREE.Vector3()), r: 0.003, n, nome: nomeBorne(m.userData.borne, F, S) })).concat([medidor]);
+    const l = [{ tipo: 'botao', b: 'b1', p: bt.b1.getWorldPosition(new THREE.Vector3()), r: 0.013, n, nome: 'Botão B1 LIGA' }, { tipo: 'botao', b: 'b2', p: bt.b2.getWorldPosition(new THREE.Vector3()), r: 0.013, n, nome: 'Botão B2 DESLIGA' },
+      { tipo: 'fonte', p: aparelhos.alvos[0].getWorldPosition(new THREE.Vector3()), r: 0.016, n, nome: `Disjuntor Q1 · fonte ${S.fonte.ligada ? 'ligada' : 'desligada'}` }];
+    est.forEach((E, n) => { const D = E.dados, e = S.est[n]; if (!D || !e) return; const nome = `E${n + 1} · ${D.s.modelo.split(' + ')[0]} · saída ${e.bk ? 'ligada' : 'desligada'}`;
+      if (E.vrChave !== E.chave) { E.vrChave = E.chave; E.vr = [centroDe(D.corpo)].concat(D.amp ? [centroDe(D.amp.grupo)] : []); }
+      for (const c of E.vr) l.push({ tipo: 'sensor', est: n + 1, p: c.p, r: c.r, nome }); });
+    l.push(medidor); return l;
+  }
+  /** O quadro de ajuste de um sensor no óculos: título, a linha do valor e os botões (até 5). rep = o botão repete enquanto se olha. */
+  function quadroSensor(n) {
+    const E = est[n - 1], D = E && E.dados, e = S && S.est[n - 1]; if (!D || !e) return null;
+    const s = D.s, tipos = new Set((E.alcas || []).map((o) => o.userData.alca.tipo)), b = [], v = [], mm = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+    if (D.amp) { b.push(['TUNE', 'TUNE', 0], ['UP', '▲ limiar', 1], ['DOWN', '▼ limiar', 1], ['MODE', 'MODE', 0], ['LD', 'L/D', 0]); v.push(`nível ${e.fib.nivel}`, `limiar ${e.fib.thr}`); }
+    else {
+      if (tipos.has('trim') || (tipos.has('teach') && s.tipo !== 'bgs')) { b.push(['trim-', 'Sensibilidade −', 1], ['trim+', 'Sensibilidade +', 1]); v.push(`sensibilidade ${Math.round(e.trim * 100)} %`); }
+      if (tipos.has('pot')) { b.push(['cap-', 'Alcance −', 1], ['cap+', 'Alcance +', 1]); v.push(`alcance ${mm(e.capMm)} mm`); }
+      if (tipos.has('teach') && s.tipo === 'bgs') { b.push(['dset-', 'Corte −', 1], ['dset+', 'Corte +', 1]); v.push(`corte em ${Math.round(e.dset)} mm`); }
+      if (tipos.has('teach') && s.ajuste === 'teach-turn') b.push(['teach', 'Teach', 0]);
+      if (tipos.has('chave')) { b.push(['modo', e.modo === 'D' ? 'Chave: D·ON' : 'Chave: L·ON', 0]); v.push(e.modo === 'D' ? 'D·ON (liga sem luz)' : 'L·ON (liga com luz)'); }
+      if (!b.length) v.push('este modelo não tem ajuste: o alcance é fixo');
+    }
+    return { titulo: `E${n} · ${s.modelo.split(' + ')[0]}`, valor: v.join(' · '), saida: !!e.bk, energ: !!e.energ, botoes: b.slice(0, 5), amp: !!D.amp };
+  }
+  /** Executa um botão do quadro de ajuste (o mesmo comando que o clique e o arrasto no PC mandam). */
+  function acaoSensor(n, id) {
+    const E = est[n - 1], D = E && E.dados, e = S && S.est[n - 1]; if (!D || !e) return null; const s = D.s, lim01 = (x) => Math.max(0, Math.min(1, x)), r2 = (x) => Math.round(x * 100) / 100;
+    if (D.amp) return api.enviar({ cmd: 'tecla', est: n, tecla: id });
+    if (id === 'trim-' || id === 'trim+') return api.enviar({ cmd: 'ajuste', est: n, campo: 'trim', valor: r2(lim01(e.trim + (id === 'trim+' ? 0.05 : -0.05))) });
+    if (id === 'cap-' || id === 'cap+') return api.enviar({ cmd: 'ajuste', est: n, campo: 'cap', valor: r2(lim01(e.cap + (id === 'cap+' ? 0.05 : -0.05))) });
+    if (id === 'dset-' || id === 'dset+') { const a = s.dmin || 0, p = (s.dn - a) / 20; return api.enviar({ cmd: 'ajuste', est: n, campo: 'dset', valor: Math.round(Math.max(a, Math.min(s.dn, e.dset + (id === 'dset+' ? p : -p)))) }); }
+    if (id === 'teach') return api.enviar({ cmd: 'teach', est: n });
+    if (id === 'modo') return api.enviar({ cmd: 'ajuste', est: n, campo: 'modo', valor: e.modo === 'D' ? 'L' : 'D' });
+    return null;
+  }
+  /** A tampa do amplificador de fibra abre enquanto o quadro de ajuste dele está aberto no óculos. */
+  function tampaVR(n, v) { const D = est[n - 1] && est[n - 1].dados; if (D && D.amp) D.amp.tampa(v); }
+  /** Multímetro no óculos: liga os pontos azuis nos bornes e o aparelho em V DC (fica só no celular: não mexe na tela do PC). */
+  function medirVR(v) { aparelhos.ligar(v); aparelhos.medir(v); }
+  /** Onde a "carona" acompanha: a peça mais adiantada na esteira (ou, sem peça, a saída do alimentador). */
+  function tcp() { let m0 = null; for (const m of pecas.values()) { const q = m.userData.p; if (q && q.estado === 'esteira' && (!m0 || q.x > m0.userData.p.x)) m0 = m; } return m0 ? m0.position.clone() : new THREE.Vector3(XA, Y0 + 0.05, ZG - 0.035); }
   /** Onde está na tela a alça de um controle (para os testes automáticos). */
   function telaDe(n, tipo, tecla) { const o = (est[n - 1].alcas || []).find((q) => q.userData.alca.tipo === tipo && (!tecla || q.userData.alca.tecla === tecla)); if (!o) return null; const p = o.getWorldPosition(new THREE.Vector3()).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }
   /** Modo de ligação no 3D: mostra os pontos de ligação no painel e leva a câmera para lá. */
   function ligar3d(v) { aparelhos.ligar(v); sobreLig = null; if (v) vista('ligar'); }
   function telaBorne(id) { const m = aparelhos.marcadores.find((q) => q.userData.borne === id); if (!m) return null; const p = m.getWorldPosition(new THREE.Vector3()).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }
   function telaPega(o, id) { const v = aparelhos.pontoDePega(o, id); painel.updateWorldMatrix(true, false); const p = painel.localToWorld(v).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }
-  return { info: () => ({ quadro: renderer.info.render.frame, escala: R.escala(), oclusao: R.alta(), chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }), atualizar, vista, telaDe, ligar3d, telaBorne, telaPega, canaleta: aparelhos.organizar, medir: aparelhos.medir, pausa: (v) => { pausado = v; }, feixes: (v) => { mostrarFeixes = v; }, imagem: R.imagem, dev: { THREE, cena, camera, controles, R } };
+  return { espelho, camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }), aoSairDoEspelho: (f) => { aoSairEspelho = f; },
+    tres: { THREE, cena, renderer, mundo: cena, paraThree: (q) => new THREE.Vector3(q[0], q[2] || 0, q[1]), deThree: (q) => [q.x, q.z, q.y] }, pronto: () => true, geo: () => null, tcp,
+    opcao(nome, v) { if (nome === 'rotulos' && !vr) rotulos.domElement.style.display = v ? '' : 'none'; if (nome === 'feixes') mostrarFeixes = v; },
+    parar(v) { parado = !!v; }, desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) passo(ms / 1000, performance.now()); },
+    vr: { alvos: alvosVR, sensor: quadroSensor, acao: acaoSensor, tampa: tampaVR, medir: medirVR, ponta: (id) => aparelhos.pontaEm(id), realcar: (id) => aparelhos.realcar(id), proximaPonta: () => aparelhos.proximaPonta(), pontas: () => aparelhos.pontasEm(), medidor: () => aparelhos.medidorEm() },
+    info: () => ({ quadro: renderer.info.render.frame, escala: R.escala(), oclusao: R.alta(), chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }), atualizar, vista, telaDe, ligar3d, telaBorne, telaPega, canaleta: aparelhos.organizar, medir: aparelhos.medir, pausa: (v) => { pausado = v; }, feixes: (v) => { mostrarFeixes = v; }, imagem: R.imagem, dev: { THREE, cena, camera, controles, R } };
 }

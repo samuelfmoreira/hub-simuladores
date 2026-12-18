@@ -324,5 +324,13 @@ export function montarAparelhos(K, painel, YD, ZD, Y2, ctx = {}) {
     const usados = new Set(); for (const f of S.fios) if (deFabrica(f) || !pontos[f[0]] || !pontos[f[1]]) { usados.add(f[0]); usados.add(f[1]); }
     for (const id of Object.keys(fios)) fios[id].visible = usados.has(id);
   }
-  return { atualizar, alvos: alavanca.children, centro: XC + 0.01, ligar, organizar, medir, pegar, arrastar, soltar, pontoDePega, sobre, clique, marcadores, modoLigar: () => modoLigar };
+  /** Realidade virtual: encosta a próxima ponta (vermelha, depois a preta) no borne id, como o clique no borne. Devolve 'a', 'b' ou null. */
+  function pontaEm(id) { if (!modoMedir || !pontos[id]) return null; const k = !pr.a.id || pr.b.id ? 'a' : 'b'; if (pr[k === 'a' ? 'b' : 'a'].id === id) return null; pr[k].id = id; pr[k].solta = true; return k; }
+  /** Realidade virtual: pinta de laranja o ponto que o olhar está mirando (null apaga). */
+  function realcar(id) { if (realcar.id === id) return; realcar.id = id; for (const m of marcadores) pinta(m, m.userData.borne === id ? 0xffb020 : 0x35b6ff, m.userData.borne === id ? 1 : 0.85); }
+  const proximaPonta = () => (!pr.a.id || pr.b.id ? 'vermelha' : 'preta'), pontasEm = () => [pr.a.id, pr.b.id];
+  /** Realidade virtual: onde está o visor do multímetro (no mundo), para a etiqueta da leitura. */
+  const medidorEm = () => gM.localToWorld(new THREE.Vector3(0, 0.046, 0.04));
+  const medidorCorpo = () => gM.localToWorld(new THREE.Vector3(0, 0, 0.03));       /* no óculos, olhar o multímetro pega ou guarda */
+  return { atualizar, alvos: alavanca.children, centro: XC + 0.01, ligar, organizar, medir, pegar, arrastar, soltar, pontoDePega, sobre, clique, marcadores, modoLigar: () => modoLigar, pontaEm, realcar, proximaPonta, pontasEm, medidorEm, medidorCorpo };
 }

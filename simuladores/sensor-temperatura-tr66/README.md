@@ -1,6 +1,6 @@
 # Sensor de temperatura PT100 TR66 (Omnigrad S) + Forno de carga H-101
 
-> **No HUB de Simuladores** este simulador aparece como **Sensor de temperatura PT100 TR66** (versão 1.3.1.2 = a 1.3.1 com os ajustes do HUB, entre eles os endereços Modbus opcionais),
+> **No HUB de Simuladores** este simulador aparece como **Sensor de temperatura PT100 TR66** (versão 1.4.0 = a 1.3.1.2 mais a realidade virtual no celular; a 1.3.1.2 era a 1.3.1 com os ajustes do HUB, entre eles os endereços Modbus opcionais),
 > com a tela na porta **3410**. O guia de uso é o `GUIA.md` (botão *Guia* do cartão). Ajustes do HUB, marcados com `[HUB]` no código:
 > `server.js`: porta padrão 3410 (a 3070 já é de outro simulador), configuração do usuário em `data/config.json` (era `config.json`),
 > IP pré-definido do CLP 192.168.100.10 e CLP virtual do Ajuste rápido em 127.0.0.200, porta 502 (reserva: 127.0.0.1:5502);
@@ -23,6 +23,8 @@ Versão 1.3: instrumento em 3D (corte e vista explodida) e painéis laterais que
 1. Instale o Node.js 18 ou mais novo. Não precisa de `npm install`: não há dependências.
 2. Na pasta do simulador: `node server.js` (no Windows, `INSTALAR.bat` uma vez e depois `INICIAR_SIMULADOR.bat`).
 3. Abra `http://localhost:3410`.
+
+**Realidade virtual no celular (versão 1.4.0):** o botão *Realidade virtual* da tela abre um QR Code. O celular entra por HTTPS na porta **8410** (porta da tela + 5000; `SIM_VR_PORT` muda, `SIM_SEM_VR=1` desliga). O certificado é gerado no primeiro uso e fica em `data/vr-certificado.json`. Arquivos: `src/vr-servidor.js`, `src/certificado.js`, `public/vr.html`, `public/vr.js`, `public/vr.css`, `public/tela-vr.js`, `public/vr-pc.js`. Comandos do óculos: `POST /api/vr/comando` (lista fechada no `server.js`). Testes: `node tools/teste-rede.js` e `python tools/teste-vr.py <pasta>` (este precisa do Playwright).
 
 Outra porta: `node server.js --http 3340`. Conferir o modelo: `node tools/teste.js`.
 

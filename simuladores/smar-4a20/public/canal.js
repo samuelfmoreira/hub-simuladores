@@ -8,7 +8,7 @@ export function criarCanal() {
   const ouvintes = {};
   const avisar = (ev, d) => (ouvintes[ev] || []).forEach(f => f(d));
   const fonte = new EventSource('/eventos');
-  for (const ev of ['estado', 'log', 'config_update', 'status_update']) fonte.addEventListener(ev, m => avisar(ev, JSON.parse(m.data)));
+  for (const ev of ['estado', 'log', 'config_update', 'status_update', 'v']) fonte.addEventListener(ev, m => avisar(ev, JSON.parse(m.data)));
   fonte.onerror = () => avisar('disconnect');
   return {
     on(ev, f) { (ouvintes[ev] ||= []).push(f); },

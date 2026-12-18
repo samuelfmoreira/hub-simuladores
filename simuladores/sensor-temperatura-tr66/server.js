@@ -34,8 +34,9 @@ const { Processo, PARAMS } = require('./src/processo');
 const { ClienteModbus } = require('./src/modbus');
 const { ClpVirtual } = require('./src/clp-virtual');
 const { MAPA_ENTRADAS_CLP, MAPA_SAIDAS_CLP, montarRegistros, lerComandos } = require('./src/mapa-modbus');
+const { criarVR } = require('./src/vr-servidor');   // realidade virtual no celular (porta HTTPS = porta da tela + 5000)
 
-const VERSAO = '1.3.1.2';   // [HUB] 1.3.1 + ajustes do HUB
+const VERSAO = '1.4.0.1';   // [HUB] 1.4.0 (1.3.1.2 + realidade virtual no celular, com interação pelo olhar) + ajustes do HUB
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- Argumentos de linha de comando ----------------------------------------
@@ -47,8 +48,10 @@ const PORTA_HTTP = parseInt(arg('--http', process.env.SIM_HTTP_PORT || '3410'), 
 // [HUB] fica em data/ (pasta preservada ao atualizar e apagada pelo "Restaurar original"); um config.json antigo é levado para lá
 const DIR_DADOS = path.join(__dirname, 'data');
 const ARQ_CONFIG = path.join(DIR_DADOS, 'config.json');
-try { const antigo = path.join(__dirname, 'config.json'); if (fs.existsSync(antigo) && !fs.existsSync(ARQ_CONFIG)) { fs.mkdirSync(DIR_DADOS, { recursive: true }); fs.renameSync(antigo, ARQ_CONFIG); } } catch (e) { /* segue com o padrão */ }
+const SEM_GRAVAR = process.env.SIM_SEM_GRAVAR === '1';   // testes: não lê nem grava a pasta data/
+if (!SEM_GRAVAR) try { const antigo = path.join(__dirname, 'config.json'); if (fs.existsSync(antigo) && !fs.existsSync(ARQ_CONFIG)) { fs.mkdirSync(DIR_DADOS, { recursive: true }); fs.renameSync(antigo, ARQ_CONFIG); } } catch (e) { /* segue com o padrão */ }
 const config = {
+  vrInterage: true,    // a pessoa de óculos pode acionar a botoeira local e os componentes de campo (caixa na janela do QR Code)
   instrumento: { ...CONFIG_PADRAO },
   transmissor: {},     // parâmetros do TMT182 (vazio = como veio do pedido)
   laco: { ub: 24, r: 250 },
@@ -60,8 +63,9 @@ const config = {
     periodoMs: 200,
   },
 };
-try {
+if (!SEM_GRAVAR) try {
   const salvo = JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8'));
+  if (salvo.vrInterage === false) config.vrInterage = false;
   Object.assign(config.instrumento, salvo.instrumento || {});
   Object.assign(config.transmissor, salvo.transmissor || {});
   Object.assign(config.laco, salvo.laco || {});
@@ -71,7 +75,7 @@ try {
 const clpArg = arg('--clp', null);
 if (clpArg) { const [h, p] = clpArg.split(':'); config.modbus.host = h; if (p) config.modbus.porta = parseInt(p, 10); }
 const MODBUS_DEMO = { host: '127.0.0.200', porta: 502,   /* [HUB] o Ajuste rápido atualiza host e porta com o endereço em que o CLP virtual abriu */ unidade: 1, baseEscrita: 0, baseLeitura: 0, fcLeitura: 4, periodoMs: 200 };
-const salvarConfig = () => { try { if (typeof tx !== 'undefined') { config.transmissor = { ...tx.p }; config.laco = { ...tr66.laco }; } fs.mkdirSync(DIR_DADOS, { recursive: true }); fs.writeFileSync(ARQ_CONFIG, JSON.stringify(config, null, 2)); } catch (e) { /* pasta só leitura */ } };
+const salvarConfig = () => { if (SEM_GRAVAR) return; try { if (typeof tx !== 'undefined') { config.transmissor = { ...tx.p }; config.laco = { ...tr66.laco }; } fs.mkdirSync(DIR_DADOS, { recursive: true }); fs.writeFileSync(ARQ_CONFIG, JSON.stringify(config, null, 2)); } catch (e) { /* pasta só leitura */ } };
 
 // ---- Objetos da simulação ---------------------------------------------------
 const proc = new Processo();
@@ -272,6 +276,7 @@ async function executar(a) {
       if (a.apagarChama) c.apagarChama = true;
       break;
     }
+    case 'vr': config.vrInterage = !!a.interage; console.log(config.vrInterage ? '  Interação pelo óculos LIGADA na tela do PC.' : '  Interação pelo óculos DESLIGADA na tela do PC.'); salvarConfig(); break;
     case 'acel': sim.acel = [1, 2, 5, 10].includes(+a.valor) ? +a.valor : 1; break;
 
     // ---- configuração do TR66 ---------------------------------------------
@@ -333,11 +338,69 @@ async function executar(a) {
 }
 
 // ============================================================================
+//  COMANDOS DO ÓCULOS (POST /api/vr/comando) — realidade virtual com interação
+// ----------------------------------------------------------------------------
+//  Rota separada da tela do PC e com LISTA FECHADA: só o que está aqui é aceito,
+//  o resto responde 403. A caixa "O que o óculos pode fazer", na janela do QR
+//  Code, desliga tudo (config.vrInterage).
+//    botoeira local BL-101 ... bomba, queimador, reset e válvula de gás TV-101.
+//                              Só vale com a fonte de comando em MANUAL: com o
+//                              CLP no comando, a botoeira não manda (como numa
+//                              chave Local/Remoto em Remoto).
+//    campo ................... volante da válvula de carga, válvula manual de
+//                              bloqueio do gás e o fio do sensor no cabeçote do
+//                              TR66. Valem com qualquer fonte: são coisas que
+//                              alguém faz com a mão na planta, e o CLP reage.
+//  O botão de impulso (RESET) é solto pelo próprio servidor: se o celular perder
+//  o Wi-Fi com o botão apertado, ele não fica preso.
+// ============================================================================
+const logVR = [];                      // últimos comandos aceitos, mostrados na tela do PC
+let nLogVR = 0;
+function registroVR(texto, alvo = '') { logVR.push({ n: ++nLogVR, t: Math.round(sim.tempo), texto, alvo }); if (logVR.length > 12) logVR.shift(); console.log('  ' + texto); }
+const BOTOES_VR = { BOMBA_LIGA: ['bomba', true, 'LIGA da bomba P-101'], BOMBA_DESLIGA: ['bomba', false, 'DESLIGA da bomba P-101'],
+  QUEIM_LIGA: ['queimador', true, 'LIGA do queimador'], QUEIM_DESLIGA: ['queimador', false, 'DESLIGA do queimador'] };
+let pulsoResetVR = null;
+function comandoVR(d) {
+  if (!d || typeof d !== 'object') return { ok: false, erro: 'pedido inválido' };
+  if (config.vrInterage === false) return { ok: false, erro: 'A interação pelo óculos está desligada na tela do PC.' };
+  const soManual = () => (sim.fonte === 'manual' ? null : { ok: false, erro: 'Quem comanda agora é o CLP. A botoeira só vale com a fonte de comando em Manual.' });
+  if (d.tipo === 'botao' && BOTOES_VR[d.nome]) {
+    const n = soManual(); if (n) return n;
+    const [campo, valor, rotulo] = BOTOES_VR[d.nome]; sim.manual[campo] = valor;
+    registroVR(`Óculos: botão ${rotulo} na botoeira local.`, d.nome); return { ok: true };
+  }
+  if (d.tipo === 'botao' && d.nome === 'RESET') {
+    const n = soManual(); if (n) return n;
+    sim.manual.reset = true; clearTimeout(pulsoResetVR); pulsoResetVR = setTimeout(() => { sim.manual.reset = false; }, 600);
+    registroVR('Óculos: botão RESET na botoeira local.', 'RESET'); return { ok: true };
+  }
+  if (d.tipo === 'valvula' && (d.passo === 10 || d.passo === -10)) {
+    const n = soManual(); if (n) return n;
+    sim.manual.valvula = clamp(Math.round((sim.manual.valvula + d.passo) / 10) * 10, 0, 100);
+    registroVR(`Óculos: válvula de gás TV-101 em ${sim.manual.valvula} % (botoeira local).`, d.passo > 0 ? 'VALV_MAIS' : 'VALV_MENOS'); return { ok: true, valvula: sim.manual.valvula };
+  }
+  if (d.tipo === 'volante' && (d.passo === 10 || d.passo === -10)) {
+    const c = proc.campo; c.vazaoDem = clamp(Math.round((c.vazaoDem + d.passo) / 10) * 10, 0, PARAMS.vazaoMax);
+    registroVR(`Óculos: volante da válvula de carga, vazão pedida ${c.vazaoDem} m³/h.`); return { ok: true, vazaoDem: c.vazaoDem };
+  }
+  if (d.tipo === 'gas' && typeof d.aberta === 'boolean') {
+    proc.campo.pGas = d.aberta ? PARAMS.pGasNominal : 0;
+    registroVR(d.aberta ? 'Óculos: válvula manual do gás ABERTA.' : 'Óculos: válvula manual do gás FECHADA.'); return { ok: true };
+  }
+  if (d.tipo === 'fio' && typeof d.solto === 'boolean') {
+    tr66.falhas.ruptura = d.solto;
+    registroVR(d.solto ? 'Óculos: fio do sensor SOLTO no cabeçote do TR66.' : 'Óculos: fio do sensor religado no cabeçote do TR66.'); return { ok: true };
+  }
+  return { ok: false, erro: 'comando não aceito pelo óculos' };
+}
+
+// ============================================================================
 //  ESTADO enviado para a tela (5 vezes por segundo, por Server-Sent Events)
 // ============================================================================
 function estado() {
   return {
     versao: VERSAO,
+    vrInterage: config.vrInterage !== false, vrLog: logVR,
     tempo: sim.tempo, acel: sim.acel, fonte: sim.fonte, manual: sim.manual,
     proc: proc.estado(),
     tr: tr66.s,
@@ -362,12 +425,23 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const PUBLICO = path.join(__dirname, 'public');
 const clientesSSE = new Set();
 
-const servidor = http.createServer((req, res) => {
-  const url = req.url.split('?')[0];
+function atender(req, res) {
+  const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (vr.tratar(req, res, url)) return;               // /api/vr e /api/vr/pose
+  if (req.method === 'POST' && url === '/api/vr/comando') {
+    let corpo = '';
+    req.on('data', (d) => { corpo += d; if (corpo.length > 500) req.destroy(); });
+    req.on('end', () => {
+      let resp; try { resp = comandoVR(JSON.parse(corpo || '{}')) || { ok: true }; } catch (e) { resp = { ok: false, erro: 'pedido inválido' }; }
+      res.writeHead(resp.ok ? 200 : 403, { 'Content-Type': MIME['.json'] }); res.end(JSON.stringify(resp));
+    });
+    return;
+  }
 
   if (url === '/api/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     res.write(`data: ${JSON.stringify(estado())}\n\n`);
+    res.write(vr.linhaPoses()); vr.assinante(req);     // poses dos óculos (espelho) e contagem dos celulares (?vr=1)
     clientesSSE.add(res);
     req.on('close', () => clientesSSE.delete(res));
     return;
@@ -412,13 +486,18 @@ const servidor = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': MIME[path.extname(arq)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(dados);
   });
-});
+}
+const servidor = http.createServer(atender);
+const vr = criarVR({ atender, portaTela: PORTA_HTTP, pastaDados: DIR_DADOS, log: (t) => console.log('  ' + t), ipSim: process.env.SIM_IP, nome: 'Simulador TR66',
+  porta: Number(process.env.SIM_VR_PORT) || undefined, semGravar: SEM_GRAVAR, desligada: process.env.SIM_SEM_VR === '1' });
 
 setInterval(() => {
   if (!clientesSSE.size) return;
   const msg = `data: ${JSON.stringify(estado())}\n\n`;
   for (const c of clientesSSE) c.write(msg);
 }, 200);
+// as poses dos óculos saem mais depressa que o estado (10 por segundo), e só quando mudam: o espelho fica fluido
+setInterval(() => { if (!clientesSSE.size) return; const v = vr.eventoPoses(); if (v) for (const c of clientesSSE) c.write(v); }, 100);
 
 // Comunicador ligado: como os de verdade, ele fica perguntando a corrente e a PV
 // (comando 3) uma vez por segundo para manter a tela atualizada.
@@ -433,9 +512,12 @@ servidor.listen(PORTA_HTTP, () => {
   console.log('');
   console.log(`  Sensor de temperatura PT100 TR66 (Omnigrad S) + Forno H-101   v${VERSAO}${process.env.HUB === '1' ? '   (iniciado pelo HUB)' : ''}`);
   console.log(`  Tela:  http://localhost:${PORTA_HTTP}`);
+  console.log(`  Realidade virtual no celular: porta ${vr.porta} (HTTPS). Abra pelo QR Code do botão "Realidade virtual".`);
   console.log(`  Papel: cliente Modbus TCP (conecta no CLP em ${config.modbus.host}:${config.modbus.porta})`);
   console.log('  Ctrl+C para encerrar.');
   console.log('');
 });
 
-module.exports = { executar, estado };   // usado pelos testes
+for (const sinal of ['SIGINT', 'SIGTERM']) process.on(sinal, () => { try { vr.fechar(); } catch (e) { /* já fechou */ } process.exit(0); });
+
+module.exports = { executar, estado, comandoVR };   // usado pelos testes

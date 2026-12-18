@@ -1,0 +1,28 @@
+Modelos 3D dos robôs dos processos
+==================================
+Os três robôs articulados deste simulador vêm dos simuladores de robô do HUB de Simuladores e usam o mesmo formato
+compacto deles ([uint32 tamanho][cabeçalho JSON][posições int16 | normais int8 | índices]), lido por public/js/robos-hub3d.js.
+
+kr10_r1100_2.bin  KUKA KR 10 R1100-2. Copiado sem alteração do simulador "kuka-kr-agilus" do HUB. Geometria convertida das
+                  malhas visuais do pacote "kuka_agilus_support" do repositório kroshu/kuka_robot_descriptions
+                  (https://github.com/kroshu/kuka_robot_descriptions), licença Apache-2.0 (LICENSE-kuka_robot_descriptions.txt).
+                  Alterações feitas na conversão (no simulador de origem): cada elo no sistema da sua junta, em mm, fusão por
+                  cor, normais suavizadas e compactação. Na tela é pintado de laranja (de fábrica o KR AGILUS-2 sai branco).
+
+gp25.bin          Yaskawa MOTOMAN GP25. Copiado sem alteração do simulador "yaskawa-gp25-solda" do HUB. Geometria convertida
+                  das malhas visuais do pacote "motoman_gp25_support" do repositório ros-industrial/motoman
+                  (https://github.com/ros-industrial/motoman), versão 0.3.5, autor Eric Marcil, mantenedores Eric Marcil
+                  (Yaskawa Motoman) e G.A. vd. Hoorn (TU Delft Robotics Institute), licença BSD-3-Clause
+                  (LICENSE-motoman_gp25_support.txt).
+
+ur5e.bin          Universal Robots UR5e. Convertido aqui (tools/converter-ur5e.py) das malhas DAE que o simulador "ur5e-sim"
+                  do HUB usa, do pacote "ur_description" da Universal Robots, licença BSD-3-Clause (LICENSE-ur_description.txt).
+                  Alterações: cada elo no sistema da sua junta do URDF, em mm, separação por material, normais suavizadas e
+                  compactação.
+
+As cotas das cinemáticas são as dos simuladores de origem (as do URDF de cada robô). Garras, ventosa, parafusadeira, pedestais
+e o robô cartesiano de extração são desenho próprio deste simulador. Aqui os robôs não têm programa para editar: eles seguem
+as fases calculadas pelo núcleo. Para programar cada um, use o simulador dele no HUB.
+
+KUKA e KR AGILUS são marcas da KUKA AG. Yaskawa e MOTOMAN são marcas da Yaskawa Electric Corporation. Universal Robots e UR5e
+são marcas da Universal Robots A/S. Este é um simulador didático independente, sem vínculo com essas empresas.

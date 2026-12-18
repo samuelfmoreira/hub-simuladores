@@ -45,7 +45,9 @@ async function iniciar() {
     Osc.atualizar(E);
     if (cena3dOk) window.Cena3D.atualizar(E);
     if (inst3dOk) window.Inst3D.atualizar(E);
+    if (window.VRPC) window.VRPC.estado(E);                       // realidade virtual: caixa de interação e registro dos comandos do óculos
   };
+  es.addEventListener('v', (m) => { if (window.VRPC) window.VRPC.poses(JSON.parse(m.data)); });   // poses dos óculos (espelho)
   es.onerror = () => { $('txtRede').textContent = 'servidor do simulador parado'; $('ledRede').className = 'led erro'; };
   window.addEventListener('resize', desenharGrafico);
 }

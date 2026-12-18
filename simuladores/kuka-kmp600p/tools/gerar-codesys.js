@@ -1,0 +1,28 @@
+'use strict';
+// Gera docs/GVL_SIM.st a partir da tabela única de variáveis (src/tags.js). Rode: node tools/gerar-codesys.js
+const fs = require('fs'); const path = require('path');
+const TG = require('../src/tags');
+const S = TG.SLAVE, L = [];
+L.push('(* =====================================================================================');
+L.push('   GVL_SIM — KUKA KMP 600P com KUKA.AMR Fleet · CODESYS como servidor Modbus TCP (Modbus TCP Slave Device)');
+L.push(`   Gerada da tabela "Variáveis e endereços" do simulador: as mesmas ${TG.TAGS.length} variáveis, com o mesmo nome,`);
+L.push('   tipo, endereço e significado. Cada uma está presa ao seu endereço com AT: não há programa de cópia.');
+L.push('   Sem vetores e sem REAL: o que tem casa decimal viaja como INT × 100 (8650 = 86,50 %).');
+L.push('');
+L.push('   Configure o Modbus TCP Slave Device assim (aba de configuração):');
+L.push(`       porta ${S.porta} · Unit ID ${S.unitId} · Holding registers ${S.holding} · Input registers ${S.input} · Coils ${S.coils} · Discrete inputs ${S.discrete}`);
+L.push('   Com isso o CODESYS coloca, na aba "Modbus TCP Slave Device I/O Mapping":');
+L.push(`       Holding Registers em %IW0 · Coils em %IB${2 * S.holding} (%IX${2 * S.holding}.0…) · Input Registers em %QW0 · Discrete Inputs em %QB${2 * S.input} (%QX${2 * S.input}.0…)`);
+L.push('   Se algum endereço inicial for diferente no seu projeto, ajuste os AT abaixo (ou mude as quantidades acima).');
+L.push('   ===================================================================================== *)');
+L.push('VAR_GLOBAL');
+const larg = Math.max(...TG.TAGS.map((t) => t.nome.length));
+const bloco = (titulo, lista) => { L.push(`    (* ================= ${titulo} ================= *)`); for (const t of lista) { L.push(`    ${t.nome.padEnd(larg)} AT ${TG.codesys(t).padEnd(8)} : ${(t.tipo + ';').padEnd(6)} (* ${t.desc} *)`); } L.push(''); };
+const ordem = (l) => [...l].sort((a, b) => (a.mb.t === b.mb.t ? a.mb.a - b.mb.a : a.mb.t < b.mb.t ? -1 : 1));
+bloco('Simulador → CLP (o simulador escreve, o CLP lê): bits', ordem(TG.doSim.filter((t) => t.mb.t === 'coil')));
+bloco('Simulador → CLP: palavras', ordem(TG.doSim.filter((t) => t.mb.t === 'holding')));
+bloco('CLP → simulador (o CLP escreve, o simulador lê): bits', ordem(TG.doClp.filter((t) => t.mb.t === 'discrete')));
+bloco('CLP → simulador: palavras', ordem(TG.doClp.filter((t) => t.mb.t === 'input')));
+L.pop(); L.push('END_VAR', '');
+fs.writeFileSync(path.join(__dirname, '..', 'docs', 'GVL_SIM.st'), L.join('\r\n'));
+console.log(`docs/GVL_SIM.st gerado com ${TG.TAGS.length} variáveis`);

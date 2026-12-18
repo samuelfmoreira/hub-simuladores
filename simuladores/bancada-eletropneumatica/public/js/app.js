@@ -6,6 +6,7 @@ import { criarFolha, miniatura, NOME_CURTO, gavetas } from './diagramas.js';
 import { criarLadder } from './ladder.js';
 import { criarEstudio } from './estudio.js';
 import { preferenciaImagem, gravarPreferenciaImagem } from './render3d.js';
+import { ligarVR } from './tela-vr.js';
 
 const $ = (s, p = document) => p.querySelector(s);
 const $$ = (s, p = document) => [...p.querySelectorAll(s)];
@@ -124,7 +125,7 @@ function doca(nome) { if (!$('#doca-' + nome)) nome = 'folha'; $$('#abasDoca [da
 function tamanho(t) { p3d.pausa(t === 'max' && !solta); $('#palco').dataset.tam = t; $$('#abasDoca [data-tam]').forEach((b) => b.classList.toggle('ativa', b.dataset.tam === t)); guarda.por('ep.tam', t); }
 $('#abasDoca').addEventListener('click', (ev) => { if (ev.target.dataset.doca) doca(ev.target.dataset.doca); if (ev.target.dataset.tam) tamanho(ev.target.dataset.tam); });
 tamanho(guarda.ler('ep.tam', 'meio')); doca(guarda.ler('ep.doca3', 'folha')); aba(guarda.ler('ep.aba4', 'componentes'));
-$('#vistas').addEventListener('click', (ev) => { if (ev.target.dataset.vista) p3d.vista(ev.target.dataset.vista); });
+$('#vistas').addEventListener('click', (ev) => { if (ev.target.dataset.vista) { telaVR.sairDoEspelho(); p3d.vista(ev.target.dataset.vista); } });
 function modoLigar(m) { if (mmAtivo) ligarMM(false); if (arrumando) arrumar(false); modo3d = modo3d === m ? null : m; pend = null; $('#btnTubo3d').classList.toggle('ativo', modo3d === 'ar'); $('#btnCabo3d').classList.toggle('ativo', modo3d === 'el'); if (modo3d === 'el') p3d.vista('eletrica'); refletir(); }
 $('#btnTubo3d').addEventListener('click', () => modoLigar('ar')); $('#btnCabo3d').addEventListener('click', () => modoLigar('el')); $('#btnMM3d').addEventListener('click', () => { ligarMM(!mmAtivo); if (mmAtivo) p3d.vista('eletrica'); });
 $('#mmModo').addEventListener('click', () => api.multimetroModo());
@@ -133,6 +134,9 @@ $('#selItem').addEventListener('click', (ev) => { const a = ev.target.dataset.s;
 // barras recolhíveis: o botão ☰ esconde os botões e as opções do 3D (e o do diagrama, a barra do diagrama) para sobrar tela
 function barra3d(v) { $('#vistas').classList.toggle('recolhida', v); $('#btnBarra').textContent = v ? '☰ Botões' : '☰'; guarda.por('ep.barra3d', v ? 1 : 0); }
 $('#btnBarra').addEventListener('click', () => barra3d(!$('#vistas').classList.contains('recolhida'))); barra3d(!!guarda.ler('ep.barra3d', 0));
+/** Ocultar tudo: tira da frente o que fica por cima do 3D (botões, nomes, dicas, orelha, seleção, multímetro, faixa do espelho). Fica só o botão de mostrar. */
+function tudo3d(v) { $('#palco .cena').classList.toggle('limpa', v); document.body.classList.toggle('cena-limpa', v); const b = $('#btnTudo'); b.textContent = v ? 'Mostrar tudo' : 'Ocultar tudo'; b.setAttribute('aria-pressed', v ? 'true' : 'false'); guarda.por('ep.tudo3d', v ? 1 : 0); }
+$('#btnTudo').addEventListener('click', () => tudo3d(!$('#palco .cena').classList.contains('limpa'))); tudo3d(!!guarda.ler('ep.tudo3d', 0));
 $('#btnDesfazer').addEventListener('click', desfazer); $('#btnRefazer').addEventListener('click', refazer); $('#btnMais').addEventListener('click', () => { lado(true); aba('componentes'); });
 $('#chkRotulos').addEventListener('change', (ev) => p3d.rotulos(ev.target.checked)); $('#chkPressao').addEventListener('change', (ev) => p3d.pressao(ev.target.checked));
 $('#selImagem').value = preferenciaImagem(); $('#selImagem').addEventListener('change', (ev) => { gravarPreferenciaImagem(ev.target.value); p3d.imagem(ev.target.value); });
@@ -147,6 +151,7 @@ window.addEventListener('keydown', (ev) => { const t = ev.target, k = ev.key.toL
   if ((ev.key === 'Delete' || ev.key === 'Backspace') && (ligSobre || escolhido)) { ev.preventDefault(); api.excluir(); }
   else if (cmd && k === 'z' && !ev.shiftKey) { ev.preventDefault(); desfazer(); } else if (cmd && (k === 'y' || (k === 'z' && ev.shiftKey))) { ev.preventDefault(); refazer(); }
   else if (k === 'b' && !cmd) barra3d(!$('#vistas').classList.contains('recolhida'));
+  else if (k === 'h' && !cmd) tudo3d(!$('#palco .cena').classList.contains('limpa'));
   else if (k === 'c' && !cmd && ligSobre && !F.viasSet.has(ligSobre.split('|')[0])) api.pintar(ligSobre);
   else if (k === 'r' && !cmd && escolhido) { const i = p3d.info(escolhido); if (i && i.gira && !p3d.girar(escolhido)) toast('Não dá para girar aqui: bateria em outra peça ou sairia da placa.', 'alerta'); } });
 
@@ -347,11 +352,57 @@ const traj = (() => {
   };
 })();
 
+// ---------------------------------------------------------------- realidade virtual: janela do QR Code, espelho do óculos e a ponte com o celular
+// A simulação roda nesta página, e não no servidor. Por isso é esta página que conta ao celular o que está acontecendo:
+//   - guarda no servidor o kit de peças (quando muda) e publica o retrato 20 vezes por segundo, só enquanto há celular ligado;
+//   - recebe do servidor as poses dos óculos (espelho) e os comandos que o óculos pode dar (lista fechada, conferida lá e de novo aqui).
+// Com o arquivo aberto por dois cliques (sem o servidor do simulador) não há realidade virtual: o botão explica.
+const telaVR = (() => {
+  const vr = ligarVR({ cena: p3d, chave: 'ep' });
+  const semServidor = location.protocol === 'file:', minhaTela = Math.random().toString(36).slice(2, 12).padEnd(6, 'x');
+  let celulares = 0, kitNoServidor = -1, indo = false, interage = guarda.ler('ep.vrInterage', true) !== false, avisouOutra = 0, desde409 = 0;
+  const posta = (rota, obj) => fetch(rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+  const mandaTrava = () => posta('api/vr/trava', { interage }).catch(() => {});
+  $('#vrInterage').checked = interage;
+  $('#vrInterage').addEventListener('change', (ev) => { interage = ev.target.checked; guarda.por('ep.vrInterage', interage); mandaTrava(); toast(interage ? 'O óculos pode acionar botoeiras, chave, emergência e o manual das válvulas.' : 'O óculos agora só observa.'); });
+  if (semServidor) { $('#btVR').onclick = () => toast('A realidade virtual precisa do simulador iniciado pelo HUB ou pelo INICIAR_COM_REALIDADE_VIRTUAL.bat. Este arquivo foi aberto direto, sem o servidor do simulador.', 'alerta'); return Object.assign(vr, { publicar() {} }); }
+  const NOME = { botao: 'botão', manual: 'acionamento manual da válvula' };
+  /** Comando que veio do óculos: só os três da lista, e só com a caixa marcada. */
+  function doOculos(c) {
+    if (!interage || !c || typeof c.id !== 'string') return;
+    if (c.cmd === 'botao') motor.comando({ cmd: 'botao', id: c.id, v: !!c.v });
+    else if (c.cmd === 'manual' && (c.lado === '14' || c.lado === '12')) motor.comando({ cmd: 'manual', id: c.id, lado: c.lado, v: !!c.v });
+    else if (c.cmd === 'chave') { const r = motor.comando({ cmd: 'chave', id: c.id, v: !!c.v }); if (r.ok !== false) toast(`Óculos: ${c.id} ${c.v ? 'acionado' : 'solto'}.`); return; }
+    else return;
+    if (c.v) toast(`Óculos: ${NOME[c.cmd]} ${c.id} apertado.`);
+  }
+  let corrente = null;
+  function ligar() {
+    corrente = new EventSource('api/vr/tela');
+    corrente.onopen = () => { kitNoServidor = -1; mandaTrava(); publicarKit(); };
+    corrente.addEventListener('n', (m) => { celulares = JSON.parse(m.data).celulares || 0; });
+    corrente.addEventListener('v', (m) => vr.poses(JSON.parse(m.data)));
+    corrente.addEventListener('c', (m) => { try { doOculos(JSON.parse(m.data)); } catch (e) { /* comando malformado: ignora */ } });
+  }
+  function publicarKit() { const rev = S.kitRev; return posta('api/vr/fixos', motor.fixos()).then((r) => { if (r.ok) kitNoServidor = rev; }).catch(() => {}); }
+  /** Chamado a cada retrato novo (20 por segundo). O kit vai antes do retrato que depende dele. */
+  async function publicar(estado) {
+    if (indo) return; if (estado.kitRev !== kitNoServidor) { indo = true; await publicarKit(); indo = false; return; }
+    if (!celulares) return; indo = true;
+    try { const r = await posta('api/vr/estado?tela=' + minhaTela, Object.assign({}, estado, { vrInterage: interage }));
+      /* recusado porque outra janela publica: só avisa se continuar assim por 5 s (ao recarregar a página, a janela antiga ainda vale por 3 s) */
+      if (r.status !== 409) desde409 = 0; else if (!desde409) desde409 = performance.now(); else if (performance.now() - desde409 > 5000 && (!avisouOutra || performance.now() - avisouOutra > 60000)) { avisouOutra = performance.now(); toast('Outra janela deste simulador já está mostrando a bancada no óculos. Feche uma das duas.', 'alerta'); } } catch (e) { /* o servidor saiu do ar: a corrente religa sozinha */ }
+    indo = false;
+  }
+  ligar();
+  return Object.assign(vr, { publicar });
+})();
+
 motor.aoEstado((novo) => {
   if (novo.kitRev !== F.kitRev) refrescarKit();              // entrou ou saiu uma unidade a mais: a tela relê o kit antes de desenhar
-  S = novo; p3d.atualizar(S); vivoTopo();
+  S = novo; p3d.atualizar(S); vivoTopo(); telaVR.publicar(S);
   if (!$('#doca-folha').hidden) folha.atualizar(S); lad.atualizar(S); traj.amostra(); if (!$('#doca-trajeto').hidden) traj.desenhar();
   if (!$('#aba-operar').hidden) vivoOperar(); if (!$('#aba-componentes').hidden) vivoComponentes(); if (!$('#aba-montagem').hidden) vivoMontagem(); if (!$('#aba-processo').hidden) vivoProcesso(); vivoMissoes();
 });
 refletir();
-if (typeof __GANCHO__ !== 'undefined' && __GANCHO__) window.__ep = { p3d, api, motor, estudio, folha, dgP, dgE, traj, foco: () => [sobre, escolhido], pilha: () => [pilha.length, refeitos.length] };       // só existe na montagem de teste (GANCHO=1)
+if (typeof __GANCHO__ !== 'undefined' && __GANCHO__) window.__ep = { p3d, api, motor, estudio, folha, dgP, dgE, traj, telaVR, foco: () => [sobre, escolhido], pilha: () => [pilha.length, refeitos.length] };       // só existe na montagem de teste (GANCHO=1)

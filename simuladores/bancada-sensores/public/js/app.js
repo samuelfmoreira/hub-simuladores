@@ -8,6 +8,7 @@ import { criarVisorSensor } from './visor3d.js';
 import { motor, criarBancadaDeTeste } from './motor.js';
 import { preferenciaImagem, gravarPreferenciaImagem } from './render3d.js';
 import { criarExplicacao, TEXTO } from './explica.js';
+import { ligarVR } from './tela-vr.js';
 
 const $ = (s, p = document) => p.querySelector(s);
 const $$ = (s, p = document) => [...p.querySelectorAll(s)];
@@ -46,7 +47,7 @@ function doca(nome) { $$('#abasDoca [data-doca]').forEach((b) => b.classList.tog
 function tamanho(t) { $('#palco').dataset.tam = t; $$('#abasDoca [data-tam]').forEach((b) => b.classList.toggle('ativa', b.dataset.tam === t)); guarda.por('bs.tam', t); }
 $('#abasDoca').addEventListener('click', (ev) => { if (ev.target.dataset.doca) doca(ev.target.dataset.doca); if (ev.target.dataset.tam) tamanho(ev.target.dataset.tam); });
 tamanho(guarda.ler('bs.tam', 'meio'));
-$('#vistas').addEventListener('click', (ev) => { if (ev.target.dataset.vista) p3d.vista(ev.target.dataset.vista); });
+$('#vistas').addEventListener('click', (ev) => { if (ev.target.dataset.vista) { vr.sairDoEspelho(); p3d.vista(ev.target.dataset.vista); } });   // escolher uma vista tira a tela do espelho do óculos
 $('#chkFeixes').addEventListener('change', (ev) => p3d.feixes(ev.target.checked));
 $('#operar').addEventListener('pointerdown', (ev) => { const b = ev.target.dataset.botao; if (!b) return; api.enviar({ cmd: 'botao', b, v: true }); const solta = () => { api.enviar({ cmd: 'botao', b, v: false }); window.removeEventListener('pointerup', solta); }; window.addEventListener('pointerup', solta); });
 $('#btnAjuda').addEventListener('click', () => { $('#ajuda').hidden = false; });
@@ -418,11 +419,78 @@ function topo() {
   $$('[data-botao]').forEach((b) => b.classList.toggle('apertado', !!S.botoes[b.dataset.botao]));
 }
 
+// ---------------------------------------------------------------- realidade virtual: janela do QR Code, espelho do óculos e comandos que vêm do óculos
+// A simulação roda nesta página. Por isso é ela que conta ao óculos o que está acontecendo (publica o estado, e o servidor
+// repassa aos celulares) e é ela que executa o que a pessoa de óculos aciona, pelo mesmo caminho de um clique nesta tela.
+// Só existe com o servidor do simulador de pé (HUB ou INICIAR_REALIDADE_VIRTUAL.bat), e só na tela aberta no próprio computador que o iniciou:
+// o servidor marca a página que entrega com <meta name="sim-servidor" content="local">. Aberto com dois cliques (ou publicado na
+// internet), o arquivo não tem para quem publicar; aberto em outro computador da rede ("remoto"), roda outra bancada, que o óculos não vê.
+const MARCA = /^https?:$/.test(location.protocol) ? (document.querySelector('meta[name="sim-servidor"]') || {}).content || '' : '', TEM_SERVIDOR = MARCA === 'local';
+const vr = ligarVR({ cena: p3d, chave: 'bs' });
+p3d.aoSairDoEspelho(() => vr.sairDoEspelho());                                    // arrastar a cena com o mouse devolve a câmera ao aluno
+let oculos = 0, publicando = false, dona = true, permitido = guarda.ler('bs.vrPermitir', true) !== false;   // oculos: celulares com a página da realidade virtual aberta · dona: esta janela é a que fala com os óculos
+const NEGADO = 'O professor desligou os comandos pelo óculos. Você continua vendo tudo.';
+const postar = (rota, obj) => fetch(rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+/** Manda o estado da bancada para os óculos (20 vezes por segundo, só com alguém ligado; se o envio anterior ainda não terminou, pula este). */
+function publicarParaOculos() {
+  if (!TEM_SERVIDOR || !dona || !oculos || publicando || !S) return; publicando = true;
+  postar('api/vr/estado', { S, comandos: permitido }).catch(() => {}).finally(() => { publicando = false; });
+}
+function mandarPermissao() { if (TEM_SERVIDOR && dona) postar('api/vr/permitir', { on: permitido }).catch(() => {}); }
+$('#vrPermitir').checked = permitido;
+$('#vrPermitir').addEventListener('change', (ev) => { permitido = ev.target.checked; guarda.por('bs.vrPermitir', permitido); mandarPermissao(); toast(permitido ? 'Quem está de óculos pode comandar a bancada.' : 'Comandos pelo óculos desligados: quem está de óculos só observa.', permitido ? '' : 'alerta'); });
+// aviso do que o óculos fez: um só, que se renova (ajustar um sensor pelo olhar manda vários comandos seguidos)
+let avisoOculos = null, tAvisoOculos = [];
+function avisarDoOculos(msg, tipo) {
+  if (!avisoOculos || !avisoOculos.isConnected) { avisoOculos = document.createElement('div'); $('#toasts').appendChild(avisoOculos); }
+  const t = avisoOculos; t.className = 'toast ' + tipo; t.textContent = 'Pelo óculos: ' + msg; tAvisoOculos.forEach(clearTimeout);
+  tAvisoOculos = [setTimeout(() => t.classList.add('some'), 4200), setTimeout(() => { t.remove(); if (avisoOculos === t) avisoOculos = null; }, 4800)];
+}
+/** O que o óculos pode acionar: operar a bancada. Fios, programa do CLP, instalar e apagar ficam só nesta tela. O servidor já conferiu; aqui confere de novo. */
+function descreverDoOculos(c) {
+  const e = Number.isInteger(c.est) && c.est >= 1 && c.est <= 4 ? `E${c.est}` : null;
+  if (c.cmd === 'botao' && (c.b === 'b1' || c.b === 'b2')) return c.b === 'b1' ? 'botão B1 LIGA apertado' : 'botão B2 DESLIGA apertado';
+  if (c.cmd === 'fonte' && typeof c.ligada === 'boolean') return c.ligada ? 'disjuntor Q1 ligado' : 'disjuntor Q1 desligado';
+  if (c.cmd === 'ajuste' && e && typeof c.valor === 'number' && c.campo === 'trim') return `${e} · sensibilidade em ${Math.round(c.valor * 100)} %`;
+  if (c.cmd === 'ajuste' && e && typeof c.valor === 'number' && c.campo === 'cap') return `${e} · alcance em ${Math.round(c.valor * 100)} % do curso`;
+  if (c.cmd === 'ajuste' && e && typeof c.valor === 'number' && c.campo === 'dset') return `${e} · corte em ${Math.round(c.valor)} mm`;
+  if (c.cmd === 'ajuste' && e && c.campo === 'modo' && (c.valor === 'L' || c.valor === 'D')) return `${e} · chave em ${c.valor === 'D' ? 'D·ON' : 'L·ON'}`;
+  if (c.cmd === 'teach' && e) return `Teach no sensor da ${e}`;
+  if (c.cmd === 'tecla' && e && ['TUNE', 'UP', 'DOWN', 'LD', 'MODE'].includes(c.tecla)) return `${e} · tecla ${{ TUNE: 'TUNE', UP: '▲', DOWN: '▼', LD: 'L/D', MODE: 'MODE' }[c.tecla]} do amplificador`;
+  return null;
+}
+function executarDoOculos(d) {
+  const c = d && d.c, txt = c && typeof c === 'object' ? descreverDoOculos(c) : null; let r;
+  if (!permitido) r = { ok: false, msg: NEGADO };
+  else if (!txt) r = { ok: false, msg: 'comando que o óculos não pode dar' };
+  else if (c.cmd === 'botao') { r = motor.comando({ cmd: 'botao', b: c.b, v: true }); setTimeout(() => motor.comando({ cmd: 'botao', b: c.b, v: false }), 300); }   // um toque: aperta e solta
+  else if (c.cmd === 'fonte') r = motor.comando({ cmd: 'fonte', ligada: c.ligada });
+  else if (c.cmd === 'ajuste') r = motor.comando({ cmd: 'ajuste', est: c.est, campo: c.campo, valor: c.valor });
+  else if (c.cmd === 'teach') r = motor.comando({ cmd: 'teach', est: c.est });
+  else r = motor.comando({ cmd: 'tecla', est: c.est, tecla: c.tecla });
+  if (permitido && txt) avisarDoOculos(txt + (r.msg ? ' · ' + r.msg : ''), r.ok === false ? 'erro' : '');
+  postar('api/vr/resposta', { n: d.n, ok: r.ok !== false, msg: r.msg || '' }).catch(() => {});
+}
+if (TEM_SERVIDOR) {
+  const consultar = async () => { try { oculos = (await (await fetch('api/vr')).json()).conectados || 0; } catch (e) { oculos = 0; } };
+  consultar(); setInterval(consultar, 2000);
+  const corrente = new EventSource('api/vr/comandos');                             // o servidor só entrega esta corrente à tela aberta neste computador
+  corrente.addEventListener('open', mandarPermissao);                              // se o simulador reiniciar, a chave do professor continua como ele deixou
+  corrente.addEventListener('v', (m) => { try { vr.poses(JSON.parse(m.data)); } catch (e) { /* linha incompleta */ } });
+  corrente.addEventListener('c', (m) => { let d = null; try { d = JSON.parse(m.data); } catch (e) { return; } executarDoOculos(d); });
+  // Duas janelas deste simulador abertas no mesmo navegador rodariam duas bancadas, e os óculos veriam as duas se alternando.
+  // A que foi aberta por último fica com os óculos; a outra para de publicar e de executar comandos.
+  if (window.BroadcastChannel) { const canal = new BroadcastChannel('bs.vr'); canal.postMessage('assumi');
+    canal.onmessage = () => { if (!dona) return; dona = false; corrente.close(); vr.sairDoEspelho(); vr.fechar();
+      $('#btVR').onclick = () => toast('A realidade virtual está com a outra janela deste simulador, a que foi aberta por último. Feche uma das duas.', 'alerta'); }; }
+} else $('#btVR').onclick = () => toast(MARCA === 'remoto' ? 'A realidade virtual abre na tela do computador onde o simulador foi iniciado (o do professor): é a bancada de lá que o óculos mostra.'
+  : 'A realidade virtual funciona quando o simulador é iniciado pelo HUB de Simuladores ou pelo INICIAR_REALIDADE_VIRTUAL.bat (que vem na pasta do simulador). Aberto direto pelo arquivo, não há servidor para o celular se ligar.', 'alerta');
+
 // ---------------------------------------------------------------- estado ao vivo
 let revSens = -1;
 function receber(novo) {
   S = novo;
-  p3d.atualizar(S); lig.atualizar(S); lad.atualizar(S); topo();
+  p3d.atualizar(S); lig.atualizar(S); lad.atualizar(S); topo(); publicarParaOculos();
   const ks = S.rev + '|' + S.est.map((e) => (e ? e.dica.nivel : '')).join('');
   if (ks !== revSens) { revSens = ks; desenharSensores(); }
   if (!$('#aba-ajuste').hidden) desenharAjuste(); else chaveAjuste = '';
@@ -433,4 +501,3 @@ function receber(novo) {
 receber(motor.estado());
 aba(guarda.ler('bs.aba', 'sensores'));
 motor.aoEstado(receber);
-// [HUB] o gancho de teste window.__bancada foi retirado: ganchos de teste não vão no pacote do HUB

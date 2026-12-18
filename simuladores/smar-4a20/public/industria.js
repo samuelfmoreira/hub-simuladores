@@ -76,6 +76,38 @@ function perfilI(g, x, z, alt, y0 = 0, m = M.estrutura, b = 0.12) {             
   for (const dz of [-b / 2, b / 2]) { const aba = caixa(b, alt, 0.012, m); aba.position.set(x, y0 + alt / 2, z + dz); g.add(aba); }
   const sap = caixa(b + 0.12, 0.015, b + 0.12, M.escuro); sap.position.set(x, y0 + 0.008, z); g.add(sap);
 }
+/**
+ * Fechamento do galpão: cobertura (telha, terças e vigas), parede da frente com portão e parede da direita.
+ * A câmera da tela do PC costuma olhar de fora para dentro por esses lados, então o grupo só aparece quando quem olha
+ * está DENTRO do galpão (ver Cena.quadro). De óculos a pessoa está sempre dentro: olha para cima e para trás e vê o prédio inteiro.
+ */
+export function fechamento() {
+  const g = new THREE.Group(), X0 = -9.4, X1 = 17, Z0 = -4.3, Z1 = 15.7, H = 7.8, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, lx = X1 - X0, lz = Z1 - Z0;
+  const telha = new THREE.MeshStandardMaterial({ map: texChapa(95, 1), metalness: 0.55, roughness: 0.6, color: 0xb9c0c6 });
+  const cob = new THREE.Mesh(new THREE.BoxGeometry(lx + 0.4, 0.05, lz + 0.4), telha); cob.position.set(cx, H + 0.2, cz); g.add(cob);
+  for (let z = Z0 + 0.4; z <= Z1; z += 2.5) { const t = caixa(lx, 0.12, 0.06, M.estrutura); t.position.set(cx, H + 0.11, z); g.add(t); }                 // terças
+  for (let x = -8.8; x <= 16.6; x += 4.5) { const v = caixa(0.16, 0.34, lz, M.estrutura); v.position.set(x, H - 0.12, cz); g.add(v); }                  // vigas dos pórticos
+  for (const [x, z] of [[-4, 0], [3, 0], [-4, 5], [3, 5]]) { const s = caixa(0.1, 0.04, 0.1, M.escuro); s.position.set(x, H + 0.03, z); g.add(s); }     // suporte das luminárias, preso às terças
+  // parede da frente (z = Z1): mureta, chapa e portão de enrolar fechado
+  const chapaF = new THREE.MeshStandardMaterial({ map: texChapa(95, 1), metalness: 0.6, roughness: 0.5 }), chapaL = new THREE.MeshStandardMaterial({ map: texChapa(72, 1), metalness: 0.6, roughness: 0.5 });
+  const mf = caixa(lx, 1.2, 0.2, M.concreto); mf.position.set(cx, 0.6, Z1); g.add(mf);
+  const cf = new THREE.Mesh(new THREE.BoxGeometry(lx, H - 1.2 + 0.3, 0.06), chapaF); cf.position.set(cx, 1.2 + (H - 0.9) / 2, Z1); g.add(cf);
+  const pt = caixa(4.6, 4.4, 0.12, mat(0x8c959c, 0.5, 0.5)); pt.position.set(6, 2.2, Z1 - 0.12); g.add(pt);
+  for (let y = 0.2; y < 4.4; y += 0.2) { const r = caixa(4.6, 0.02, 0.02, M.escuro); r.position.set(6, y, Z1 - 0.19); g.add(r); }                          // lâminas do portão
+  for (const x of [3.6, 8.4]) { const guia = caixa(0.14, 4.6, 0.16, M.estrutura); guia.position.set(x, 2.3, Z1 - 0.14); g.add(guia); }
+  const cxp = caixa(5.0, 0.36, 0.36, M.estrutura); cxp.position.set(6, 4.6, Z1 - 0.2); g.add(cxp);                                                         // caixa do rolo
+  const fx = caixa(4.6, 0.012, 0.5, M.seguranca); fx.position.set(6, 0.007, Z1 - 0.5); g.add(fx);
+  for (let x = -8.8; x <= 16.6; x += 4.5) perfilI(g, x, Z1 - 0.2, H, 0, M.estrutura, 0.22);
+  // parede da direita (x = X1)
+  const md = caixa(0.2, 1.2, lz, M.concreto); md.position.set(X1, 0.6, cz); g.add(md);
+  const cd = new THREE.Mesh(new THREE.BoxGeometry(0.06, H - 0.9, lz), chapaL); cd.position.set(X1, 1.2 + (H - 0.9) / 2, cz); g.add(cd);
+  for (let z = -0.1; z <= 15; z += 5) perfilI(g, X1 - 0.2, z, H, 0, M.estrutura, 0.22);
+  for (const y of [2.6, 5.2]) { const t1 = caixa(lx, 0.1, 0.06, M.estrutura); t1.position.set(cx, y, Z1 - 0.1); g.add(t1); const t2 = caixa(0.06, 0.1, lz, M.estrutura); t2.position.set(X1 - 0.1, y, cz); g.add(t2); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });                    // a cobertura não pode fazer sombra no skid: a luz principal vem de cima
+  fundir(g); g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  g.userData.caixa = { x0: X0, x1: X1, z0: Z0, z1: Z1, y1: H };
+  return g;
+}
 /** Guarda-corpo: montantes, corrimão a 1,1 m, travessa a 0,55 m e rodapé. */
 function guardaCorpo(g, a, b, y) {
   const d = b.clone().sub(a), n = Math.max(1, Math.round(d.length() / 0.9));
@@ -214,7 +246,7 @@ export function detalhesTanque(tq) {
   const ap = 0.38; pl.position.set(Math.sin(ap) * 0.512, BASE + 1.75, Math.cos(ap) * 0.512); pl.rotation.y = ap; tq.add(pl);
   for (const a of [0.8, 3.94]) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.014, 8, 16), M.inox); o.position.set(Math.cos(a) * 0.36, BASE + 2.84, Math.sin(a) * 0.36); o.rotation.y = -a; tq.add(o); }   // olhais de içamento
   // VISOR DE NÍVEL: tubo de vidro em vasos comunicantes com o tanque
-  const av = -0.42, r = 0.6, vx = Math.sin(av) * r, vz = Math.cos(av) * r, y0 = BASE + 0.06, y1 = BASE + 2.56;
+  const av = -1.15, r = 0.6, vx = Math.sin(av) * r, vz = Math.cos(av) * r, y0 = BASE + 0.06, y1 = BASE + 2.56;
   for (const y of [y0, y1]) {
     tq.add(entre(V(Math.sin(av) * 0.49, y, Math.cos(av) * 0.49), V(vx, y, vz), 0.018, M.inox));
     const reg = caixa(0.05, 0.05, 0.05, M.aco); reg.position.set(Math.sin(av) * 0.545, y, Math.cos(av) * 0.545); reg.rotation.y = av; tq.add(reg);
@@ -278,10 +310,10 @@ export function eletrica(g) {
   // eletrodutos: do instrumento até a eletrocalha, com caixa de passagem na chegada
   const rotas = [
     [V(-3.76, 1.93, 0), V(-3.76, 1.93, Z), V(-3.76, Y, Z)],                                        // FIT-102
-    [V(-2.67, 1.58, 0.1), V(-2.95, 1.58, 0.1), V(-2.95, 1.58, Z), V(-2.95, Y, Z)],                 // FY-104
-    [V(2.63, 2.78, 0.1), V(2.35, 2.78, 0.1), V(2.35, 2.78, Z), V(2.35, Y, Z)],                     // FY-105
-    [V(0.47, 1.69, 0.46), V(0.85, 1.69, 0.46), V(0.85, 1.69, Z), V(0.85, Y, Z)],                   // TIT-103
-    [V(-0.06, 0.81, 0.65), V(-0.95, 0.81, 0.65), V(-0.95, 0.81, Z), V(-0.95, Y, Z)],               // LIT-101
+    [V(-2.6, 1.583, 0.02), V(-2.6, 1.583, -0.2), V(-2.95, 1.583, -0.2), V(-2.95, 1.583, Z), V(-2.95, Y, Z)],   // FY-104
+    [V(2.7, 2.783, 0.02), V(2.7, 2.783, -0.2), V(2.35, 2.783, -0.2), V(2.35, 2.783, Z), V(2.35, Y, Z)],        // FY-105
+    [V(0.475, 1.703, 0.541), V(0.85, 1.703, 0.541), V(0.85, 1.703, Z), V(0.85, Y, Z)],             // TIT-103
+    [V(0, 0.815, 0.555), V(-0.85, 0.815, 0.555), V(-0.85, 0.815, Z), V(-0.85, Y, Z)],             // LIT-101 (sai para trás do visor)
     [V(1.78, 0.5, 1.5), V(1.78, 0.62, 1.5), V(1.78, 0.62, Z), V(1.78, Y, Z)],                      // motor da bomba
     [V(0.16, 3.79, 0), V(0.34, 3.79, 0), V(0.34, Y, 0), V(0.34, Y, Z)],                            // motor do agitador
     [V(-4.55, 1.95, -1.55), V(-4.55, Y, -1.55), V(-4.55, Y, Z)],                                   // painel
@@ -322,37 +354,87 @@ export function bombaCentrifuga() {
   return b;
 }
 
-// ============================================================ PAINEL ELÉTRICO LOCAL
+// ============================================================ PAINEL ELÉTRICO LOCAL PL-101
+/**
+ * Painel com os comandos em tamanho real (furação de 22 mm) e OPERÁVEIS no 3D, iguais aos do painel 2D:
+ * botões de impulso LIGA e DESLIGA, cogumelo de emergência com trava, sinaleiros, IHM viva e tomadas de medição.
+ * userData: lamp (sinaleiros), botoes (peças que se movem), interativos (clicáveis), ihm (canvas), tomadas (pares 1–5 V).
+ */
 export function painelEletrico() {
-  const p = new THREE.Group(), lamp = {};
+  const p = new THREE.Group(), lamp = {}, botoes = {}, interativos = [], tomadas = {}, Z = 0.212;
   const rod = caixa(0.8, 0.1, 0.4, M.escuro); rod.position.y = 0.05; p.add(rod);
   const arm = caixa(0.8, 1.8, 0.4, M.armario); arm.position.y = 1.0; p.add(arm);
   const porta = caixa(0.74, 1.72, 0.012, M.armario); porta.position.set(0, 1.0, 0.206); p.add(porta);
   for (const y of [0.35, 1.65]) { const d = caixa(0.03, 0.12, 0.02, M.escuro); d.position.set(-0.385, y, 0.2); p.add(d); }      // dobradiças
-  const fecho = caixa(0.03, 0.14, 0.03, M.escuro); fecho.position.set(0.33, 1.0, 0.222); p.add(fecho);
+  const fecho = caixa(0.03, 0.14, 0.03, M.escuro); fecho.position.set(0.33, 0.6, 0.222); p.add(fecho);
   const teto = caixa(0.86, 0.02, 0.46, M.armario); teto.position.y = 1.91; p.add(teto);
-  // IHM, plaqueta e etiquetas
-  const tIhm = textura(256, 160, (c, l, a) => {
-    c.fillStyle = '#0b1420'; c.fillRect(0, 0, l, a); c.fillStyle = '#1f6feb'; c.fillRect(0, 0, l, 22); c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText('TQ-101 · AQUECIMENTO', 8, 16);
-    c.fillStyle = '#2f9bff'; c.fillRect(20, 50, 46, 90); c.fillStyle = '#123'; c.fillRect(20, 50, 46, 36);
-    c.strokeStyle = '#7ce0a3'; c.lineWidth = 2; c.beginPath(); for (let x = 90; x < 240; x += 6) c.lineTo(x, 100 - Math.sin(x / 14) * 18 - (x - 90) * 0.1); c.stroke();
-    c.strokeStyle = '#ff9a3c'; c.beginPath(); for (let x = 90; x < 240; x += 6) c.lineTo(x, 130 - (x - 90) * 0.25); c.stroke();
+  const id = placa(0.5, 0.07, '#111', [['PAINEL LOCAL · PL-101', 60]]); id.position.set(0, 1.8, Z + 0.001); p.add(id);
+  // etiqueta gravada acima de cada comando
+  const etiqueta = (txt, x, y, larg = 0.075) => { const e = placa(larg, 0.02, '#15181b', [[txt, 110]]); e.position.set(x, y, Z + 0.001); p.add(e); };
+  const aro = (x, y, r = 0.0145) => { const a = cil(r, 0.006, M.inox, 24); a.rotation.x = Math.PI / 2; a.position.set(x, y, Z + 0.003); p.add(a); };
+  // ---- IHM de 7": a tela é um canvas redesenhado pela cena com os valores do processo
+  const cv = document.createElement('canvas'); cv.width = 400; cv.height = 240;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const mold = caixa(0.25, 0.165, 0.014, M.preto); mold.position.set(0, 1.56, Z + 0.004); p.add(mold);
+  const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.129), new THREE.MeshBasicMaterial({ map: tex })); tela.position.set(0, 1.565, Z + 0.0115); p.add(tela);
+  // ---- sinaleiros LED de 22 mm
+  const sinal = (nome, x, cor, txt) => {
+    aro(x, 1.36);
+    const l = esfera(0.0115, mat(cor, 0.0, 0.25, { emissive: cor, emissiveIntensity: 0, transparent: true, opacity: 0.92 })); l.scale.z = 0.7; l.position.set(x, 1.36, Z + 0.006); l.castShadow = false; p.add(l);
+    lamp[nome] = l; etiqueta(txt, x, 1.392);
+  };
+  sinal('LAMP_OPERACAO', -0.24, 0x22c55e, 'OPERAÇÃO'); sinal('LAMP_ALARME', -0.08, 0xef4444, 'ALARME'); sinal('BOMBA_B101', 0.08, 0x3b82f6, 'BOMBA B-101'); sinal('AGITADOR_M101', 0.24, 0x3b82f6, 'AGITADOR M-101');
+  // ---- botões de impulso de 22 mm (o atuador afunda quando apertado)
+  const botao = (nome, x, m, saliente, txt) => {
+    aro(x, 1.23);
+    const b = cil(0.0108, 0.012, m, 24); b.rotation.x = Math.PI / 2; b.position.set(x, 1.23, Z + saliente); p.add(b);
+    b.userData.painel = { tipo: 'botao', nome }; b.userData.z0 = Z + saliente; botoes[nome] = b; interativos.push(b); etiqueta(txt, x, 1.262);
+    const marca = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.012), new THREE.MeshBasicMaterial({ map: textura(64, 64, (c) => { c.strokeStyle = '#fff'; c.lineWidth = 7; c.beginPath(); if (nome === 'BT_LIGA') { c.moveTo(32, 12); c.lineTo(32, 52); } else c.arc(32, 32, 19, 0, 7); c.stroke(); }), transparent: true }));
+    marca.rotation.x = -Math.PI / 2; marca.position.y = 0.0062; marca.userData.painel = b.userData.painel; b.add(marca);                 // I = liga, O = desliga (IEC 60417)
+    const colar = new THREE.Mesh(new THREE.TorusGeometry(0.0128, 0.0016, 8, 28), M.inox); colar.position.set(x, 1.23, Z + 0.006); p.add(colar);
+  };
+  botao('BT_LIGA', -0.24, M.verde, 0.004, 'LIGA'); botao('BT_DESLIGA', -0.08, M.vermelho, 0.008, 'DESLIGA');
+  // ---- botão de emergência tipo cogumelo, com trava: aperta e fica; gira para soltar
+  const tEm = textura(256, 256, (c) => {
+    c.fillStyle = '#f2c200'; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.fillStyle = '#111'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center';
+    for (const [txt, a0] of [['EMERGÊNCIA', -Math.PI / 2], ['EMERGÊNCIA', Math.PI / 2]]) { c.save(); c.translate(128, 128); c.rotate(a0 + Math.PI / 2); for (let i = 0; i < txt.length; i++) { c.save(); c.rotate((i - (txt.length - 1) / 2) * 0.2); c.fillText(txt[i], 0, -98); c.restore(); } c.restore(); }
   });
-  const ihm = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.19), new THREE.MeshStandardMaterial({ map: tIhm, emissive: 0xffffff, emissiveMap: tIhm, emissiveIntensity: 0.9 })); ihm.position.set(0, 1.58, 0.2165); p.add(ihm);
-  const mold = caixa(0.34, 0.23, 0.01, M.preto); mold.position.set(0, 1.58, 0.21); p.add(mold);
-  const id = placa(0.5, 0.09, '#111', [['PAINEL LOCAL · PL-101', 60]]); id.position.set(0, 1.8, 0.214); p.add(id);
-  const sinal = (nome, x, y, cor) => { const l = cil(0.03, 0.025, mat(cor, 0.1, 0.4, { emissive: cor, emissiveIntensity: 0 }), 16); l.rotation.x = Math.PI / 2; l.position.set(x, y, 0.222); p.add(l); const aro = cil(0.036, 0.012, M.inox, 16); aro.rotation.x = Math.PI / 2; aro.position.set(x, y, 0.214); p.add(aro); lamp[nome] = l; };
-  sinal('LAMP_OPERACAO', -0.2, 1.36, 0x22c55e); sinal('LAMP_ALARME', 0, 1.36, 0xef4444); sinal('BOMBA_B101', 0.2, 1.36, 0x3b82f6);
-  for (const [x, m] of [[-0.2, M.verde], [0, M.vermelho]]) { const bt = cil(0.03, 0.03, m, 16); bt.rotation.x = Math.PI / 2; bt.position.set(x, 1.2, 0.224); p.add(bt); }
-  const fundoE = cil(0.07, 0.006, M.seguranca, 20); fundoE.rotation.x = Math.PI / 2; fundoE.position.set(0.2, 1.2, 0.214); p.add(fundoE);
-  const cog = cil(0.045, 0.04, M.vermelho, 18); cog.rotation.x = Math.PI / 2; cog.position.set(0.2, 1.2, 0.24); p.add(cog);
-  const et = placa(0.62, 0.05, '#e9ecef', [['OPERAÇÃO      ALARME      BOMBA', 34]], '#111'); et.position.set(0, 1.43, 0.214); p.add(et);
-  const et2 = placa(0.62, 0.05, '#e9ecef', [['LIGA        DESLIGA     EMERGÊNCIA', 34]], '#111'); et2.position.set(0, 1.27, 0.214); p.add(et2);
-  const grelha = caixa(0.22, 0.22, 0.01, M.escuro); grelha.position.set(0, 0.45, 0.214); p.add(grelha);
-  const raio = placa(0.14, 0.12, '#f2c200', [['⚡', 300]], '#111'); raio.position.set(-0.25, 0.75, 0.214); p.add(raio);
-  // sinaleiro sonoro no teto
+  const fundoE = new THREE.Mesh(new THREE.CircleGeometry(0.036, 36), new THREE.MeshStandardMaterial({ map: tEm, roughness: 0.6 })); fundoE.position.set(0.2, 1.23, Z + 0.0015); p.add(fundoE);
+  aro(0.2, 1.23, 0.016);
+  const cog = new THREE.Group(); cog.position.set(0.2, 1.23, Z + 0.018); p.add(cog);
+  const hasteC = cil(0.011, 0.02, M.vermelho, 20); hasteC.rotation.x = Math.PI / 2; hasteC.position.z = -0.008; cog.add(hasteC);
+  const cabeca = cil(0.02, 0.008, M.vermelho, 28); cabeca.rotation.x = Math.PI / 2; cog.add(cabeca);
+  const domo = esfera(0.02, M.vermelho); domo.scale.z = 0.35; domo.position.z = 0.004; cog.add(domo);
+  for (let i = 0; i < 3; i++) { const s = caixa(0.008, 0.002, 0.0008, M.armario); s.position.set(Math.cos(i * 2.1) * 0.012, Math.sin(i * 2.1) * 0.012, 0.0105); s.rotation.z = i * 2.1 + Math.PI / 2; cog.add(s); }   // setas "gire para soltar"
+  cog.traverse(o => { if (o.isMesh) o.userData.painel = { tipo: 'emergencia', nome: 'EMERGENCIA' }; });
+  cog.userData.z0 = Z + 0.018; botoes.EMERGENCIA = cog; interativos.push(cog); etiqueta('EMERGÊNCIA', 0.2, 1.285, 0.09);
+  // ---- tomadas de medição: 1 a 5 V no resistor de 250 Ω de cada entrada analógica
+  const reg = caixa(0.66, 0.1, 0.004, mat(0x2a2f35, 0.3, 0.6)); reg.position.set(0, 1.067, Z + 0.002); p.add(reg);
+  const tit = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.0225), new THREE.MeshStandardMaterial({ roughness: 0.7, map: textura(512, 38, (c) => { c.fillStyle = '#2a2f35'; c.fillRect(0, 0, 512, 38); c.fillStyle = '#f1f3f5'; c.font = 'bold 24px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MEDIÇÃO · 1 a 5 V no resistor de 250 Ω', 256, 20); }) }));
+  tit.position.set(0, 1.099, Z + 0.0045); p.add(tit);
+  ['LIT-101', 'FIT-102', 'TIT-103', 'ZT-104', 'ZT-105'].forEach((tag, k) => {
+    const x = -0.26 + k * 0.13, par = [];
+    for (const [dx, m] of [[-0.016, M.vermelho], [0.016, M.preto]]) {
+      const j = cil(0.006, 0.01, m, 14); j.rotation.x = Math.PI / 2; j.position.set(x + dx, 1.062, Z + 0.007); p.add(j);
+      const furo = cil(0.0025, 0.011, M.ouro, 8); furo.rotation.x = Math.PI / 2; furo.position.set(x + dx, 1.062, Z + 0.0075); p.add(furo); par.push(furo);
+    }
+    const e = placa(0.07, 0.014, '#e9ecef', [[tag, 110]], '#111'); e.position.set(x, 1.038, Z + 0.0045); p.add(e);
+    tomadas[tag] = par;
+  });
+  // ---- chave geral, grelha de ventilação e aviso
+  const baseCg = caixa(0.09, 0.09, 0.004, M.seguranca); baseCg.position.set(-0.24, 0.7, Z + 0.002); p.add(baseCg);
+  const manCg = caixa(0.022, 0.07, 0.022, M.vermelho); manCg.position.set(-0.24, 0.7, Z + 0.016); manCg.rotation.z = 0.0; p.add(manCg);
+  etiqueta('CHAVE GERAL', -0.24, 0.76, 0.09);
+  const grelha = caixa(0.22, 0.22, 0.01, M.escuro); grelha.position.set(0.05, 0.4, Z + 0.002); p.add(grelha);
+  for (let i = 0; i < 7; i++) { const a = caixa(0.2, 0.012, 0.006, M.armario); a.position.set(0.05, 0.31 + i * 0.03, Z + 0.008); a.rotation.x = 0.5; p.add(a); }
+  const raio = placa(0.11, 0.1, '#f2c200', [['⚡', 300]], '#111'); raio.position.set(0.22, 0.78, Z + 0.001); p.add(raio);
+  // ---- sinaleiro sonoro no teto
   const haste = cil(0.015, 0.12, M.escuro, 8); haste.position.y = 1.98; p.add(haste);
   const sir = cil(0.05, 0.11, mat(0xff8800, 0.1, 0.4, { emissive: 0xff5500, emissiveIntensity: 0 }), 16); sir.position.y = 2.09; p.add(sir); lamp.SIRENE = sir;
-  p.userData = { lamp };
+  // tudo o que é fixo vira uma malha por material; ficam soltos só os sinaleiros, os comandos, a tela e as tomadas
+  const solto = o => o.traverse(x => { if (x.isMesh) x.userData.dinamico = true; });
+  for (const o of [...Object.values(lamp), ...Object.values(botoes), tela, ...Object.values(tomadas).flat()]) solto(o);
+  fundir(p);
+  p.userData = { lamp, botoes, interativos, tomadas, ihm: { cv, tex, ultimo: '' } };
   return p;
 }

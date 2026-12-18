@@ -11,20 +11,21 @@ export function preferenciaImagem() { try { return localStorage.getItem('bs.imag
 export function gravarPreferenciaImagem(v) { try { localStorage.setItem('bs.imagem', v); } catch (e) { /* sem armazenamento: vale só nesta sessão */ } }
 
 export function criarRender(host, cena, camera, opt = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // opt.vr: a página do celular (realidade virtual) usa a mesma cena; lá não há oclusão nem ajuste de resolução, e quem desenha é o vr.js
+  const VR = opt.vr || null, renderer = new THREE.WebGLRenderer({ antialias: !(VR && VR.leve), powerPreference: 'high-performance' });
   // Desempenho: (1) a resolução interna acompanha o computador: se o ritmo cai, o desenho passa a ser feito com menos pontos
   // (85 %, depois 72 %) antes de qualquer outra coisa; (2) as sombras só são refeitas quando algo se mexe, e no máximo
   // 30 vezes por segundo; (3) a oclusão de ambiente é calculada em meia resolução.
   const robo = !!navigator.webdriver && !/[?&]ritmo/.test(location.search);                             // testes automáticos: sem ajuste de resolução, para os prints saírem iguais
   // (4) parou de mexer, sai um quadro caprichado: resolução cheia (ou um pouco acima, para alisar as beiradas) e sombra de contato fina. A imagem parada fica sempre nítida.
   let escala = 1, fino = 0.5, repouso = false;
-  const pontos = () => { const d = window.devicePixelRatio || 1; return repouso ? (escala > 0.9 ? Math.min(Math.max(d, alta ? 1.5 : 1.25), 2) : Math.min(d, 1.5)) : Math.min(d, 1.5) * escala; };
+  const pontos = () => { if (VR) return VR.pixelRatio || 1; const d = window.devicePixelRatio || 1; return repouso ? (escala > 0.9 ? Math.min(Math.max(d, alta ? 1.5 : 1.25), 2) : Math.min(d, 1.5)) : Math.min(d, 1.5) * escala; };
   renderer.shadowMap.autoUpdate = false; let sombraPedida = true, tSombra = 0;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !(VR && VR.leve); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = opt.exposicao || 1;
   host.appendChild(renderer.domElement);
 
-  let modo = preferenciaImagem(), alta = modo !== 'leve', composer = null, w = 0, h = 0, lentos = 0, medidos = 0, antes = 0, soma = 0;
+  let modo = VR ? 'leve' : preferenciaImagem(), alta = modo !== 'leve', composer = null, w = 0, h = 0, lentos = 0, medidos = 0, antes = 0, soma = 0;
   renderer.setPixelRatio(pontos());
   function montar() {
     const alvo = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 });
@@ -56,13 +57,14 @@ export function criarRender(host, cena, camera, opt = {}) {
   }
   /** Desenha um quadro. ocioso = true quando é só um quadro de manutenção (não entra na medida de ritmo). */
   function desenhar(ocioso) {
-    const agora = performance.now(); descansar(!!ocioso); planos(opt.alvo && opt.alvo());
-    if ((sombraPedida && agora - tSombra > 30) || agora - tSombra > 600) { renderer.shadowMap.needsUpdate = true; tSombra = agora; sombraPedida = false; }
+    const agora = performance.now(); descansar(!!ocioso); planos(opt.alvo && opt.alvo()); prepararSombra(agora);
     if (alta) { if (!composer) montar(); composer.render(); } else renderer.render(cena, camera);
     if (ocioso) antes = 0; else medir(agora);
   }
-  function imagem(v) { modo = v; alta = v !== 'leve'; medidos = lentos = 0; antes = 0; escala = 1; if (w) tamanho(w, h); sombraPedida = true; }
+  /** Marca a sombra para ser refeita no próximo desenho, se algo se mexeu (no máximo 30 vezes por segundo; uma de segurança a cada 0,6 s). */
+  function prepararSombra(agora = performance.now()) { if ((sombraPedida && agora - tSombra > 30) || agora - tSombra > 600) { renderer.shadowMap.needsUpdate = true; tSombra = agora; sombraPedida = false; } }
+  function imagem(v) { if (VR) return; modo = v; alta = v !== 'leve'; medidos = lentos = 0; antes = 0; escala = 1; if (w) tamanho(w, h); sombraPedida = true; }
   renderer.domElement.addEventListener('webglcontextlost', (ev) => ev.preventDefault());
   renderer.domElement.addEventListener('webglcontextrestored', () => { composer = null; if (opt.aoRestaurar) opt.aoRestaurar(); });
-  return { renderer, tamanho, desenhar, imagem, sombra, alta: () => alta, escala: () => escala };
+  return { renderer, tamanho, desenhar, imagem, sombra, prepararSombra, alta: () => alta, escala: () => escala };
 }

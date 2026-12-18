@@ -417,10 +417,120 @@ Com **Ajuste rápido** ou **Manual**:
 6. **Carga do laço:** aumente a carga para 700 Ω e veja a corrente travar.
 7. **Ver o protocolo:** ligue o comunicador, escolha um comando no osciloscópio e decodifique um valor em ponto flutuante. Com menos de 250 Ω, a pergunta sai e a resposta não volta.
 
+## Realidade virtual no celular
+
+O botão **Realidade virtual**, na barra do processo em 3D, põe a pessoa dentro da planta: o forno H-101, a bomba, a linha de gás e o TR66 em tamanho real, com os valores ao vivo. De óculos ela também **mexe na planta pelo olhar**: liga a bomba e o queimador na botoeira local, abre o gás, gira o volante da carga e solta um fio do sensor para ver a corrente de falha.
+
+**O que precisa:** um celular com giroscópio, um óculos de encaixar o celular (tipo VR Box ou Cardboard) e o celular no **mesmo Wi-Fi** do computador. Controle Bluetooth é opcional. Sem óculos também funciona (botão **Ver sem óculos**).
+
+![Janela do botão Realidade virtual: QR Code, endereço, como a pessoa vai comandar e o que o óculos pode fazer](guia/vr-janela-qr.jpg)
+
+### Como entrar
+
+1. Na tela do simulador, deixe a fonte de comando em **Manual** (é com ela que a botoeira local vale).
+2. Clique em **Realidade virtual**. Abre uma janela com um QR Code.
+3. Escolha **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth. A escolha vai dentro do QR Code.
+4. Aponte a câmera do celular para o QR Code e abra o endereço (ele começa com `https://` e usa a porta **8410**).
+5. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android, toque em **Avançado** e depois em **Continuar**. No iPhone, **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular.
+6. Toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando ele perguntar.
+7. Deite o celular, encaixe no óculos e olhe em volta.
+
+![Tela de preparo no celular, antes de encaixar no óculos](guia/vr-celular-preparo.jpg)
+
+![Dentro do óculos: uma metade da tela para cada olho](guia/vr-dois-olhos.jpg)
+
+### O menu do olhar (sem controle)
+
+Olhe para os seus pés: aparece um menu com seis botões. Fique olhando um botão por 1 segundo para escolher. O centro do menu é vazio de propósito: olhar para baixo, sozinho, não escolhe nada.
+
+| Botão | O que faz |
+| --- | --- |
+| Próximo ponto | leva ao próximo ponto de observação (tabela abaixo) |
+| Painel | mostra ou oculta o painel de informações (temperatura, corrente, vazão, gás e estado do forno), à sua esquerda |
+| Andar / Parar | anda para onde você olha, até escolher Parar |
+| Recentrar | põe o forno (ou o equipamento do ponto) de novo à sua frente |
+| Sobre a cena | oculta ou mostra tudo que fica por cima do 3D: etiquetas, visor ampliado e botões do olhar |
+| Raio-X | abre o costado do forno (serpentina e chama) e mostra o poço do TR66 dentro do tubo |
+
+![Menu do olhar, aos pés de quem está de óculos](guia/vr-menu-do-olhar.jpg)
+
+### Pelo controle Bluetooth
+
+| Controle | O que faz |
+| --- | --- |
+| Joystick | anda na direção do olhar; para os lados, gira aos saltos de 30° |
+| Botão A | próximo ponto |
+| Botão B | painel de informações |
+| Botão C | aciona na hora o que está na mira |
+| Botão D | recentrar |
+
+No teclado do computador (prévia): setas ou W A S D andam, Enter troca de ponto, P painel, F aciona, X Raio-X, E sobre a cena, R recentra.
+
+### Mexer na planta pelo olhar
+
+1. Vá com **Próximo ponto** até a **Botoeira local BL-101**. A lâmpada **LOCAL** acesa diz que ela está valendo (fonte de comando em Manual).
+2. Olhe para **LIGA BOMBA** por 1 segundo. Um anel verde corre em volta da mira; ao fechar, o botão afunda e a bomba parte.
+3. Olhe para **LIGA QUEIMADOR**. A lâmpada **CHAMA** pisca durante a purga (15 s) e a ignição, e fica acesa com a chama.
+4. Abra o gás com **GÁS +10 %**, uma olhada por vez. O mostrador mostra a saída para a válvula TV-101. Vire a cabeça: a chama e a fumaça estão no forno, ao lado.
+5. Depois de um trip, corrija a causa e olhe para **RESET**.
+
+![Botoeira local BL-101 com a mira sobre o botão LIGA BOMBA](guia/vr-botoeira.jpg)
+
+Nos componentes de campo aparecem botões na altura dos olhos quando você chega perto:
+
+| Onde | Botões do olhar | O que acontece |
+| --- | --- | --- |
+| Volante da válvula de carga HV-100 | Fechar / Abrir | muda a vazão pedida de 10 em 10 m³/h; o volante gira e a haste sobe. Abaixo de 25 m³/h o forno cai por vazão baixa |
+| Válvula manual do gás HV-102 | Fechar o gás / Abrir o gás | a alavanca vira e o manômetro PI-102 vai a zero; o forno cai por pressão baixa de gás |
+| Cabeçote do TR66 (TT-101) | Soltar um fio do sensor / Religar | a tampa sai, aparecem o transmissor e os fios, e a corrente vai para o valor de falha (21,6 mA de fábrica). Em cima fica o visor do indicador, ampliado |
+
+![No TR66: visor ampliado em FALHA e o botão para religar o fio](guia/vr-tr66-fio-solto.jpg)
+
+**O professor continua no comando.** Na janela do QR Code, a caixa **O que o óculos pode fazer** liga e desliga tudo isso; desmarcada, o óculos só observa. O óculos nunca muda a fonte de comando, os parâmetros do transmissor, a rede ou as outras falhas. Com o **CLP no comando** (CLP real ou Ajuste rápido), a botoeira é recusada, como uma chave Local/Remoto em Remoto; o volante, a válvula do gás e o fio continuam valendo, e o programa do CLP tem de reagir. Cada comando que chega do óculos aparece por cima do 3D, em **Comandos que vieram do óculos**.
+
+### Pontos de observação
+
+| Nº | Ponto |
+| --- | --- |
+| 1 | Frente da unidade, visão geral |
+| 2 | Botoeira local BL-101 |
+| 3 | Forno H-101: queimador e visor de chama |
+| 4 | Bomba de carga P-101 |
+| 5 | Volante da válvula de carga HV-100 |
+| 6 | Válvula manual do gás HV-102 e PI-102 |
+| 7 | Trem de gás: XV-101 e TV-101 |
+| 8 | Termômetro TR66 (TT-101) na saída |
+| 9 | Painel do CLP e sinaleiro |
+
+![Raio-X com o forno aceso: a serpentina e a chama por dentro](guia/vr-raio-x-forno.jpg)
+
+### O espelho do óculos
+
+Quando alguém entra de óculos, aparece o botão **Ver o que o óculos vê**. A cena da tela do PC passa a ser desenhada da cabeça da pessoa, ao vivo: a turma acompanha pelo projetor. Uma faixa no canto diz em que ponto ela está. **Sair do espelho** (ou escolher uma vista) devolve a câmera.
+
+![Espelho do óculos na tela do PC](guia/vr-espelho.jpg)
+
+### Ocultar o que fica por cima do 3D
+
+O botão **Ocultar o que fica por cima**, no canto do 3D, tira de uma vez os rótulos, o registro dos comandos do óculos e a faixa do espelho. Clicando de novo (**Mostrar o que fica por cima**), tudo volta. Ele também vale em tela cheia. Dentro do óculos, o botão equivalente é **Sobre a cena**, no menu do olhar.
+
+### Problemas comuns da realidade virtual
+
+| O que acontece | O que fazer |
+| --- | --- |
+| O celular não abre o endereço | Confira se está no mesmo Wi-Fi; escolha outro endereço na lista da janela; libere as portas no firewall (`INSTALAR.bat`). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, use um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | A página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação" |
+| Aparece "a conexão não é particular" | É esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site) |
+| Vejo duas imagens que não fecham | Na tela de preparo: Ajustes → distância entre as lentes |
+| A janela diz que a realidade virtual não iniciou | A porta 8410 está em uso por outro programa; a janela mostra o motivo |
+| Olho para o botão da botoeira e aparece "Quem comanda agora é o CLP" | A fonte de comando não está em Manual. Mude na tela do PC |
+| Não aparece botão nenhum perto do volante ou do TR66 | A caixa "O que o óculos pode fazer" está desmarcada, ou "Sobre a cena" está em oculto |
+| A imagem trava no celular | Na tela de preparo: Ajustes → Imagem leve |
+
 ## Instalar fora do HUB
 
 1. Extraia o .zip em uma pasta.
-2. Clique duas vezes em `INSTALAR.bat` (instala o Node.js se faltar e cria o atalho). Responda **S** para liberar a porta 3410 no firewall se outros PCs forem abrir a tela.
+2. Clique duas vezes em `INSTALAR.bat` (instala o Node.js se faltar e cria o atalho). Responda **S** para liberar as portas 3410 (tela) e 8410 (realidade virtual no celular) no firewall se outros PCs forem abrir a tela.
 3. Clique duas vezes em `INICIAR_SIMULADOR.bat`. A tela abre em `http://localhost:3410`.
 
 Não há dependências para baixar. Para conferir o modelo: `node tools/teste.js` deve terminar com "Tudo certo".
@@ -452,3 +562,9 @@ Não há dependências para baixar. Para conferir o modelo: `node tools/teste.js
 - Os valores do reset de fábrica (Pt100, 3 fios, 0…100 °C), o endereço HART e o aviso de malha em manual seguem a prática usual de HART; não constam nos documentos consultados.
 - Todo o forno H-101 (potência, inércia, tempos do intertravamento, ajustes de trip) e a planta 3D são um processo de exemplo.
 - O roteiro do CODESYS e os programas ST seguem a lógica do CLP virtual do simulador, que foi testada. **Não foram testados em um CODESYS real.** Os nomes dos campos são os do CODESYS V3.5 e podem variar com a versão.
+- Na realidade virtual: a **botoeira local BL-101**, a **válvula manual do gás HV-102** e o volante com haste ascendente foram acrescentados à planta de exemplo; não vêm de nenhum documento. O interior do cabeçote aberto (transmissor, bornes e cores dos fios) é genérico.
+- Soltar o fio do sensor pelo óculos liga a falha **sensor aberto** da aba Falhas; a tampa apoiada sobre o indicador é só a forma de mostrar isso.
+- O volante muda a **vazão pedida** de 10 em 10 m³/h, e a válvula manual do gás é só aberta ou fechada: não há curva de válvula.
+- De óculos não há colisão: dá para atravessar equipamento andando. A distância entre os olhos é fixa em 64 mm, e não há correção da distorção das lentes.
+- Os tempos do olhar (1,1 s no menu e 0,9 s nos botões) saíram de teste automático, não de gente usando.
+- **A realidade virtual foi testada com celular emulado no computador.** Não foi testada com celular, óculos e controle de verdade, nem em iPhone, nem numa rede Wi-Fi real.

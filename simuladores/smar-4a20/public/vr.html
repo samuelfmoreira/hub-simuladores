@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- Página do celular para a realidade virtual (módulo da skill realidade-virtual-simuladores). Os id e as classes são usados pelo vr.js. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Smar 4–20 mA · realidade virtual</title>
+<link rel="icon" href="icone.svg">
+<link rel="stylesheet" href="vr.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+  <div id="cenaVR"></div>
+
+  <!-- tela de preparo: aparece antes de encaixar o celular no óculos -->
+  <main id="preparo">
+    <h1>Realidade virtual <small>Instrumentação 4–20 mA Smar · skid TQ-101</small></h1>
+    <ul class="estado">
+      <li id="stSim" class="esp">Ligando ao simulador…</li>
+      <li id="stCena" class="esp">Carregando o skid 3D…</li>
+      <li id="stGiro" class="esp">Giroscópio: toque em Entrar para ligar</li>
+      <li id="stCtl" class="esp">Controle: mexa o joystick ou aperte um botão para testar</li>
+      <li id="stAgir" class="esp">Interação: esperando o simulador…</li>
+    </ul>
+    <div class="comando" role="radiogroup" aria-label="Como você vai comandar">
+      <span>Como você vai comandar</span>
+      <label><input type="radio" name="comando" value="olhar"><b>Pelo olhar</b><small>sem controle</small></label>
+      <label><input type="radio" name="comando" value="controle"><b>Pelo controle</b><small>Bluetooth</small></label>
+    </div>
+    <div class="botoes">
+      <button id="btEntrar" class="grande" disabled>Entrar com o óculos</button>
+      <button id="btMono" disabled>Ver sem óculos</button>
+    </div>
+    <label class="lin solto"><input type="checkbox" id="cPainel"> Mostrar o painel de informações (nível, vazão, temperatura, válvulas e motores). Dentro do óculos, liga e oculta pelo menu.</label>
+    <ol class="passos">
+      <li>Toque em <b>Entrar com o óculos</b> e deixe o celular deitado.</li>
+      <li>Encaixe o celular no óculos e olhe em volta: a cena acompanha a cabeça.</li>
+      <li data-so="olhar"><b>Pelo olhar:</b> olhe para os seus pés. Aparece um menu. Fique olhando um botão por 1 segundo para escolher: Próximo ponto, Painel, Andar, Recentrar, Etiquetas ou Raio-X.</li>
+      <li data-so="controle"><b>Pelo controle:</b> o joystick anda na direção do olhar e gira para os lados. Botões: A próximo ponto · B painel · C aciona o que está na mira · D recentrar.</li>
+      <li><b>Para mexer num instrumento:</b> vá até ele com <b>Próximo ponto</b>. Acima dele aparecem o visor ampliado e três botões. Olhe para <b>Girar plaqueta</b>; depois, <b>Chave em Z</b> percorre as opções e <b>Chave em S</b> atua. A chave fica no orifício até você olhar para <b>Tirar de Z</b> (ou de S).</li>
+      <li><b>No painel local:</b> olhe para o botão <b>LIGA</b>, <b>DESLIGA</b> ou <b>EMERGÊNCIA</b> por 1 segundo.</li>
+      <li>Tocar na tela mostra <b>Próximo ponto</b>, <b>Recentrar</b> e <b>Sair</b>.</li>
+    </ol>
+    <details>
+      <summary>Ajustes do óculos e do controle</summary>
+      <label>Distância entre as lentes <output id="oLentes"></output><input type="range" id="cLentes" min="54" max="72" step="1"></label>
+      <label>Campo de visão <output id="oFov"></output><input type="range" id="cFov" min="60" max="110" step="1"></label>
+      <label>Altura dos olhos <output id="oAlt"></output><input type="range" id="cAlt" min="1.2" max="1.9" step="0.05"></label>
+      <label class="lin"><input type="checkbox" id="cLeve"> Imagem leve (celular mais fraco; recarrega a página)</label>
+      <label class="lin"><input type="checkbox" id="cIcade"> Meu controle manda letras (modo iCade)</label>
+      <p class="quieto" id="diagCtl">Nenhum sinal do controle ainda.</p>
+    </details>
+    <p class="quieto">Daqui você usa a <b>chave magnética</b> dos instrumentos e os <b>três comandos do painel local</b>, se a tela do PC estiver com a interação ligada. Nada mais é comandado pelo óculos. As informações vêm do simulador em tempo real.</p>
+  </main>
+
+  <!-- aparece ao tocar na tela durante a realidade virtual -->
+  <div id="barraVR" hidden><button id="btProximo">Próximo ponto</button><button id="btRecentrar">Recentrar</button><button id="btSair">Sair</button></div>
+  <div id="avisoDeitar" hidden>Vire o celular deitado</div>
+
+  <script type="module" src="vr.js"></script>
+</body>
+</html>

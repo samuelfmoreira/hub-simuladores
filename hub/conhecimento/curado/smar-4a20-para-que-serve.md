@@ -62,3 +62,14 @@ A linha 301 não tem Ethernet. O simulador faz o papel do cartão analógico rem
 - Input registers 0 e 1 (o simulador lê): FY-104 e FY-105.
 
 Formato do registro (aba Rede): µA (4000 a 20000, padrão) ou contagem 0…27648, 0…30000, 0…32767, 0…4095. Criar todos os endereços no CLP é opcional: o que faltar fica em 0, com aviso no registro de eventos. Sem CLP à mão, use o botão **CLP de teste interno** da aba Rede.
+
+## Painel local PL-101 (no 3D)
+
+**Para que serve:** é a porta de comando do skid. Tem os botões LIGA e DESLIGA, o cogumelo de EMERGÊNCIA, os sinaleiros, a IHM e as tomadas de medição.
+**Como usar:** clique na vista Painel (tecla 8) e aperte os comandos no próprio 3D. LIGA e DESLIGA são de impulso (valem enquanto o clique está seguro). O cogumelo trava com um clique e solta com outro. Os mesmos comandos estão na aba Operação.
+
+## Realidade virtual no celular
+
+**Para que serve:** ver o skid por dentro do galpão, com o celular num óculos tipo VR Box, e treinar o ajuste local dos instrumentos Smar sem sair do lugar.
+**Como ligar:** clique em "Realidade virtual" na tela do simulador, escolha o comando (pelo olhar ou pelo controle Bluetooth) e aponte a câmera do celular para o QR Code. O celular precisa estar no mesmo Wi-Fi do PC. O endereço é https na porta 8470; o aviso de "conexão não é particular" é esperado.
+**Como mexer:** olhar para os pés abre o menu. Perto de um instrumento aparecem o visor ampliado e os botões "Girar plaqueta", "Chave em Z" e "Chave em S"; ficar olhando 1 segundo aciona. No painel local, olhe para LIGA, DESLIGA ou EMERGÊNCIA. A caixa "O que o óculos pode fazer", na janela do QR Code, desliga a interação: aí o óculos só observa.

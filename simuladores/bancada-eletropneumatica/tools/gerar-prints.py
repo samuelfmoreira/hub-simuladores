@@ -148,6 +148,10 @@ async def main():
         if quer('barra-recolhida'):
             await cmd({'cmd': 'gabarito', 'id': (await js("__ep.motor.fixos().gabaritos.map((g) => g.id)"))[3]}); await tela('meio', True, 'junto', 'componentes'); await js("document.querySelector('#btnBarra').click(); document.querySelector('#doca-folha [data-a=barra]').click()"); await pg.wait_for_timeout(6500)
             await foto('barra-recolhida', 'bancada'); await js("document.querySelector('#btnBarra').click(); document.querySelector('#doca-folha [data-a=barra]').click()")
+        # ---- o 3D limpo (botão Ocultar tudo, tecla H)
+        if quer('tudo-oculto'):
+            await tela('meio', True); await js("document.querySelector('#btnTudo').click()"); await pg.wait_for_timeout(500)
+            await foto('tudo-oculto', 'bancada', '#palco .cena'); await js("document.querySelector('#btnTudo').click()")
         # ---- cilindro de simples ação avulso, de perto
         if quer('cil-simples'):
             await cmd({'cmd': 'guardar'}, {'cmd': 'montar', 'tipo': 'cil_sa'}); await tela('min', False); await js("__ep.api.escolherFixo(null); __ep.p3d.foto('bancada')"); await pg.wait_for_timeout(600)

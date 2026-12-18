@@ -8,6 +8,7 @@ echo  Rodando os testes automaticos do simulador...
 echo.
 node tools\teste.js
 node tools\teste-missoes.mjs
+node tools\teste-rede.js
 echo.
-echo  Se as duas listas terminam com "0 falha(s)", a instalacao esta boa.
+echo  Se as tres listas terminam com "0 falha(s)", a instalacao esta boa.
 pause

@@ -181,6 +181,26 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--fraco); margin-top: 6px; }
   .legenda i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
   #ligacao svg { width: 100%; height: auto; display: block; background: var(--papel); border-radius: 6px; }
+  /* ---- realidade virtual: botões, janela do QR Code (clara de propósito: o QR Code precisa de fundo branco para o celular ler de longe) e espelho do óculos ---- */
+  .barra3d .bt-vr { background: #5a3fc0; border-color: #5a3fc0; color: #fff; font-weight: 600; padding: 5px 10px; font-size: 13px; } .barra3d .bt-vr:hover { background: #6b50d6; border-color: #6b50d6; } .barra3d .bt-vr.ativo { background: #1f4a39; border-color: var(--verde); }
+  .vr-fundo { position: fixed; inset: 0; z-index: 40; background: rgba(16, 20, 24, .55); display: grid; place-items: center; padding: 16px; } .vr-fundo[hidden] { display: none; }
+  .vr-janela { position: relative; background: #fff; color: #1b1f23; border-radius: 10px; padding: 20px 22px 14px; width: min(880px, 100%); max-height: 100%; overflow: auto; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+  .vr-janela h2 { margin: 0 34px 14px 0; font-size: 20px; color: #1b1f23; } .vr-x { position: absolute; right: 10px; top: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: #55606b; border-radius: 6px; } .vr-x:hover { background: #eef1f3; }
+  .vr-cols { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; } .vr-qr { flex: 0 0 248px; display: grid; gap: 8px; } .vr-passos { flex: 1 1 320px; margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.45; color: #1b1f23; } .vr-passos li { margin-bottom: 8px; }
+  #vrQr { width: 248px; height: 248px; background: #fff; border: 1px solid #d5dade; border-radius: 6px; display: grid; place-items: center; } #vrQr svg { width: 100%; height: 100%; display: block; }
+  .vr-url { font: 600 13px ui-monospace, Consolas, monospace; word-break: break-all; text-align: center; color: #10233b; } .vr-qr label { font-size: 13px; color: #55606b; display: grid; gap: 3px; } .vr-qr select { font: inherit; padding: 5px 6px; border: 1px solid #b9c1c8; border-radius: 6px; background: #fff; color: #1b1f23; }
+  .vr-comando { border: 1px solid #d5dade; border-radius: 6px; padding: 6px 10px 8px; margin: 0; display: grid; gap: 4px; font-size: 14px; } .vr-comando legend { font-size: 13px; color: #55606b; padding: 0 4px; } .vr-comando label { display: flex !important; grid-template-columns: none; gap: 7px; align-items: flex-start; color: #1b1f23 !important; font-size: 14px !important; cursor: pointer; } .vr-comando input { accent-color: #5a3fc0; margin-top: 3px; }
+  .vr-janela .botao { background: #5a3fc0; border-color: #5a3fc0; color: #fff; font-weight: 600; } #vrEspelho { width: 100%; } #vrEspelho:disabled { opacity: .5; cursor: default; }
+  .vr-ligados { font-size: 14px; padding: 6px 10px; border-radius: 6px; background: #eef1f3; color: #55606b; text-align: center; } .vr-ligados.on { background: #dff3e4; color: #14602a; font-weight: 600; }
+  .vr-erro { background: #fde8e6; color: #8f1d14; padding: 8px 12px; border-radius: 6px; font-size: 14.5px; } .vr-janela .quieto { font-size: 13.5px; color: #55606b; margin: 12px 0 0; } .vr-janela a { color: #3d2a9c; }
+  .esp-barra { position: absolute; right: 10px; bottom: 14px; z-index: 3; display: flex; align-items: center; gap: 10px; background: rgba(30,35,39,.95); color: #fff; border-left: 4px solid #8a6cf0; border-radius: 6px; padding: 7px 10px 7px 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: min(620px, calc(100% - 20px)); } .esp-barra b { white-space: nowrap; } .esp-barra[hidden], .esp-mascara[hidden] { display: none; }
+  .esp-barra i { width: 10px; height: 10px; border-radius: 50%; background: #8a6cf0; box-shadow: 0 0 6px #8a6cf0; flex: none; } .esp-barra.sem i { background: #c98a00; box-shadow: none; } .esp-barra span { color: #cfd5d2; } .esp-barra .botao { min-height: 30px; padding: 4px 10px; font-size: 13.5px; } .esp-barra select { font: inherit; font-size: 13px; }
+  .esp-mascara { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(3, 28, 10, .42); }
+  /* botão que oculta e mostra tudo que fica por cima do 3D, e o registro dos comandos do óculos */
+  #btSobre { position: absolute; left: 10px; top: 10px; z-index: 4; background: rgba(13,19,23,.74); color: #dbe4ea; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; } #btSobre:hover { background: rgba(13,19,23,.92); } #cena3d.sem-sobre #btSobre { opacity: .6; } #cena3d.sem-sobre #btSobre:hover { opacity: 1; }
+  #vrRegistro { position: absolute; left: 10px; top: 46px; z-index: 3; max-width: min(440px, calc(100% - 20px)); background: rgba(13,19,23,.86); border-left: 4px solid #8a6cf0; border-radius: 6px; padding: 7px 11px; font-size: 13px; color: #dbe4ea; pointer-events: none; } #vrRegistro[hidden] { display: none; }
+  #vrRegistro b { display: block; color: #b9a7ff; font-size: 12px; margin-bottom: 2px; } #vrRegistro div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #vrRegistro div:last-child { color: #fff; font-weight: 600; }
+  #cena3d.sem-sobre .esp-barra, #cena3d.sem-sobre #vrRegistro { display: none; }
 </style>
 </head>
 <body>
@@ -234,12 +254,20 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       <h2>Processo — forno de pré-aquecimento de carga H-101</h2>
       <div class="barra3d">
         <div class="seg" id="segModo"><button data-modo="3d" class="on">3D</button><button data-modo="2d">Sinótico 2D</button></div>
-        <div class="seg" id="segVista"><button data-vista="geral">Geral</button><button data-vista="forno">Forno</button><button data-vista="tr66">TR66</button><button data-vista="bomba">Bomba</button><button data-vista="valvulas">Válvulas</button></div>
+        <div class="seg" id="segVista"><button data-vista="geral">Geral</button><button data-vista="forno">Forno</button><button data-vista="tr66">TR66</button><button data-vista="bomba">Bomba</button><button data-vista="valvulas">Válvulas</button><button data-vista="botoeira">Botoeira</button></div>
         <label><input type="checkbox" id="chkCorte"> Corte</label>
         <label><input type="checkbox" id="chkRotulos" checked> Rótulos</label>
         <button class="botao" id="bTelaCheia" style="padding:5px 10px;font-size:13px">Tela cheia</button>
+        <button id="btVR" class="botao bt-vr" title="Ver a planta em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real; de óculos dá para acionar a botoeira local e três componentes de campo (a caixa da janela desliga isso).">Realidade virtual</button>
+        <button id="btEspelho" class="botao bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
       </div>
-      <div id="cena3d"><div id="aviso3d">Carregando o processo em 3D…</div></div>
+      <div id="cena3d"><div id="aviso3d">Carregando o processo em 3D…</div>
+        <!-- o que fica por cima do 3D (rótulos, registro do óculos e faixa do espelho) some e volta por este botão -->
+        <button id="btSobre" title="Oculta ou mostra tudo que fica por cima do 3D: rótulos, registro dos comandos do óculos e a faixa do espelho">Ocultar o que fica por cima</button>
+        <div id="vrRegistro" hidden></div>
+        <div class="esp-mascara" id="espMascara" hidden></div>
+        <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button class="botao" id="espSair">Sair do espelho</button></div>
+      </div>
       <div class="rolagem" id="bloco2d" hidden>
       <svg id="sinotico" viewBox="0 0 1000 545" role="img" aria-label="Sinótico do forno H-101">
         <defs>
@@ -573,12 +601,43 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   </section>
 </main>
 
+<!-- realidade virtual: QR Code para abrir a planta no celular (óculos tipo VR Box) -->
+<div class="vr-fundo" id="vrFundo" hidden>
+  <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">
+    <button class="vr-x" id="vrFechar" title="Fechar" aria-label="Fechar">×</button>
+    <h2>Realidade virtual no celular</h2>
+    <div class="vr-cols">
+      <div class="vr-qr">
+        <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
+        <div class="vr-url" id="vrUrl"></div>
+        <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+        <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Pelo controle Bluetooth</label></fieldset>
+        <fieldset class="vr-comando"><legend>O que o óculos pode fazer</legend><label><input type="checkbox" id="vrInterage" checked> Acionar a botoeira local BL-101 e mexer no volante da carga, na válvula manual do gás e no fio do sensor do TR66</label></fieldset>
+        <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+        <button class="botao destaque" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
+      </div>
+      <ol class="vr-passos">
+        <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
+        <li>Escolha ao lado <b>como a pessoa vai comandar</b> (olhar ou controle). Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+        <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
+        <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
+        <li>Olhe em volta. <b>Sem controle:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Com controle:</b> o joystick anda e os botões trocam de ponto, mostram o painel e acionam o que está na mira.</li>
+        <li><b>Para mexer na planta:</b> deixe a fonte de comando em <b>Manual</b>, vá até a <b>Botoeira local BL-101</b> com Próximo ponto e olhe 1 segundo para um botão. No volante da carga, na válvula manual do gás e no cabeçote do TR66 aparecem botões na altura dos olhos.</li>
+      </ol>
+    </div>
+    <p class="vr-erro" id="vrErro" hidden></p>
+    <p class="quieto">Pelo óculos só se comandam a botoeira local (bomba, queimador, gás e RESET; vale com a fonte em Manual) e três componentes de campo (volante da carga, válvula manual do gás e fio do sensor do TR66), e só com a caixa acima marcada. Sem óculos também funciona (botão "Ver sem óculos"). <a id="vrPrev" href="vr.html" target="_blank" rel="noopener">Abrir a prévia neste computador</a></p>
+  </div>
+</div>
+
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script src="desenho-tr66.js"></script>
 <script src="hart.js"></script>
 <script src="osciloscopio.js"></script>
+<script src="vendor/qrcode-generator/qrcode.js"></script>
 <script src="app.js"></script>
 <script type="module" src="processo3d.js"></script>
 <script type="module" src="instrumento3d.js"></script>
+<script type="module" src="vr-pc.js"></script>
 </body>
 </html>

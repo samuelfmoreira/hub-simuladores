@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KUKA KMP 600P · AMR com KUKA.AMR Fleet</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+  <header class="topo">
+    <div class="marca"><b>KUKA KMP 600P</b><span>AMR + KUKA.AMR Fleet · Modbus TCP · simulador didático</span></div>
+    <div class="chip" id="chipRede">Sem CLP</div>
+    <div class="chip" id="chipRobo">Fleet: offline</div>
+    <div class="chip" id="chipModo">Desligada</div>
+    <div class="chip" id="chipBat">— %</div>
+    <div class="chip" id="chipVel">0,00 m/s</div>
+    <div class="chip" id="chipJob">Sem job</div>
+    <button class="botao destaque" id="btAssistente">Comunicação com o CLP</button>
+    <a class="botao" href="guia.html" target="_blank" rel="noopener">Guia</a>
+  </header>
+  <main class="corpo">
+    <section class="lado" id="lado">
+      <nav class="abas">
+        <button data-aba="amr" class="ativa">AMR</button>
+        <button data-aba="fleet">Fleet</button>
+        <button data-aba="clp">CLP</button>
+        <button data-aba="missoes">Missões</button>
+        <button data-aba="bancada">Bancada</button>
+      </nav>
+
+      <!-- ============================== AMR -->
+      <div class="painel" id="aba-amr">
+        <h3>Painel de operação <small>traseira da KMP · manual 8.1</small></h3>
+        <div class="painel-kmp" id="painelKmp">
+          <div class="pk-face">
+            <button class="pk-estop" data-estop="2" title="Parada de emergência traseira esquerda"><i></i></button>
+            <div class="pk-bloco">
+              <button class="pk-bt pk-standby" id="btStandby" title="Botão de stand-by: liga e desliga a KMP"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+              <button class="pk-bt pk-reset" id="btReset" title="Botão de Reset: segure por 2 segundos"><span></span></button>
+              <label>Stand-by</label><label>Reset</label>
+            </div>
+            <div class="pk-carga" title="Porta de carregamento"><i></i><i></i></div>
+            <div class="pk-bloco pk-dir">
+              <div class="pk-porta" title="Porta Ethernet (comunicação direta com o IPC)"></div>
+              <button class="pk-porta pk-debug" id="btCabo" title="Porta de depuração: conecta o controle remoto com fio"></button>
+              <div class="pk-chave" id="chave" title="Interruptor de modo"><i></i></div>
+              <button class="pk-bt pk-start" id="btStart" title="Botão Iniciar: inicializa e confirma a troca de modo"><span></span></button>
+              <label>ETH</label><label>Controle</label><label>Modo</label><label>Iniciar</label>
+            </div>
+            <button class="pk-estop" data-estop="3" title="Parada de emergência traseira direita"><i></i></button>
+          </div>
+          <div class="pk-modos" id="modos">
+            <button data-chave="AUT">Automático</button><button data-chave="MAN">Manutenção (T1/T2)</button><button data-chave="FREIO">Liberação do freio</button>
+          </div>
+          <div class="pk-frente">Frente: <button class="pk-estop mini" data-estop="0" title="Parada de emergência dianteira esquerda"><i></i></button> <button class="pk-estop mini" data-estop="1" title="Parada de emergência dianteira direita"><i></i></button>
+            <span id="dicaPainel" class="dica"></span></div>
+        </div>
+        <div class="linha">
+          <button class="botao" data-janela="touch">Touchscreen</button>
+          <button class="botao" data-janela="pend">Controle remoto</button>
+          <button class="botao" data-janela="carregador">Estação de carga</button>
+        </div>
+        <div class="empurra" id="empurra" hidden>Freios liberados: <button class="botao" data-emp="-0.1">◀ empurrar 10 cm para trás</button> <button class="botao" data-emp="0.1">para a frente ▶</button></div>
+
+        <h3>Estado da plataforma</h3>
+        <table class="estado" id="tabAmr"></table>
+        <h3>Bateria <small>LiFePO4 48 V · 24 Ah · manual 2.2.7</small></h3>
+        <div class="bat"><div class="bat-leds" id="batLeds"></div><div id="batTxt"></div></div>
+        <h3>Alto-falante <small>manual 2.2.14</small></h3>
+        <div class="fala" id="fala">—</div>
+        <label class="linha">Volume <input type="range" id="volume" min="0" max="100" step="10" value="0"> <span id="volTxt">mudo (padrão de fábrica)</span></label>
+      </div>
+
+      <!-- ============================== Fleet -->
+      <div class="painel" id="aba-fleet" hidden>
+        <h3>KUKA.AMR Fleet <small>monitor do layout M001 · A001</small></h3>
+        <canvas id="mapa" width="760" height="470" title="Clique num nó para mandar o AMR até ele (robotMove)"></canvas>
+        <table class="estado" id="tabRobo"></table>
+        <h3>Fluxos de trabalho <small>botões como os do PDA</small></h3>
+        <div class="wf" id="wf"></div>
+        <div class="linha"><button class="botao" id="btCarregar">Recarregar (95 %)</button><button class="botao" id="btPausar">Pausar</button><button class="botao" id="btRecuperar">Recuperar</button></div>
+        <h3>Quadro de jobs</h3>
+        <div id="jobs" class="jobs"></div>
+        <details>
+          <summary>Estratégia de recarga e velocidades</summary>
+          <div class="grade2" id="cfgFleet"></div>
+        </details>
+        <details>
+          <summary>API KUKA-interface <small>submitMission, jobQuery…</small></summary>
+          <p class="dica">A mesma API do Fleet real (manual do Fleet, cap. 7). Endereço: <code id="apiUrl"></code></p>
+          <select id="apiNome"></select>
+          <textarea id="apiCorpo" rows="12" spellcheck="false"></textarea>
+          <div class="linha"><button class="botao destaque" id="apiEnviar">Enviar (POST)</button><button class="botao" id="apiCurl">Copiar como curl</button></div>
+          <pre id="apiResp" class="resp"></pre>
+          <b class="sub">Callbacks de status (missionStateCallback)</b>
+          <div id="callbacks" class="callbacks"></div>
+        </details>
+      </div>
+
+      <!-- ============================== CLP -->
+      <div class="painel" id="aba-clp" hidden>
+        <h3>Conexão com o CLP <small>o simulador é o cliente Modbus TCP, como o ECS do Fleet</small></h3>
+        <div class="grade2">
+          <label>IP do CLP <input type="text" id="ipClp" value="192.168.100.10"></label>
+          <label>Porta <input type="number" id="portaClp" value="502" min="1" max="65535"></label>
+          <label>Unit ID <input type="number" id="unitId" value="1" min="0" max="255"></label>
+          <label>PollPeriod (ms) <input type="number" id="pollMs" value="200" min="200" max="5000" step="100"></label>
+        </div>
+        <div class="linha"><button class="botao destaque" id="btConectar">Conectar</button><button class="botao" id="btDesconectar">Desconectar</button><button class="botao" id="btDemo">Ligar CLP de demonstração</button></div>
+        <label class="linha"><input type="checkbox" id="vigiarHb" checked> Vigiar o HB_CLP (CLP parado = saídas em estado seguro)</label>
+        <div class="rede" id="redeTxt"></div>
+        <h3>Variáveis e endereços <small>uma variável por sinal</small></h3>
+        <div class="linha"><select id="filtroGrupo"></select><button class="botao" id="btCopiar">Copiar tabela</button><a class="botao" href="docs/GVL_SIM.st" download>GVL_SIM.st</a><a class="botao" href="docs/PRG_AMR.st" download>PRG_AMR.st</a></div>
+        <p class="dica" id="slaveTxt"></p>
+        <table class="tags" id="tabTags"></table>
+      </div>
+
+      <!-- ============================== Missões -->
+      <div class="painel" id="aba-missoes" hidden>
+        <h3>Missões de treino <small>o progresso fica neste navegador</small></h3>
+        <ol id="listaMissoes" class="missoes"></ol>
+        <button class="botao" id="btZerarMissoes">Zerar o progresso</button>
+      </div>
+
+      <!-- ============================== Bancada -->
+      <div class="painel" id="aba-bancada" hidden>
+        <h3>Obstáculos <small>teste do sistema de detecção de pessoas</small></h3>
+        <div class="linha"><button class="botao" id="btCorpo">Colocar corpo de prova</button><button class="botao" id="btPalete">Colocar palete</button><button class="botao" id="btLimpar">Tirar todos</button></div>
+        <p class="dica" id="dicaColocar">Escolha o obstáculo e clique no piso da fábrica. Clique no obstáculo para tirar.</p>
+        <h3>Falhas</h3>
+        <label class="linha"><input type="checkbox" id="fWifi"> Wi-Fi do AMR cai (robô offline no Fleet)</label>
+        <label class="linha"><input type="checkbox" id="fScanner"> Janela do scanner a laser suja (erro do scanner)</label>
+        <label class="linha"><input type="checkbox" id="fEstopExt"> Parada de emergência externa (interface X21)</label>
+        <label class="linha">Código QR de piso danificado no nó <select id="fQr"><option value="0">nenhum</option></select></label>
+        <h3>Bateria</h3>
+        <label class="linha">Carga <input type="range" id="socSet" min="0" max="100" step="1"> <span id="socTxt"></span></label>
+        <label class="linha">Tempo da bateria <select id="escalaBat"><option value="1">1× (real: 8,5 h)</option><option value="20">20× (padrão)</option><option value="60">60×</option><option value="240">240×</option></select></label>
+        <h3>Racks</h3>
+        <table class="tags" id="tabRacks"></table>
+        <h3>Indicadores</h3>
+        <table class="estado" id="tabKpi"></table>
+        <div class="linha"><button class="botao" id="btReiniciar">Reiniciar a planta</button></div>
+        <h3>Diário</h3>
+        <div id="diario" class="diario"></div>
+      </div>
+    </section>
+
+    <section class="cena">
+      <div id="cena3d"></div>
+      <div class="sobre vistas" id="vistas">
+        <button data-vista="geral">Visão geral</button><button data-vista="seguir">Seguir o AMR</button><button data-vista="planta">Planta</button><button data-vista="linha">Linha</button><button data-vista="injetora">Injetora</button>
+        <button data-vista="celula">Célula</button><button data-vista="robo" title="R-01: Yaskawa GP25 na célula de usinagem">GP25</button><button data-vista="scara" title="R-02: KUKA KR 10 R1100-2 no posto 1 da linha">KR 10</button><button data-vista="cobot" title="R-03: UR5e na bancada colaborativa BC1">UR5e</button><button data-vista="extracao" title="Robô cartesiano de extração da injetora">Extração</button><button data-vista="supermercado">Supermercado</button><button data-vista="porta">Porta</button><button data-vista="expedicao">Expedição</button><button data-vista="carga">Carregador</button><button data-vista="painel">Painel</button>
+              <button data-cam="perseguir" title="Câmera que anda atrás do AMR e vira junto com ele">Câmera de perseguição</button><button data-cam="bordo" title="Câmera presa na frente do AMR: o que o robô vê">Câmera a bordo</button><button data-cam="andar" title="Ande pela fábrica como uma pessoa: W A S D ou setas, arraste para olhar. Entre na frente do AMR para ver ele parar.">Andar pela fábrica</button>
+        <button id="btVR" class="bt-vr" title="Ver a fábrica em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real.">Realidade virtual</button>
+        <button id="btEspelho" class="bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
+      </div>
+      <div class="sobre opcoes" id="opcoes">
+        <label><input type="checkbox" id="opCampos" checked> Campos</label><label><input type="checkbox" id="opRota" checked> Rota</label><label><input type="checkbox" id="opRotulos" checked> Rótulos</label><label title="Sombra de contato (oclusão de ambiente). Desliga sozinha se o computador ficar lento."><input type="checkbox" id="opQualidade" checked> Qualidade</label>
+        <button class="botao" data-janela="painel">Painel QC-01</button>
+      </div>
+      <div class="sobre hud" id="hud">
+        <div class="hud-led"><i id="hudCor"></i><div><b id="hudLed">—</b><span id="hudCampo"></span></div></div>
+        <div class="hud-fala" id="hudFala" hidden></div>
+      </div>
+      <div class="sobre aviso" id="avisoClp" hidden></div>
+      <div class="sobre andar-dica" id="andarDica" hidden></div>
+      <div class="esp-mascara" id="espMascara" hidden></div>
+      <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button class="botao" id="espSair">Sair do espelho</button></div>
+      <div class="exibir" id="exibir" hidden>
+        <b>O que aparece por cima do 3D</b>
+        <label><input type="checkbox" data-ex="vistas" checked> Botões de vista e de câmera</label><label><input type="checkbox" data-ex="opcoes" checked> Opções (campos, rota, qualidade)</label><label><input type="checkbox" data-ex="hud" checked> Informações do AMR (fita de LED, campo)</label>
+        <label><input type="checkbox" data-ex="rotulos" checked> Rótulos das estações</label><label><input type="checkbox" data-ex="avisos" checked> Avisos e dicas</label><label><input type="checkbox" data-ex="janelas" checked> Janelas flutuantes</label><label><input type="checkbox" data-ex="espelho" checked> Faixa do espelho do óculos</label>
+        <div><button class="botao" id="exTudo">Mostrar tudo</button><button class="botao" id="exNada">Ocultar tudo</button></div>
+      </div>
+      <button class="olho olho2" id="btExibir" title="Escolher, um a um, o que aparece por cima do cenário">Exibir…</button>
+      <button class="olho" id="btOlho" title="Ocultar ou mostrar tudo o que fica por cima do cenário">Ocultar painéis</button>
+
+      <!-- janelas flutuantes -->
+      <div class="float-win" id="win-touch" hidden style="left:16px;top:60px;width:500px"><div class="fw-barra"><b>Touchscreen da KMP</b><span>manual 2.2.6</span><button class="fw-min">—</button><button class="fw-x">×</button></div><div class="fw-corpo"><div class="touch" id="touch"></div></div></div>
+      <div class="float-win" id="win-pend" hidden style="right:16px;top:60px;width:300px"><div class="fw-barra"><b>Controle remoto com fio</b><span>manual 13.2</span><button class="fw-min">—</button><button class="fw-x">×</button></div><div class="fw-corpo"><div class="pend" id="pend"></div></div></div>
+      <div class="float-win" id="win-carregador" hidden style="left:16px;bottom:90px;width:430px"><div class="fw-barra"><b>Estação de carregamento</b><span>manual 13.3.2</span><button class="fw-min">—</button><button class="fw-x">×</button></div><div class="fw-corpo"><div class="carreg" id="carreg"></div></div></div>
+      <div class="float-win" id="win-painel" hidden style="right:330px;top:60px;width:400px"><div class="fw-barra"><b>Painel QC-01 e botoeiras de chamada</b><button class="fw-min">—</button><button class="fw-x">×</button></div><div class="fw-corpo"><div class="qc" id="qc"></div></div></div>
+    </section>
+  </main>
+
+  <div class="modal" id="assistente" hidden><div class="modal-caixa"><div class="modal-topo"><b>Comunicação com o CLP</b><span>o KUKA.AMR Fleet (ECS) é o cliente Modbus TCP; o CLP é o servidor</span><button class="fw-x" id="assFechar">×</button></div><div class="modal-corpo" id="assCorpo"></div></div></div>
+  <!-- realidade virtual: QR Code para abrir a fábrica no celular (óculos tipo VR Box) -->
+  <div class="vr-fundo" id="vrFundo" hidden>
+    <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">
+      <button class="vr-x" id="vrFechar" title="Fechar" aria-label="Fechar">×</button>
+      <h2>Realidade virtual no celular</h2>
+      <div class="vr-cols">
+        <div class="vr-qr">
+          <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
+          <div class="vr-url" id="vrUrl"></div>
+          <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+          <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Pelo controle Bluetooth</label></fieldset>
+          <fieldset class="vr-comando"><legend>O que o óculos pode fazer</legend><label><input type="checkbox" id="vrInterage" checked> Ser uma pessoa na fábrica (o AMR para) e apertar as botoeiras de chamada e os botões da coluna QC-01</label></fieldset>
+          <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+          <button class="botao destaque" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
+        </div>
+        <ol class="vr-passos">
+          <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
+          <li>Escolha ao lado <b>como a pessoa vai comandar</b> (olhar ou controle). Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+          <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
+          <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
+          <li>Olhe em volta. <b>Sem controle:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Com controle:</b> o joystick anda e os botões trocam de ponto, mostram o painel e apertam o botão que está na mira.</li>
+          <li><b>Para mexer:</b> escolha <b>Andar</b> e entre na frente do AMR: ele reduz, para e segue quando você sai. Perto de uma botoeira aparecem botões para apertar pelo olhar.</li>
+        </ol>
+      </div>
+      <p class="vr-erro" id="vrErro" hidden></p>
+      <p class="quieto">Pelo óculos só se comandam as três botoeiras de chamada do AMR, S1, S2, S3 e a emergência S0 da coluna QC-01, e a pessoa conta como obstáculo para o AMR. Tudo isso só vale com a caixa acima marcada. Sem óculos também funciona (botão "Ver sem óculos"). <a id="vrPrev" href="vr.html" target="_blank" rel="noopener">Abrir a prévia neste computador</a></p>
+    </div>
+  </div>
+  <script src="vendor/qrcode-generator/qrcode.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

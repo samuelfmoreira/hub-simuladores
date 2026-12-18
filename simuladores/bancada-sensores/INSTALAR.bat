@@ -57,7 +57,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\criar-atalho.p
 
 echo  [4/4] Acesso por outros PCs da rede
 echo        Necessario so se alunos/outros PCs forem abrir o simulador pelo navegador.
-choice /c SN /n /m "        Liberar a porta 3360 no firewall do Windows? [S/N] "
+echo        Necessario tambem para a realidade virtual no celular (porta 8360).
+choice /c SN /n /m "        Liberar as portas 3360 e 8360 no firewall do Windows? [S/N] "
 if errorlevel 2 goto done
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\liberar-firewall.ps1"
 
@@ -67,6 +68,7 @@ echo  ==============================================================
 echo    Instalacao concluida.
 echo    Para usar: clique duas vezes em INICIAR_SIMULADOR.bat
 echo    ou no atalho "Bancada de sensores industriais" da area de trabalho.
+echo    Com o oculos de realidade virtual: INICIAR_REALIDADE_VIRTUAL.bat
 echo  ==============================================================
 echo.
 pause

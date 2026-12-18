@@ -129,11 +129,33 @@ def tabela_capacitivo():
     return t
 
 
+def tabela_vr_pontos():
+    """Os pontos de observação da realidade virtual, lidos do public/js/vr.js para o guia nunca divergir da tela."""
+    import re
+    js = open(os.path.join(RAIZ, 'public', 'js', 'vr.js'), encoding='utf-8').read()
+    bloco = js[js.index('const PONTOS = ['):]; bloco = bloco[:bloco.index('\n];')]
+    para = {
+        'Visão geral': 'É onde a pessoa começa: a bancada inteira à frente',
+        'Painel elétrico': 'Alcança as botoeiras B1 e B2, o disjuntor Q1 e o multímetro',
+        'Bornes do S7-1200': 'Bem de perto, para pôr as pontas do multímetro',
+        'Estações E1 e E2': 'Alcança os sensores das estações E1 e E2, para ajustar',
+        'Estações E3 e E4': 'Alcança os sensores das estações E3 e E4, para ajustar',
+        'Expulsor': 'O cilindro empurrando a peça e as duas caixas',
+        'Do alto': 'A linha inteira vista de cima',
+        'Carona': 'Acompanha a peça na esteira e vê o feixe de cada sensor bater nela. Na carona não se aciona nada',
+    }
+    t = '| Nº | Ponto | Para quê |\n|---|---|---|\n'
+    for i, nome in enumerate(re.findall(r"\{ nome: '([^']+)'", bloco), 1):
+        t += f"| {i} | {nome} | {next((v2 for k, v2 in para.items() if nome.startswith(k)), '')} |\n"
+    return t.rstrip()
+
+
 def main():
     graficos(); diagrama('ligacao-pnp.svg', 'PNP'); diagrama('ligacao-npn.svg', 'NPN')
     tr, fb, rt, pr = N['transparente'], N['fibra'], N['trimRetro'], N['proc']
     modelo = open(os.path.join(RAIZ, 'tools', 'guia-modelo.md'), encoding='utf-8').read()
     troca = {
+        'VR_PONTOS': tabela_vr_pontos(),
         'TOTAL': str(len(S)), 'CATALOGO': tabela_catalogo(), 'PECAS': tabela_pecas(), 'DIFUSO': tabela_difuso(), 'INDUTIVO': tabela_indutivo(), 'CAPACITIVO': tabela_capacitivo(),
         'BGS_CORTE': str(N['bgs']['corte']), 'BGS_FUNDO': str(N['bgs']['fundoEm']),
         'T_LIVRE': v(tr[0]['livre'], 0), 'T_GARRAFA': v(tr[0]['garrafa'], 0), 'R_LIVRE': v(tr[2]['livre'], 0), 'R_GARRAFA': v(tr[2]['garrafa'], 1),

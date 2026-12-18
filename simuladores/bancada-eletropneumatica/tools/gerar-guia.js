@@ -18,6 +18,8 @@ const livre = (() => { const n = bancada('selo_rele'); toque(n, 'S1'); anda(n, 1
 const t3 = (() => { const n = bancada('direto'); toque(n, '1S1', 1); anda(n, 1.5); return n.retrato().tempos['3A']; })();
 const ciclo = (() => { const n = bancada('processo'); n.comando({ cmd: 'repor' }); n.comando({ cmd: 'zerar' }); anda(n, 0.5); toque(n, 'S1'); let t1 = 0, t0 = n.t; while (n.proc.caixa < 4 && n.t - t0 < 40) { anda(n, 0.02); if (!t1 && n.proc.caixa === 1) t1 = n.t - t0; } return { primeira: t1, porPeca: (n.t - t0 - t1) / 3 }; })();
 
+// pontos de observação da realidade virtual: lidos do vr.js, para a tabela do guia nunca divergir do que o óculos mostra
+const PONTOS_VR = (() => { const s = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vr.js'), 'utf8'), i = s.indexOf('const PONTOS = ['), bloco = s.slice(i, s.indexOf('\n];', i)); return [...bloco.matchAll(/nome: '([^']+)', ver: '([^']+)'(.*)/g)].map((m) => [m[1], m[2], /alt: ([\d.]+)/.test(m[3]) ? `${v(/alt: ([\d.]+)/.exec(m[3])[1])} m (inclinado sobre a bancada)` : 'em pé']); })();
 const tabela = (cab, linhas) => `| ${cab.join(' | ')} |\n|${cab.map(() => '---').join('|')}|\n${linhas.map((l) => `| ${l.join(' | ')} |`).join('\n')}`;
 const ligacoes = (g) => { let s = ''; if (g.tubos.length) s += '\n**Tubos**\n\n' + tabela(['De', 'Para'], g.tubos.map(([a, b]) => [nomePonto(a), nomePonto(b)])) + '\n'; if (g.fios.length) s += '\n**Cabos**\n\n' + tabela(['De', 'Para'], g.fios.map(([a, b]) => [nomePonto(a), nomePonto(b)])) + '\n'; return s; };
 const elem = (c) => (c.par ? '( ' + c.par.map((r) => r.map(elem).join(' E ')).join(' OU ') + ' )' : `${{ na: '', nf: 'NÃO ', p: 'borda de ' }[c.t]}%${c.e}`.replace('%T', 'T').replace('%C', 'C'));
@@ -266,12 +268,15 @@ Com o painel solto, o 3D ocupa a tela inteira atrás dele. O lugar e o tamanho d
 | Para | Faça |
 |---|---|
 | Esconder os botões e as opções do 3D (vistas, ligar, multímetro, caixas de marcar, imagem) | botão **☰**, no canto de cima do 3D, ou tecla **B**. Fica só o **☰ Botões**; um clique traz tudo de volta |
+| Limpar o 3D de uma vez: botões, nomes das peças, dicas, a orelha do painel, a peça selecionada, o multímetro e a faixa do espelho | botão **Ocultar tudo**, no canto de baixo à esquerda do 3D, ou tecla **H**. Fica só o **Mostrar tudo**, no mesmo lugar |
 | Esconder os botões da barra do diagrama | o **☰** ao lado do título *Diagrama*. Ficam o título e o **Excluir (Del)** |
 | Recolher a paleta de símbolos | clique no título **Símbolos** |
 | Esconder o painel da esquerda | a orelha **◀ Painel** |
 | Dar a tela toda ao diagrama ou ao 3D | os três botões de tamanho, à direita das abas do painel de baixo |
 
-Um modo que esteja ligado (por exemplo *Ligar cabos no 3D*) continua aparecendo mesmo com os botões recolhidos, para você poder desligar. O que foi recolhido fica assim nas próximas vezes.
+![O 3D limpo, só com o botão Mostrar tudo](guia/tudo-oculto.jpg)
+
+Um modo que esteja ligado (por exemplo *Ligar cabos no 3D*) continua aparecendo mesmo com os botões recolhidos no ☰, para você poder desligar. Com **Ocultar tudo** some tudo, inclusive o modo ligado: é para ver ou mostrar no projetor, não para montar. O que foi recolhido ou ocultado fica assim nas próximas vezes.
 
 ### A imagem do 3D, de perto e de longe
 
@@ -556,8 +561,8 @@ O programa do gabarito 7 é uma **cadeia de passos**: cada passo é uma memória
 
 ## 13. Abrir, guardar e restaurar
 
-- **Pelo HUB**: cartão *Bancada didática de eletropneumática*, botão Iniciar. A tela abre na porta 3420. Não usa rede industrial nem IP.
-- **Sem o HUB**: dois cliques em \`INICIAR_SIMULADOR.bat\` ou direto em \`bancada-eletropneumatica.html\`. É um arquivo só, funciona sem internet e sem instalar nada.
+- **Pelo HUB**: cartão *Bancada didática de eletropneumática*, botão Iniciar. A tela abre na porta 3420. Não usa rede industrial nem IP. A realidade virtual no celular (item 15) usa mais uma porta, a 8420.
+- **Sem o HUB**: dois cliques em \`INICIAR_SIMULADOR.bat\` ou direto em \`bancada-eletropneumatica.html\`. É um arquivo só, funciona sem internet e sem instalar nada. Aberto assim, tudo funciona menos a realidade virtual: para ela, fora do HUB, use o \`INICIAR_COM_REALIDADE_VIRTUAL.bat\`.
 - **O que fica guardado** (no navegador): os componentes que estão na bancada (os do kit e os a mais), o lugar de cada símbolo no diagrama, o lugar e o tamanho da janela solta, o lugar de cada um, a forma dos tubos e dos cabos, tubos, cabos, programa Ladder, ajustes do regulador, das reguladoras, do KT1 e do pressostato, e as missões cumpridas. Ao reabrir, a fonte volta desligada e o ar fechado, como ao chegar numa bancada.
 - **Restaurar original** (botão do cartão no HUB): apaga tudo isso e volta à bancada limpa de fábrica.
 - **Contator WEG**: as medidas, a numeração dos terminais e o consumo da bobina são os do catálogo; a aparência (cores e detalhes da carcaça) foi modelada a partir dessas medidas e não foi conferida contra a peça real. Há um modelo só (CWB9-11-30C03 com BFB-22); outros blocos (BFB-11, BFB-40, laterais BLB) não estão na paleta.
@@ -580,6 +585,98 @@ O programa do gabarito 7 é uma **cadeia de passos**: cada passo é uma memória
 | A peça não sai do lugar quando arrasto | *Arrumar a bancada* desligado, ou a peça bateria em outra | ligar *Arrumar a bancada*; afastar a vizinha primeiro |
 | "Não achei lugar livre" ao pôr uma peça | placa ou quadro cheio | excluir o que não está em uso ou aproximar as peças |
 | Perdi a montagem | navegador diferente ou dados apagados | a montagem fica guardada por navegador; use os gabaritos para refazer |
+
+## 15. Realidade virtual no celular
+
+O botão **Realidade virtual**, na barra de botões do 3D, põe a pessoa dentro do laboratório: o celular, encaixado num óculos tipo VR Box, mostra a mesma bancada da tela do PC, ao vivo. Ela olha em volta, troca de lugar, anda e **aciona as botoeiras e as válvulas pelo olhar**. A turma acompanha pelo projetor (o espelho do óculos).
+
+![O laboratório visto de dentro: a bancada, o reservatório e o compressor](guia/vr-sala.jpg)
+
+### O que precisa
+
+- um celular (Android ou iPhone) no **mesmo Wi-Fi** do computador;
+- um óculos de encaixar o celular (VR Box, Cardboard e parecidos). Controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar;
+- o simulador **iniciado pelo HUB**. Fora do HUB, use o \`INICIAR_COM_REALIDADE_VIRTUAL.bat\` (precisa do Node.js, que o \`INSTALAR.bat\` instala). Aberto pelo \`INICIAR_SIMULADOR.bat\` ou com dois cliques no \`.html\`, o simulador funciona inteiro, menos a realidade virtual;
+- a **tela do simulador aberta e à vista no PC**. A simulação roda nessa tela, e é ela que conta ao celular o que está acontecendo. Se a janela for minimizada ou ficar em outra aba, a bancada congela no óculos;
+- as portas **3420** e **8420** liberadas no firewall do Windows (o \`INSTALAR.bat\` pergunta).
+
+### Como entrar
+
+1. Na tela do simulador, clique em **Realidade virtual**. Abre uma janela com um QR Code.
+2. Escolha **como a pessoa vai comandar**: *Pelo olhar* (sem controle) ou *Pelo controle Bluetooth*. A escolha vai dentro do QR Code.
+3. Em **O que o óculos pode fazer**, deixe a caixa marcada para a pessoa poder acionar. Desmarcada, o óculos só observa.
+4. Aponte a câmera do celular para o **QR Code** e abra o endereço.
+5. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular.
+6. Toque em **Entrar com o óculos**, deite o celular e encaixe no óculos. No iPhone, permita **Movimento e orientação** quando ele perguntar.
+
+![A janela do botão Realidade virtual, com o QR Code e as duas escolhas](guia/vr-janela.jpg)
+
+![A tela de preparo do celular](guia/vr-preparo.jpg)
+
+![Dentro do óculos: uma imagem para cada olho](guia/vr-olhos.jpg)
+
+### O menu do olhar (sem controle)
+
+Olhe para os seus pés: aparece um menu. Fique olhando um botão por 1 segundo para escolher. Levantou a cabeça, o menu some.
+
+${tabela(['Botão', 'O que faz'], [['Próximo ponto', 'leva ao próximo ponto de observação'], ['Painel', 'mostra ou oculta o painel de informações (ar, 24 V, CLP, cilindros, entradas e saídas, peças). Ele fica à esquerda: vire um pouco a cabeça para ler. Começa oculto'], ['Andar / Parar', 'anda na direção em que você olha, até escolher Parar. A pessoa não atravessa a bancada nem o compressor'], ['Recentrar', 'volta a pôr a bancada à sua frente'], ['Etiquetas', 'mostra ou oculta os avisos em cima do compressor, do Lubrefil, do CLP e da estação'], ['Pressão', 'pinta ou não os tubos pela pressão (com ar, azul-escuro), como a opção *Pressão nos tubos* da tela do PC']])}
+
+![O menu do olhar, aos pés](guia/vr-menu.jpg)
+
+### Pelo controle Bluetooth
+
+O joystick anda na direção do olhar e gira o corpo em saltos de 30°. Os quatro botões fazem, na ordem em que o controle os numera: próximo ponto, painel, **acionar o que está na mira** e recentrar. No teclado do computador (botão *Ver sem óculos*): setas ou W A S D andam, Enter troca de ponto, P painel, F aciona, R recentra, E etiquetas e M pressão.
+
+Cada modelo de controle numera os botões de um jeito, e nenhum foi testado aqui. Nos *Ajustes do óculos e do controle*, na tela de preparo do celular, a última linha mostra o que o seu controle manda quando você aperta cada botão.
+
+### Acionar pelo olhar
+
+1. Vá a um ponto perto do que quer acionar (*Quadro elétrico* para as botoeiras, *Placa pneumática* para as válvulas) ou ande até lá. Funciona até 1,9 m da peça.
+2. **Olhe para a peça.** Aparecem em cima dela os **botões do olhar**, um para cada acionamento, na mesma ordem em que estão na peça.
+3. **Olhe para um deles e fique olhando.** A barra verde enche em 0,9 s e o acionamento acontece. Na tela do PC aparece um aviso de quem mexeu.
+
+Os botões de verdade ficam muito juntos para mirar com a cabeça (as colunas do módulo de botoeiras têm 75 mm). Por isso os botões do olhar aparecem maiores e afastados um do outro. Olhar direto para a peça não aciona nada.
+
+${tabela(['Na bancada', 'Botão do olhar', 'O que acontece'], [['Botão pulsador (S1, S2, 1S1…)', '*S1: apertar*', 'fica **apertado enquanto você olha**; tirou o olhar, solta. O toque mais curto dura 0,4 s, para o CLP e o selo enxergarem'], ['Chave 0–1 (S3)', '*S3: girar para 1*', 'troca de posição e **fica**; olhar de novo volta para 0'], ['Emergência (S0)', '*S0: EMERGÊNCIA*', 'aciona em **0,5 s** (tem de ser rápido) e fica travada; *S0: soltar* destrava em 0,9 s'], ['Acionamento manual de válvula solenoide', '*1V1: manual*', 'aciona **enquanto você olha** (a válvula precisa de ar na via 1). A válvula de dois solenoides mostra dois botões: *manual 14* e *manual 12*']])}
+
+**O óculos não faz mais do que isso.** Pôr e tirar peças, ligar tubos e cabos, ligar a fonte, o compressor e o ar, ajustar regulador e reguladoras e programar o Ladder continuam só na tela do PC. E a caixa **O que o óculos pode fazer**, na janela do QR Code, desliga tudo na hora: os botões do olhar somem e o óculos volta a só observar.
+
+Se o celular perder o Wi-Fi com um botão apertado, o simulador solta o botão sozinho em 1 segundo.
+
+![Olhando para o módulo de botoeiras: os botões do olhar S0 a S3](guia/vr-botoes.jpg)
+
+![O S1 apertado pelo olhar](guia/vr-apertado.jpg)
+
+![O acionamento manual da válvula 1V1](guia/vr-valvula.jpg)
+
+### Pontos de observação
+
+${tabela(['Nº', 'Ponto', 'O que se vê', 'Altura dos olhos'], PONTOS_VR.map((p, i) => [i + 1, p[0], p[1], p[2]]))}
+
+Nos pontos junto da bancada a pessoa fica um pouco inclinada sobre a mesa, como quem trabalha ali. A altura dos olhos em pé se ajusta na tela de preparo do celular.
+
+### O espelho do óculos
+
+Com alguém de óculos, aparece na barra o botão **Ver o que o óculos vê**. A tela do PC passa a mostrar o 3D da cabeça dessa pessoa, ao vivo, para a turma acompanhar no projetor. A faixa *Espelho do óculos* diz em que ponto ela está e o que está apertando. **Sair do espelho** (ou qualquer botão de vista) devolve a câmera de antes. Com dois óculos ou mais, a faixa deixa escolher qual mostrar.
+
+![O espelho do óculos na tela do PC](guia/vr-espelho.jpg)
+
+### Problemas na realidade virtual
+
+${tabela(['O que acontece', 'O que fazer'], [['O celular não abre o endereço', 'conferir se está no mesmo Wi-Fi; escolher outro endereço na lista da janela; liberar a porta 8420 no firewall (`INSTALAR.bat`). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, usar um roteador próprio'], ['Aparece "a conexão não é particular"', 'é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site)'], ['A tela de preparo fica em "Esperando a tela do simulador"', 'abrir o simulador no computador (pelo HUB ou pelo `INICIAR_COM_REALIDADE_VIRTUAL.bat`) e deixar a tela dele à vista'], ['A bancada congela no óculos', 'a tela do simulador foi minimizada ou ficou em outra aba do navegador. Deixe-a à vista no PC'], ['Abre, mas a imagem não acompanha a cabeça', 'a página foi aberta por `http://` (digitada à mão). Usar o QR Code. No iPhone, permitir "Movimento e orientação" quando perguntar'], ['Vejo duas imagens que não fecham', 'Ajustes → distância entre as lentes'], ['Os botões do olhar não aparecem', 'chegar mais perto da peça (até 1,9 m) e olhar para ela; conferir a caixa *O que o óculos pode fazer* na janela do QR Code'], ['A janela diz que a realidade virtual não iniciou', 'a porta 8420 está em uso por outro programa; a janela mostra o motivo'], ['"Outra janela deste simulador já está mostrando a bancada"', 'o simulador está aberto em duas janelas do navegador. Feche uma']])}
+
+### O que é aproximação na realidade virtual
+
+- não há correção da distorção das lentes, e o campo de visão é estimado pelo tamanho da tela do celular (há ajuste manual);
+- a cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera;
+- o óculos mostra a bancada com o atraso da rede. A tela do PC publica o estado 20 vezes por segundo e o desenho é mais rápido que isso: movimento muito rápido pode parecer menos liso no óculos do que na tela. O atraso não foi medido numa rede Wi-Fi de verdade;
+- no óculos a imagem é mais simples que na tela do PC: sem a sombra de contato, e com sombras menores. Com *Imagem leve* (celular mais fraco), sem sombras;
+- os nomes em cima de cada peça (os da tela do PC) não aparecem no óculos; no lugar deles há quatro etiquetas e o painel;
+- a sala (teto, paredes e porta) existe só para quem olha de dentro. Nas vistas normais da tela do PC ela não aparece;
+- nos pontos junto da bancada a pessoa aparece inclinada sobre a mesa; o corpo dela não é desenhado;
+- os tempos do olhar (0,9 s para acionar, 0,5 s para a emergência, 1,1 s no menu) saíram de teste automático, não de gente usando.
+
+**Não foi testado** com celular, óculos e controle de verdade, nem em iPhone, nem no Windows (o \`INICIAR_COM_REALIDADE_VIRTUAL.bat\`, o \`INSTALAR.bat\` e a regra do firewall para a porta 8420), nem dentro do HUB, nem numa rede Wi-Fi real. Passou nos testes automáticos com um celular emulado.
 `;
 fs.writeFileSync(path.join(__dirname, '..', 'GUIA.md'), md);
 console.log(`GUIA.md escrito: ${md.split('\n').length} linhas, ${(md.match(/!\[/g) || []).length} figuras`);

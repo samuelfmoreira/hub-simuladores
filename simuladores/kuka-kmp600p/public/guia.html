@@ -1,0 +1,2252 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<script>/* [HUB] Restaurar original */ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) {}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Guia · KUKA KMP 600P</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="css/guia.css"></head>
+<body><main class="g-body"><h1 id="kuka-kmp-600p-com-kukaamr-fleet-guia-passo-a-passo">KUKA KMP 600P com KUKA.AMR Fleet: guia passo a passo</h1>
+<p>Um robô móvel autônomo (AMR) KUKA KMP 600P trabalha numa fábrica em 3D. Você programa o CLP que conversa com o gerenciador de frota: as chamadas do robô, a liberação de cada estação, a porta automática e o muting da célula.</p>
+<p><img alt="A fábrica com o AMR levando um contentor" src="guia/01-visao-geral.jpg" /></p>
+<p><strong>Para quem é:</strong> quem vai programar o CLP (CODESYS) e quer entender como um AMR real se integra a uma fábrica. O robô, a segurança e o Fleet seguem os manuais da KUKA. O programa do CLP é com você.</p>
+<p>Versão do simulador: 1.3.0. Fontes: <em>Série KMP 600P, instruções de operação (BA KMP 600P series V1, 20.01.2026)</em> e <em>KUKA.AMR Fleet 2.16 (V1, 06.08.2026)</em>.</p>
+<h2 id="1-o-robo-em-uma-pagina">1. O robô em uma página</h2>
+<p><img alt="A KMP 600P na estação de carregamento, vista de frente" src="guia/02-kmp-frente.jpg" /></p>
+<p>A KMP 600P é uma plataforma diferencial: duas rodas de acionamento no centro e quatro rodízios. Ela anda para a frente, de ré e gira no lugar. Entra embaixo do rack, levanta 80 mm e leva.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Dado do manual</th>
+<th>Valor</th>
+<th>Onde aparece no simulador</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dimensões</td>
+<td>980 × 686 × 270 mm, 163 kg</td>
+<td>modelo 3D em escala</td>
+</tr>
+<tr>
+<td>Carga</td>
+<td>600 kg</td>
+<td>massa de cada rack na aba Bancada</td>
+</tr>
+<tr>
+<td>Velocidade</td>
+<td>2,0 m/s sem carga · 1,5 m/s com carga</td>
+<td>limite automático pela detecção de carga</td>
+</tr>
+<tr>
+<td>Aceleração</td>
+<td>0,8 m/s² sem carga · 0,6 m/s² com carga</td>
+<td>rampas do movimento</td>
+</tr>
+<tr>
+<td>Giro</td>
+<td>35 °/s</td>
+<td>giro no lugar em cada curva</td>
+</tr>
+<tr>
+<td>Elevação</td>
+<td>80 mm em 3 s</td>
+<td>"Atenção, levantando"</td>
+</tr>
+<tr>
+<td>Precisão por código QR</td>
+<td>±5 mm e ±0,5°</td>
+<td>parada nos nós</td>
+</tr>
+<tr>
+<td>Bateria</td>
+<td>LiFePO4, 48 V, 24 Ah, 1152 Wh</td>
+<td>aba AMR e touchscreen</td>
+</tr>
+<tr>
+<td>Autonomia</td>
+<td>8,5 h sem carga · 5,5 h com carga plena</td>
+<td>consumo da bateria</td>
+</tr>
+<tr>
+<td>Recarga</td>
+<td>12 A, menos de 2 h</td>
+<td>estação de carregamento</td>
+</tr>
+<tr>
+<td>Segurança</td>
+<td>2 scanners a laser (360°), câmeras 3D, 4 botões de emergência, para-choque</td>
+<td>campos de proteção desenhados no piso</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="A traseira da KMP: painel de operação, porta de carregamento e os dois botões de emergência" src="guia/03-kmp-tras.jpg" /></p>
+<p>O que cada parte faz:</p>
+<ul>
+<li><strong>Scanners a laser</strong> (cantos dianteiro esquerdo e traseiro direito): enxergam um plano a 170 mm do piso. Se algo entra no campo de proteção, a KMP para.</li>
+<li><strong>Câmeras 3D</strong> (frente e traseira): enxergam obstáculos até 4 m. A KMP reduz a velocidade antes de o campo ser violado.</li>
+<li><strong>Câmera voltada para baixo</strong>: lê os códigos QR do piso. É assim que ela sabe onde está.</li>
+<li><strong>Câmera voltada para cima</strong>: lê o código QR embaixo do rack e confere se é o rack certo.</li>
+<li><strong>Interruptores de proximidade na placa de carga</strong>: sentem a chapa metálica do rack. Com carga, o limite cai para 1,5 m/s e os campos mudam.</li>
+<li><strong>Fitas de LED nos quatro lados</strong>: mostram o estado (tabela na seção 9).</li>
+</ul>
+<p><img alt="Vista de cima: a placa de carga com a câmera no centro e os interruptores de proximidade" src="guia/03b-kmp-cima.jpg" /></p>
+<h2 id="2-a-fabrica-e-os-processos">2. A fábrica e os processos</h2>
+<p><img alt="Mapa de nós do layout M001" src="guia/mapa.svg" /></p>
+<p>O AMR navega por <strong>códigos QR de piso</strong>. Cada nó tem um número, um código no Fleet (<code>M001-A001-25</code>) e um código QR com a coordenada em milímetros (<code>12400AA3750</code>, como no manual da KMP, 5.7). Entre os nós há códigos QR a cada 1,2 m.</p>
+<p>Quatro processos usam o mesmo robô:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Processo</th>
+<th>O que acontece</th>
+<th>Fluxo de trabalho</th>
+<th>O que o CLP faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Linha de montagem</strong> (LM1)</td>
+<td>A esteira traz uma carcaça de bomba a cada 8 s. No posto 1 o robô KR 10 coloca a tampa do kit, no posto 2 a parafusadeira automática de 4 fusos aperta os parafusos, no posto 3 a câmera confere. Cada produto consome um kit do rack. Um rack dura 12 min.</td>
+<td><strong>W01</strong>: leva o rack vazio ao supermercado e traz um cheio</td>
+<td>chama o AMR, destrava o rack, para a esteira sem kit</td>
+</tr>
+<tr>
+<td><strong>Injetora</strong> (INJ1)</td>
+<td>Um ciclo de 12 s por tampa. O molde abre, o robô cartesiano de extração tira a peça (3 s) e a solta na esteira de saída (2 s), que descarrega no contentor. Ele enche em 12 min.</td>
+<td><strong>W02</strong>: leva o contentor cheio à expedição e traz um vazio</td>
+<td>chama o AMR, para a injetora e espera a esteira esvaziar</td>
+</tr>
+<tr>
+<td><strong>Célula robotizada</strong> (CEL1)</td>
+<td>O robô GP25, com garra dupla, pega a peça bruta na bandeja, troca pela pronta na morsa do centro de usinagem e devolve a pronta no mesmo ninho (12 s). A máquina usina 33 s. Uma bandeja de 16 peças dura 12 min.</td>
+<td><strong>W03</strong>: troca a bandeja vazia por uma cheia</td>
+<td>chama o AMR, põe o robô em casa, faz o muting da cortina</td>
+</tr>
+<tr>
+<td><strong>Porta automática</strong> (PT1)</td>
+<td>Separa a produção da expedição. Abre em 3 s.</td>
+<td>no caminho do W02</td>
+<td>abre, confirma aberta, fecha com o vão livre</td>
+</tr>
+</tbody>
+</table></div>
+<p>Há um quinto processo que não depende do AMR nem do CLP: a <strong>bancada colaborativa BC1</strong>, perto da parede sul. Nela o robô UR5e aparafusa 4 bombas por vez (16 parafusos em 28 s) e espera a troca das peças. Cada robô tem o seu processo e o seu espaço: o KR 10 fica na linha, o GP25 na célula, a 4 m dele, e o UR5e na bancada, a 10 m da linha.</p>
+<p>O supermercado repõe um rack vazio em 20 s e a expedição esvazia um contentor em 25 s. Na fábrica real isso é trabalho dos operadores de logística.</p>
+<h3 id="os-robos-dos-processos">Os robôs dos processos</h3>
+<p>Além do AMR, quatro robôs trabalham na fábrica. Os três articulados são os mesmos modelos dos simuladores de robô do HUB (as malhas de código aberto dos fabricantes). Use os botões <strong>GP25</strong>, <strong>KR 10</strong>, <strong>UR5e</strong> e <strong>Extração</strong> no alto da cena para ver cada um de perto.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Robô</th>
+<th>Onde</th>
+<th>O que faz</th>
+<th>Quem manda nele</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R-01</strong>, Yaskawa MOTOMAN GP25 (25 kg, 1,73 m)</td>
+<td>célula, sobre pedestal, dentro do gradil</td>
+<td>troca a peça na morsa com a garra dupla: a garra A leva a bruta, a garra B traz a pronta</td>
+<td><code>CEL_RoboHabilita</code>. Para na hora com a cortina de luz interrompida sem muting ou com emergência</td>
+</tr>
+<tr>
+<td><strong>R-02</strong>, KUKA KR 10 R1100-2 (10 kg, 1,1 m)</td>
+<td>posto 1 da linha, enclausurado em policarbonato</td>
+<td>pega a tampa no alimentador vibratório com a ventosa e coloca na carcaça com a esteira andando</td>
+<td>a esteira (<code>LM_EsteiraLiga</code>) e a presença de kit no rack</td>
+</tr>
+<tr>
+<td><strong>R-03</strong>, Universal Robots UR5e (5 kg, 0,85 m)</td>
+<td>bancada colaborativa BC1, perto da parede sul, sem gradil por ser colaborativo</td>
+<td>aperta os 4 parafusos de cada uma das 4 bombas da bancada; o alimentador sopra os parafusos pela mangueira</td>
+<td>controlador próprio: roda sozinho, sem ligação com o CLP nem com o AMR</td>
+</tr>
+<tr>
+<td><strong>X-01</strong>, cartesiano de 3 eixos</td>
+<td>em cima da injetora</td>
+<td>entra no molde aberto, tira a tampa com ventosas e solta na esteira de saída</td>
+<td>o ciclo da injetora (<code>INJ_Habilita</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="O GP25 (R-01) trocando a peça no centro de usinagem" src="guia/12c-robo.jpg" /></p>
+<p><img alt="O KR 10 (R-02) colocando a tampa com a esteira em movimento" src="guia/10b-scara.jpg" /></p>
+<p><img alt="O UR5e (R-03) aparafusando na bancada colaborativa BC1, sem gradil" src="guia/10c-cobot.jpg" /></p>
+<p><img alt="O robô de extração (X-01) dentro do molde aberto" src="guia/11c-extracao.jpg" /></p>
+<p>O que é modelo e o que é desenho: o núcleo calcula as fases e os tempos (a peça fica 3 s com o X-01, o R-01 leva 12 s por troca, o produto ganha a tampa ao passar pelo posto 1). O movimento dos eixos na tela segue essas fases, com a cinemática de cada robô. Aqui eles não têm programa próprio para editar: quem você programa é o CLP. Para programar o KR 10, o GP25 ou o UR5e, abra o simulador de cada um no HUB. Garras, ventosa, parafusadeira e o X-01 são desenho deste simulador. A origem e a licença de cada modelo estão em <code>public/modelos/LEIA-ME.txt</code>.</p>
+<p>A caixa <strong>Qualidade</strong>, no alto da cena, liga a sombra de contato (oclusão de ambiente). Se o computador ficar lento, ela se desliga sozinha.</p>
+<p>No piso, tudo o que foi desenhado (postos, bancada colaborativa, gabinete do robô, secador, estantes, porta-paletes) existe também para os scanners do AMR.</p>
+<p><img alt="A linha de montagem com o rack de kits ao lado do posto" src="guia/10-linha.jpg" /></p>
+<p><img alt="A injetora descarregando no contentor, com o AMR embaixo" src="guia/11b-injetora-rack.jpg" /></p>
+<p><img alt="O AMR entrando na célula com o muting da cortina de luz ativo" src="guia/12-celula.jpg" /></p>
+<p><img alt="A porta automática aberta para o AMR passar com o contentor" src="guia/09b-porta-rack.jpg" /></p>
+<p><strong>Números que valem decorar</strong> (medidos no simulador, com o programa de exemplo):</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Fluxo</th>
+<th>Tempo</th>
+<th>Distância</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W01 · abastecer a linha</td>
+<td>178 s</td>
+<td>62 m</td>
+</tr>
+<tr>
+<td>W02 · retirar o produto da injetora</td>
+<td>180 s</td>
+<td>59 m</td>
+</tr>
+<tr>
+<td>W03 · abastecer a célula</td>
+<td>182 s</td>
+<td>66 m</td>
+</tr>
+</tbody>
+</table></div>
+<p>Os três juntos somam uns 9 minutos e cada estação pede o robô a cada 12 minutos. Um AMR dá conta, mas com pouca folga. Em 30 minutos de produção o simulador mediu 176 produtos montados, 100 peças injetadas, 34 peças na célula, 6 jobs completos e a linha parada 387 s (22 % do tempo, durante as trocas de rack).</p>
+<h3 id="tabela-de-nos">Tabela de nós</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nó</th>
+<th>Código no Fleet</th>
+<th>Código QR de piso</th>
+<th>X (mm)</th>
+<th>Y (mm)</th>
+<th>O que é</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>M001-A001-1</code></td>
+<td><code>5000AA8000</code></td>
+<td>5000</td>
+<td>8000</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>M001-A001-2</code></td>
+<td><code>9500AA8000</code></td>
+<td>9500</td>
+<td>8000</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>M001-A001-3</code></td>
+<td><code>12400AA8000</code></td>
+<td>12400</td>
+<td>8000</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>M001-A001-4</code></td>
+<td><code>16400AA8000</code></td>
+<td>16400</td>
+<td>8000</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>M001-A001-5</code></td>
+<td><code>17800AA8000</code></td>
+<td>17800</td>
+<td>8000</td>
+<td>Espera da porta (produção)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>M001-A001-6</code></td>
+<td><code>20400AA8000</code></td>
+<td>20400</td>
+<td>8000</td>
+<td>Espera da porta (expedição)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>M001-A001-7</code></td>
+<td><code>22800AA8000</code></td>
+<td>22800</td>
+<td>8000</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>M001-A001-8</code></td>
+<td><code>5000AA12000</code></td>
+<td>5000</td>
+<td>12000</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>9 · <strong>PK1</strong></td>
+<td><code>M001-A001-9</code></td>
+<td><code>5000AA14200</code></td>
+<td>5000</td>
+<td>14200</td>
+<td>Espera (standby)</td>
+</tr>
+<tr>
+<td>10 · <strong>CH1</strong></td>
+<td><code>M001-A001-10</code></td>
+<td><code>2900AA12000</code></td>
+<td>2900</td>
+<td>12000</td>
+<td>Estação de carregamento</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>M001-A001-11</code></td>
+<td><code>3000AA3600</code></td>
+<td>3000</td>
+<td>3600</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>M001-A001-12</code></td>
+<td><code>4600AA3600</code></td>
+<td>4600</td>
+<td>3600</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>M001-A001-13</code></td>
+<td><code>6200AA3600</code></td>
+<td>6200</td>
+<td>3600</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>M001-A001-14</code></td>
+<td><code>7800AA3600</code></td>
+<td>7800</td>
+<td>3600</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>M001-A001-15</code></td>
+<td><code>9500AA3600</code></td>
+<td>9500</td>
+<td>3600</td>
+<td>corredor</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>M001-A001-16</code></td>
+<td><code>12400AA5700</code></td>
+<td>12400</td>
+<td>5700</td>
+<td>Espera da linha</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>M001-A001-17</code></td>
+<td><code>16400AA6700</code></td>
+<td>16400</td>
+<td>6700</td>
+<td>Espera da célula</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>M001-A001-18</code></td>
+<td><code>12400AA10500</code></td>
+<td>12400</td>
+<td>10500</td>
+<td>Espera da injetora</td>
+</tr>
+<tr>
+<td>21 · <strong>SM1</strong></td>
+<td><code>M001-A001-21</code></td>
+<td><code>3000AA1700</code></td>
+<td>3000</td>
+<td>1700</td>
+<td>Supermercado · kits 1</td>
+</tr>
+<tr>
+<td>22 · <strong>SM2</strong></td>
+<td><code>M001-A001-22</code></td>
+<td><code>4600AA1700</code></td>
+<td>4600</td>
+<td>1700</td>
+<td>Supermercado · kits 2</td>
+</tr>
+<tr>
+<td>23 · <strong>SM3</strong></td>
+<td><code>M001-A001-23</code></td>
+<td><code>6200AA1700</code></td>
+<td>6200</td>
+<td>1700</td>
+<td>Supermercado · peças 1</td>
+</tr>
+<tr>
+<td>24 · <strong>SM4</strong></td>
+<td><code>M001-A001-24</code></td>
+<td><code>7800AA1700</code></td>
+<td>7800</td>
+<td>1700</td>
+<td>Supermercado · peças 2</td>
+</tr>
+<tr>
+<td>25 · <strong>LM1</strong></td>
+<td><code>M001-A001-25</code></td>
+<td><code>12400AA3750</code></td>
+<td>12400</td>
+<td>3750</td>
+<td>Linha de montagem</td>
+</tr>
+<tr>
+<td>26 · <strong>CEL1</strong></td>
+<td><code>M001-A001-26</code></td>
+<td><code>16400AA4000</code></td>
+<td>16400</td>
+<td>4000</td>
+<td>Célula robotizada</td>
+</tr>
+<tr>
+<td>27 · <strong>INJ1</strong></td>
+<td><code>M001-A001-27</code></td>
+<td><code>12400AA12800</code></td>
+<td>12400</td>
+<td>12800</td>
+<td>Injetora</td>
+</tr>
+<tr>
+<td>28 · <strong>EXP1</strong></td>
+<td><code>M001-A001-28</code></td>
+<td><code>22800AA5400</code></td>
+<td>22800</td>
+<td>5400</td>
+<td>Expedição 1</td>
+</tr>
+<tr>
+<td>29 · <strong>EXP2</strong></td>
+<td><code>M001-A001-29</code></td>
+<td><code>22800AA10600</code></td>
+<td>22800</td>
+<td>10600</td>
+<td>Expedição 2</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-quem-e-quem-na-rede">3. Quem é quem na rede</h2>
+<p><img alt="Arquitetura: CLP servidor, Fleet cliente, AMR e API" src="guia/rede.svg" /></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Equipamento</th>
+<th>IP</th>
+<th>Papel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CODESYS (CLP)</td>
+<td>192.168.100.10</td>
+<td><strong>servidor</strong> Modbus TCP, porta 502 (Modbus TCP Slave Device)</td>
+</tr>
+<tr>
+<td>KUKA.AMR Fleet (este simulador)</td>
+<td>cliente, sem IP próprio</td>
+<td><strong>cliente</strong> Modbus TCP: escreve os bits e as palavras, lê as saídas do CLP</td>
+</tr>
+</tbody>
+</table></div>
+<p>No Fleet de verdade, quem fala com CLPs, portas e elevadores é o serviço <strong>ECS</strong>. Ele é o mestre (cliente) Modbus e o CLP é o escravo (servidor). A leitura é periódica: o padrão é 1000 ms e o mínimo é 200 ms (manual do Fleet, 5.14.6.1). O simulador usa 200 ms.</p>
+<p>Isso tem uma consequência prática: <strong>um pulso de 20 ms no CLP o Fleet não vê</strong>. Todo sinal para o Fleet precisa durar mais que a varredura. O programa de exemplo memoriza a chamada até o robô chegar.</p>
+<h2 id="4-o-padrao-que-se-repete-pede-libera">4. O padrão que se repete: pede → libera</h2>
+<p><img alt="Diagrama de tempo do pedido e da liberação" src="guia/pede-libera.svg" /></p>
+<p>Antes de entrar numa zona controlada pelo CLP, o AMR para no <strong>nó de espera</strong> e o Fleet sobe um pedido. O CLP prepara a estação e responde com a liberação. O pedido fica em 1 enquanto o AMR estiver na zona e cai quando ele sai.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Zona</th>
+<th>Nó de espera</th>
+<th>O Fleet pede</th>
+<th>O CLP prepara</th>
+<th>O CLP libera</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Porta</td>
+<td>5 ou 6</td>
+<td><code>AMR_PedePorta</code></td>
+<td>abre a porta até <code>PT_FC_Aberta</code></td>
+<td><code>Libera_Porta</code></td>
+</tr>
+<tr>
+<td>Linha</td>
+<td>16</td>
+<td><code>AMR_PedeLinha</code></td>
+<td>solta a trava do rack (<code>LM_Trava</code> = 0)</td>
+<td><code>Libera_Linha</code></td>
+</tr>
+<tr>
+<td>Injetora</td>
+<td>18</td>
+<td><code>AMR_PedeInjetora</code></td>
+<td>para a injetora e espera 6 s</td>
+<td><code>Libera_Injetora</code></td>
+</tr>
+<tr>
+<td>Célula</td>
+<td>17</td>
+<td><code>AMR_PedeCelula</code></td>
+<td>robô em casa e <code>CEL_Muting</code> = 1</td>
+<td><code>Libera_Celula</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Enquanto a liberação não vem, o job fica em <strong>Waiting (25)</strong> e a mensagem diz qual sinal falta. O AMR não entra sozinho.</p>
+<p>O que acontece quando o programa erra (é assim que se aprende):</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Erro no programa</th>
+<th>O que o simulador mostra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Liberar a porta antes de ela abrir toda</td>
+<td>o scanner vê a folha: fita roxa, AMR parado diante da porta</td>
+</tr>
+<tr>
+<td>Fechar a porta sem olhar a fotocélula</td>
+<td>"A porta fechou sobre o AMR": porta em falha até o reset em S3</td>
+</tr>
+<tr>
+<td>Liberar a linha com o rack travado</td>
+<td>erro de elevação no AMR, job em aviso (50), precisa de reset e "Recuperar"</td>
+</tr>
+<tr>
+<td>Liberar a injetora com a esteira cheia</td>
+<td>peças caem no chão (indicador na aba Bancada)</td>
+</tr>
+<tr>
+<td>Liberar a célula sem muting</td>
+<td>a cortina de luz atua, o robô da célula para e a torre fica vermelha</td>
+</tr>
+<tr>
+<td>Habilitar o robô com o AMR dentro da célula</td>
+<td>aviso de condição insegura no diário</td>
+</tr>
+<tr>
+<td>Pulso de chamada curto demais</td>
+<td>o Fleet não vê e nenhum job é criado</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Fluxo W01 medido no simulador" src="guia/g-w01.png" /></p>
+<p>No gráfico: o B1 memoriza <code>Chama_Linha</code>. O AMR chega ao nó 16 aos 33 s e sobe <code>AMR_PedeLinha</code>. O CLP solta a trava, espera 1 s e libera. A esteira para porque o rack vai sair. O AMR volta com o rack cheio aos 167 s, pede de novo e entra. Quando ele sai, o pedido cai, a trava fecha e a esteira religa.</p>
+<h2 id="5-mapa-de-dados-variaveis-e-enderecos">5. Mapa de dados: variáveis e endereços</h2>
+<p>São 60 variáveis, <strong>uma por sinal, cada uma no seu endereço</strong>. Não há vetores nem REAL. O que tem casa decimal viaja como inteiro × 100 (8650 = 86,50 %).</p>
+<p>No CODESYS, o Modbus TCP Slave Device põe as áreas em sequência:</p>
+<ul>
+<li>Holding registers em <code>%IW0</code>. Coils logo depois, a partir de <code>%IX20.0</code>.</li>
+<li>Input registers em <code>%QW0</code>. Discrete inputs logo depois, a partir de <code>%QX2.0</code>.</li>
+</ul>
+<h3 id="simulador-clp-bits-coils-o-simulador-escreve-com-fc15">Simulador → CLP: bits (coils, o simulador escreve com FC15)</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Variável</th>
+<th>Tipo</th>
+<th>Modbus</th>
+<th>CODESYS</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>S1_Liga</code></td>
+<td>BOOL</td>
+<td>coil 0 (00001)</td>
+<td><code>%IX20.0</code></td>
+<td>Botoeira S1 liga o sistema (NA): 1 enquanto pressionada</td>
+</tr>
+<tr>
+<td><code>S2_Desliga_NF</code></td>
+<td>BOOL</td>
+<td>coil 1 (00002)</td>
+<td><code>%IX20.1</code></td>
+<td>Botoeira S2 desliga (NF): 1 em repouso, 0 pressionada</td>
+</tr>
+<tr>
+<td><code>S3_Reset</code></td>
+<td>BOOL</td>
+<td>coil 2 (00003)</td>
+<td><code>%IX20.2</code></td>
+<td>Botoeira S3 reset de falhas (NA)</td>
+</tr>
+<tr>
+<td><code>S0_Emerg_NF</code></td>
+<td>BOOL</td>
+<td>coil 3 (00004)</td>
+<td><code>%IX20.3</code></td>
+<td>Emergência geral S0 (NF): 1 destravada, 0 acionada</td>
+</tr>
+<tr>
+<td><code>B1_Chama_Linha</code></td>
+<td>BOOL</td>
+<td>coil 4 (00005)</td>
+<td><code>%IX20.4</code></td>
+<td>Botoeira de chamada do AMR no posto da linha (NA)</td>
+</tr>
+<tr>
+<td><code>B2_Chama_Injetora</code></td>
+<td>BOOL</td>
+<td>coil 5 (00006)</td>
+<td><code>%IX20.5</code></td>
+<td>Botoeira de chamada do AMR na injetora (NA)</td>
+</tr>
+<tr>
+<td><code>B3_Chama_Celula</code></td>
+<td>BOOL</td>
+<td>coil 6 (00007)</td>
+<td><code>%IX20.6</code></td>
+<td>Botoeira de chamada do AMR na célula (NA)</td>
+</tr>
+<tr>
+<td><code>LM_RackPresente</code></td>
+<td>BOOL</td>
+<td>coil 7 (00008)</td>
+<td><code>%IX20.7</code></td>
+<td>Sensor: rack de kits apoiado na vaga da linha</td>
+</tr>
+<tr>
+<td><code>LM_NivelBaixo</code></td>
+<td>BOOL</td>
+<td>coil 8 (00009)</td>
+<td><code>%IX21.0</code></td>
+<td>Rack da linha com menos de 15 % de kits</td>
+</tr>
+<tr>
+<td><code>INJ_RackPresente</code></td>
+<td>BOOL</td>
+<td>coil 9 (00010)</td>
+<td><code>%IX21.1</code></td>
+<td>Sensor: contentor apoiado na vaga da injetora</td>
+</tr>
+<tr>
+<td><code>INJ_RackCheio</code></td>
+<td>BOOL</td>
+<td>coil 10 (00011)</td>
+<td><code>%IX21.2</code></td>
+<td>Sensor de nível alto do contentor (95 % ou mais)</td>
+</tr>
+<tr>
+<td><code>CEL_RackPresente</code></td>
+<td>BOOL</td>
+<td>coil 11 (00012)</td>
+<td><code>%IX21.3</code></td>
+<td>Sensor: carro-bandeja apoiado na vaga da célula</td>
+</tr>
+<tr>
+<td><code>CEL_RackVazio</code></td>
+<td>BOOL</td>
+<td>coil 12 (00013)</td>
+<td><code>%IX21.4</code></td>
+<td>Bandeja sem peças (o robô da célula não tem o que pegar)</td>
+</tr>
+<tr>
+<td><code>CEL_RoboEmCasa</code></td>
+<td>BOOL</td>
+<td>coil 13 (00014)</td>
+<td><code>%IX21.5</code></td>
+<td>Robô da célula parado na posição de casa (fora do caminho do AMR)</td>
+</tr>
+<tr>
+<td><code>CEL_Cortina_OK</code></td>
+<td>BOOL</td>
+<td>coil 14 (00015)</td>
+<td><code>%IX21.6</code></td>
+<td>Cortina de luz da entrada (NF): 1 livre ou em muting, 0 interrompida</td>
+</tr>
+<tr>
+<td><code>PT_FC_Aberta</code></td>
+<td>BOOL</td>
+<td>coil 15 (00016)</td>
+<td><code>%IX21.7</code></td>
+<td>Fim de curso: porta totalmente aberta</td>
+</tr>
+<tr>
+<td><code>PT_FC_Fechada</code></td>
+<td>BOOL</td>
+<td>coil 16 (00017)</td>
+<td><code>%IX22.0</code></td>
+<td>Fim de curso: porta totalmente fechada</td>
+</tr>
+<tr>
+<td><code>PT_Fotocelula_OK</code></td>
+<td>BOOL</td>
+<td>coil 17 (00018)</td>
+<td><code>%IX22.1</code></td>
+<td>Fotocélula do vão (NF): 1 vão livre, 0 algo embaixo da porta</td>
+</tr>
+<tr>
+<td><code>AMR_PedeLinha</code></td>
+<td>BOOL</td>
+<td>coil 18 (00019)</td>
+<td><code>%IX22.2</code></td>
+<td>Fleet: o AMR quer entrar na vaga da linha (fica em 1 até ele sair)</td>
+</tr>
+<tr>
+<td><code>AMR_PedeInjetora</code></td>
+<td>BOOL</td>
+<td>coil 19 (00020)</td>
+<td><code>%IX22.3</code></td>
+<td>Fleet: o AMR quer entrar na vaga da injetora (fica em 1 até ele sair)</td>
+</tr>
+<tr>
+<td><code>AMR_PedeCelula</code></td>
+<td>BOOL</td>
+<td>coil 20 (00021)</td>
+<td><code>%IX22.4</code></td>
+<td>Fleet: o AMR quer entrar na célula (fica em 1 até ele sair)</td>
+</tr>
+<tr>
+<td><code>AMR_PedePorta</code></td>
+<td>BOOL</td>
+<td>coil 21 (00022)</td>
+<td><code>%IX22.5</code></td>
+<td>Fleet: o AMR quer atravessar a porta (fica em 1 até ele passar)</td>
+</tr>
+<tr>
+<td><code>AMR_Disponivel</code></td>
+<td>BOOL</td>
+<td>coil 22 (00023)</td>
+<td><code>%IX22.6</code></td>
+<td>AMR em automático, localizado, sem erro e com bateria para aceitar missão</td>
+</tr>
+<tr>
+<td><code>AMR_Falha</code></td>
+<td>BOOL</td>
+<td>coil 23 (00024)</td>
+<td><code>%IX22.7</code></td>
+<td>AMR em estado anormal (status 7 do Fleet): emergência, para-choque, erro</td>
+</tr>
+<tr>
+<td><code>AMR_ComCarga</code></td>
+<td>BOOL</td>
+<td>coil 24 (00025)</td>
+<td><code>%IX23.0</code></td>
+<td>AMR com rack levantado (liftStatus = 1)</td>
+</tr>
+<tr>
+<td><code>Missao_Ativa</code></td>
+<td>BOOL</td>
+<td>coil 25 (00026)</td>
+<td><code>%IX23.1</code></td>
+<td>Há um job em execução ou na fila do Fleet</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="simulador-clp-palavras-holding-registers-fc16">Simulador → CLP: palavras (holding registers, FC16)</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Variável</th>
+<th>Tipo</th>
+<th>Modbus</th>
+<th>CODESYS</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HB_Fleet</code></td>
+<td>UINT</td>
+<td>holding register 0 (40001)</td>
+<td><code>%IW0</code></td>
+<td>Heartbeat do Fleet: +1 por segundo</td>
+</tr>
+<tr>
+<td><code>AMR_Status</code></td>
+<td>INT</td>
+<td>holding register 1 (40002)</td>
+<td><code>%IW1</code></td>
+<td>Status do robô no Fleet: 2 offline, 3 livre, 4 executando, 5 carregando, 7 anormal</td>
+</tr>
+<tr>
+<td><code>AMR_Bateria</code></td>
+<td>INT</td>
+<td>holding register 2 (40003)</td>
+<td><code>%IW2</code></td>
+<td>Nível da bateria, % × 100 (8650 = 86,50 %)</td>
+</tr>
+<tr>
+<td><code>AMR_No</code></td>
+<td>INT</td>
+<td>holding register 3 (40004)</td>
+<td><code>%IW3</code></td>
+<td>Número do último nó (código QR) lido pelo AMR</td>
+</tr>
+<tr>
+<td><code>AMR_Velocidade</code></td>
+<td>INT</td>
+<td>holding register 4 (40005)</td>
+<td><code>%IW4</code></td>
+<td>Velocidade do AMR em mm/s (negativa de ré)</td>
+</tr>
+<tr>
+<td><code>Missao_Status</code></td>
+<td>INT</td>
+<td>holding register 5 (40006)</td>
+<td><code>%IW5</code></td>
+<td>Status do job: 0 nenhum, 10 criado, 20 executando, 25 esperando, 30 completo, 31 cancelado, 50 aviso</td>
+</tr>
+<tr>
+<td><code>Missao_Etapa</code></td>
+<td>INT</td>
+<td>holding register 6 (40007)</td>
+<td><code>%IW6</code></td>
+<td>Última etapa: 1 MOVE_BEGIN, 2 ARRIVED, 3 UP_CONTAINER, 4 DOWN_CONTAINER, 5 WAITFEEDBACK, 6 COMPLETED, 7 CANCELED</td>
+</tr>
+<tr>
+<td><code>LM_Nivel</code></td>
+<td>INT</td>
+<td>holding register 7 (40008)</td>
+<td><code>%IW7</code></td>
+<td>Kits no rack da linha, % × 100</td>
+</tr>
+<tr>
+<td><code>INJ_Nivel</code></td>
+<td>INT</td>
+<td>holding register 8 (40009)</td>
+<td><code>%IW8</code></td>
+<td>Enchimento do contentor da injetora, % × 100</td>
+</tr>
+<tr>
+<td><code>CEL_Nivel</code></td>
+<td>INT</td>
+<td>holding register 9 (40010)</td>
+<td><code>%IW9</code></td>
+<td>Peças na bandeja da célula, % × 100</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="clp-simulador-bits-discrete-inputs-o-simulador-le-com-fc2">CLP → simulador: bits (discrete inputs, o simulador lê com FC2)</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Variável</th>
+<th>Tipo</th>
+<th>Modbus</th>
+<th>CODESYS</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Chama_Linha</code></td>
+<td>BOOL</td>
+<td>discrete input 0 (10001)</td>
+<td><code>%QX2.0</code></td>
+<td>Evento de dispositivo: borda de subida dispara o workflow W01 (abastecer a linha)</td>
+</tr>
+<tr>
+<td><code>Chama_Injetora</code></td>
+<td>BOOL</td>
+<td>discrete input 1 (10002)</td>
+<td><code>%QX2.1</code></td>
+<td>Borda de subida dispara o workflow W02 (retirar o produto da injetora)</td>
+</tr>
+<tr>
+<td><code>Chama_Celula</code></td>
+<td>BOOL</td>
+<td>discrete input 2 (10003)</td>
+<td><code>%QX2.2</code></td>
+<td>Borda de subida dispara o workflow W03 (abastecer a célula)</td>
+</tr>
+<tr>
+<td><code>Frota_Pausa</code></td>
+<td>BOOL</td>
+<td>discrete input 3 (10004)</td>
+<td><code>%QX2.3</code></td>
+<td>1 = o Fleet pausa o AMR onde estiver (ex.: emergência geral); 0 = segue</td>
+</tr>
+<tr>
+<td><code>Libera_Linha</code></td>
+<td>BOOL</td>
+<td>discrete input 4 (10005)</td>
+<td><code>%QX2.4</code></td>
+<td>Resposta ao AMR_PedeLinha: vaga pronta para a troca do rack</td>
+</tr>
+<tr>
+<td><code>Libera_Injetora</code></td>
+<td>BOOL</td>
+<td>discrete input 5 (10006)</td>
+<td><code>%QX2.5</code></td>
+<td>Resposta ao AMR_PedeInjetora: esteira parada, pode trocar o contentor</td>
+</tr>
+<tr>
+<td><code>Libera_Celula</code></td>
+<td>BOOL</td>
+<td>discrete input 6 (10007)</td>
+<td><code>%QX2.6</code></td>
+<td>Resposta ao AMR_PedeCelula: robô em casa e muting ativo, pode entrar</td>
+</tr>
+<tr>
+<td><code>Libera_Porta</code></td>
+<td>BOOL</td>
+<td>discrete input 7 (10008)</td>
+<td><code>%QX2.7</code></td>
+<td>Resposta ao AMR_PedePorta: porta totalmente aberta, pode passar</td>
+</tr>
+<tr>
+<td><code>PT_Abre</code></td>
+<td>BOOL</td>
+<td>discrete input 8 (10009)</td>
+<td><code>%QX3.0</code></td>
+<td>Contator: motor da porta no sentido abrir</td>
+</tr>
+<tr>
+<td><code>PT_Fecha</code></td>
+<td>BOOL</td>
+<td>discrete input 9 (10010)</td>
+<td><code>%QX3.1</code></td>
+<td>Contator: motor da porta no sentido fechar</td>
+</tr>
+<tr>
+<td><code>PT_Sinal</code></td>
+<td>BOOL</td>
+<td>discrete input 10 (10011)</td>
+<td><code>%QX3.2</code></td>
+<td>Sinalizador luminoso da porta (porta em movimento ou AMR passando)</td>
+</tr>
+<tr>
+<td><code>LM_EsteiraLiga</code></td>
+<td>BOOL</td>
+<td>discrete input 11 (10012)</td>
+<td><code>%QX3.3</code></td>
+<td>Liga a esteira da linha de montagem</td>
+</tr>
+<tr>
+<td><code>LM_Trava</code></td>
+<td>BOOL</td>
+<td>discrete input 12 (10013)</td>
+<td><code>%QX3.4</code></td>
+<td>Trava pneumática do rack na vaga da linha: 1 = travado</td>
+</tr>
+<tr>
+<td><code>INJ_Habilita</code></td>
+<td>BOOL</td>
+<td>discrete input 13 (10014)</td>
+<td><code>%QX3.5</code></td>
+<td>Habilita o ciclo da injetora e a esteira de saída</td>
+</tr>
+<tr>
+<td><code>CEL_RoboHabilita</code></td>
+<td>BOOL</td>
+<td>discrete input 14 (10015)</td>
+<td><code>%QX3.6</code></td>
+<td>Habilita o ciclo do robô da célula</td>
+</tr>
+<tr>
+<td><code>CEL_Muting</code></td>
+<td>BOOL</td>
+<td>discrete input 15 (10016)</td>
+<td><code>%QX3.7</code></td>
+<td>Muting da cortina de luz (lâmpada branca acesa) para o AMR entrar</td>
+</tr>
+<tr>
+<td><code>H1_Verde</code></td>
+<td>BOOL</td>
+<td>discrete input 16 (10017)</td>
+<td><code>%QX4.0</code></td>
+<td>Torre de sinalização: verde, sistema em operação</td>
+</tr>
+<tr>
+<td><code>H2_Amarela</code></td>
+<td>BOOL</td>
+<td>discrete input 17 (10018)</td>
+<td><code>%QX4.1</code></td>
+<td>Torre de sinalização: amarela, aviso (falta de material, AMR a caminho)</td>
+</tr>
+<tr>
+<td><code>H3_Vermelha</code></td>
+<td>BOOL</td>
+<td>discrete input 18 (10019)</td>
+<td><code>%QX4.2</code></td>
+<td>Torre de sinalização: vermelha, falha</td>
+</tr>
+<tr>
+<td><code>H4_Sirene</code></td>
+<td>BOOL</td>
+<td>discrete input 19 (10020)</td>
+<td><code>%QX4.3</code></td>
+<td>Sirene do painel</td>
+</tr>
+<tr>
+<td><code>L1_Chamada_Linha</code></td>
+<td>BOOL</td>
+<td>discrete input 20 (10021)</td>
+<td><code>%QX4.4</code></td>
+<td>Lâmpada azul da botoeira de chamada da linha (chamada aceita)</td>
+</tr>
+<tr>
+<td><code>L2_Chamada_Injetora</code></td>
+<td>BOOL</td>
+<td>discrete input 21 (10022)</td>
+<td><code>%QX4.5</code></td>
+<td>Lâmpada azul da botoeira de chamada da injetora</td>
+</tr>
+<tr>
+<td><code>L3_Chamada_Celula</code></td>
+<td>BOOL</td>
+<td>discrete input 22 (10023)</td>
+<td><code>%QX4.6</code></td>
+<td>Lâmpada azul da botoeira de chamada da célula</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="clp-simulador-palavras-input-registers-fc4">CLP → simulador: palavras (input registers, FC4)</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Variável</th>
+<th>Tipo</th>
+<th>Modbus</th>
+<th>CODESYS</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HB_CLP</code></td>
+<td>UINT</td>
+<td>input register 0 (30001)</td>
+<td><code>%QW0</code></td>
+<td>Heartbeat do CLP: +1 a cada 0,5 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>A mesma tabela está na aba <strong>CLP</strong> da tela, com o valor ao vivo e o botão <strong>Copiar tabela</strong>.</p>
+<p><img alt="Aba CLP: conexão e tabela de variáveis com o valor ao vivo" src="guia/08-clp.png" /></p>
+<h2 id="parte-1-hub-e-simulador">Parte 1: HUB e simulador</h2>
+<ol>
+<li>Abra o <strong>HUB de Simuladores</strong>.</li>
+<li>Em <strong>Dispositivos</strong>, ache o cartão <strong>AMR KMP 600P com KUKA.AMR Fleet</strong> e clique em <strong>Iniciar</strong>.</li>
+<li>A tela abre com o AMR <strong>desligado</strong> na estação de carregamento. Ligar é com o operador, como na fábrica.</li>
+</ol>
+<h3 id="ligar-a-kmp-manual-81-e-82">Ligar a KMP (manual 8.1 e 8.2)</h3>
+<p><img alt="Painel de operação da traseira da KMP, na aba AMR" src="guia/04-painel.png" /></p>
+<ol>
+<li>Na aba <strong>AMR</strong>, clique no botão <strong>Stand-by</strong>. A luz dele acende.</li>
+<li>Clique em <strong>Iniciar</strong>. A fita de LED fica <strong>amarela</strong> por 6 s: é a inicialização.</li>
+<li>Quando a luz do <strong>Iniciar</strong> começar a piscar, confira o interruptor de modo em <strong>Automático</strong> e clique em <strong>Iniciar</strong> de novo.</li>
+<li>A fita fica <strong>verde</strong>: modo automático, parada e posicionada sobre o código QR.</li>
+</ol>
+<p><strong>Confira:</strong> o topo da tela mostra <code>Fleet: Idle (3)</code> e <code>Automático</code>.</p>
+<h3 id="conhecer-a-fabrica-sem-clp">Conhecer a fábrica sem CLP</h3>
+<ol>
+<li>Clique em <strong>Comunicação com o CLP</strong> (botão laranja no topo).</li>
+<li>No fim da janela, clique em <strong>Ligar o CLP de demonstração</strong>. Ele roda dentro do simulador com o mesmo programa do arquivo <code>PRG_AMR.st</code>.</li>
+<li>Abra o <strong>Painel QC-01</strong> (canto de cima da cena) e dê um pulso em <strong>S1</strong>. A torre fica verde, a esteira e a injetora partem.</li>
+<li>Dê um pulso em <strong>B1</strong>. O AMR sai da estação e faz o fluxo W01.</li>
+</ol>
+<p><img alt="Painel QC-01 e botoeiras de chamada" src="guia/16-painel-qc.png" /></p>
+<p>Os mesmos botões existem na cena 3D: na coluna de comando QC-01 e nas botoeiras azuis de cada estação. Botão de pulso: segure o clique.</p>
+<p><img alt="A coluna de comando QC-01 na fábrica" src="guia/17-coluna.jpg" /></p>
+<h2 id="parte-2-codesys-a-rede-passo-a-passo">Parte 2: CODESYS, a rede passo a passo</h2>
+<ol>
+<li>No CODESYS, crie um projeto padrão com o <strong>CODESYS Control Win V3 x64</strong> e linguagem <strong>ST</strong>.</li>
+<li>Na árvore, clique com o botão direito em <strong>Device</strong> → <strong>Add Device</strong> → <strong>Ethernet Adapter</strong> → <strong>Ethernet</strong>.</li>
+<li>Dê dois cliques no <strong>Ethernet</strong>. Em <strong>Network interface</strong>, clique em <strong>...</strong> e escolha a placa <strong>SIM-HUB</strong> (192.168.100.10).</li>
+<li>Clique com o botão direito no <strong>Ethernet</strong> → <strong>Add Device</strong> → <strong>Modbus</strong> → <strong>Modbus TCP Slave Device</strong> → <strong>Modbus TCP Slave Device</strong>.</li>
+<li>Dê dois cliques nele. Na aba de configuração, preencha:</li>
+</ol>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slave port</td>
+<td>502</td>
+</tr>
+<tr>
+<td>Unit ID</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Holding registers (%IW)</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Input registers (%QW)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Coils (marque <strong>Discrete Bit Areas</strong>)</td>
+<td>26</td>
+</tr>
+<tr>
+<td>Discrete inputs</td>
+<td>23</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Abra a aba <strong>Modbus TCP Slave Device I/O Mapping</strong> e confira os endereços iniciais: holding em <code>%IW0</code>, coils em <code>%IB20</code>, input em <code>%QW0</code>, discrete em <code>%QB2</code>. Se forem outros, ajuste os <code>AT</code> da GVL.</li>
+<li>No canto de baixo da mesma aba, em <strong>Always update variables</strong>, escolha <strong>Enabled 1</strong>.</li>
+</ol>
+<h2 id="parte-3-gvl-e-io-mapping">Parte 3: GVL e I/O Mapping</h2>
+<ol>
+<li>Na aba <strong>CLP</strong> do simulador, baixe o arquivo <strong>GVL_SIM.st</strong>.</li>
+<li>No CODESYS: botão direito em <strong>Application</strong> → <strong>Add Object</strong> → <strong>Global Variable List</strong>, nome <code>GVL_SIM</code>.</li>
+<li>Apague o conteúdo e cole o do arquivo. Cada variável já está presa ao endereço com <code>AT</code>. Não precisa mapear nada à mão.</li>
+</ol>
+<pre><code>(* =====================================================================================
+   GVL_SIM — KUKA KMP 600P com KUKA.AMR Fleet · CODESYS como servidor Modbus TCP (Modbus TCP Slave Device)
+   Gerada da tabela &quot;Variáveis e endereços&quot; do simulador: as mesmas 60 variáveis, com o mesmo nome,
+   tipo, endereço e significado. Cada uma está presa ao seu endereço com AT: não há programa de cópia.
+   Sem vetores e sem REAL: o que tem casa decimal viaja como INT × 100 (8650 = 86,50 %).
+
+   Configure o Modbus TCP Slave Device assim (aba de configuração):
+       porta 502 · Unit ID 1 · Holding registers 10 · Input registers 1 · Coils 26 · Discrete inputs 23
+   Com isso o CODESYS coloca, na aba &quot;Modbus TCP Slave Device I/O Mapping&quot;:
+       Holding Registers em %IW0 · Coils em %IB20 (%IX20.0…) · Input Registers em %QW0 · Discrete Inputs em %QB2 (%QX2.0…)
+   Se algum endereço inicial for diferente no seu projeto, ajuste os AT abaixo (ou mude as quantidades acima).
+   ===================================================================================== *)
+VAR_GLOBAL
+    (* ================= Simulador → CLP (o simulador escreve, o CLP lê): bits ================= *)
+    S1_Liga             AT %IX20.0  : BOOL;  (* Botoeira S1 liga o sistema (NA): 1 enquanto pressionada *)
+    S2_Desliga_NF       AT %IX20.1  : BOOL;  (* Botoeira S2 desliga (NF): 1 em repouso, 0 pressionada *)
+    S3_Reset            AT %IX20.2  : BOOL;  (* Botoeira S3 reset de falhas (NA) *)
+    S0_Emerg_NF         AT %IX20.3  : BOOL;  (* Emergência geral S0 (NF): 1 destravada, 0 acionada *)
+    B1_Chama_Linha      AT %IX20.4  : BOOL;  (* Botoeira de chamada do AMR no posto da linha (NA) *)
+    B2_Chama_Injetora   AT %IX20.5  : BOOL;  (* Botoeira de chamada do AMR na injetora (NA) *)
+    B3_Chama_Celula     AT %IX20.6  : BOOL;  (* Botoeira de chamada do AMR na célula (NA) *)
+    LM_RackPresente     AT %IX20.7  : BOOL;  (* Sensor: rack de kits apoiado na vaga da linha *)
+    LM_NivelBaixo       AT %IX21.0  : BOOL;  (* Rack da linha com menos de 15 % de kits *)
+    INJ_RackPresente    AT %IX21.1  : BOOL;  (* Sensor: contentor apoiado na vaga da injetora *)
+    INJ_RackCheio       AT %IX21.2  : BOOL;  (* Sensor de nível alto do contentor (95 % ou mais) *)
+    CEL_RackPresente    AT %IX21.3  : BOOL;  (* Sensor: carro-bandeja apoiado na vaga da célula *)
+    CEL_RackVazio       AT %IX21.4  : BOOL;  (* Bandeja sem peças (o robô da célula não tem o que pegar) *)
+    CEL_RoboEmCasa      AT %IX21.5  : BOOL;  (* Robô da célula parado na posição de casa (fora do caminho do AMR) *)
+    CEL_Cortina_OK      AT %IX21.6  : BOOL;  (* Cortina de luz da entrada (NF): 1 livre ou em muting, 0 interrompida *)
+    PT_FC_Aberta        AT %IX21.7  : BOOL;  (* Fim de curso: porta totalmente aberta *)
+    PT_FC_Fechada       AT %IX22.0  : BOOL;  (* Fim de curso: porta totalmente fechada *)
+    PT_Fotocelula_OK    AT %IX22.1  : BOOL;  (* Fotocélula do vão (NF): 1 vão livre, 0 algo embaixo da porta *)
+    AMR_PedeLinha       AT %IX22.2  : BOOL;  (* Fleet: o AMR quer entrar na vaga da linha (fica em 1 até ele sair) *)
+    AMR_PedeInjetora    AT %IX22.3  : BOOL;  (* Fleet: o AMR quer entrar na vaga da injetora (fica em 1 até ele sair) *)
+    AMR_PedeCelula      AT %IX22.4  : BOOL;  (* Fleet: o AMR quer entrar na célula (fica em 1 até ele sair) *)
+    AMR_PedePorta       AT %IX22.5  : BOOL;  (* Fleet: o AMR quer atravessar a porta (fica em 1 até ele passar) *)
+    AMR_Disponivel      AT %IX22.6  : BOOL;  (* AMR em automático, localizado, sem erro e com bateria para aceitar missão *)
+    AMR_Falha           AT %IX22.7  : BOOL;  (* AMR em estado anormal (status 7 do Fleet): emergência, para-choque, erro *)
+    AMR_ComCarga        AT %IX23.0  : BOOL;  (* AMR com rack levantado (liftStatus = 1) *)
+    Missao_Ativa        AT %IX23.1  : BOOL;  (* Há um job em execução ou na fila do Fleet *)
+
+    (* ================= Simulador → CLP: palavras ================= *)
+    HB_Fleet            AT %IW0     : UINT;  (* Heartbeat do Fleet: +1 por segundo *)
+    AMR_Status          AT %IW1     : INT;   (* Status do robô no Fleet: 2 offline, 3 livre, 4 executando, 5 carregando, 7 anormal *)
+    AMR_Bateria         AT %IW2     : INT;   (* Nível da bateria, % × 100 (8650 = 86,50 %) *)
+    AMR_No              AT %IW3     : INT;   (* Número do último nó (código QR) lido pelo AMR *)
+    AMR_Velocidade      AT %IW4     : INT;   (* Velocidade do AMR em mm/s (negativa de ré) *)
+    Missao_Status       AT %IW5     : INT;   (* Status do job: 0 nenhum, 10 criado, 20 executando, 25 esperando, 30 completo, 31 cancelado, 50 aviso *)
+    Missao_Etapa        AT %IW6     : INT;   (* Última etapa: 1 MOVE_BEGIN, 2 ARRIVED, 3 UP_CONTAINER, 4 DOWN_CONTAINER, 5 WAITFEEDBACK, 6 COMPLETED, 7 CANCELED *)
+    LM_Nivel            AT %IW7     : INT;   (* Kits no rack da linha, % × 100 *)
+    INJ_Nivel           AT %IW8     : INT;   (* Enchimento do contentor da injetora, % × 100 *)
+    CEL_Nivel           AT %IW9     : INT;   (* Peças na bandeja da célula, % × 100 *)
+
+    (* ================= CLP → simulador (o CLP escreve, o simulador lê): bits ================= *)
+    Chama_Linha         AT %QX2.0   : BOOL;  (* Evento de dispositivo: borda de subida dispara o workflow W01 (abastecer a linha) *)
+    Chama_Injetora      AT %QX2.1   : BOOL;  (* Borda de subida dispara o workflow W02 (retirar o produto da injetora) *)
+    Chama_Celula        AT %QX2.2   : BOOL;  (* Borda de subida dispara o workflow W03 (abastecer a célula) *)
+    Frota_Pausa         AT %QX2.3   : BOOL;  (* 1 = o Fleet pausa o AMR onde estiver (ex.: emergência geral); 0 = segue *)
+    Libera_Linha        AT %QX2.4   : BOOL;  (* Resposta ao AMR_PedeLinha: vaga pronta para a troca do rack *)
+    Libera_Injetora     AT %QX2.5   : BOOL;  (* Resposta ao AMR_PedeInjetora: esteira parada, pode trocar o contentor *)
+    Libera_Celula       AT %QX2.6   : BOOL;  (* Resposta ao AMR_PedeCelula: robô em casa e muting ativo, pode entrar *)
+    Libera_Porta        AT %QX2.7   : BOOL;  (* Resposta ao AMR_PedePorta: porta totalmente aberta, pode passar *)
+    PT_Abre             AT %QX3.0   : BOOL;  (* Contator: motor da porta no sentido abrir *)
+    PT_Fecha            AT %QX3.1   : BOOL;  (* Contator: motor da porta no sentido fechar *)
+    PT_Sinal            AT %QX3.2   : BOOL;  (* Sinalizador luminoso da porta (porta em movimento ou AMR passando) *)
+    LM_EsteiraLiga      AT %QX3.3   : BOOL;  (* Liga a esteira da linha de montagem *)
+    LM_Trava            AT %QX3.4   : BOOL;  (* Trava pneumática do rack na vaga da linha: 1 = travado *)
+    INJ_Habilita        AT %QX3.5   : BOOL;  (* Habilita o ciclo da injetora e a esteira de saída *)
+    CEL_RoboHabilita    AT %QX3.6   : BOOL;  (* Habilita o ciclo do robô da célula *)
+    CEL_Muting          AT %QX3.7   : BOOL;  (* Muting da cortina de luz (lâmpada branca acesa) para o AMR entrar *)
+    H1_Verde            AT %QX4.0   : BOOL;  (* Torre de sinalização: verde, sistema em operação *)
+    H2_Amarela          AT %QX4.1   : BOOL;  (* Torre de sinalização: amarela, aviso (falta de material, AMR a caminho) *)
+    H3_Vermelha         AT %QX4.2   : BOOL;  (* Torre de sinalização: vermelha, falha *)
+    H4_Sirene           AT %QX4.3   : BOOL;  (* Sirene do painel *)
+    L1_Chamada_Linha    AT %QX4.4   : BOOL;  (* Lâmpada azul da botoeira de chamada da linha (chamada aceita) *)
+    L2_Chamada_Injetora AT %QX4.5   : BOOL;  (* Lâmpada azul da botoeira de chamada da injetora *)
+    L3_Chamada_Celula   AT %QX4.6   : BOOL;  (* Lâmpada azul da botoeira de chamada da célula *)
+
+    (* ================= CLP → simulador: palavras ================= *)
+    HB_CLP              AT %QW0     : UINT;  (* Heartbeat do CLP: +1 a cada 0,5 s *)
+END_VAR
+</code></pre>
+<h2 id="parte-4-programa-em-st">Parte 4: programa em ST</h2>
+<ol>
+<li>Baixe o <strong>PRG_AMR.st</strong> na aba CLP.</li>
+<li>No CODESYS: <strong>Add Object</strong> → <strong>POU</strong>, nome <code>PRG_AMR</code>, tipo <strong>Program</strong>, linguagem <strong>ST</strong>. Cole a parte de cima (até <code>END_VAR</code>) na declaração e o resto no corpo.</li>
+<li>Em <strong>Task Configuration</strong> → <strong>MainTask</strong>, ponha o intervalo em <strong>20 ms</strong> e adicione a chamada de <code>PRG_AMR</code>.</li>
+<li><strong>Build</strong>, depois <strong>Login</strong> e <strong>Start</strong>.</li>
+</ol>
+<pre><code>(* =====================================================================================
+   PRG_AMR — programa de exemplo para o simulador KUKA KMP 600P com KUKA.AMR Fleet
+   CODESYS, Structured Text. Chame este programa numa tarefa cíclica de 20 ms (MainTask).
+   Usa as variáveis da GVL_SIM (arquivo GVL_SIM.st). É o mesmo programa do &quot;CLP de demonstração&quot; do simulador.
+
+   A ideia que se repete quatro vezes (porta, linha, injetora, célula):
+       o Fleet PEDE      (AMR_Pede...  = 1: o AMR está parado no nó de espera e quer entrar)
+       o CLP PREPARA     (abre a porta, destrava o rack, para a esteira, põe o robô em casa e ativa o muting)
+       o CLP LIBERA      (Libera...    = 1: só agora o AMR anda)
+       o pedido CAI      (AMR_Pede...  = 0: o AMR já saiu da zona; o CLP volta a estação ao normal)
+   ===================================================================================== *)
+PROGRAM PRG_AMR
+VAR
+    Sistema       : BOOL;          (* selo &quot;sistema ligado&quot; *)
+    DadosOk       : BOOL;          (* os dados do simulador já chegaram (o contato NF do S2 veio em 1) *)
+    ComFalha      : BOOL;          (* o heartbeat do Fleet parou por 3 s *)
+    hbFleetAnt    : UINT;
+    tonHbFleet    : TON;
+    tonHbClp      : TON;
+    tonPisca      : TON;
+    PiscaBit      : BOOL;
+
+    (* chamadas pendentes (uma memória por estação) *)
+    ChamLinha     : BOOL;
+    ChamInj       : BOOL;
+    ChamCel       : BOOL;
+    rB1, rNivelBaixo, rPedeLinha : R_TRIG;
+    rB2, rRackCheio,  rPedeInj   : R_TRIG;
+    rB3, rRackVazio,  rPedeCel   : R_TRIG;
+
+    (* porta *)
+    Abre, Fecha   : BOOL;
+    tonFecha      : TON;
+    (* linha *)
+    Trava         : BOOL;
+    tonLibLinha   : TON;
+    (* injetora *)
+    HabInj        : BOOL;
+    tonLibInj     : TON;
+    (* célula *)
+    HabRobo       : BOOL;
+    Muting        : BOOL;
+    tonLibCel     : TON;
+    (* sinalização *)
+    Falha         : BOOL;
+    BateriaBaixa  : BOOL;
+    rFalha        : R_TRIG;
+    tpSirene      : TP;
+END_VAR
+
+(* ------------------------------------------------------------------ 0. Sistema ligado e comunicação *)
+(* Selo clássico: S1 liga; S2 (NF) e a emergência S0 (NF) derrubam. *)
+Sistema := (S1_Liga OR Sistema) AND S2_Desliga_NF AND S0_Emerg_NF;
+
+(* Vigia do Fleet: HB_Fleet soma 1 por segundo. Se ficar 3 s sem mudar, a comunicação caiu. *)
+tonHbFleet(IN := (HB_Fleet = hbFleetAnt), PT := T#3S);
+hbFleetAnt := HB_Fleet;
+ComFalha := tonHbFleet.Q;
+
+(* Heartbeat do CLP: soma 1 a cada 0,5 s. O Fleet usa para saber que o CLP está em RUN. *)
+tonHbClp(IN := NOT tonHbClp.Q, PT := T#500MS);
+IF tonHbClp.Q THEN
+    HB_CLP := HB_CLP + 1;
+    IF HB_CLP &gt; 32000 THEN HB_CLP := 0; END_IF
+END_IF
+
+(* Pisca de 1 Hz para a sinalização *)
+tonPisca(IN := NOT tonPisca.Q, PT := T#500MS);
+IF tonPisca.Q THEN PiscaBit := NOT PiscaBit; END_IF
+
+(* ------------------------------------------------------------------ 1. Porta automática *)
+(* Abre enquanto o AMR pede; fecha 2 s depois que o pedido cai E a fotocélula está livre. *)
+Abre := Sistema AND AMR_PedePorta AND NOT PT_FC_Aberta;
+tonFecha(IN := NOT AMR_PedePorta AND PT_Fotocelula_OK, PT := T#2S);
+Fecha := Sistema AND tonFecha.Q AND NOT PT_FC_Fechada AND NOT Abre;      (* nunca os dois contatores juntos *)
+PT_Abre  := Abre;
+PT_Fecha := Fecha;
+Libera_Porta := Sistema AND AMR_PedePorta AND PT_FC_Aberta;              (* só libera com a porta TODA aberta *)
+PT_Sinal := Abre OR Fecha OR AMR_PedePorta;
+
+(* ------------------------------------------------------------------ 2. Linha de montagem (workflow W01) *)
+rB1(CLK := B1_Chama_Linha);
+rNivelBaixo(CLK := LM_NivelBaixo);
+rPedeLinha(CLK := AMR_PedeLinha);
+(* A chamada fica MEMORIZADA até o AMR chegar. Um pulso de um ciclo (20 ms) o Fleet não veria: ele lê a cada 200 ms. *)
+IF (rB1.Q OR rNivelBaixo.Q) AND Sistema THEN ChamLinha := TRUE; END_IF
+IF rPedeLinha.Q THEN ChamLinha := FALSE; END_IF
+Chama_Linha      := ChamLinha;
+L1_Chamada_Linha := ChamLinha;
+
+Trava := LM_RackPresente AND NOT AMR_PedeLinha;          (* rack travado em produção, destravado para a troca *)
+LM_Trava := Trava;
+tonLibLinha(IN := Sistema AND AMR_PedeLinha AND NOT Trava, PT := T#1S);   (* 1 s para a trava abrir *)
+Libera_Linha := tonLibLinha.Q;
+LM_EsteiraLiga := Sistema AND LM_RackPresente AND (LM_Nivel &gt; 0) AND NOT AMR_PedeLinha;   (* sem kit, a linha para *)
+
+(* ------------------------------------------------------------------ 3. Injetora (workflow W02) *)
+rB2(CLK := B2_Chama_Injetora);
+rRackCheio(CLK := INJ_RackCheio);
+rPedeInj(CLK := AMR_PedeInjetora);
+IF (rB2.Q OR rRackCheio.Q) AND Sistema THEN ChamInj := TRUE; END_IF
+IF rPedeInj.Q THEN ChamInj := FALSE; END_IF
+Chama_Injetora      := ChamInj;
+L2_Chamada_Injetora := ChamInj;
+
+HabInj := Sistema AND INJ_RackPresente AND NOT INJ_RackCheio AND NOT AMR_PedeInjetora;
+INJ_Habilita := HabInj;
+(* A última peça leva 3 s com o robô de extração e 2 s na esteira de saída: espere 6 s com a injetora parada antes de liberar. *)
+tonLibInj(IN := Sistema AND AMR_PedeInjetora AND NOT HabInj, PT := T#6S);
+Libera_Injetora := tonLibInj.Q;
+
+(* ------------------------------------------------------------------ 4. Célula robotizada (workflow W03) *)
+rB3(CLK := B3_Chama_Celula);
+rRackVazio(CLK := CEL_RackVazio);
+rPedeCel(CLK := AMR_PedeCelula);
+IF (rB3.Q OR rRackVazio.Q) AND Sistema THEN ChamCel := TRUE; END_IF
+IF rPedeCel.Q THEN ChamCel := FALSE; END_IF
+Chama_Celula      := ChamCel;
+L3_Chamada_Celula := ChamCel;
+
+(* O robô não trabalha com o AMR pedindo ou dentro da célula. *)
+HabRobo := Sistema AND CEL_RackPresente AND NOT CEL_RackVazio AND NOT AMR_PedeCelula AND CEL_Cortina_OK;
+CEL_RoboHabilita := HabRobo;
+(* Muting só com o robô parado em casa. A liberação vem 0,5 s depois do muting. *)
+Muting := Sistema AND AMR_PedeCelula AND CEL_RoboEmCasa AND NOT HabRobo;
+CEL_Muting := Muting;
+tonLibCel(IN := Muting, PT := T#500MS);
+Libera_Celula := tonLibCel.Q;
+
+(* ------------------------------------------------------------------ 5. Frota e sinalização *)
+DadosOk := DadosOk OR S2_Desliga_NF;
+Frota_Pausa := DadosOk AND NOT S0_Emerg_NF;              (* emergência geral: o Fleet para o AMR onde estiver *)
+
+Falha := DadosOk AND (AMR_Falha OR NOT S0_Emerg_NF OR ComFalha OR NOT CEL_Cortina_OK);
+BateriaBaixa := AMR_Bateria &lt; 2500;                      (* 25,00 % *)
+H1_Verde    := Sistema;
+H2_Amarela  := ChamLinha OR ChamInj OR ChamCel OR (BateriaBaixa AND PiscaBit);
+H3_Vermelha := Falha;
+rFalha(CLK := Falha);
+tpSirene(IN := rFalha.Q, PT := T#3S);
+H4_Sirene := tpSirene.Q;
+END_PROGRAM
+</code></pre>
+<h3 id="bloco-a-bloco">Bloco a bloco</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Bloco</th>
+<th>O que faz</th>
+<th>Por que é assim</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Sistema</td>
+<td>Selo com S1, S2 (NF) e S0 (NF). Vigia o <code>HB_Fleet</code>. Soma o <code>HB_CLP</code>.</td>
+<td>Botão de parada e emergência são NF: fio rompido derruba. O heartbeat mostra para cada lado que o outro está vivo.</td>
+</tr>
+<tr>
+<td>1. Porta</td>
+<td>Abre com o pedido, libera só no fim de curso, fecha 2 s depois com a fotocélula livre.</td>
+<td>Liberar com a porta a meio curso faz o scanner parar o AMR. Os dois contatores nunca juntos.</td>
+</tr>
+<tr>
+<td>2. Linha</td>
+<td>Memoriza a chamada, destrava o rack, espera 1 s e libera. Para a esteira sem kit.</td>
+<td>A chamada memorizada dura mais que a varredura do Fleet. A trava protege o rack em produção.</td>
+</tr>
+<tr>
+<td>3. Injetora</td>
+<td>Para a injetora com o pedido e libera 6 s depois.</td>
+<td>A última peça leva 3 s com o robô de extração e 2 s na esteira de saída.</td>
+</tr>
+<tr>
+<td>4. Célula</td>
+<td>Desabilita o robô com o pedido, faz muting com o robô em casa, libera 0,5 s depois.</td>
+<td>Muting só vale com o robô parado. Sem ele a cortina derruba a célula.</td>
+</tr>
+<tr>
+<td>5. Sinalização</td>
+<td>Torre, sirene de 3 s na falha, pausa da frota na emergência.</td>
+<td><code>Frota_Pausa</code> é o jeito de o CLP parar o AMR, que é outra máquina.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Os porquês que mais pegam:</strong></p>
+<ul>
+<li><strong>Borda de subida (R_TRIG)</strong> nas botoeiras e nos sensores: sem ela, segurar o botão cria chamadas sem fim.</li>
+<li><strong>A chamada cai quando o <code>AMR_Pede…</code> sobe</strong>, não por tempo. Assim o CLP sabe que o Fleet entendeu.</li>
+<li><strong><code>DadosOk</code></strong>: no primeiro ciclo os contatos NF ainda chegam em 0. Sem esse cuidado a sirene toca ao ligar.</li>
+<li><strong>Estado seguro</strong>: se a rede cair ou o <code>HB_CLP</code> parar por 3 s, o simulador zera todas as saídas do CLP. Porta, esteira, injetora e robô param e nenhuma liberação vale.</li>
+</ul>
+<h3 id="conectar">Conectar</h3>
+<ol>
+<li>No simulador, abra <strong>Comunicação com o CLP</strong>.</li>
+<li>Confira o endereço <code>192.168.100.10 : 502</code>, Unit ID 1, e clique em <strong>Conectar ao CLP</strong>.</li>
+<li><strong>Confira:</strong> <code>HB_Fleet</code> e <code>HB_CLP</code> contando no passo 4 da janela. O topo da tela mostra <code>CLP 192.168.100.10:502</code> em verde.</li>
+</ol>
+<p><img alt="Assistente de comunicação com o CLP" src="guia/15-assistente.png" /></p>
+<h2 id="parte-5-testar">Parte 5: testar</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ação</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pulso em S1</td>
+<td><code>H1_Verde</code> = 1, esteira da linha e injetora em marcha</td>
+</tr>
+<tr>
+<td>Aba Fleet, clique no nó 7 do mapa</td>
+<td>o AMR para no nó 5, <code>AMR_PedePorta</code> = 1, a porta abre em 3 s, <code>Libera_Porta</code> = 1, ele passa e a porta fecha 2 s depois</td>
+</tr>
+<tr>
+<td>Pulso em B1</td>
+<td><code>Chama_Linha</code> = 1 e lâmpada azul acesa; job W01 criado com origem DEVICE; fim em cerca de 178 s</td>
+</tr>
+<tr>
+<td>Esperar o contentor encher (ou pulso em B2)</td>
+<td>job W02; o AMR atravessa a porta duas vezes com o contentor; cerca de 180 s; nenhuma peça no chão</td>
+</tr>
+<tr>
+<td>Pulso em B3</td>
+<td>job W03; lâmpada branca de muting acesa na entrada; a célula não entra em falha; cerca de 182 s</td>
+</tr>
+<tr>
+<td>Corpo de prova 3 m à frente do AMR (aba Bancada)</td>
+<td>reduz por níveis, para com a fita roxa a uns 0,5 m e segue quando você tira</td>
+</tr>
+<tr>
+<td>Botão de emergência do AMR</td>
+<td>para a 1,25 m/s², fita vermelha, <code>AMR_Falha</code> = 1, torre vermelha e sirene por 3 s</td>
+</tr>
+<tr>
+<td>Soltar a emergência e segurar o Reset 2 s</td>
+<td>a missão continua do ponto onde parou</td>
+</tr>
+<tr>
+<td>S0 no painel</td>
+<td><code>Frota_Pausa</code> = 1: o AMR para onde está; esteira, injetora, robô e porta param</td>
+</tr>
+<tr>
+<td>Parar o CLP (Stop no CODESYS)</td>
+<td>em 3 s o simulador avisa "HB_CLP parado" e zera as saídas</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-seguranca-do-amr-o-que-o-simulador-reproduz">6. Segurança do AMR: o que o simulador reproduz</h2>
+<h3 id="campos-de-protecao-por-velocidade-manual-342">Campos de proteção por velocidade (manual 3.4.2)</h3>
+<p><img alt="Os quatro campos de proteção, em escala" src="guia/campos.svg" /></p>
+<p>Quanto mais rápido, maior o campo. A KMP escolhe o nível pela velocidade e pelo estado de carga:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nível</th>
+<th>Sem carga: frente</th>
+<th>Sem carga: até</th>
+<th>Com carga: frente</th>
+<th>Com carga: até</th>
+<th>Lateral</th>
+<th>Distância de parada (reação 368 ms + 1,25 m/s²)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>349 mm</td>
+<td>0,126 m/s</td>
+<td>349 mm</td>
+<td>0,126 m/s</td>
+<td>194 mm</td>
+<td>53 mm sem carga · 53 mm com carga</td>
+</tr>
+<tr>
+<td>2</td>
+<td>778 mm</td>
+<td>0,730 m/s</td>
+<td>616 mm</td>
+<td>0,540 m/s</td>
+<td>396 mm</td>
+<td>482 mm sem carga · 315 mm com carga</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1574 mm</td>
+<td>1,386 m/s</td>
+<td>1148 mm</td>
+<td>1,070 m/s</td>
+<td>396 mm</td>
+<td>1278 mm sem carga · 852 mm com carga</td>
+</tr>
+<tr>
+<td>4</td>
+<td>2747 mm</td>
+<td>2,120 m/s</td>
+<td>1806 mm</td>
+<td>1,596 m/s</td>
+<td>396 mm</td>
+<td>2578 mm sem carga · 1606 mm com carga</td>
+</tr>
+</tbody>
+</table></div>
+<p>A última coluna mostra por que os campos têm esse tamanho: a distância de parada sempre cabe dentro do campo.</p>
+<p><img alt="O campo de proteção desenhado no piso, com o AMR a 1,2 m/s" src="guia/14-campo.jpg" /></p>
+<p>Marque <strong>Campos</strong> no canto da cena para ver o campo no piso. Laranja: normal. Roxo: obstáculo na trajetória. Vermelho: campo violado. Azul: AppCase.</p>
+<h3 id="obstaculo-parado-a-kmp-reduz-e-espera">Obstáculo parado: a KMP reduz e espera</h3>
+<p><img alt="Obstáculo no corredor" src="guia/g-obstaculo.png" /></p>
+<p>As câmeras 3D veem o obstáculo a 4 m. A navegação reduz a velocidade para um nível cujo campo ainda cabe até o obstáculo. Parada, a KMP fica com a fita <strong>roxa</strong> e fala "Obstáculo à frente". Quando o caminho libera, ela segue sozinha.</p>
+<p><img alt="Corpo de prova no corredor: fita roxa e o AMR aguardando" src="guia/14b-obstaculo.jpg" /></p>
+<h3 id="obstaculo-que-aparece-dentro-do-campo-parada-de-seguranca-1">Obstáculo que aparece dentro do campo: parada de segurança 1</h3>
+<p><img alt="Parada de segurança" src="guia/g-parada.png" /></p>
+<p>Se algo entra direto no campo (alguém atravessa na frente), o scanner reage em 368 ms e a KMP freia a 1,25 m/s². A navegação já começa a reduzir antes disso, porque as câmeras também viram o obstáculo. A 1,2 m/s ela percorre 0,72 m até parar. A fita fica <strong>vermelha</strong>. Com o campo livre por 1 s, a confirmação é automática e o movimento continua.</p>
+<h3 id="uma-pessoa-na-frente-do-amr">Uma pessoa na frente do AMR</h3>
+<p>Você pode ser essa pessoa, de dois jeitos: pelo botão <strong>Andar pela fábrica</strong>, na tela do PC, ou com o óculos de realidade virtual (seção 11). Para os scanners do AMR você é um par de pernas: um círculo de 0,22 m de raio.</p>
+<ol>
+<li>Ligue o sistema (S1) e clique em <strong>Andar pela fábrica</strong>, no alto da cena.</li>
+<li>Ande com <strong>W A S D</strong> ou com as setas. <strong>Shift</strong> corre. Arraste o mouse para olhar. <strong>Esc</strong> sai.</li>
+<li>Chame o AMR (B2, por exemplo) e espere por ele no corredor.</li>
+<li>Entre na frente dele e olhe para baixo.</li>
+</ol>
+<p><img alt="No modo Andar, o AMR parado na sua frente com a fita roxa" src="guia/25-andar.jpg" /></p>
+<p>O que o simulador mediu a 1,2 m/s:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Situação</th>
+<th>O que o AMR faz</th>
+<th>Onde para</th>
+<th>Quando você sai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Você está parado no corredor, 3,0 m à frente</td>
+<td>reduz por níveis de campo e espera (fita roxa)</td>
+<td>a 0,50 m das suas pernas, em 6,2 s</td>
+<td>volta a andar em 0,1 s</td>
+</tr>
+<tr>
+<td>Você aparece de repente a 1,0 m, já dentro do campo de proteção</td>
+<td>parada de segurança 1 (fita vermelha)</td>
+<td>a 0,28 m das suas pernas, em 1,1 s</td>
+<td>volta a andar em 1,1 s</td>
+</tr>
+<tr>
+<td>Você aparece de repente a 0,5 m</td>
+<td>parada de segurança 1, mas não dá tempo</td>
+<td>o para-choque encosta em você</td>
+<td>afaste-se e segure o <strong>Reset</strong> do painel traseiro por 2 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>A terceira linha é o motivo de o para-choque existir: a 1,2 m/s o AMR precisa de cerca de 1 m para parar. Os scanners evitam o toque quando há distância; o para-choque limita o dano quando não há.</p>
+<p><strong>Ele para, não desvia.</strong> Neste layout a KMP navega por códigos QR, em rotas fixas e sem caminho alternativo. Nos dois ensaios o desvio lateral medido foi de 0 mm. Desviar de obstáculo é recurso da navegação SLAM, que não está simulada.</p>
+<p>Outras coisas que valem para quem anda:</p>
+<ul>
+<li>Você não atravessa máquinas, bancadas, gradis nem o AMR. A porta rápida fechada segura você.</li>
+<li>Passar no vão da porta interrompe a fotocélula: a porta não fecha em cima de você.</li>
+<li>Entrar na célula interrompe a cortina de luz e o GP25 para, como faria com qualquer pessoa.</li>
+<li>Em manutenção (T1/T2) a detecção de pessoas fica anulada, como no manual 3.4.2. Quem dirige o AMR é responsável.</li>
+<li>Se você fechar a página ou sair do modo, a pessoa some da fábrica em até 1,5 s.</li>
+</ul>
+<h3 id="appcase-campo-reduzido-nas-docas-manual-53">AppCase: campo reduzido nas docas (manual 5.3)</h3>
+<p>Para entrar embaixo de um rack, o campo normal veria as pernas do próprio rack. Nos últimos 2 m antes da vaga o simulador ativa o <strong>AppCase 3</strong>: 0,3 m/s, campo reduzido, limite de 2 min, reset automático. Parada sob o rack, a KMP fica em <strong>AppCase 7</strong> (sem limite de tempo). A fita pisca em amarelo e branco.</p>
+<p>O tamanho do campo reduzido (200 mm à frente e 40 mm nas laterais) é um exemplo de integrador. No equipamento real, quem define e valida é o integrador, com avaliação de riscos.</p>
+<h3 id="emergencia-para-choque-e-reset">Emergência, para-choque e reset</h3>
+<ul>
+<li><strong>4 botões de emergência</strong> na KMP: clique neles na cena 3D ou na aba AMR. A parada inclui a elevação.</li>
+<li><strong>Para-choque</strong>: só atua se houver contato, por exemplo ao bater num objeto em modo de manutenção.</li>
+<li><strong>Reset</strong>: solte o botão e segure o Reset por 2 segundos. Com o botão ainda pressionado o reset é recusado.</li>
+</ul>
+<h3 id="modo-de-manutencao-t1t2-e-o-controle-remoto-manual-84-e-132">Modo de manutenção T1/T2 e o controle remoto (manual 8.4 e 13.2)</h3>
+<p><img alt="Controle remoto com fio" src="guia/06-controle.png" /></p>
+<ol>
+<li>Na aba AMR, clique na <strong>porta de depuração</strong> (botão "Controle") para conectar o cabo.</li>
+<li>Gire o interruptor para <strong>Manutenção (T1/T2)</strong> e clique em <strong>Iniciar</strong>. A fita pisca em amarelo e o AMR fica <strong>offline</strong> no Fleet.</li>
+<li>Segure o <strong>homem morto</strong> na posição central (tecla Espaço) e mova o joystick (W A S D). T1 anda a 0,2 m/s. Com o botão T2 (Shift), 0,6 m/s.</li>
+<li><strong>Atenção:</strong> em T1/T2 os scanners ficam anulados. O operador responde pela segurança.</li>
+<li>Para voltar ao automático, pare o AMR <strong>em cima de um código QR</strong> (a fita fica <strong>branca</strong>), gire para Automático e clique em Iniciar.</li>
+</ol>
+<p>Fora de um código QR, o automático fica com a fita <strong>azul</strong> (não posicionada) e o Fleet não manda missão.</p>
+<p><strong>Liberação do freio</strong> (manual 8.5): gire o interruptor para a terceira posição e clique em Iniciar. A fita pisca em vermelho e aparecem os botões para empurrar a KMP 10 cm. Só sem carga.</p>
+<h2 id="7-bateria-e-recarga">7. Bateria e recarga</h2>
+<p><img alt="Estação de carregamento: tela da estação" src="guia/13b-carregador-tela.png" /></p>
+<p>A porta de carregamento fica na <strong>traseira</strong> da KMP. Por isso ela entra de ré na estação (nó 10, CH1).</p>
+<p>A estratégia é a do Fleet (5.2.3.4), com os valores de fábrica. Mude na aba Fleet:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Parâmetro</th>
+<th>Fábrica</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>High Level</td>
+<td>95 %</td>
+<td>para de carregar e volta ao nó de espera</td>
+</tr>
+<tr>
+<td>Idle Level</td>
+<td>80 %</td>
+<td>ociosa abaixo disso, vai carregar</td>
+</tr>
+<tr>
+<td>Safety Level</td>
+<td>50 %</td>
+<td>acima disso, uma missão nova pode interromper a recarga</td>
+</tr>
+<tr>
+<td>Min Running Level</td>
+<td>30 %</td>
+<td>abaixo disso, não aceita missão</td>
+</tr>
+<tr>
+<td>Force Charge Level</td>
+<td>20 %</td>
+<td>abaixo disso, carga completa até 100 % sem interrupção</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Bateria em 30 minutos de produção" src="guia/g-bateria.png" /></p>
+<p>No simulador a bateria anda <strong>20 vezes mais rápido</strong> que a real, para caber numa aula. Mude em Bancada → Tempo da bateria (1× é o tempo real: 8,5 h).</p>
+<p>No <strong>modo forçado</strong> da estação (botão "Auto mode" na tela dela), START e STOP carregam mesmo com a KMP desligada. É o caminho quando a bateria zera.</p>
+<h2 id="8-o-fleet-jobs-status-e-api">8. O Fleet: jobs, status e API</h2>
+<p><img alt="Aba Fleet: monitor do layout, robô e fluxos de trabalho" src="guia/07-fleet.png" /></p>
+<p><strong>Status do robô</strong> (os códigos do manual do Fleet, 7.3.2) em <code>AMR_Status</code>:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Nome</th>
+<th>Quando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>Offline</td>
+<td>desligada, em manutenção ou sem Wi-Fi</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Idle</td>
+<td>livre</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Executing</td>
+<td>executando um job</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Charging</td>
+<td>carregando</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Abnormal</td>
+<td>emergência, para-choque, erro ou não posicionada</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Status do job</strong> em <code>Missao_Status</code>: 10 criado · 20 executando · 25 esperando · 28 cancelando · 30 completo · 31 cancelado · 50 aviso.</p>
+<p><img alt="Quadro de jobs" src="guia/07b-fleet-jobs.png" /></p>
+<h3 id="a-api-de-verdade">A API de verdade</h3>
+<p>O simulador atende a mesma API HTTP do Fleet (capítulo 7 do manual). Serve para treinar a integração com um sistema de cima (WMS, MES, um script em Python). O endereço aparece na aba Fleet, em <strong>API KUKA-interface</strong>.</p>
+<p>Exemplo: mandar o AMR levar o rack da linha para o supermercado.</p>
+<pre><code>POST http://localhost:3460/interfaces/api/amr/submitMission
+
+{
+  &quot;orgId&quot;: &quot;UNIVERSAL&quot;,
+  &quot;requestId&quot;: &quot;request0001&quot;,
+  &quot;missionCode&quot;: &quot;mission0001&quot;,
+  &quot;missionType&quot;: &quot;RACK_MOVE&quot;,
+  &quot;robotIds&quot;: [&quot;1&quot;],
+  &quot;robotType&quot;: &quot;LIFT&quot;,
+  &quot;priority&quot;: 1,
+  &quot;missionData&quot;: [
+    { &quot;sequence&quot;: 1, &quot;position&quot;: &quot;M001-A001-25&quot;, &quot;type&quot;: &quot;NODE_POINT&quot;, &quot;actionType&quot;: &quot;UP_CONTAINER&quot;, &quot;passStrategy&quot;: &quot;AUTO&quot;, &quot;waitingMillis&quot;: 0 },
+    { &quot;sequence&quot;: 2, &quot;position&quot;: &quot;SM-KIT&quot;, &quot;type&quot;: &quot;NODE_AREA&quot;, &quot;actionType&quot;: &quot;DOWN_CONTAINER&quot;, &quot;passStrategy&quot;: &quot;AUTO&quot;, &quot;waitingMillis&quot;: 0 }
+  ]
+}
+</code></pre>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>API</th>
+<th>Para quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>submitMission</code></td>
+<td>cria uma missão <code>RACK_MOVE</code> ou <code>MOVE</code>, ou dispara um fluxo pelo <code>templateCode</code> (W01, W02, W03)</td>
+</tr>
+<tr>
+<td><code>missionCancel</code></td>
+<td>cancela (<code>FORCE</code> para onde está; <code>NORMAL</code> termina o passo atual)</td>
+</tr>
+<tr>
+<td><code>operationFeedback</code></td>
+<td>libera um passo com <code>passStrategy</code> = <code>MANUAL</code></td>
+</tr>
+<tr>
+<td><code>pauseMission</code> / <code>recoverMission</code></td>
+<td>pausa e retoma; <code>recoverMission</code> também recupera um job em aviso</td>
+</tr>
+<tr>
+<td><code>jobQuery</code> / <code>robotQuery</code> / <code>containerQueryAll</code></td>
+<td>consultas de jobs, do robô e dos racks</td>
+</tr>
+<tr>
+<td><code>chargeRobot</code> / <code>robotMove</code></td>
+<td>recarga manual e movimento direto</td>
+</tr>
+</tbody>
+</table></div>
+<p>Os erros usam os códigos do manual: 100404 (falta parâmetro), 100204 (nó não existe), 100409 (missionCode repetido), 100013 (opção inválida).</p>
+<p>Os <strong>callbacks</strong> de status (<code>MOVE_BEGIN</code>, <code>ARRIVED</code>, <code>UP_CONTAINER</code>, <code>DOWN_CONTAINER</code>, <code>WAITFEEDBACK</code>, <code>COMPLETED</code>, <code>CANCELED</code>) aparecem na aba Fleet. Se você preencher uma URL <code>http://</code> na configuração, o simulador faz o POST de cada um.</p>
+<h2 id="9-a-tela-bloco-por-bloco">9. A tela, bloco por bloco</h2>
+<p><img alt="A tela inteira" src="guia/22-tela-inteira.jpg" /></p>
+<ul>
+<li><strong>Topo:</strong> CLP, status no Fleet, modo, bateria, velocidade e job atual.</li>
+<li><strong>Aba AMR:</strong> painel traseiro, estado da plataforma, bateria e alto-falante.</li>
+<li><strong>Aba Fleet:</strong> mapa ao vivo (clique num nó para mandar o AMR), fluxos, jobs, recarga e API.</li>
+<li><strong>Aba CLP:</strong> conexão, tabela de variáveis ao vivo, arquivos para o CODESYS.</li>
+<li><strong>Aba Missões:</strong> 13 missões de treino. O progresso fica no navegador.</li>
+<li><strong>Aba Bancada:</strong> obstáculos, falhas, bateria, massa dos racks, indicadores e diário.</li>
+<li><strong>Cena 3D:</strong> botões de vista em cima. <strong>Campos</strong>, <strong>Rota</strong>, <strong>Rótulos</strong> e <strong>Qualidade</strong> ligam e desligam os desenhos.</li>
+<li><strong>Câmera de perseguição:</strong> anda 3,4 m atrás do AMR e vira junto com ele. <strong>Câmera a bordo:</strong> presa na frente do AMR, a 34 cm do piso, mostra o que o robô vê. Clique de novo no botão para sair.</li>
+<li><strong>Andar pela fábrica:</strong> você vira uma pessoa a pé (seção 6). <strong>Realidade virtual:</strong> abre a janela do QR Code (seção 11).</li>
+<li><strong>Exibir…:</strong> escolhe, item por item, o que aparece por cima do 3D: botões de vista e de câmera, opções, informações do AMR, rótulos das estações, avisos e dicas, janelas flutuantes e a faixa do espelho do óculos. A escolha fica guardada no navegador. <strong>Ocultar painéis</strong> limpa tudo de uma vez.</li>
+</ul>
+<p><img alt="Câmera de perseguição: acompanha o AMR com o rack" src="guia/23-camera-perseguir.jpg" /></p>
+<p><img alt="Câmera a bordo: o AMR diante da porta rápida, esperando ela abrir" src="guia/24-camera-bordo.jpg" /></p>
+<p><img alt="O menu Exibir…, com cada item que fica por cima do 3D" src="guia/26-exibir.jpg" /></p>
+<p><img alt="Aba AMR" src="guia/20-aba-amr.png" /></p>
+<h3 id="touchscreen-da-kmp-manual-226">Touchscreen da KMP (manual 2.2.6)</h3>
+<p><img alt="Touchscreen: página inicial" src="guia/05-touch.png" /></p>
+<p>Cinco páginas, como no equipamento: Home, Controle (fitas de LED, luzes de assistência dos códigos QR, carregamento), Meios de trabalho, Estado e Configurações. As telas do manual estão em inglês; o idioma troca em Configurações.</p>
+<p><img alt="Touchscreen: status de segurança" src="guia/05c-touch-seguranca.png" /></p>
+<h3 id="fita-de-led-manual-2213">Fita de LED (manual 2.2.13)</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Cor</th>
+<th>Como</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Amarela</td>
+<td>contínua</td>
+<td>inicialização não terminou</td>
+</tr>
+<tr>
+<td>Azul</td>
+<td>contínua</td>
+<td>automático, parada, <strong>não</strong> posicionada</td>
+</tr>
+<tr>
+<td>Verde</td>
+<td>contínua</td>
+<td>automático, parada, posicionada</td>
+</tr>
+<tr>
+<td>Verde</td>
+<td>piscando 1 Hz</td>
+<td>operação normal, virando</td>
+</tr>
+<tr>
+<td>Verde</td>
+<td>pulsando</td>
+<td>carregando</td>
+</tr>
+<tr>
+<td>Roxa</td>
+<td>contínua</td>
+<td>obstáculo na trajetória</td>
+</tr>
+<tr>
+<td>Vermelha</td>
+<td>contínua</td>
+<td>emergência, para-choque ou parada de segurança</td>
+</tr>
+<tr>
+<td>Vermelha</td>
+<td>piscando 1 Hz</td>
+<td>aviso anormal ou freios liberados</td>
+</tr>
+<tr>
+<td>Branca</td>
+<td>contínua</td>
+<td>posicionada sobre um código QR pelo controle remoto</td>
+</tr>
+<tr>
+<td>Amarela</td>
+<td>piscando 1 Hz</td>
+<td>modo de manutenção</td>
+</tr>
+<tr>
+<td>Amarela</td>
+<td>um piscar</td>
+<td>precisa de reset</td>
+</tr>
+<tr>
+<td>Amarela / branca</td>
+<td>piscando</td>
+<td>caso especial de segurança (AppCase)</td>
+</tr>
+</tbody>
+</table></div>
+<p>O <strong>alto-falante</strong> fala as frases do manual (2.2.14). Ele vem mudo de fábrica: suba o volume na aba AMR ou no touchscreen e o PC fala.</p>
+<h3 id="bancada-do-instrutor">Bancada do instrutor</h3>
+<p><img alt="Aba Bancada" src="guia/18-bancada.png" /></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Recurso</th>
+<th>Para quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Corpo de prova e palete</td>
+<td>testar o campo de proteção. Clique no piso para colocar e no obstáculo para tirar.</td>
+</tr>
+<tr>
+<td>Wi-Fi cai</td>
+<td>o Fleet mostra o robô offline e ele para no lugar</td>
+</tr>
+<tr>
+<td>Janela do scanner suja</td>
+<td>erro do scanner: parada de segurança até limpar</td>
+</tr>
+<tr>
+<td>Emergência externa (X21)</td>
+<td>a entrada de emergência da interface de aplicação</td>
+</tr>
+<tr>
+<td>Código QR danificado</td>
+<td>o AMR passa pelo nó sem ler: erro, não posicionada, precisa do controle remoto</td>
+</tr>
+<tr>
+<td>Massa extra no rack</td>
+<td>acima de 600 kg o diário avisa. A KMP <strong>não detecta</strong> sobrecarga (manual 2.2.3).</td>
+</tr>
+<tr>
+<td>Reiniciar a planta</td>
+<td>volta tudo ao início</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="10-trilha-de-exercicios">10. Trilha de exercícios</h2>
+<p>Programe do zero, um bloco por vez. O gabarito é o <code>PRG_AMR.st</code>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Exercício</th>
+<th>Variáveis</th>
+<th>Critério</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Sistema ligado e heartbeat</td>
+<td><code>S1_Liga</code>, <code>S2_Desliga_NF</code>, <code>S0_Emerg_NF</code>, <code>H1_Verde</code>, <code>HB_CLP</code></td>
+<td>torre verde com S1, apaga com S2; <code>HB_CLP</code> contando</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Porta automática</td>
+<td><code>AMR_PedePorta</code>, <code>PT_Abre</code>, <code>PT_Fecha</code>, <code>PT_FC_Aberta</code>, <code>PT_FC_Fechada</code>, <code>PT_Fotocelula_OK</code>, <code>Libera_Porta</code></td>
+<td>o AMR vai ao nó 7 e volta; a porta nunca fecha sobre ele</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Chamada da linha</td>
+<td><code>B1_Chama_Linha</code>, <code>LM_NivelBaixo</code>, <code>Chama_Linha</code>, <code>L1_Chamada_Linha</code>, <code>AMR_PedeLinha</code></td>
+<td>um pulso em B1 cria um só job W01</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Troca do rack na linha</td>
+<td><code>LM_Trava</code>, <code>Libera_Linha</code>, <code>LM_EsteiraLiga</code>, <code>LM_RackPresente</code>, <code>LM_Nivel</code></td>
+<td>W01 completo sem erro de elevação e sem produto sem kit</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Injetora</td>
+<td><code>INJ_Habilita</code>, <code>INJ_RackCheio</code>, <code>INJ_RackPresente</code>, <code>AMR_PedeInjetora</code>, <code>Libera_Injetora</code></td>
+<td>W02 completo com zero peça no chão</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Célula com muting</td>
+<td><code>CEL_RoboHabilita</code>, <code>CEL_Muting</code>, <code>CEL_RoboEmCasa</code>, <code>CEL_Cortina_OK</code>, <code>AMR_PedeCelula</code>, <code>Libera_Celula</code></td>
+<td>W03 completo sem atuar a segurança</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Sinalização e emergência</td>
+<td><code>AMR_Falha</code>, <code>AMR_Bateria</code>, <code>Frota_Pausa</code>, <code>H2_Amarela</code>, <code>H3_Vermelha</code>, <code>H4_Sirene</code></td>
+<td>S0 para o AMR; sirene de 3 s na falha; amarela piscando com bateria abaixo de 25 %</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Desafio</td>
+<td><code>AMR_Status</code>, <code>Missao_Status</code>, <code>LM_Nivel</code></td>
+<td>chamar a linha antes do nível baixo para a linha parar menos</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Aba Missões" src="guia/19-missoes.png" /></p>
+<h2 id="11-realidade-virtual-no-celular">11. Realidade virtual no celular</h2>
+<p>O aluno entra na fábrica com o celular num óculos de encaixe (tipo VR Box). Lá dentro ele olha em volta, troca de ponto, anda, entra na frente do AMR e aperta as botoeiras pelo olhar. O professor vê na tela do PC o que o aluno está vendo.</p>
+<p><strong>O que precisa:</strong> um celular com giroscópio, um óculos de encaixe e o celular no <strong>mesmo Wi-Fi</strong> do computador. Controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.</p>
+<h3 id="como-entrar">Como entrar</h3>
+<ol>
+<li>Na tela do simulador, clique em <strong>Realidade virtual</strong>, no alto da cena. Abre a janela com o QR Code.</li>
+<li>Escolha <strong>como a pessoa vai comandar</strong>: pelo olhar (sem controle) ou pelo controle Bluetooth.</li>
+<li>Aponte a câmera do celular para o QR Code e abra o endereço.</li>
+<li>O celular avisa que <strong>a conexão não é particular</strong>. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android toque em <strong>Avançado</strong> e depois em <strong>Continuar</strong>. No iPhone, <strong>Mostrar detalhes</strong> e <strong>visitar este site</strong>. Esse aviso aparece na primeira vez em cada celular e não tem como ser retirado numa rede local.</li>
+<li>Na tela de preparo do celular, espere as linhas ficarem verdes e toque em <strong>Entrar com o óculos</strong>. No iPhone, permita "Movimento e orientação" quando ele perguntar.</li>
+<li>Deite o celular, encaixe no óculos e olhe em volta.</li>
+</ol>
+<p><strong>Ver sem óculos</strong> mostra a mesma cena numa imagem só, para conferir no celular na mão ou no navegador do PC.</p>
+<p><img alt="A janela do QR Code na tela do PC" src="guia/vr-01-janela.png" /></p>
+<p><img alt="A tela de preparo no celular" src="guia/vr-02-preparo.png" /></p>
+<p><img alt="Dentro do óculos: uma imagem para cada olho" src="guia/vr-03-dois-olhos.jpg" /></p>
+<h3 id="o-menu-do-olhar">O menu do olhar</h3>
+<p>Olhe para os seus pés: aparece um menu. Fique olhando um botão por 1 segundo para escolher. Olhar reto para baixo não escolhe nada, porque o centro do menu é um vão.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Botão</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Próximo ponto</strong></td>
+<td>leva você ao ponto de observação seguinte</td>
+</tr>
+<tr>
+<td><strong>Painel</strong></td>
+<td>liga ou oculta o painel de informações (AMR, job do Fleet, linha, injetora e célula), que fica à sua esquerda. Começa oculto</td>
+</tr>
+<tr>
+<td><strong>Andar</strong> / <strong>Parar</strong></td>
+<td>anda para onde você olha, a 1,2 m/s, até escolher Parar</td>
+</tr>
+<tr>
+<td><strong>Recentrar</strong></td>
+<td>volta a olhar para o alvo do ponto de observação; se você saiu andando, vira você para o AMR</td>
+</tr>
+<tr>
+<td><strong>Etiquetas</strong></td>
+<td>liga ou oculta as etiquetas das estações</td>
+</tr>
+<tr>
+<td><strong>Campos</strong></td>
+<td>liga ou oculta os campos de proteção e a rota do AMR</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tocar na tela do celular mostra <strong>Próximo ponto</strong>, <strong>Recentrar</strong> e <strong>Sair</strong>.</p>
+<p><img alt="O menu do olhar, aos seus pés" src="guia/vr-04-menu.jpg" /></p>
+<h3 id="com-controle-bluetooth">Com controle Bluetooth</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>No controle</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>joystick ou direcional</td>
+<td>anda na direção do olhar; para os lados, gira em saltos de 30°</td>
+</tr>
+<tr>
+<td>gatilho</td>
+<td>corre</td>
+</tr>
+<tr>
+<td>botão 0 (em geral o A)</td>
+<td>próximo ponto</td>
+</tr>
+<tr>
+<td>botão 1</td>
+<td>painel de informações</td>
+</tr>
+<tr>
+<td>botão 2</td>
+<td>aperta o botão que está na mira</td>
+</tr>
+<tr>
+<td>botão 3</td>
+<td>recentrar</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Nada disso foi testado com um controle de verdade.</strong> Esses controles se apresentam de jeitos diferentes conforme a marca. Em <strong>Ajustes do óculos e do controle</strong>, na tela de preparo, uma linha mostra o que o seu controle manda: é por ali que se confere. No teclado do PC (modo "Ver sem óculos") valem W A S D, as setas, Shift para correr, <strong>F</strong> para apertar o botão na mira e <strong>M</strong> para os campos.</p>
+<h3 id="mexer-no-processo-de-dentro-do-oculos">Mexer no processo de dentro do óculos</h3>
+<p>Dentro do óculos você é uma pessoa na fábrica.</p>
+<ol>
+<li>No menu do olhar, escolha <strong>Andar</strong> e vá até o corredor.</li>
+<li>Entre na frente do AMR: ele reduz, para e segue quando você sai. É o mesmo ensaio da seção 6.</li>
+<li>Vá ao ponto <strong>Coluna de comando QC-01</strong> ou chegue a menos de 2,4 m de uma botoeira de chamada. Aparecem botões flutuantes.</li>
+<li>Fique olhando um botão por 1 segundo para apertar. Chegar já olhando para ele não aperta: é preciso tirar o olhar e voltar.</li>
+</ol>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Onde</th>
+<th>Botões pelo olhar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>coluna QC-01</td>
+<td>S1 · Liga, S2 · Desliga, S3 · Reset, S0 · Emergência (trava e destrava)</td>
+</tr>
+<tr>
+<td>ao lado da linha</td>
+<td>Chamar AMR · linha (B1)</td>
+</tr>
+<tr>
+<td>ao lado da injetora</td>
+<td>Chamar AMR · injetora (B2)</td>
+</tr>
+<tr>
+<td>ao lado da célula</td>
+<td>Chamar AMR · célula (B3)</td>
+</tr>
+</tbody>
+</table></div>
+<p>O óculos só faz isso: ser uma pessoa e apertar esses 7 botões. Ele não muda o CLP, o Fleet, a bancada do instrutor nem o modo do AMR. Cada botão apertado fica registrado no diário ("Óculos: botão …").</p>
+<p>Se você aparecer colado na frente do AMR e o para-choque encostar, o reset é no painel traseiro dele, na tela do PC: o óculos não alcança esse botão.</p>
+<p><strong>Para desligar:</strong> na janela do QR Code, desmarque a caixa <strong>O que o óculos pode fazer</strong>. O aluno continua vendo tudo, mas deixa de existir para o AMR e os botões somem.</p>
+<p><img alt="Os botões da coluna QC-01 pelo olhar: a barra enche em 1 segundo" src="guia/vr-05-botoes.jpg" /></p>
+<p><img alt="De óculos na frente do AMR: ele parou e espera você sair" src="guia/vr-06-pessoa.jpg" /></p>
+<h3 id="pontos-de-observacao">Pontos de observação</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ponto</th>
+<th>O que você vê</th>
+<th>Onde fica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Corredor central, visão geral</strong></td>
+<td>a produção inteira: linha, coluna QC-01, célula e a porta rápida; o AMR passa na sua frente</td>
+<td>x 9,0 m · y 10,0 m, no piso</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Coluna de comando QC-01</strong></td>
+<td>a coluna com a IHM; aqui aparecem os botões S1, S2, S3 e S0 para apertar pelo olhar</td>
+<td>x 10,8 m · y 7,0 m, no piso</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Linha de montagem · robô KR 10</strong></td>
+<td>o KR 10 colocando a tampa na carcaça com a esteira andando</td>
+<td>x 13,6 m · y 0,7 m, no piso</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Célula · robô GP25 (fora do gradil)</strong></td>
+<td>o GP25 trocando a peça no centro de usinagem, visto através do gradil</td>
+<td>x 14,2 m · y 4,3 m, no piso</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Injetora · robô de extração</strong></td>
+<td>o molde abrindo e o robô cartesiano tirando a peça</td>
+<td>x 11,2 m · y 10,4 m, no piso</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Bancada colaborativa · UR5e</strong></td>
+<td>o UR5e aparafusando as 4 bombas, sem gradil</td>
+<td>x 16,6 m · y 10,9 m, no piso</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Do alto</strong></td>
+<td>o arranjo da fábrica e as rotas do AMR, de 4,4 m de altura</td>
+<td>x 13,0 m · y 14,6 m, a 4,4 m de altura</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Carona atrás do AMR</strong></td>
+<td>você segue o AMR a 2,6 m, por todo o trajeto</td>
+<td>anda junto com o AMR</td>
+</tr>
+</tbody>
+</table></div>
+<p>De qualquer ponto dá para sair andando. A pé, você não atravessa máquinas, gradis nem o AMR.</p>
+<p><img alt="Os pontos de observação, fotografados de dentro do óculos" src="guia/vr-08-pontos.jpg" /></p>
+<h3 id="o-espelho-do-oculos">O espelho do óculos</h3>
+<p>Na janela do QR Code, <strong>Ver nesta tela o que o óculos vê</strong> põe a tela do PC na cabeça do aluno: a câmera acompanha o olhar dele. Serve para o professor orientar ("olhe para a direita, a coluna está ali"). Com mais de um óculos ligado, escolha qual na faixa de baixo. <strong>Sair do espelho</strong> devolve a câmera.</p>
+<p><img alt="O espelho na tela do PC" src="guia/vr-07-espelho.jpg" /></p>
+<h3 id="problemas-comuns-da-realidade-virtual">Problemas comuns da realidade virtual</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>O que acontece</th>
+<th>O que fazer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O celular não abre o endereço</td>
+<td>conferir se está no mesmo Wi-Fi; escolher outro endereço na lista da janela; liberar a porta no firewall (<code>INSTALAR.bat</code>). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, usar um roteador próprio</td>
+</tr>
+<tr>
+<td>Abre, mas a imagem não acompanha a cabeça</td>
+<td>a página foi aberta por <code>http://</code> (digitada à mão). Usar o QR Code. No iPhone, permitir "Movimento e orientação" quando perguntar</td>
+</tr>
+<tr>
+<td>Aparece "a conexão não é particular"</td>
+<td>é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site)</td>
+</tr>
+<tr>
+<td>Vejo duas imagens que não fecham</td>
+<td>Ajustes → distância entre as lentes</td>
+</tr>
+<tr>
+<td>A janela diz que a realidade virtual não iniciou</td>
+<td>a porta 8460 está em uso por outro programa; a janela mostra o motivo</td>
+</tr>
+<tr>
+<td>Os botões pelo olhar não aparecem</td>
+<td>a caixa "O que o óculos pode fazer" está desmarcada no PC, ou você está a mais de 2,4 m da botoeira</td>
+</tr>
+<tr>
+<td>A imagem fica lenta no celular</td>
+<td>Ajustes → "Imagem leve"</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="o-que-e-aproximacao-na-realidade-virtual">O que é aproximação na realidade virtual</h3>
+<ul>
+<li>Sem correção da distorção das lentes; o campo de visão é estimado.</li>
+<li>A cabeça só gira (3 graus de liberdade): inclinar o corpo ou dar um passo de verdade não move a câmera.</li>
+<li>O óculos mostra o estado com o atraso da rede. Não foi medido em rede Wi-Fi real.</li>
+<li>Não há som no óculos.</li>
+<li>Para o AMR, a pessoa é um círculo de 0,22 m no piso. Mãos, tronco e altura não existem para os scanners.</li>
+<li>A realidade virtual usa a porta <strong>8460</strong> (a da tela + 5000), em HTTPS.</li>
+<li><strong>Não foi testado com celular, óculos nem controle de verdade</strong>, nem em iPhone. O que foi conferido: a página num navegador de computador, nos modos com e sem óculos, com giroscópio simulado.</li>
+</ul>
+<h2 id="instalar-fora-do-hub">Instalar fora do HUB</h2>
+<ol>
+<li>Rode o <strong>INSTALAR.bat</strong> (instala o Node.js se faltar).</li>
+<li>Rode o <strong>INICIAR_SIMULADOR.bat</strong>. A tela abre em <code>http://localhost:3460</code>.</li>
+<li>O <strong>TESTAR.bat</strong> roda os testes automáticos. A última linha de cada bloco deve dizer <code>0 falha(s)</code>.</li>
+<li>Para outros PCs abrirem a tela ou para usar a realidade virtual no celular, responda <strong>S</strong> quando o INSTALAR.bat perguntar do firewall. Ele libera as portas 3460 (tela) e 8460 (realidade virtual).</li>
+</ol>
+<h2 id="problemas-comuns">Problemas comuns</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Sintoma</th>
+<th>Causa provável</th>
+<th>Solução</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Não consegui conectar ao CLP"</td>
+<td>CODESYS sem Login/Start, ou IP errado</td>
+<td>faça Login e Start; o IP é o da placa SIM-HUB (192.168.100.10), não 127.0.0.1</td>
+</tr>
+<tr>
+<td>Conecta, mas "HB_CLP parado"</td>
+<td>o programa não soma o <code>HB_CLP</code></td>
+<td>faça o bloco 0 do programa. Para testar sem ele, desmarque "Vigiar o HB_CLP" na aba CLP</td>
+</tr>
+<tr>
+<td>Valores trocados ou tudo em 0</td>
+<td>quantidades do Slave Device diferentes</td>
+<td>Holding 10, Input 1, Coils 26, Discrete 23; confira os endereços iniciais na aba I/O Mapping</td>
+</tr>
+<tr>
+<td>As saídas não mudam no simulador</td>
+<td>variáveis não atualizadas</td>
+<td>"Always update variables" = Enabled 1</td>
+</tr>
+<tr>
+<td>O AMR não sai do lugar</td>
+<td>desligado, em manutenção, não posicionado ou bateria abaixo de 30 %</td>
+<td>veja a fita de LED e o chip "Fleet" no topo</td>
+</tr>
+<tr>
+<td>Job parado em Waiting (25)</td>
+<td>falta uma liberação do CLP</td>
+<td>a mensagem do job diz qual sinal falta</td>
+</tr>
+<tr>
+<td>Pulso em B1 e nada acontece</td>
+<td>sistema desligado (S1) ou pulso curto</td>
+<td>ligue em S1; memorize a chamada como no exemplo</td>
+</tr>
+<tr>
+<td>AMR parado com a fita roxa na porta</td>
+<td><code>Libera_Porta</code> antes do fim de curso</td>
+<td>libere só com <code>PT_FC_Aberta</code></td>
+</tr>
+<tr>
+<td>Job em aviso (50)</td>
+<td>erro de elevação, rack não encontrado ou QR não lido</td>
+<td>corrija a causa, segure o Reset 2 s no AMR e clique em <strong>Recuperar</strong></td>
+</tr>
+<tr>
+<td>Fita azul depois da manutenção</td>
+<td>o AMR não está sobre um código QR</td>
+<td>leve-o até um QR com o controle remoto (fita branca)</td>
+</tr>
+<tr>
+<td>A célula não parte</td>
+<td>segurança atuada</td>
+<td>libere a cortina e dê um pulso em S3</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="o-que-nao-esta-simulado">O que não está simulado</h2>
+<ul>
+<li>Mais de um AMR, controle de tráfego e áreas proibidas do Fleet.</li>
+<li>Navegação SLAM (o layout usa mapa de códigos QR) e desvio de obstáculos: diante de uma pessoa ou de um palete, o AMR para e espera.</li>
+<li>Editor de layout, PDA, elevadores, SECS, Order Engine e autenticação do Fleet.</li>
+<li>Outras missões da API (<code>ROLLER_MOVE</code>, <code>PICKER_MOVE</code>, <code>FORKLIFT_MOVE</code>, <code>ROBOTICS_MOVE</code>).</li>
+<li>Os protocolos do ECS além do Modbus TCP (S7, OPC UA, EtherNet/IP, MQTT).</li>
+<li>Carregamento indutivo, 5G e módulo de modo de suspensão.</li>
+<li>Programa próprio dos robôs dos processos e ligação da bancada colaborativa BC1 com o CLP.</li>
+<li>Códigos de erro numéricos do KUKA.AMR OS: o manual da KMP não os lista, então a tela mostra a descrição.</li>
+</ul>
+<p>Os tempos de reação, campos, velocidades, acelerações, bateria e a tabela de LED são os do manual. O campo reduzido do AppCase, o layout da fábrica e os tempos dos processos são exemplos. O programa de exemplo foi validado ciclo a ciclo contra o simulador, mas <strong>não foi testado com o CODESYS real</strong>.</p></main></body></html>
