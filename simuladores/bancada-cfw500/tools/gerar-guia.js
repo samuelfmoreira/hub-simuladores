@@ -166,7 +166,7 @@ w();
 w('Três pontos que derrubam o iniciante:');
 w();
 w('1. **As DIs de fábrica são NPN** (P0271 = 0): ficam ativas quando ligadas ao **GND** (borne 4 ou 16), não ao +24 V. Aberta, a DI fica em 24 V; fechada ao GND, vai a 0 V.');
-w('2. **De fábrica o inversor liga em LOCAL**: quem manda são as teclas da HMI. As DIs e a AI1 só valem em REMOTO (tecla LOC/REM).');
+w('2. **De fábrica o inversor liga em LOCAL**: quem manda são as teclas da HMI. As DIs e a AI1 só valem em REMOTO: tecla LOC/REM, ou P0220 = 1 (sempre REMOTO).');
 w('3. **Rede em U, V, W destrói o inversor.** Na bancada isso desarma a proteção e a tela diz o motivo.');
 w();
 w('## 6. A HMI do inversor');
@@ -207,7 +207,7 @@ w('Os valores "conforme o modelo do inversor" do manual foram fixados para o mod
 w();
 w('## 8. Trilha de exercícios');
 w();
-w('Em cada atividade, **Montar automático** faz a ligação e **Parametrizar automático** carrega o padrão de fábrica, os dados de placa do motor (P0399 a P0407) e os parâmetros da tabela. A parametrização automática não passa o inversor para REMOTO: isso continua sendo na tecla LOC/REM.');
+w('Em cada atividade, **Montar automático** faz a ligação e **Parametrizar automático** carrega o padrão de fábrica, os dados de placa do motor (P0399 a P0407) e os parâmetros da tabela. Nas atividades comandadas pelos bornes (chaves, botões, potenciômetro, gerador), a tabela traz **P0220 = 1 (sempre REMOTO)**: depois de parametrizar, o inversor já obedece às entradas, sem a tecla LOC/REM, e continua assim ao desligar e religar a bancada. Nas atividades pela HMI o P0220 fica no valor de fábrica e o inversor fica em LOCAL. O aviso que aparece ao parametrizar diz em qual dos dois ele ficou. Quem preferir fazer na mão pode deixar o P0220 de fábrica e usar a tecla LOC/REM: a missão é aceita do mesmo jeito.');
 w();
 SIM.MISSOES.forEach((m, i) => {
   w(`### ${i + 1}. ${m.titulo}`);
@@ -443,7 +443,7 @@ w();
 w('| Sintoma | Causa provável | Solução |');
 w('|---|---|---|');
 [['O display não acende', 'Q1 aberto, chave geral desligada ou falta fio entre a rede e R/S/T', 'Confira os seis fios da força e meça 220 V entre R e S'], ['Display com SUB', 'Só 127 V na entrada (uma fase e o neutro)', 'Ligue duas ou três fases'],
-  ['A chave fecha e o motor não gira', 'Inversor em LOCAL', 'Tecla LOC/REM até aparecer REM'], ['Em REM o motor gira só a 3 Hz', 'P0222 = 1 (AI1) sem potenciômetro ligado', 'Ligue o potenciômetro ou use P0222 = 0'],
+  ['A chave fecha e o motor não gira', 'Inversor em LOCAL', 'P0220 = 1 (sempre REMOTO) ou tecla LOC/REM até aparecer REM'], ['Em REM o motor gira só a 3 Hz', 'P0222 = 1 (AI1) sem potenciômetro ligado, ou P0222 = 0 com a referência ainda na mínima', 'Ligue o potenciômetro ou suba a referência com as setas ▲▼'],
   ['A DI não ativa', 'Chave ligada ao +24 V com as DIs em NPN', 'Ligue ao GND (borne 4 ou 16) ou mude P0271'], ['Display com CONF', 'Programação incoerente das DIs ou da referência', 'Veja P0047 na aba Inversor'],
   ['Parâmetro não aceita o valor', 'É cfg e o motor está girando, ou a senha está ativa', 'Pare o motor; ponha a senha em P0000'], ['Motor gira ao contrário', 'Duas fases trocadas entre U V W e U1 V1 W1', 'Destroque dois fios'],
   ['O sinaleiro não acende no relé', 'Faltou levar o +24 V ao comum do relé (borne 11)', 'Ligue 9 em 11 e use o 13 (NA)'], ['A bancada desarma ao ligar', 'Curto ou 220 V onde não pode', 'Leia a mensagem vermelha, corrija e gire a chave geral'],

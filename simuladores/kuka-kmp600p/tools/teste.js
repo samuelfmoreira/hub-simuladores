@@ -5,6 +5,7 @@
 const fs = require('fs'); const path = require('path');
 const { Nucleo, KMP, CAMPOS } = require('../src/nucleo');
 const { criarProgramaDemo } = require('../src/modbus/programa-demo');
+const { criarDemonstracao } = require('../src/demonstracao');
 const { criarClpModbusFalso } = require('../src/modbus/clp-modbus-fake');
 const { createModbusClient } = require('../src/modbus/modbus-client');
 const TG = require('../src/tags'); const M = require('../src/mapa');
@@ -20,7 +21,7 @@ function banco(o = {}) {
   const ate = (cond, max = 400) => { for (let i = 0; i < max * 10; i++) { if (cond(n)) return true; rodar(0.1); } return false; };
   if (clp) n.redeConectou();
   const pulso = (b) => { n.comando({ tipo: 'botao', k: b, v: true }); rodar(0.4); n.comando({ tipo: 'botao', k: b, v: false }); rodar(0.1); };
-  return { n, rodar, ate, pulso, saidas, prog, pararClp() { clp = false; n.redeCaiu(); } };
+  return { n, rodar, ate, pulso, saidas, prog, pararClp() { clp = false; n.redeCaiu(); for (const k of Object.keys(saidas)) delete saidas[k]; }, ligarClp() { if (!clp) { clp = true; n.redeConectou(); } }, clpLigado: () => clp };
 }
 
 console.log('--- 1. Partida pelo painel traseiro (manual 8.1 e 8.2)');
@@ -232,6 +233,37 @@ console.log('--- 11. Modbus TCP pela rede (o simulador é o cliente, como o ECS 
   b.pulso('b1'); b.pulso('b2'); b.pulso('b3');
   ate2(() => ['W01', 'W02', 'W03'].every((w) => m.fleet.jobs.some((j) => j.wf === w && j.status === 30)), 1200);
   for (const x of MISSOES) ok(feitas.has(x.id), `missão "${x.titulo}" é concluída por um aluno que segue o roteiro`);
+
+  console.log('--- 13. Demonstração de um clique (CLP virtual com o programa pronto)');
+  // a mesma peça que o servidor usa (src/demonstracao.js); aqui "esperar" é rodar o núcleo, então o teste é exato e rápido
+  const montar = () => { const bd = banco({ clp: false }); let t = 0, sairEm = 0;
+    const d = criarDemonstracao({ nucleo: bd.n, ligarClp: async () => bd.ligarClp(), desligarClp: async () => bd.pararClp(), clpLigado: bd.clpLigado,
+      espera: async (seg) => { bd.rodar(seg); t += seg; if (sairEm && t >= sairEm) { sairEm = 0; await d.sair(); } } });
+    return { bd, d, n: bd.n, tempo: () => t, sairAos: (x) => { sairEm = x; } }; };
+  { const { bd, d, n, tempo } = montar();
+    ok(n.amr.energia === 'off' && !d.retrato().ativa && !d.retrato().preparando, 'de início: KMP desligada, sem CLP e sem demonstração');
+    await d.comecar(); const r = d.retrato();
+    ok(r.ativa && !r.preparando && !r.erro && r.etapa === r.total, `um clique prepara tudo em ${tempo().toFixed(1)} s (os 6 s são a inicialização real da KMP)`);
+    ok(n.amr.energia === 'on' && n.amr.modo === 'AUT' && n.amr.localizado && n.fleet.statusRobo() !== 2, 'KMP ligada, em automático, posicionada e online no Fleet');
+    ok(n.clp.H1_Verde === true && n.planta.painel.s1 === false && n.planta.painel.b1 === false, 'sistema ligado pelo CLP virtual (torre verde) e as botoeiras S1 e B1 soltas depois do pulso');
+    ok(n.fleet.jobs.some((j) => j.wf === 'W01'), 'a chamada B1 virou um job do fluxo W01 no Fleet');
+    const jobs = n.fleet.jobs.length; await d.comecar();
+    ok(d.retrato().ativa && n.fleet.jobs.length === jobs && n.amr.modo === 'AUT', 'clicar de novo com tudo rodando não desliga nada nem cria job repetido');
+    ok(bd.ate((x) => x.fleet.jobs.some((j) => j.wf === 'W01' && j.status === 30), 400), 'sem ninguém mexer, o fluxo W01 termina (o CLP virtual libera a linha)');
+    await d.sair();
+    ok(!d.retrato().ativa && !bd.clpLigado() && !n.clp.H1_Verde && n.amr.modo === 'AUT', 'sair: CLP virtual desligado, saídas em estado seguro; a KMP continua ligada'); }
+  { const { d, n } = montar();
+    n.comando({ tipo: '_pronto', soc: 12 }); n.comando({ tipo: 'chave', v: 'MAN' }); n.comando({ tipo: 'iniciar' });
+    n.comando({ tipo: 'botao', k: 's0', v: true }); n.comando({ tipo: 'estop', i: 1, v: true }); n.comando({ tipo: 'falha', k: 'wifi', v: true }); n.comando({ tipo: 'falha', k: 'scannerSujo', v: true });
+    await d.comecar(); const r = d.retrato();
+    ok(r.ativa && !r.erro && !n.planta.painel.s0 && !n.emergencia() && !n.amr.precisaReset && n.amr.wifi && !n.falhas.scannerSujo, 'partindo de emergências apertadas, falhas de teste e modo de manutenção: a demonstração normaliza tudo');
+    ok(n.amr.modo === 'AUT' && n.amr.soc >= 79 && n.clp.H1_Verde === true && n.fleet.disponivel() !== undefined && n.fleet.jobs.some((j) => j.wf === 'W01'), 'bateria baixa vai para 80 %, KMP em automático, sistema ligado e job criado'); }
+  { const { d, n, sairAos } = montar(); sairAos(3);
+    await d.comecar(); const r = d.retrato();
+    ok(!r.ativa && !r.preparando && !r.erro && n.amr.modo !== 'AUT' && !n.clp.H1_Verde && !n.planta.painel.s1 && !n.fleet.jobs.length, 'sair no meio do preparo cancela o roteiro: nada de S1, nada de job'); }
+  { const { d, n } = montar(); n.amr.x += 0.4;
+    await d.comecar(); const r = d.retrato();
+    ok(!r.ativa && !r.preparando && /fora de um código QR/.test(r.erro) && !n.clp.H1_Verde, 'KMP fora do código QR: a demonstração para e explica o que fazer, sem dar a partida'); }
 
   console.log(`\n${falhas} falha(s)`); process.exit(falhas ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

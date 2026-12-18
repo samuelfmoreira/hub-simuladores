@@ -176,7 +176,7 @@ Controle (plug-in CFW500-IOS), com a mesma numeração do produto:
 Três pontos que derrubam o iniciante:
 
 1. **As DIs de fábrica são NPN** (P0271 = 0): ficam ativas quando ligadas ao **GND** (borne 4 ou 16), não ao +24 V. Aberta, a DI fica em 24 V; fechada ao GND, vai a 0 V.
-2. **De fábrica o inversor liga em LOCAL**: quem manda são as teclas da HMI. As DIs e a AI1 só valem em REMOTO (tecla LOC/REM).
+2. **De fábrica o inversor liga em LOCAL**: quem manda são as teclas da HMI. As DIs e a AI1 só valem em REMOTO: tecla LOC/REM, ou P0220 = 1 (sempre REMOTO).
 3. **Rede em U, V, W destrói o inversor.** Na bancada isso desarma a proteção e a tela diz o motivo.
 
 ## 6. A HMI do inversor
@@ -243,7 +243,7 @@ Os valores "conforme o modelo do inversor" do manual foram fixados para o modelo
 
 ## 8. Trilha de exercícios
 
-Em cada atividade, **Montar automático** faz a ligação e **Parametrizar automático** carrega o padrão de fábrica, os dados de placa do motor (P0399 a P0407) e os parâmetros da tabela. A parametrização automática não passa o inversor para REMOTO: isso continua sendo na tecla LOC/REM.
+Em cada atividade, **Montar automático** faz a ligação e **Parametrizar automático** carrega o padrão de fábrica, os dados de placa do motor (P0399 a P0407) e os parâmetros da tabela. Nas atividades comandadas pelos bornes (chaves, botões, potenciômetro, gerador), a tabela traz **P0220 = 1 (sempre REMOTO)**: depois de parametrizar, o inversor já obedece às entradas, sem a tecla LOC/REM, e continua assim ao desligar e religar a bancada. Nas atividades pela HMI o P0220 fica no valor de fábrica e o inversor fica em LOCAL. O aviso que aparece ao parametrizar diz em qual dos dois ele ficou. Quem preferir fazer na mão pode deixar o P0220 de fábrica e usar a tecla LOC/REM: a missão é aceita do mesmo jeito.
 
 ### 1. Energizar o inversor
 
@@ -324,19 +324,20 @@ Passo a passo:
 
 ### 5. Partida por entrada digital (2 fios)
 
-Use a chave K1 para ligar e desligar pela DI1. De fábrica as DIs são NPN: ativam quando ligadas ao GND. Passe para REMOTO pela tecla LOC/REM e deixe a referência do remoto na HMI.
+Use a chave K1 para ligar e desligar pela DI1. De fábrica as DIs são NPN: ativam quando ligadas ao GND. As DIs só comandam em REMOTO: ajuste P0220 = 1 (sempre REMOTO) e deixe a referência do remoto na HMI.
 
 ![Ligação: Gira/Para (K1 em DI1) e sentido (K2 em DI2)](guia/montagem-dois_fios.png)
 
 Passo a passo:
 
 1. GND (borne 16) → K1 13 · K1 14 → DI1 (borne 1)
-2. P0222 = 0 (referência REM pelas teclas da HMI)
-3. Tecla LOC/REM: aparece REM no display
-4. K1 ligada: gira · K1 desligada: para por rampa
+2. P0220 = 1 (sempre REMOTO): aparece REM no display. Com o P0220 de fábrica, a tecla LOC/REM faz o mesmo
+3. P0222 = 0 (referência REM pelas teclas da HMI)
+4. K1 ligada: gira na mínima (3,0 Hz) e as setas ▲▼ mudam a velocidade · K1 desligada: para por rampa
 
 | Parâmetro | Nome | Ajuste |
 |---|---|---|
+| P0220 | Seleção LOC/REM | 1 (Sempre Remoto) |
 | P0222 | Sel. Referência REM | 0 (Teclas HMI) |
 
 **O que observar:** Meça com o multímetro em V⎓ entre a DI1 (borne 1) e o GND: **24 V** com a chave aberta e **0 V** com ela fechada. É assim que uma entrada NPN enxerga o comando. A aba Medições mostra a mesma coisa para as quatro DIs.
@@ -350,18 +351,20 @@ Com o motor girando em REMOTO, use a chave K2 na DI2 (função de fábrica: sent
 Passo a passo:
 
 1. GND → K2 13 · K2 14 → DI2 (borne 3)
-2. K1 ligada: gira no sentido horário
-3. K2 ligada: desacelera, inverte e acelera no anti-horário
+2. P0220 = 1 (sempre REMOTO) · P0222 = 0
+3. K1 ligada: gira no sentido horário
+4. K2 ligada: desacelera, inverte e acelera no anti-horário
 
 | Parâmetro | Nome | Ajuste |
 |---|---|---|
+| P0220 | Seleção LOC/REM | 1 (Sempre Remoto) |
 | P0222 | Sel. Referência REM | 0 (Teclas HMI) |
 
 **O que observar:** A função de fábrica da DI2 é o sentido de giro: aberta = horário, fechada = anti-horário. O inversor desacelera pela rampa, passa por zero e acelera no outro sentido.
 
 ### 7. Referência pelo potenciômetro (AI1)
 
-Ligue o potenciômetro: +10 V no extremo 3, cursor na AI1 e extremo 1 no GND. Com P0222 = 1 (fábrica) a velocidade no REMOTO acompanha o botão.
+Ligue o potenciômetro: +10 V no extremo 3, cursor na AI1 e extremo 1 no GND. Com P0220 = 1 (sempre REMOTO) e P0222 = 1 (fábrica) a velocidade acompanha o botão.
 
 ![Ligação: Gira/Para em DI1 + potenciômetro em AI1](guia/montagem-pot.png)
 
@@ -370,11 +373,12 @@ Passo a passo:
 1. +10 V (borne 8) → RP1 3
 2. AI1 (borne 6) → RP1 2 (cursor)
 3. GND (borne 4) → RP1 1
-4. P0222 = 1 · REM · K1 ligada
+4. P0220 = 1 (sempre REMOTO) · P0222 = 1 · K1 ligada
 5. Gire o potenciômetro do mínimo ao máximo e veja P0018 e a frequência
 
 | Parâmetro | Nome | Ajuste |
 |---|---|---|
+| P0220 | Seleção LOC/REM | 1 (Sempre Remoto) |
 | P0222 | Sel. Referência REM | 1 (AI1) |
 
 **O que observar:** Valores medidos na bancada (P0133 = 3 Hz, P0134 = 66 Hz): no mínimo **3,0 Hz**; no meio **4,92 V**, P0018 = **49,2 %** e **34,0 Hz**; no máximo **9,96 V**, **99,6 %** e **65,7 Hz**. O meio não dá 5,00 V porque a AI1 (100 kΩ) carrega o cursor do potenciômetro. Com a zona morta inativa (P0230 = 0) a referência vai de P0133 a P0134.
@@ -404,11 +408,12 @@ Passo a passo:
 1. GND → S1 13 · S1 14 → DI1
 2. GND → S2 21 · S2 22 → DI2 (contato NF: fio partido = motor parado)
 3. P0263 = 6 (Start) · P0264 = 7 (Stop)
-4. P0226 = 0 (sentido horário fixo no REM) · P0222 = 0
-5. REM · pulso em S1: gira e continua · pulso em S2: para
+4. P0220 = 1 (sempre REMOTO) · P0226 = 0 (sentido horário fixo no REM) · P0222 = 0
+5. Pulso em S1: gira e continua · pulso em S2: para
 
 | Parâmetro | Nome | Ajuste |
 |---|---|---|
+| P0220 | Seleção LOC/REM | 1 (Sempre Remoto) |
 | P0263 | Função da Entrada DI1 | 6 (Start) |
 | P0264 | Função da Entrada DI2 | 7 (Stop) |
 | P0222 | Sel. Referência REM | 0 (Teclas HMI) |
@@ -418,24 +423,24 @@ Passo a passo:
 
 ### 10. Multispeed: 4 velocidades por chaves
 
-K1 liga o motor (DI1) e as chaves K3 (DI3) e K4 (DI4) escolhem a velocidade: 10, 20, 40 e 60 Hz. DI4 é o bit menos significativo.
+K1 liga o motor (DI1) e as chaves K3 (DI3) e K4 (DI4) escolhem a velocidade: 10, 20, 40 e 60 Hz. DI4 é o bit menos significativo. K2 (DI2) continua invertendo o sentido de giro.
 
 ![Ligação: Multispeed: K1 em DI1, K2 em DI2, K3 em DI3 e K4 em DI4](guia/montagem-multispeed.png)
 
 Passo a passo:
 
-1. K1 → DI1 · K3 → DI3 · K4 → DI4 (todas com o comum no GND)
-2. P0222 = 8 (Multispeed) · P0265 = 13 · P0266 = 13 · P0264 = 0 · P0226 = 0
+1. K1 → DI1 · K2 → DI2 · K3 → DI3 · K4 → DI4 (todas com o comum no GND)
+2. P0220 = 1 (sempre REMOTO) · P0222 = 8 (Multispeed) · P0265 = 13 · P0266 = 13
 3. P0124 = 10 · P0125 = 20 · P0126 = 40 · P0127 = 60 Hz
-4. REM · K1 ligada · passe pelas 4 combinações de K3 e K4
+4. K1 ligada · passe pelas 4 combinações de K3 e K4
+5. K2 ligada: inverte o sentido (a DI2 fica com a função de fábrica, P0264 = 8)
 
 | Parâmetro | Nome | Ajuste |
 |---|---|---|
+| P0220 | Seleção LOC/REM | 1 (Sempre Remoto) |
 | P0222 | Sel. Referência REM | 8 (Multispeed) |
-| P0264 | Função da Entrada DI2 | 0 (Sem Função) |
 | P0265 | Função da Entrada DI3 | 13 (Multispeed) |
 | P0266 | Função da Entrada DI4 | 13 (Multispeed) |
-| P0226 | Seleção Giro REM | 0 (Horário) |
 | P0124 | Ref. 1 Multispeed | 10,0 Hz |
 | P0125 | Ref. 2 Multispeed | 20,0 Hz |
 | P0126 | Ref. 3 Multispeed | 40,0 Hz |
@@ -455,10 +460,12 @@ Passo a passo:
 1. +24 V (9) → DO1-RL-C (11) · DO1-RL-NA (13) → H1 X1 · H1 X2 → GND (16)
 2. +24 V (9) → H3 X1 · H3 X2 → DO2-TR (10): o transistor fecha para o GND
 3. P0275 = 11 (Run) · P0276 = 2 (F > Fx) · P0288 = 30,0 Hz
-4. Gire abaixo e acima de 30 Hz e depois pare
+4. P0220 = 1 (sempre REMOTO) · K1 ligada
+5. Leve o potenciômetro abaixo e acima de 30 Hz e depois desligue K1
 
 | Parâmetro | Nome | Ajuste |
 |---|---|---|
+| P0220 | Seleção LOC/REM | 1 (Sempre Remoto) |
 | P0275 | Função da Saída DO1 | 11 (Run) |
 | P0276 | Função da Saída DO2 | 2 (F > Fx) |
 | P0288 | Velocidade Fx | 30,0 Hz |
@@ -474,12 +481,13 @@ Ligue o contato NF do botão de emergência S0 entre o GND e a DI4 e programe a 
 Passo a passo:
 
 1. GND → S0 11 · S0 12 → DI4 (borne 7)
-2. P0266 = 19 (Sem Falha Ext.)
-3. Com o motor girando, aperte S0: F0091 e o motor para por inércia
-4. Gire para soltar S0 e aperte a tecla O para o reset
+2. P0220 = 1 (sempre REMOTO) · P0266 = 19 (Sem Falha Ext.)
+3. K1 ligada: o motor gira. Aperte S0: F0091 e o motor para por inércia
+4. Desligue K1, gire para soltar S0 e aperte a tecla O para o reset
 
 | Parâmetro | Nome | Ajuste |
 |---|---|---|
+| P0220 | Seleção LOC/REM | 1 (Sempre Remoto) |
 | P0266 | Função da Entrada DI4 | 19 (Sem Falha Ext.) |
 
 **O que observar:** Com a DI4 em "Sem Falha Ext." a entrada precisa ficar ativa o tempo todo. Abriu (emergência apertada ou fio solto): **F0091**, os pulsos são cortados e o motor para por inércia. O relé DO1 de fábrica (Sem Falha) desliga junto.
@@ -494,11 +502,12 @@ Passo a passo:
 
 1. G1 + → AI1 (6) · G1 − → GND (4) · gerador em mA
 2. Chave S1.1 do plug-in em mA (aba Bancada) · P0233 = 1 (4 a 20 mA)
-3. Ajuste 12,0 mA: P0018 = 50,0 %
+3. Ajuste 12,0 mA: P0018 = 50,0 %. Com P0220 = 1 e K1 ligada, o motor acompanha o sinal
 4. Remova um fio do laço: A0163 (sinal abaixo de 2 mA)
 
 | Parâmetro | Nome | Ajuste |
 |---|---|---|
+| P0220 | Seleção LOC/REM | 1 (Sempre Remoto) |
 | P0233 | Sinal da Entrada AI1 | 1 (4 a 20 mA) |
 | P0222 | Sel. Referência REM | 1 (AI1) |
 
@@ -850,8 +859,8 @@ A simulação inteira roda no navegador. O comando `node tools/build-demo.js` ge
 |---|---|---|
 | O display não acende | Q1 aberto, chave geral desligada ou falta fio entre a rede e R/S/T | Confira os seis fios da força e meça 220 V entre R e S |
 | Display com SUB | Só 127 V na entrada (uma fase e o neutro) | Ligue duas ou três fases |
-| A chave fecha e o motor não gira | Inversor em LOCAL | Tecla LOC/REM até aparecer REM |
-| Em REM o motor gira só a 3 Hz | P0222 = 1 (AI1) sem potenciômetro ligado | Ligue o potenciômetro ou use P0222 = 0 |
+| A chave fecha e o motor não gira | Inversor em LOCAL | P0220 = 1 (sempre REMOTO) ou tecla LOC/REM até aparecer REM |
+| Em REM o motor gira só a 3 Hz | P0222 = 1 (AI1) sem potenciômetro ligado, ou P0222 = 0 com a referência ainda na mínima | Ligue o potenciômetro ou suba a referência com as setas ▲▼ |
 | A DI não ativa | Chave ligada ao +24 V com as DIs em NPN | Ligue ao GND (borne 4 ou 16) ou mude P0271 |
 | Display com CONF | Programação incoerente das DIs ou da referência | Veja P0047 na aba Inversor |
 | Parâmetro não aceita o valor | É cfg e o motor está girando, ou a senha está ativa | Pare o motor; ponha a senha em P0000 |

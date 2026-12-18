@@ -32,6 +32,7 @@ const { Maquina } = require("./maquina");
 const { ClienteModbus } = require("./modbus");
 const { LogicaCLP } = require("./clp-logica");
 const { LigacaoCVX } = require("./ligacao-cvx");
+const { localizar: localizarCvx, ehPadraoLocal } = require("./localizar-cvx");
 const { criarVR } = require("./vr-servidor");
 
 const { BITS_MAQUINA, BITS_CLP, REGS_MAQUINA, REGS_CLP, PRODUTOS } = COMUM;
@@ -112,6 +113,11 @@ app.use((req, res, next) => { if (vr.tratar(req, res, decodeURIComponent((req.ur
 const semCache = { setHeaders: (res) => res.setHeader("Cache-Control", "no-store") };
 app.use(express.static(path.join(__dirname, "public"), semCache));
 app.use("/vendor/three", express.static(path.join(__dirname, "node_modules", "three"), semCache));
+// Tela do CV-X: onde ela está e, se não abrir, por quê (CV-X parado, em outra porta do HUB, não instalado)
+app.get("/api/cvx/tela", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try { res.json(await procurarCvx()); } catch (e) { res.json({ ok: false, motivo: "semResposta", url: cfg.cvx.url }); }
+});
 app.get("/comum.js", (req, res) => { res.setHeader("Cache-Control", "no-store"); res.sendFile(path.join(__dirname, "comum.js")); });
 const servidor = http.createServer(app);
 const io = new Server(servidor);
@@ -472,6 +478,21 @@ function religarCvx() {
   if (cfg.cvx.ligar) { if (link.url !== cfg.cvx.url || !link.sock) link.ligar(cfg.cvx.url); }
   else link.desligar();
 }
+
+/** Procura a tela do CV-X; se o HUB abriu o CV-X em outra porta, a célula passa a usar essa porta (só quando o endereço é o padrão local) */
+let ultimoMotivoCvx = "";
+async function procurarCvx() {
+  const r = await localizarCvx(cfg.cvx.url);
+  if (r.ok && r.mudou && ehPadraoLocal(cfg.cvx.url)) {
+    log(`CV-X480 encontrado pelo HUB em ${r.url} (a porta mudou): a célula passa a usar esse endereço`);
+    cfg.cvx.url = r.url; salvarConfig(); religarCvx();
+  }
+  if (!r.ok && r.motivo !== ultimoMotivoCvx) log("Tela do CV-X480: " + ({ parado: "o CV-X480 está parado no HUB", iniciando: "o CV-X480 está iniciando", naoInstalado: "o CV-X480 não está instalado no HUB", semResposta: "nada respondeu em " + cfg.cvx.url }[r.motivo] || r.motivo));
+  ultimoMotivoCvx = r.ok ? "" : r.motivo;
+  return r;
+}
+// sem ligação com o CV-X, confere a cada 10 s se o HUB o abriu em outra porta
+setInterval(() => { if (cfg.cvx.ligar && !link.conectado && ehPadraoLocal(cfg.cvx.url)) procurarCvx().catch(() => {}); }, 10000).unref();
 
 // ---------------------------------------------------------------------
 // Início

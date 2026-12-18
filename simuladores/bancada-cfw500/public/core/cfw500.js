@@ -96,12 +96,14 @@
       LISTA.forEach((p) => { if (!p.ro) this.P[p.n] = p.def; }); Object.assign(this.P, CLASSE[this.classe].def); if (hz50) Object.assign(this.P, DEF50);
       this.acesso = false; this.locHMI = true; this.giroHMI = 1; this.runHMI = false;
     }
-    /** Parametrização automática: padrão de fábrica e depois a lista [[n, valor], ...]. Grava mesmo com o inversor desligado. */
+    /** Parametrização automática: padrão de fábrica e depois a lista [[n, valor], ...]. Grava mesmo com o inversor desligado.
+     *  As atividades comandadas pelos bornes trazem P0220 = 1 (sempre REMOTO) na lista: sem isso o inversor fica em LOCAL e ignora as DIs. */
     parametrizar(lista) {
       this._fabrica(false); let n = 0;
       for (const [k, v] of lista) { const p = MAPA[k]; if (!p || p.ro) continue; this.P[k] = lim(+Number(v).toFixed(p.dec), p.min, p.max); n++; }
       this.P[121] = lim(this.P[121], this.P[133], this.P[134]); this.runHMI = false; this.run3 = false; this.runEP = false;
-      this.aoGravar(); this.aoEvento(`Parametrização automática: padrão de fábrica e ${n} parâmetro(s).`); return n;
+      this.locHMI = this.P[220] !== 3; this.giroHMI = this._sel(223, 226) === 3 ? -1 : 1;      /* LOC/REM e sentido das teclas como numa energização: seguem P0220, P0223 e P0226 */
+      this.aoGravar(); this.aoEvento(`Parametrização automática: padrão de fábrica e ${n} parâmetro(s). Comando em ${this.loc ? 'LOCAL (teclas da HMI)' : 'REMOTO (bornes)'}.`); return n;
     }
     get rodando() { return this.pwm; }
     get niveis() { return CLASSE[this.classe]; }

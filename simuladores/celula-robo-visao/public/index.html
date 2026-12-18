@@ -42,6 +42,15 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <button type="button" id="cvxFechar" aria-label="Fechar a tela do CV-X">×</button>
       </div>
       <iframe id="cvxFrame" title="Tela do CV-X480"></iframe>
+      <div class="cvx-sem" id="cvxSem" hidden>
+        <div class="cvx-sem-caixa">
+          <h3 id="cvxSemTit">Procurando a tela do CV-X480…</h3>
+          <p id="cvxSemTxt"></p>
+          <ol id="cvxSemPassos"></ol>
+          <p class="quieto" id="cvxSemRodape">Esta janela confere de novo a cada 3 segundos e abre a tela sozinha quando o CV-X480 responder. Enquanto isso, a célula segue com a inspeção interna.</p>
+          <button type="button" class="btn prim" id="cvxSemDeNovo">Tentar de novo agora</button>
+        </div>
+      </div>
       <div class="cvx-canto" id="cvxCanto" title="Arraste para redimensionar"></div>
     </section>
     <div class="cvx-div" id="cvxDiv" hidden title="Arraste para dividir a tela"></div>

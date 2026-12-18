@@ -225,7 +225,7 @@ $('#tabRacks').addEventListener('change', (ev) => { const i = ev.target; if (i.d
 // =================================================================== assistente "Comunicação com o CLP"
 $('#btAssistente').onclick = () => { $('#assistente').hidden = false; desenharAssistente(true); };
 $('#assFechar').onclick = () => { $('#assistente').hidden = true; };
-$('#assistente').addEventListener('click', (ev) => { if (ev.target.id === 'assistente') $('#assistente').hidden = true; const b = ev.target.closest('button[data-ass]'); if (!b) return; if (b.dataset.ass === 'demo') comando({ tipo: 'clpDemo', ligar: true }); if (b.dataset.ass === 'conectar') { abrirAba('clp'); $('#btConectar').click(); } if (b.dataset.ass === 'aba') { abrirAba('clp'); $('#assistente').hidden = true; } });
+$('#assistente').addEventListener('click', (ev) => { if (ev.target.id === 'assistente') $('#assistente').hidden = true; const b = ev.target.closest('button[data-ass]'); if (!b) return; if (b.dataset.ass === 'demo') comando({ tipo: 'clpDemo', ligar: true }); if (b.dataset.ass === 'demoAuto') { $('#assistente').hidden = true; abrirDemo(); } if (b.dataset.ass === 'conectar') { abrirAba('clp'); $('#btConectar').click(); } if (b.dataset.ass === 'aba') { abrirAba('clp'); $('#assistente').hidden = true; } });
 function desenharAssistente() {
   if ($('#assistente').hidden || !S) return; const r = S.rede, sl = TAGS.slave, hb = r.hbClp;
   const p = (ok, titulo, corpo) => `<div class="passo ${ok ? 'ok' : ''}"><h4>${ok ? '✓ ' : ''}${titulo}</h4>${corpo}</div>`;
@@ -234,7 +234,36 @@ function desenharAssistente() {
     + p(true, '2 · Cole a GVL_SIM e o programa', `<p>Baixe na aba <b>CLP</b> os arquivos <b>GVL_SIM.st</b> (as ${TAGS.tags.length} variáveis já presas ao endereço com <code>AT</code>) e <b>PRG_AMR.st</b> (programa de exemplo completo). O guia explica bloco a bloco.</p>`)
     + p(r.conectado && !r.demo, '3 · Login, Start e conecte daqui', `<p>Com o CLP em RUN, confira o endereço e clique em Conectar.</p><div class="conf">CLP em <b>${esc(S.cfg.ipClp)}:${S.cfg.portaClp}</b> · Unit ID <b>${S.cfg.unitId}</b> · PollPeriod <b>${S.cfg.pollMs} ms</b> (mínimo de 200 ms no Fleet)</div><button class="botao destaque" data-ass="conectar">Conectar ao CLP</button> <button class="botao" data-ass="aba">Mudar o endereço (aba CLP)</button>${r.ultimoErro && !r.conectado ? `<p style="color:#ff8a82">Último erro: ${esc(r.ultimoErro)}</p>` : ''}`)
     + p(r.conectado && hb != null && !r.clpParado, '4 · Confira a troca de dados', `<div class="conf">Conexão: <b>${r.conectado ? 'aberta com ' + esc(r.alvo) : 'fechada'}</b><br>HB_Fleet (simulador → CLP): <b>${S.clp.entradas.HB_Fleet}</b>, soma 1 por segundo<br>HB_CLP (CLP → simulador): <b>${hb == null ? '—' : hb}</b> ${r.clpParado ? '· <span style="color:#ff8a82">parado: o programa precisa somar o HB_CLP</span>' : ''}<br>Transações Modbus: <b>${r.transacoes}</b> · erros: <b>${r.erros}</b></div>`)
-    + p(r.demo, 'Sem CLP agora? Use o CLP de demonstração', `<p>Ele roda dentro do simulador (127.0.0.46, porta 502) com o mesmo programa do <b>PRG_AMR.st</b>. Serve para conhecer a fábrica antes de programar.</p><button class="botao" data-ass="demo">${r.demo ? 'CLP de demonstração ligado' : 'Ligar o CLP de demonstração'}</button>`));
+    + p(r.demo, 'Sem CLP agora? Veja uma demonstração', `<p>O botão <b>Demonstração</b> liga um CLP virtual dentro do simulador (127.0.0.46, porta 502) com o mesmo programa do <b>PRG_AMR.st</b>, liga a KMP e dá a partida. Serve para conhecer a fábrica antes de programar.</p><button class="botao demo" data-ass="demoAuto">▶ Demonstração</button> <button class="botao" data-ass="demo">${r.demo ? 'CLP de demonstração ligado' : 'Ligar só o CLP de demonstração'}</button>`));
+}
+
+// =================================================================== Demonstração de um clique (CLP virtual com o programa pronto)
+// O roteiro roda no servidor (src/demonstracao.js); aqui só se pede para começar ou sair e se mostra o andamento (S.demo).
+let demoErroVisto = '', demoEstava = '';
+function abrirDemo() { $('#demoJanela').hidden = false; desenharDemo(); }
+$('#btDemonstracao').onclick = abrirDemo;
+$('#demoFechar').onclick = () => { $('#demoJanela').hidden = true; };
+$('#demoJanela').addEventListener('click', (ev) => {
+  if (ev.target.id === 'demoJanela') { $('#demoJanela').hidden = true; return; }
+  const b = ev.target.closest('button[data-demo]'); if (!b) return;
+  if (b.dataset.demo === 'comecar') { demoErroVisto = ''; comando({ tipo: 'demonstracao', ligar: true }); }
+  if (b.dataset.demo === 'sair') comando({ tipo: 'demonstracao', ligar: false });
+  $('#demoJanela').hidden = true;                 // fecha para a fábrica aparecer; o andamento segue no aviso do meio da cena e no botão do topo
+});
+function desenharDemo() {
+  if ($('#demoJanela').hidden || !S || !S.demo) return; const D = S.demo, R = S.rede;
+  const feito = (i) => D.ativa || (D.preparando && D.etapa > i + 1), agora = (i) => D.preparando && D.etapa === i + 1;
+  const lista = D.passos.map((t, i) => `<div class="passo ${feito(i) ? 'ok' : agora(i) ? 'agora' : ''}"><h4>${feito(i) ? '✓ ' : agora(i) ? '▸ ' : ''}${i + 1} · ${esc(t)}</h4></div>`).join('');
+  const topo = D.ativa ? '<p><b>A demonstração está ligada.</b> O CLP virtual cuida das chamadas, das liberações das estações, da porta e do muting da célula. O que foi feito:</p>'
+    : '<p>Serve para <b>mostrar a fábrica funcionando sem CODESYS</b>. Um <b>CLP virtual</b> roda dentro do simulador com o programa já pronto (o mesmo do arquivo <b>PRG_AMR.st</b>), e o simulador faz sozinho, na ordem, o que você faria à mão:</p>';
+  const notas = (R.conectado && !R.demo && !D.ativa ? `<p class="demo-nota alerta">O seu CLP (${esc(R.alvo)}) será <b>desconectado</b> enquanto a demonstração estiver ligada.</p>` : '')
+    + (D.erro ? `<p class="demo-nota erro">Parou no passo ${D.etapa}: ${esc(D.erro)}</p>` : '')
+    + (D.ativa ? '<p class="demo-nota">Para a aula de verdade, <b>saia da demonstração</b> e conecte o seu CLP pela aba <b>CLP</b>. A KMP continua ligada; sem CLP, as saídas vão para o estado seguro.</p>'
+      : '<p class="demo-nota">Leva uns 10 segundos: a KMP demora 6 s para inicializar, como a de verdade. Na aula, quem faz esse programa é o aluno, no CLP dele: aqui é só demonstração.</p>');
+  const botoes = D.ativa ? '<button class="botao destaque" data-demo="sair">Sair da demonstração</button><button class="botao" data-demo="fechar">Fechar</button>'
+    : D.preparando ? '<button class="botao" data-demo="sair">Cancelar</button><button class="botao" data-demo="fechar">Fechar e acompanhar</button>'
+      : `<button class="botao destaque" data-demo="comecar">${D.erro ? 'Tentar de novo' : 'Começar a demonstração'}</button><button class="botao" data-demo="fechar">Fechar</button>`;
+  html($('#demoCorpo'), topo + lista + notas + `<div class="demo-botoes">${botoes}</div>`);
 }
 
 // =================================================================== desenho periódico (10 vezes por segundo)
@@ -258,7 +287,10 @@ function desenhar() {
   if (a.fala && a.fala.id !== ultFala) { ultFala = a.fala.id; const hf = $('#hudFala'); hf.textContent = `🔊 “${a.fala.txt}”`; hf.hidden = false; clearTimeout(hf._t); hf._t = setTimeout(() => { hf.hidden = true; }, 3500); $('#fala').textContent = `“${a.fala.txt}”`;
     if (a.volume > 0 && 'speechSynthesis' in window) { try { const u = new SpeechSynthesisUtterance(a.fala.txt); u.lang = 'pt-BR'; u.volume = a.volume / 100; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* sem voz */ } } }
   // ---- aviso central
-  const av = $('#avisoClp'); if (!av._manual) { let t = ''; if (!R.conectado && !R.desejada) t = 'Sem CLP: portas, esteiras e liberações ficam em 0 e o AMR espera nas estações. <button class="botao" id="avDemo">Ligar o CLP de demonstração</button>'; else if (R.clpParado) t = 'HB_CLP parado: o Fleet trata o CLP como parado e mantém as saídas em estado seguro.'; else if (R.conectado && !clp.H1_Verde && a.modo === 'AUT') t = 'CLP conectado. Ligue o sistema na botoeira <b>S1</b> (Painel QC-01).'; if (av._t !== t) { av._t = t; av.innerHTML = t; const b = $('#avDemo'); if (b) b.onclick = () => comando({ tipo: 'clpDemo', ligar: true }); } av.hidden = !t; }
+  const D = S.demo || {}; if (D.ativa && demoEstava === 'preparando') aviso('Demonstração ligada: o CLP virtual está no comando. Para sair, clique no botão verde do topo.'); demoEstava = D.preparando ? 'preparando' : D.ativa ? 'ativa' : '';
+  const bd = $('#btDemonstracao'); bd.textContent = D.ativa ? '■ Demonstração ligada' : D.preparando ? `Preparando ${D.etapa} de ${D.total}…` : '▶ Demonstração'; bd.classList.toggle('ativo', !!(D.ativa || D.preparando));
+  const av = $('#avisoClp'); if (D.preparando && av._manual) { clearTimeout(tAviso); av._manual = false; }      // o andamento da demonstração passa na frente dos avisos rápidos
+  if (!av._manual) { let t = ''; if (D.preparando) t = `Demonstração, passo ${D.etapa} de ${D.total}: ${esc(D.txt)}…`; else if (D.erro && D.erro !== demoErroVisto) t = `Demonstração interrompida: ${esc(D.erro)} <button class="botao" id="avDemo">Tentar de novo</button><button class="botao" id="avOk">OK</button>`; else if (!R.conectado && !R.desejada) t = 'Sem CLP: portas, esteiras e liberações ficam em 0 e o AMR espera nas estações. <button class="botao demo" id="avDemo">▶ Demonstração</button>'; else if (R.clpParado) t = 'HB_CLP parado: o Fleet trata o CLP como parado e mantém as saídas em estado seguro.'; else if (R.conectado && !clp.H1_Verde && a.modo === 'AUT') t = 'CLP conectado. Ligue o sistema na botoeira <b>S1</b> (Painel QC-01).'; if (av._t !== t) { av._t = t; av.innerHTML = t; const b = $('#avDemo'); if (b) b.onclick = abrirDemo; const o = $('#avOk'); if (o) o.onclick = () => { demoErroVisto = D.erro; }; } av.hidden = !t; }
 
   // ---- 5 vezes por segundo: o resto da lateral
   if (performance.now() - tDom < 190) return; tDom = performance.now();
@@ -314,7 +346,7 @@ function desenhar() {
     html($('#tabKpi'), [['Linha · produtos montados', P.linha.montados], ['Linha · passaram sem kit', P.linha.semKit], ['Linha · tempo parada', P.linha.tParada + ' s'], ['Injetora · peças produzidas', P.inj.produzidas], ['Injetora · peças no chão', P.inj.noChao], ['Célula · peças alimentadas', P.cel.feitas], ['Célula · segurança', P.cel.falha || 'ok'], ['Porta', P.porta.falha || 'ok']].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join(''));
     html($('#diario'), S.eventos.slice().reverse().map((e) => `<div class="${e.nivel}"><span>${fmt(e.t, 1)} s</span>${esc(e.txt)}</div>`).join(''));
   }
-  desenharAssistente();
+  desenharAssistente(); desenharDemo();
 }
 
 // =================================================================== estado ao vivo

@@ -6,6 +6,7 @@
  *   k  = [tecla, apertada] tecla da HMI do inversor
  *   h  = { ... }           retrato da HMI depois de uma tecla (menu, parâmetro na tela, referência, LOC/REM): alinha o outro lado
  *   p  = [número, valor]   parâmetro gravado
+ *   z  = [[n, valor], ...] parametrização automática (padrão de fábrica + lista), feita na tela do PC
  *   m  = { ... }           motor aberto (vista explodida) pedido pelo óculos
  *   pede = 1               o óculos pede a montagem ao PC
  * O servidor só repassa (src/vr-par.js). Este arquivo é carregado pelos dois lados: index.html (lado 'pc') e vr.html (lado 'vr').
@@ -84,6 +85,7 @@
       const inv = banc.inv, h = inv.hmi; if (!h || h._eco) return; h._eco = true;
       const t0 = h.tecla.bind(h); h.tecla = function (nome, ap) { const r = t0(nome, ap); if (!remoto) { envia({ k: [nome, !!ap] }); if (!ap || !/^(up|down|jog)$/.test(nome)) foto(); } return r; };
       const s0 = inv.set.bind(inv); inv.set = function (n, v) { const r = s0(n, v); if (!remoto && r && r.ok && n !== 0) envia({ p: [n, inv.P[n]] }); return r; };
+      const z0 = inv.parametrizar.bind(inv); inv.parametrizar = function (lista) { const r = z0(lista); if (!remoto) { envia({ z: lista }); foto(); } return r; };
     }
     ligaInversor();
 
@@ -94,6 +96,7 @@
         if (c.a && banc.comp(c.a[0])) acao0(c.a[0], c.a[1]);
         else if (c.k) { if (o.tecla) o.tecla(c.k[0], !!c.k[1]); else banc.inv.hmi.tecla(c.k[0], !!c.k[1]); }
         else if (c.p) banc.inv.set(c.p[0], c.p[1]);
+        else if (Array.isArray(c.z)) banc.inv.parametrizar(c.z);
         else if (c.h) { if (!SIM.hmiPoe(banc, c.h)) hPend = { f: c.h, t: Date.now() }; else hPend = null; }
         else if (o.aoComando) o.aoComando(c, quem);
       } catch (e) { /* um comando estranho não derruba a bancada */ }

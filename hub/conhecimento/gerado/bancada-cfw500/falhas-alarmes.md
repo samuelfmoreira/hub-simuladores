@@ -1,5 +1,5 @@
 <!-- simuladores: bancada-cfw500 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-cfw500 1.12.0.1 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-cfw500 1.12.1.1 -->
 # Falhas, alarmes e Config do CFW500 da bancada didática
 
 Falhas (Fxxxx) bloqueiam o inversor e exigem reset (tecla, DIx ou rede). Alarmes (Axxxx) só avisam e somem quando a causa acaba.

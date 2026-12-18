@@ -211,3 +211,13 @@ table.sinais input { width: 74px; background: var(--fundo); border: 1px solid va
 @container (max-width: 980px) { .vistas { flex-wrap: wrap; right: 214px; } .aviso { top: 92px; } .nota { top: 138px; } .esp-barra { top: 138px; } }
 @container (max-width: 640px) { .vistas { right: 174px; } }
 @container (max-width: 560px) { .vistas { right: 12px; } .foto { top: 118px; } .aviso { top: 126px; } }
+
+/* 1.4.1: no lugar da página de erro do navegador, o motivo de a tela do CV-X não abrir */
+.cvx-janela iframe[hidden] { display: none; }
+.cvx-sem { flex: 1; display: flex; align-items: center; justify-content: center; padding: 18px; background: #12161c; overflow: auto; min-height: 0; }
+.cvx-sem[hidden] { display: none; }
+.cvx-sem-caixa { max-width: 460px; color: var(--texto); font-size: 13.5px; line-height: 1.5; }
+.cvx-sem-caixa h3 { margin: 0 0 8px; font-size: 16px; color: #ffd27a; }
+.cvx-sem-caixa ol { margin: 10px 0 12px; padding-left: 20px; }
+.cvx-sem-caixa li { margin: 4px 0; }
+.cvx-sem-caixa .quieto { color: var(--fraco); font-size: 12px; }

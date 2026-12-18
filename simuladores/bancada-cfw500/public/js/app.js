@@ -50,7 +50,7 @@
 
   // ---------------------------------------------------------------- avisos
   let tToast = null;
-  function toast(m) { const e = $('#toast'); e.textContent = m; e.hidden = false; clearTimeout(tToast); tToast = setTimeout(() => { e.hidden = true; }, 2600); }
+  function toast(m) { const e = $('#toast'); e.textContent = m; e.hidden = false; clearTimeout(tToast); tToast = setTimeout(() => { e.hidden = true; }, Math.max(2600, 55 * String(m).length)); }      /* aviso comprido fica mais tempo na tela */
   function janela(html) { $('#jCorpo').onclick = null; $('#jCorpo').innerHTML = html; $('#janela').hidden = false; }
   $('#jFechar').onclick = () => { $('#janela').hidden = true; };
   $('#janela').addEventListener('pointerdown', (e) => { if (e.target.id === 'janela') $('#janela').hidden = true; });
@@ -314,8 +314,11 @@
   function atualizaResp() {
     const li = est.aberta && $(`#listaMissoes li[data-id="${est.aberta}"]`), m = SIM.MISSOES.find((x) => x.id === est.aberta); if (!li || !m) return;
     const box = $('.resp', li), P = banc.inv.P, placa = SIM.placaP(banc), placaOk = placa.every(([n, v]) => P[n] === v);
+    /* quem comanda nesta atividade: os bornes (REMOTO) ou as teclas da HMI (LOCAL). Em LOCAL o inversor ignora chaves e botões. */
+    const querRem = (m.params || []).some(([n, v]) => n === 220 && v === 1), querLoc = ['hmi', 'rampas', 'link_dc', 'osciloscopio'].includes(m.id), loc = banc.inv.loc;
+    const cmd = querRem || querLoc ? `<tr><td>Comando do inversor</td><td class="${loc === querLoc ? 'c' : 'e'}">${loc ? 'LOCAL' : 'REMOTO'}</td><td>→ ${querRem ? 'REMOTO · bornes' : 'LOCAL · teclas da HMI'}</td></tr>` : '';
     const linha = (n, v) => { const ok = P[n] === v; return `<tr><td>${nomeP(n)} ${esc(MAPA[n].nome)}</td><td class="${ok ? 'c' : 'e'}">${fmt(n, P[n])}</td><td>→ ${esc(fmt(n, v) + (MAPA[n].opc && MAPA[n].opc[v] !== undefined ? ' · ' + MAPA[n].opc[v] : ''))}</td></tr>`; };
-    const h = `<div class="tit-resp">Parâmetros desta atividade <small>(atual → ajuste)</small></div><table class="tresp">${(m.params && m.id !== 'motor' ? m.params : []).map(([n, v]) => linha(n, v)).join('') || '<tr><td colspan="3">Nenhum além do padrão de fábrica.</td></tr>'}
+    const h = `<div class="tit-resp">Parâmetros desta atividade <small>(atual → ajuste)</small></div><table class="tresp">${(m.params && m.id !== 'motor' ? m.params : []).map(([n, v]) => linha(n, v)).join('') || '<tr><td colspan="3">Nenhum além do padrão de fábrica.</td></tr>'}${cmd}
       <tr><td>Placa do motor (P0399 a P0407)</td><td class="${placaOk ? 'c' : 'e'}">${placaOk ? 'ok' : 'diferente'}</td><td>→ ${banc.tensao === 380 ? '380 V Y · 1,7 A' : '220 V Δ · 3,0 A'} · 1725 rpm</td></tr></table>`;
     if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
   }
@@ -323,7 +326,7 @@
     const li = e.target.closest('li[data-id]'); if (!li) return; const id = li.dataset.id, m = SIM.MISSOES.find((x) => x.id === id), ac = e.target.dataset.ac;
     if (e.target.closest('.cab')) { est.aberta = est.aberta === id ? null : id; return desenhaMissoes(); }
     if (ac === 'fios') { const r = banc.montagem(m.montagem); if (r.novos) cena.reconstruir(); else cena.sincFios(); gravar(); toast('Fios montados: ' + SIM.MONTAGENS[m.montagem].nome); }
-    else if (ac === 'param') { const n = banc.inv.parametrizar(SIM.placaP(banc).concat(m.id === 'motor' ? [] : (m.params || []))); atualizaResp(); toast(`Parametrizado: padrão de fábrica, placa do motor${m.params && m.id !== 'motor' ? ` e ${m.params.length} parâmetro(s) da atividade` : ''}${banc.inv.vivo ? '' : ' (gravado com o inversor desligado)'}`); }
+    else if (ac === 'param') { const n = banc.inv.parametrizar(SIM.placaP(banc).concat(m.id === 'motor' ? [] : (m.params || []))); atualizaResp(); toast(`Parametrizado: padrão de fábrica, placa do motor${m.params && m.id !== 'motor' ? ` e ${m.params.length} parâmetro(s) da atividade` : ''}${banc.inv.vivo ? '' : ' (gravado com o inversor desligado)'}. Inversor em ${banc.inv.loc ? 'LOCAL: comando pelas teclas da HMI' : 'REMOTO: comando pelos bornes'}`); }
     else if (ac === 'refazer') { delete est.feitas[id]; est.mem[id] = {}; gravar(); desenhaMissoes(); }
   };
   function confereMissoes() {

@@ -2,6 +2,13 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.66.0
+- **AMR KMP 600P 1.4.0.1: demonstração de um clique.** O botão **Demonstração** liga o CLP virtual já com o programa pronto (o mesmo do `PRG_AMR.st`) e faz sozinho, na ordem em que o aluno faria, o roteiro para a fábrica andar: solta as emergências, liga a KMP em automático, dá a partida pela botoeira S1 e chama o AMR. Serve para mostrar a fábrica funcionando antes de programar. No HUB, o CLP virtual continua em 127.0.0.46, porta 502.
+- **Célula robótica 3D 1.4.1.1: a tela do CV-X480 diz por que não abriu.** Quando a tela do Sistema de Visão não aparece, a janela diz o motivo (CV-X480 parado, iniciando, não instalado ou sem resposta) e o que fazer, e confere de novo a cada 3 segundos. Se o HUB abrir o CV-X480 em outra porta, a célula descobre sozinha.
+  - **Ajuste do HUB:** o HUB tem dois CV-X (o CV-X400 básico e o CV-X480), e a célula pegava o primeiro que achasse: com o CV-X480 rodando, dizia "o CV-X está parado" olhando para o CV-X400. Agora ela procura o CV-X480 primeiro.
+- **Bancada didática WEG CFW500 1.12.1.1:** o inversor agora liga em **LOCAL**, como o de fábrica: quem manda são as teclas da HMI, e as DIs e a AI1 só valem em REMOTO (tecla LOC/REM ou P0220 = 1). O guia e as atividades comandadas pelos bornes já trazem o P0220 = 1.
+- Ajustes do HUB reaplicados nos três: telas sem os ganchos de teste; no KMP, o ícone do HUB, o fabricante "KUKA (simulado)", a posição ao lado dos robôs e o CLP de demonstração em 127.0.0.46:502 (também no texto do guia).
+
 ## 1.65.0
 - **Novo simulador: AMR KMP 600P com KUKA.AMR Fleet** (1.3.0.1, tela na porta 3460). Um robô móvel autônomo KUKA KMP 600P numa fábrica em 3D: entra embaixo do rack, levanta e leva, navegando pelos códigos QR do piso.
   - Quatro processos usam o mesmo robô: **linha de montagem** (troca do rack de kits), **injetora** (contentor cheio para a expedição), **célula robotizada** (troca da bandeja, com muting da cortina de luz) e **porta automática** entre a produção e a expedição.

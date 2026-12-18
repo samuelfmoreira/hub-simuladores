@@ -93,13 +93,55 @@ $$(".abas button[data-aba]").forEach((b) => b.addEventListener("click", () => {
 }));
 
 /** Endereço do CV-X visto por ESTE navegador (o servidor usa 127.0.0.1; de outro PC, troca pelo nome do servidor) */
-function urlCvxNavegador() {
+function urlCvxNavegador(base) {
   try {
-    const u = new URL(cfg.cvx.url);
+    const u = new URL(base || cfg.cvx.url);
     if (["127.0.0.1", "localhost"].includes(u.hostname)) u.hostname = location.hostname;
     return u.toString();
-  } catch (e) { return cfg.cvx.url; }
+  } catch (e) { return base || cfg.cvx.url; }
 }
+
+/**
+ * Abre a tela do CV-X só depois de saber que ela responde. Se não responder, mostra o motivo
+ * (parado no HUB, iniciando, não instalado, endereço errado) no lugar da página de erro do navegador,
+ * e confere de novo a cada 3 s enquanto a janela estiver aberta.
+ */
+let timerCvxTela = 0, procurandoCvx = false;
+const TEXTOS_CVX = {
+  parado: ["O simulador Keyence CV-X480 está parado", "A célula precisa do cartão do CV-X480 rodando no HUB para mostrar a tela dele.",
+    ["Volte para a tela do HUB de Simuladores.", "No cartão <b>Keyence CV-X480</b>, clique em <b>Iniciar</b>.", "Volte aqui: a tela do CV-X abre sozinha em poucos segundos."]],
+  iniciando: ["O CV-X480 está iniciando…", "O HUB já mandou abrir o CV-X480. A tela aparece aqui assim que ele responder.", []],
+  naoInstalado: ["O simulador Keyence CV-X480 não está instalado neste HUB", "A célula usa o CV-X480 como Sistema de Visão. Sem ele, a demonstração continua com a inspeção interna.",
+    ["No HUB, instale o simulador <b>Keyence CV-X480</b> (versão 1.2.0 ou mais nova, que traz o programa 048 da célula).", "Clique em <b>Iniciar</b> no cartão dele.", "Volte aqui: a tela abre sozinha."]],
+  semResposta: ["A tela do CV-X480 não respondeu", "",
+    ["Abra o simulador Keyence CV-X480 (pelo HUB ou pelo INICIAR.bat dele).", "Se ele já estiver aberto, confira o endereço em <b>Painel › Conexões</b> (o padrão é http://127.0.0.1:3061).", "Volte aqui: a tela abre sozinha."]],
+};
+async function abrirTelaCvx() {
+  clearTimeout(timerCvxTela);
+  if (CVX.modo === "fechado" || procurandoCvx) return;
+  procurandoCvx = true;
+  let r;
+  try { r = await (await fetch("api/cvx/tela", { cache: "no-store" })).json(); } catch (e) { r = { ok: false, motivo: "semResposta", url: cfg.cvx.url }; }
+  procurandoCvx = false;
+  if (CVX.modo === "fechado") return;
+  const fr = $("#cvxFrame"), sem = $("#cvxSem");
+  if (r.ok) {
+    const u = urlCvxNavegador(r.url);
+    if (fr.dataset.url !== u) { fr.dataset.url = u; fr.src = u; }
+    $("#cvxNova").href = u;
+    sem.hidden = true; fr.hidden = false;
+    return;
+  }
+  const [tit, txt, passos] = TEXTOS_CVX[r.motivo] || TEXTOS_CVX.semResposta;
+  $("#cvxSemTit").textContent = tit;
+  $("#cvxSemTxt").textContent = r.motivo === "semResposta" ? `Nada respondeu em ${urlCvxNavegador(r.url)}.` : txt;
+  $("#cvxSemPassos").innerHTML = passos.map((p) => "<li>" + p + "</li>").join("");
+  $("#cvxSemPassos").hidden = !passos.length;
+  fr.hidden = true; fr.removeAttribute("src"); delete fr.dataset.url;
+  sem.hidden = false;
+  timerCvxTela = setTimeout(abrirTelaCvx, 3000);
+}
+$("#cvxSemDeNovo").addEventListener("click", () => { $("#cvxSemTit").textContent = "Procurando a tela do CV-X480…"; abrirTelaCvx(); });
 // ---------------------------------------------------------------------
 // Tela do CV-X: janela solta, lado a lado ou tela cheia (lembra a escolha neste navegador)
 // ---------------------------------------------------------------------
@@ -125,7 +167,7 @@ function aplicarCvx(modo) {
   if (modo === "lado" && corpo.getBoundingClientRect().width < 1500 && !$("#gaveta").hidden) { $("#gaveta").hidden = true; $("#btnPainel").setAttribute("aria-expanded", "false"); }
   $$("#cvxModos button").forEach((b) => b.classList.toggle("sel", b.dataset.cvx === modo));
   $("#btnCvx").classList.toggle("prim", modo !== "fechado");
-  if (modo !== "fechado") { const u = urlCvxNavegador(); if ($("#cvxFrame").src !== u) $("#cvxFrame").src = u; $("#cvxNova").href = u; }
+  if (modo !== "fechado") abrirTelaCvx(); else clearTimeout(timerCvxTela);
   guardarCvx();
 }
 $("#btnCvx").addEventListener("click", () => aplicarCvx(CVX.modo === "fechado" ? CVX.ultimo : "fechado"));

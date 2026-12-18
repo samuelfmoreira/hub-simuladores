@@ -62,7 +62,7 @@ function corrente(seguro, caminho) {
     r = await cmd({ tipo: 'pessoa', id: 'teste01', x: 5, y: 5 }); await espera(250); const tem = est().planta.pessoas.some((o) => o.id === 'teste01');
     await cmd({ tipo: 'pessoa', id: 'teste01', sair: true }); await espera(250);
     ok(r.status === 200 && tem && !est().planta.pessoas.length, 'pessoa na fábrica: entra na posição mandada e sai');
-    const fora = [{ tipo: 'botao', k: 'b9' }, { tipo: 'botao', k: 's0' }, { tipo: 'clpDemo', ligar: false }, { tipo: 'standby' }, { tipo: 'set_vr', interage: true }, { tipo: 'obstaculo', x: 9, y: 8 }, { tipo: 'pessoa', id: '!!', x: 1, y: 1 }, { tipo: 'pessoa', id: 'teste01', x: 'a', y: 1 }, {}];
+    const fora = [{ tipo: 'botao', k: 'b9' }, { tipo: 'botao', k: 's0' }, { tipo: 'clpDemo', ligar: false }, { tipo: 'demonstracao', ligar: true }, { tipo: 'standby' }, { tipo: 'set_vr', interage: true }, { tipo: 'obstaculo', x: 9, y: 8 }, { tipo: 'pessoa', id: '!!', x: 1, y: 1 }, { tipo: 'pessoa', id: 'teste01', x: 'a', y: 1 }, {}];
     let recusas = 0; for (const d of fora) { r = await cmd(d); if (r.status === 403) recusas++; }
     ok(recusas === fora.length, `comando fora da lista ou com valor errado é recusado (${recusas} de ${fora.length} com 403)`);
     r = await pedir(true, 'POST', '/api/vr/comando', '{"tipo":"botao"'); const grande = await pedir(true, 'POST', '/api/vr/comando', JSON.stringify({ tipo: 'botao', k: 's1', lixo: 'x'.repeat(3000) }));
@@ -75,6 +75,17 @@ function corrente(seguro, caminho) {
     ok(est().vrInterage === true && r.status === 200, 'religada, volta a valer');
     cel.fechar(); await espera(500); ok((await pedir(false, 'GET', '/api/vr')).j.conectados === 0, 'o celular fechou a página: a janela volta a contar 0');
     pc.fechar();
+
+    console.log('Demonstração de um clique (botão do topo, no servidor de verdade e no tempo real)');
+    const estado = async () => (await pedir(false, 'GET', '/api/estado')).j;
+    let e0 = await estado(); const t0 = Date.now();
+    ok(e0.demo && e0.demo.total === 5 && !e0.demo.ativa && !e0.demo.preparando && !e0.rede.demo, 'o estado traz o andamento da demonstração (5 passos), desligada de início; o óculos não conseguiu ligá-la');
+    r = await pedir(false, 'POST', '/api/comando', { tipo: 'demonstracao', ligar: true }); await espera(400); const prep = (await estado()).demo;
+    let e1 = null; for (let i = 0; i < 80; i++) { e1 = await estado(); if (e1.demo.ativa || e1.demo.erro) break; await espera(250); }
+    ok(r.j && r.j.ok && prep.preparando && prep.etapa >= 1 && e1.demo.ativa && !e1.demo.erro, `o comando responde na hora e o preparo termina em ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    ok(e1.rede.demo && e1.rede.conectado && e1.amr.modo === 'AUT' && e1.clp.saidas.H1_Verde === true && e1.fleet.jobs.some((j) => j.wf === 'W01'), 'CLP virtual conectado por Modbus TCP, KMP em automático, sistema ligado e job W01 criado');
+    r = await pedir(false, 'POST', '/api/comando', { tipo: 'demonstracao', ligar: false }); await espera(500); e1 = await estado();
+    ok(r.j && r.j.ok && !e1.demo.ativa && !e1.rede.demo && !e1.rede.conectado && e1.amr.modo === 'AUT', 'sair desliga o CLP virtual e deixa a KMP ligada');
 
     console.log('Guia');
     const vrjs = fs.readFileSync(path.join(RAIZ, 'public', 'js', 'vr.js'), 'utf8'), guia = fs.readFileSync(path.join(RAIZ, 'GUIA.md'), 'utf8');

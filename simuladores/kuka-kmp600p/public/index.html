@@ -19,6 +19,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <div class="chip" id="chipBat">— %</div>
     <div class="chip" id="chipVel">0,00 m/s</div>
     <div class="chip" id="chipJob">Sem job</div>
+    <button class="botao demo" id="btDemonstracao" title="Liga um CLP virtual com o programa pronto e deixa a fábrica rodando, sem CODESYS">▶ Demonstração</button>
     <button class="botao destaque" id="btAssistente">Comunicação com o CLP</button>
     <a class="botao" href="guia.html" target="_blank" rel="noopener">Guia</a>
   </header>
@@ -188,6 +189,8 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   </main>
 
   <div class="modal" id="assistente" hidden><div class="modal-caixa"><div class="modal-topo"><b>Comunicação com o CLP</b><span>o KUKA.AMR Fleet (ECS) é o cliente Modbus TCP; o CLP é o servidor</span><button class="fw-x" id="assFechar">×</button></div><div class="modal-corpo" id="assCorpo"></div></div></div>
+  <!-- demonstração de um clique: CLP virtual com o programa pronto (o treinamento de verdade é conectar o CLP do aluno) -->
+  <div class="modal" id="demoJanela" hidden><div class="modal-caixa demo-caixa"><div class="modal-topo"><b>Demonstração</b><span>CLP virtual com o programa pronto, sem CODESYS</span><button class="fw-x" id="demoFechar">×</button></div><div class="modal-corpo" id="demoCorpo"></div></div></div>
   <!-- realidade virtual: QR Code para abrir a fábrica no celular (óculos tipo VR Box) -->
   <div class="vr-fundo" id="vrFundo" hidden>
     <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">

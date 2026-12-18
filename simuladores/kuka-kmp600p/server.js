@@ -24,6 +24,7 @@ const M = require('./src/mapa');
 const { createModbusClient } = require('./src/modbus/modbus-client');
 const { criarClpModbusFalso } = require('./src/modbus/clp-modbus-fake');
 const { criarVR } = require('./src/vr-servidor');
+const { criarDemonstracao } = require('./src/demonstracao');
 
 // ---------------------------------------------------------------- contrato do HUB
 const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3460);
@@ -105,6 +106,8 @@ async function ligarDemo() {
   await conectar(rede.demoHost, rede.demoPorta, 1);
 }
 async function desligarDemo() { await desconectar(false); if (rede.demo) { await rede.demo.parar(); rede.demo = null; rede.demoPorta = 0; log('CLP de demonstração desligado'); } }
+// Demonstração de um clique (botão "Demonstração" do topo): CLP virtual + KMP em automático + partida S1 + chamada B1.
+const demonstracao = criarDemonstracao({ nucleo, ligarClp: ligarDemo, desligarClp: desligarDemo, clpLigado: () => !!rede.demo && !!rede.cliente, espera: (seg) => new Promise((r) => setTimeout(r, seg * 1000)), log });
 
 // laço de troca: bits na hora (FC15), palavras a cada varredura (FC16); leitura FC2 + FC4 pelo cliente
 setInterval(async () => {
@@ -139,7 +142,7 @@ setInterval(() => {
 
 function retrato() {
   const r = nucleo.retrato(), st = rede.cliente ? rede.cliente.status() : null;
-  r.versao = VERSAO; r.vrInterage = vrInterage;
+  r.versao = VERSAO; r.vrInterage = vrInterage; r.demo = demonstracao.retrato();
   r.rede = { conectado: !!rede.cliente, desejada: rede.desejada, alvo: rede.alvo, demo: !!rede.demo, demoPorta: rede.demoPorta, ultimoErro: rede.ultimoErro || (st && st.ultimoErro) || '', escritas: rede.escritas, leituras: rede.leituras,
     transacoes: st ? st.transacoes : 0, erros: st ? st.erros : 0, quedas: rede.quedas, clpParado: rede.clpParado, vigiarHb: rede.vigiarHb, hbClp: rede.hbClp == null ? null : rede.hbClp };
   return r;
@@ -150,6 +153,7 @@ async function comando(c) {
     case 'conectar': if (rede.demo) await desligarDemo(); nucleo.comando({ tipo: 'cfgRede', ipClp: c.ip || nucleo.cfg.ipClp, portaClp: c.porta || nucleo.cfg.portaClp, unitId: c.unitId || nucleo.cfg.unitId, pollMs: c.pollMs || nucleo.cfg.pollMs });
       await conectar(nucleo.cfg.ipClp, nucleo.cfg.portaClp, nucleo.cfg.unitId); return { ok: !!rede.cliente, erro: rede.cliente ? undefined : rede.ultimoErro };
     case 'desconectar': if (rede.demo) await desligarDemo(); else await desconectar(false); return { ok: true };
+    case 'demonstracao': if (c.ligar === false) { await demonstracao.sair(); return { ok: true }; } demonstracao.comecar(); return { ok: true };       // o roteiro segue sozinho; o andamento vai no estado (demo)
     case 'clpDemo': try { if (c.ligar) await ligarDemo(); else await desligarDemo(); return { ok: true }; } catch (e) { return { ok: false, erro: e.message }; }
     case 'set_vr': vrInterage = !!c.interage; log(`Interação pelo óculos ${vrInterage ? 'liberada' : 'desligada'} na tela do PC.`); return { ok: true };
     case 'vigiarHb': rede.vigiarHb = !!c.v; if (!rede.vigiarHb) rede.clpParado = false; return { ok: true };

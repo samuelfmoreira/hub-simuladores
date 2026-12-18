@@ -109,6 +109,17 @@ O botão **Tela do CV-X** abre o simulador da câmera sem sair da célula. No t�
 
 O navegador lembra o último tamanho usado. "outra aba" abre o CV-X numa aba separada, útil com dois monitores.
 
+Se a tela do CV-X não abrir, a janela diz o motivo e o que fazer, e confere de novo a cada 3 segundos:
+
+| A janela diz | O que fazer |
+|---|---|
+| **O simulador Keyence CV-X480 está parado** | no HUB, clique em **Iniciar** no cartão do Keyence CV-X480. A tela aparece sozinha |
+| **O CV-X480 está iniciando…** | espere alguns segundos |
+| **…não está instalado neste HUB** | instale o Keyence CV-X480 (1.2.0 ou mais novo) no HUB e inicie |
+| **A tela do CV-X480 não respondeu** | fora do HUB: abra o CV-X480 e confira o endereço em **Painel › Conexões** |
+
+Se o HUB abrir o CV-X480 numa porta diferente da 3061 (porque a 3061 estava ocupada), a célula descobre a porta nova sozinha e passa a usá-la.
+
 ![Lado a lado: o CV-X inspeciona a placa que está parada sob a câmera da célula](guia/tela-cvx.webp)
 
 ![Tela cheia: o programa 048 aberto para edição, com a célula rodando por trás](guia/tela-cvx-cheia.webp)

@@ -1,5 +1,5 @@
 <!-- simuladores: bancada-cfw500 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-cfw500 1.12.0.1 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-cfw500 1.12.1.1 -->
 # Parâmetros do CFW500 da bancada didática
 
 Lista completa dos 504 parâmetros da bancada didática CFW500 (firmware V3.9X, inversor 4,3 A / 220 V). Na HMI: tecla P/menu PARAM, setas para escolher, P para editar, setas para mudar o valor e P para gravar. Para alterar, P0000 precisa estar liberado (senha 5).

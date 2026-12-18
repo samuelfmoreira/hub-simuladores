@@ -7,7 +7,7 @@ export const MISSOES = [
     dica: 'A luz do botão Iniciar pisca quando falta confirmar o modo.',
     check: (S) => S.amr.energia === 'on' && S.amr.modo === 'AUT' && S.amr.localizado },
   { id: 'clp', titulo: 'Conecte um CLP',
-    texto: 'Abra "Comunicação com o CLP" e conecte o CODESYS (192.168.100.10:502). Para conhecer a fábrica antes de programar, ligue o CLP de demonstração.',
+    texto: 'Abra "Comunicação com o CLP" e conecte o CODESYS (192.168.100.10:502). Para conhecer a fábrica antes de programar, clique em Demonstração, no topo da tela.',
     check: (S) => S.rede.conectado && !S.rede.clpParado && S.rede.hbClp != null },
   { id: 'sistema', titulo: 'Ligue o sistema na botoeira S1',
     texto: 'No Painel QC-01 (ou na coluna de comando da cena), pulse S1. O seu programa precisa selar o "sistema ligado" e acender a torre verde (H1_Verde).',

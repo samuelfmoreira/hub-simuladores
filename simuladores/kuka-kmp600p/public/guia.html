@@ -5,7 +5,7 @@
 <p>Um robô móvel autônomo (AMR) KUKA KMP 600P trabalha numa fábrica em 3D. Você programa o CLP que conversa com o gerenciador de frota: as chamadas do robô, a liberação de cada estação, a porta automática e o muting da célula.</p>
 <p><img alt="A fábrica com o AMR levando um contentor" src="guia/01-visao-geral.jpg" /></p>
 <p><strong>Para quem é:</strong> quem vai programar o CLP (CODESYS) e quer entender como um AMR real se integra a uma fábrica. O robô, a segurança e o Fleet seguem os manuais da KUKA. O programa do CLP é com você.</p>
-<p>Versão do simulador: 1.3.0. Fontes: <em>Série KMP 600P, instruções de operação (BA KMP 600P series V1, 20.01.2026)</em> e <em>KUKA.AMR Fleet 2.16 (V1, 06.08.2026)</em>.</p>
+<p>Versão do simulador: 1.4.0. Fontes: <em>Série KMP 600P, instruções de operação (BA KMP 600P series V1, 20.01.2026)</em> e <em>KUKA.AMR Fleet 2.16 (V1, 06.08.2026)</em>.</p>
 <h2 id="1-o-robo-em-uma-pagina">1. O robô em uma página</h2>
 <p><img alt="A KMP 600P na estação de carregamento, vista de frente" src="guia/02-kmp-frente.jpg" /></p>
 <p>A KMP 600P é uma plataforma diferencial: duas rodas de acionamento no centro e quatro rodízios. Ela anda para a frente, de ré e gira no lugar. Entra embaixo do rack, levanta 80 mm e leva.</p>
@@ -1047,10 +1047,58 @@
 <li>A fita fica <strong>verde</strong>: modo automático, parada e posicionada sobre o código QR.</li>
 </ol>
 <p><strong>Confira:</strong> o topo da tela mostra <code>Fleet: Idle (3)</code> e <code>Automático</code>.</p>
-<h3 id="conhecer-a-fabrica-sem-clp">Conhecer a fábrica sem CLP</h3>
+<h3 id="conhecer-a-fabrica-sem-clp-o-botao-demonstracao">Conhecer a fábrica sem CLP: o botão Demonstração</h3>
+<p>Para ver a fábrica funcionando antes de programar, o simulador traz um <strong>CLP virtual</strong> com o programa já pronto. É o mesmo programa do arquivo <code>PRG_AMR.st</code>.</p>
 <ol>
-<li>Clique em <strong>Comunicação com o CLP</strong> (botão laranja no topo).</li>
-<li>No fim da janela, clique em <strong>Ligar o CLP de demonstração</strong>. Ele roda dentro do simulador com o mesmo programa do arquivo <code>PRG_AMR.st</code>.</li>
+<li>Clique em <strong>▶ Demonstração</strong>, o botão verde no topo da tela.</li>
+<li>Na janela, clique em <strong>Começar a demonstração</strong>.</li>
+<li>Espere uns 10 segundos. O aviso no meio da cena mostra o passo em andamento.</li>
+</ol>
+<p><img alt="A janela da demonstração, com os cinco passos" src="guia/27-demonstracao.png" /></p>
+<p>O simulador faz sozinho, na ordem, o que você faria à mão:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Passo</th>
+<th>O que acontece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Liga o CLP virtual (no HUB, 127.0.0.46, porta 502) e conecta nele por Modbus TCP.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Solta as emergências (S0 e as da KMP) e tira as falhas de teste da aba Bancada.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Liga a KMP: stand-by, Iniciar, 6 s de inicialização e modo automático. Bateria abaixo de 35 % vai para 80 %.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Dá um pulso em <strong>S1</strong>: a torre fica verde, a esteira e a injetora partem.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Dá um pulso em <strong>B1</strong>: o AMR sai da estação e faz o fluxo W01.</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="A demonstração no passo 3: a KMP inicializando, com a fita amarela" src="guia/27b-demonstracao-preparando.jpg" /></p>
+<p><strong>Confira:</strong> o botão do topo passa a mostrar <code>■ Demonstração ligada</code> e o primeiro chip mostra <code>CLP demo</code>. Daí em diante as estações chamam o AMR sozinhas.</p>
+<p>Para sair, clique no mesmo botão e em <strong>Sair da demonstração</strong>. O CLP virtual desliga, as saídas vão para o estado seguro e a KMP continua ligada.</p>
+<p>Três avisos:</p>
+<ul>
+<li>A demonstração é só para mostrar o simulador. Na aula, quem programa as chamadas, as liberações, a porta e o muting é o aluno, no CLP dele (partes 2 a 5).</li>
+<li>Se o seu CLP estiver conectado, a demonstração o desconecta enquanto estiver ligada.</li>
+<li>Soltar a emergência sozinho é comodidade do simulador. Numa fábrica, emergência só se rearma no local, por uma pessoa, depois de conferir a causa.</li>
+</ul>
+<h3 id="fazer-o-mesmo-a-mao">Fazer o mesmo à mão</h3>
+<ol>
+<li>Ligue a KMP, como na seção acima.</li>
+<li>Na aba <strong>CLP</strong>, clique em <strong>Ligar CLP de demonstração</strong>. Só o CLP virtual liga; o resto é com você.</li>
 <li>Abra o <strong>Painel QC-01</strong> (canto de cima da cena) e dê um pulso em <strong>S1</strong>. A torre fica verde, a esteira e a injetora partem.</li>
 <li>Dê um pulso em <strong>B1</strong>. O AMR sai da estação e faz o fluxo W01.</li>
 </ol>
@@ -1725,7 +1773,7 @@ END_PROGRAM
 <h2 id="9-a-tela-bloco-por-bloco">9. A tela, bloco por bloco</h2>
 <p><img alt="A tela inteira" src="guia/22-tela-inteira.jpg" /></p>
 <ul>
-<li><strong>Topo:</strong> CLP, status no Fleet, modo, bateria, velocidade e job atual.</li>
+<li><strong>Topo:</strong> CLP, status no Fleet, modo, bateria, velocidade e job atual. À direita, os botões <strong>Demonstração</strong> (CLP virtual com o programa pronto), <strong>Comunicação com o CLP</strong> e <strong>Guia</strong>.</li>
 <li><strong>Aba AMR:</strong> painel traseiro, estado da plataforma, bateria e alto-falante.</li>
 <li><strong>Aba Fleet:</strong> mapa ao vivo (clique num nó para mandar o AMR), fluxos, jobs, recarga e API.</li>
 <li><strong>Aba CLP:</strong> conexão, tabela de variáveis ao vivo, arquivos para o CODESYS.</li>
@@ -2235,6 +2283,11 @@ END_PROGRAM
 <td>A célula não parte</td>
 <td>segurança atuada</td>
 <td>libere a cortina e dê um pulso em S3</td>
+</tr>
+<tr>
+<td>A demonstração parou com "fora de um código QR"</td>
+<td>a KMP foi levada para fora de um QR</td>
+<td>leve-a até um QR com o controle remoto e clique em <strong>Tentar de novo</strong></td>
 </tr>
 </tbody>
 </table></div>

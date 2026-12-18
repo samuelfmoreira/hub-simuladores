@@ -1,5 +1,5 @@
 <!-- simuladores: bancada-cfw500 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-cfw500 1.12.0.1 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-cfw500 1.12.1.1 -->
 # Missões (exercícios) da bancada didática CFW500
 
 Trilha de missões da bancada: cada missão tem o objetivo e os passos de montagem e parametrização. A bancada confere sozinha quando a missão está completa.
@@ -46,36 +46,37 @@ Parâmetros da missão: P0100 = 3; P0101 = 5; P0133 = 5; P0134 = 60
 
 ## Missão 5: Partida por entrada digital (2 fios)
 
-Use a chave K1 para ligar e desligar pela DI1. De fábrica as DIs são NPN: ativam quando ligadas ao GND. Passe para REMOTO pela tecla LOC/REM e deixe a referência do remoto na HMI.
+Use a chave K1 para ligar e desligar pela DI1. De fábrica as DIs são NPN: ativam quando ligadas ao GND. As DIs só comandam em REMOTO: ajuste P0220 = 1 (sempre REMOTO) e deixe a referência do remoto na HMI.
 
 1. GND (borne 16) → K1 13 · K1 14 → DI1 (borne 1)
-2. P0222 = 0 (referência REM pelas teclas da HMI)
-3. Tecla LOC/REM: aparece REM no display
-4. K1 ligada: gira · K1 desligada: para por rampa
+2. P0220 = 1 (sempre REMOTO): aparece REM no display. Com o P0220 de fábrica, a tecla LOC/REM faz o mesmo
+3. P0222 = 0 (referência REM pelas teclas da HMI)
+4. K1 ligada: gira na mínima (3,0 Hz) e as setas ▲▼ mudam a velocidade · K1 desligada: para por rampa
 
-Parâmetros da missão: P0222 = 0
+Parâmetros da missão: P0220 = 1; P0222 = 0
 
 ## Missão 6: Sentido de giro pela DI2
 
 Com o motor girando em REMOTO, use a chave K2 na DI2 (função de fábrica: sentido de giro) para inverter a rotação.
 
 1. GND → K2 13 · K2 14 → DI2 (borne 3)
-2. K1 ligada: gira no sentido horário
-3. K2 ligada: desacelera, inverte e acelera no anti-horário
+2. P0220 = 1 (sempre REMOTO) · P0222 = 0
+3. K1 ligada: gira no sentido horário
+4. K2 ligada: desacelera, inverte e acelera no anti-horário
 
-Parâmetros da missão: P0222 = 0
+Parâmetros da missão: P0220 = 1; P0222 = 0
 
 ## Missão 7: Referência pelo potenciômetro (AI1)
 
-Ligue o potenciômetro: +10 V no extremo 3, cursor na AI1 e extremo 1 no GND. Com P0222 = 1 (fábrica) a velocidade no REMOTO acompanha o botão.
+Ligue o potenciômetro: +10 V no extremo 3, cursor na AI1 e extremo 1 no GND. Com P0220 = 1 (sempre REMOTO) e P0222 = 1 (fábrica) a velocidade acompanha o botão.
 
 1. +10 V (borne 8) → RP1 3
 2. AI1 (borne 6) → RP1 2 (cursor)
 3. GND (borne 4) → RP1 1
-4. P0222 = 1 · REM · K1 ligada
+4. P0220 = 1 (sempre REMOTO) · P0222 = 1 · K1 ligada
 5. Gire o potenciômetro do mínimo ao máximo e veja P0018 e a frequência
 
-Parâmetros da missão: P0222 = 1
+Parâmetros da missão: P0220 = 1; P0222 = 1
 
 ## Missão 8: Medir a AI1 com o multímetro
 
@@ -92,21 +93,22 @@ Botão verde S1 (contato NA) dá a partida com um pulso e o vermelho S2 (contato
 1. GND → S1 13 · S1 14 → DI1
 2. GND → S2 21 · S2 22 → DI2 (contato NF: fio partido = motor parado)
 3. P0263 = 6 (Start) · P0264 = 7 (Stop)
-4. P0226 = 0 (sentido horário fixo no REM) · P0222 = 0
-5. REM · pulso em S1: gira e continua · pulso em S2: para
+4. P0220 = 1 (sempre REMOTO) · P0226 = 0 (sentido horário fixo no REM) · P0222 = 0
+5. Pulso em S1: gira e continua · pulso em S2: para
 
-Parâmetros da missão: P0263 = 6; P0264 = 7; P0222 = 0; P0226 = 0
+Parâmetros da missão: P0220 = 1; P0263 = 6; P0264 = 7; P0222 = 0; P0226 = 0
 
 ## Missão 10: Multispeed: 4 velocidades por chaves
 
-K1 liga o motor (DI1) e as chaves K3 (DI3) e K4 (DI4) escolhem a velocidade: 10, 20, 40 e 60 Hz. DI4 é o bit menos significativo.
+K1 liga o motor (DI1) e as chaves K3 (DI3) e K4 (DI4) escolhem a velocidade: 10, 20, 40 e 60 Hz. DI4 é o bit menos significativo. K2 (DI2) continua invertendo o sentido de giro.
 
-1. K1 → DI1 · K3 → DI3 · K4 → DI4 (todas com o comum no GND)
-2. P0222 = 8 (Multispeed) · P0265 = 13 · P0266 = 13 · P0264 = 0 · P0226 = 0
+1. K1 → DI1 · K2 → DI2 · K3 → DI3 · K4 → DI4 (todas com o comum no GND)
+2. P0220 = 1 (sempre REMOTO) · P0222 = 8 (Multispeed) · P0265 = 13 · P0266 = 13
 3. P0124 = 10 · P0125 = 20 · P0126 = 40 · P0127 = 60 Hz
-4. REM · K1 ligada · passe pelas 4 combinações de K3 e K4
+4. K1 ligada · passe pelas 4 combinações de K3 e K4
+5. K2 ligada: inverte o sentido (a DI2 fica com a função de fábrica, P0264 = 8)
 
-Parâmetros da missão: P0222 = 8; P0264 = 0; P0265 = 13; P0266 = 13; P0226 = 0; P0124 = 10; P0125 = 20; P0126 = 40; P0127 = 60; P0134 = 66
+Parâmetros da missão: P0220 = 1; P0222 = 8; P0265 = 13; P0266 = 13; P0124 = 10; P0125 = 20; P0126 = 40; P0127 = 60; P0134 = 66
 
 ## Missão 11: Sinalização pelas saídas digitais
 
@@ -115,20 +117,21 @@ O relé DO1 acende o sinaleiro verde H1 enquanto o motor gira (Run) e o transist
 1. +24 V (9) → DO1-RL-C (11) · DO1-RL-NA (13) → H1 X1 · H1 X2 → GND (16)
 2. +24 V (9) → H3 X1 · H3 X2 → DO2-TR (10): o transistor fecha para o GND
 3. P0275 = 11 (Run) · P0276 = 2 (F > Fx) · P0288 = 30,0 Hz
-4. Gire abaixo e acima de 30 Hz e depois pare
+4. P0220 = 1 (sempre REMOTO) · K1 ligada
+5. Leve o potenciômetro abaixo e acima de 30 Hz e depois desligue K1
 
-Parâmetros da missão: P0275 = 11; P0276 = 2; P0288 = 30
+Parâmetros da missão: P0220 = 1; P0275 = 11; P0276 = 2; P0288 = 30
 
 ## Missão 12: Emergência como falha externa
 
 Ligue o contato NF do botão de emergência S0 entre o GND e a DI4 e programe a DI4 como "Sem Falha Ext.". Apertando S0 o inversor mostra F0091; solte S0 e rearme com a tecla O.
 
 1. GND → S0 11 · S0 12 → DI4 (borne 7)
-2. P0266 = 19 (Sem Falha Ext.)
-3. Com o motor girando, aperte S0: F0091 e o motor para por inércia
-4. Gire para soltar S0 e aperte a tecla O para o reset
+2. P0220 = 1 (sempre REMOTO) · P0266 = 19 (Sem Falha Ext.)
+3. K1 ligada: o motor gira. Aperte S0: F0091 e o motor para por inércia
+4. Desligue K1, gire para soltar S0 e aperte a tecla O para o reset
 
-Parâmetros da missão: P0266 = 19
+Parâmetros da missão: P0220 = 1; P0266 = 19
 
 ## Missão 13: Entrada analógica em 4-20 mA
 
@@ -136,10 +139,10 @@ Troque o potenciômetro pelo gerador de sinal em mA. Mude a chave S1.1 do plug-i
 
 1. G1 + → AI1 (6) · G1 − → GND (4) · gerador em mA
 2. Chave S1.1 do plug-in em mA (aba Bancada) · P0233 = 1 (4 a 20 mA)
-3. Ajuste 12,0 mA: P0018 = 50,0 %
+3. Ajuste 12,0 mA: P0018 = 50,0 %. Com P0220 = 1 e K1 ligada, o motor acompanha o sinal
 4. Remova um fio do laço: A0163 (sinal abaixo de 2 mA)
 
-Parâmetros da missão: P0233 = 1; P0222 = 1
+Parâmetros da missão: P0220 = 1; P0233 = 1; P0222 = 1
 
 ## Missão 14: Inércia alta e a regulação do link DC
 

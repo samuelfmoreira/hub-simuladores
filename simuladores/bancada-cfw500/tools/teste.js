@@ -135,6 +135,51 @@ function prep(id) { const m = missao(id), b = nova(m.montagem); liga(b); (m.para
   ({ m, b, mem } = prep('osciloscopio')); b.acao('P2', { a1: 'A1.U', b1: 'M1.V1' }); tecla(b, 'i'); b.inv.P[121] = 30; roda(b, m, mem, 7); ok(!!mem.a && !mem.b, '  osciloscópio entre U e V: vê o PWM'); b.acao('P2', { filtro: true }); ok(roda(b, m, mem, 0.3), 'missão osciloscópio');
   ({ m, b, mem } = prep('link_dc')); b.motor.volante = true; P(b, 121, 60); P(b, 100, 3); tecla(b, 'i'); roda(b, m, mem, 8); tecla(b, 'o'); ok(roda(b, m, mem, 12), 'missão link DC');
 }
+// ------------------------------------------------------------------ missões só com os dois botões: Montar automático + Parametrizar automático
+// (o aluno NÃO aperta a tecla LOC/REM: as atividades comandadas pelos bornes gravam P0220 = 1, sempre REMOTO)
+{
+  const auto = (id, v380) => { const m = missao(id), b = nova(); if (v380) b.tensaoRede(380); b.montagem(m.montagem); liga(b);
+    const n = b.inv.parametrizar(SIM.placaP(b).concat(m.id === 'motor' ? [] : (m.params || []))); b.avanca(0.3); return { m, b, mem: {}, n }; };
+  const BORNES = ['di', 'sentido', 'pot', 'tres_fios', 'multispeed', 'sinal', 'falha_ext', 'corrente'], HMI = ['energizar', 'motor', 'hmi', 'rampas', 'multimetro', 'link_dc', 'osciloscopio'];
+  ok(BORNES.every((id) => { const x = auto(id); return !x.b.inv.loc && x.b.inv.P[220] === 1 && x.b.inv.P[47] === 0; }), 'parametrizar automático: as 8 atividades pelos bornes ficam em REMOTO (P0220 = 1), sem CONF');
+  ok(HMI.every((id) => { const x = auto(id); return x.b.inv.loc && x.b.inv.P[220] === 2; }), 'parametrizar automático: as 7 atividades pela HMI ficam em LOCAL (P0220 de fábrica)');
+  ok(BORNES.concat(HMI).length === SIM.MISSOES.length, 'todas as missões estão numa das duas listas', SIM.MISSOES.length);
+  let { m, b, mem } = auto('di'); b.acao('K1', { on: true }); roda(b, m, mem, 3); ok(b.inv.pwm && perto(b.inv.fS, 3, 0.1) && b.motor.rpm > 30, '  di: K1 liga o motor sem tocar na HMI (3,0 Hz)', `${b.inv.fS.toFixed(1)} Hz ${Math.round(b.motor.rpm)} rpm`);
+  b.inv.hmi.tecla('up', true); b.avanca(3); b.inv.hmi.tecla('up', false); b.avanca(2); ok(b.inv.P[121] > 5 && perto(b.inv.fS, b.inv.P[121], 0.2), '  di: as setas mudam a referência em REMOTO (P0222 = 0)', b.inv.P[121]);
+  tecla(b, 'locrem'); ok(!b.inv.loc && b.inv.pwm, '  di: com P0220 = 1 a tecla LOC/REM não tira do REMOTO'); b.acao('K1', { on: false }); ok(roda(b, m, mem, 4), 'missão di só com os dois botões');
+  b.acao('X1', { ligada: false }); b.avanca(4); b.acao('X1', { ligada: true }); b.avanca(2.5); b.acao('K1', { on: true }); b.avanca(2); ok(!b.inv.loc && b.inv.pwm, '  di: desligar e religar a bancada mantém o comando pelos bornes');
+  ({ m, b, mem } = auto('sentido')); b.acao('K1', { on: true }); roda(b, m, mem, 3); b.acao('K2', { on: true }); ok(roda(b, m, mem, 5) && b.motor.rpm < -30, 'missão sentido só com os dois botões', Math.round(b.motor.rpm) + ' rpm');
+  ({ m, b, mem } = auto('pot')); b.acao('K1', { on: true }); roda(b, m, mem, 2); b.acao('RP1', { pos: 1 }); ok(roda(b, m, mem, 14), 'missão pot só com os dois botões', b.inv.P[5] + ' Hz');
+  ({ m, b, mem } = auto('tres_fios')); b.acao('S1', { ap: true }); b.avanca(0.2); b.acao('S1', { ap: false }); roda(b, m, mem, 2); ok(b.inv.pwm, '  3 fios: pulso em S1 parte sem tocar na HMI'); b.acao('S2', { ap: true }); b.avanca(0.2); b.acao('S2', { ap: false }); ok(roda(b, m, mem, 3), 'missão 3 fios só com os dois botões');
+  ({ m, b, mem } = auto('multispeed')); b.inv.set(100, 2); b.inv.set(101, 2); b.acao('K1', { on: true });
+  for (const [k3, k4] of [[0, 0], [0, 1], [1, 0], [1, 1]]) { b.acao('K3', { on: !!k3 }); b.acao('K4', { on: !!k4 }); roda(b, m, mem, 3); }
+  ok(m.check(b, mem) && perto(b.inv.fS, 60, 0.3), 'missão multispeed só com os dois botões', JSON.stringify(mem));
+  b.acao('K2', { on: true }); b.avanca(6); ok(perto(b.inv.fS, -60, 0.3) && b.motor.rpm < -1700, '  multispeed: K2 na DI2 inverte o sentido (P0264 = 8 de fábrica)', `${b.inv.fS.toFixed(1)} Hz ${Math.round(b.motor.rpm)} rpm`);
+  ({ m, b, mem } = auto('sinal')); b.inv.set(100, 2); b.inv.set(101, 2); b.acao('K1', { on: true }); b.acao('RP1', { pos: 0.2 }); roda(b, m, mem, 3); b.acao('RP1', { pos: 0.9 }); roda(b, m, mem, 4); b.acao('K1', { on: false }); ok(roda(b, m, mem, 4), 'missão sinalização só com os dois botões', JSON.stringify(mem));
+  ({ m, b, mem } = auto('falha_ext')); b.acao('K1', { on: true }); roda(b, m, mem, 2); ok(b.inv.pwm, '  falha externa: K1 gira o motor antes da emergência'); b.acao('S0', { ap: true }); roda(b, m, mem, 0.5); ok(b.inv.falhaCod === 91 && !b.inv.pwm, '  falha externa: S0 dá F0091');
+  b.acao('K1', { on: false }); b.acao('S0', { ap: false }); b.avanca(0.3); tecla(b, 'o'); ok(roda(b, m, mem, 0.5), 'missão falha externa só com os dois botões');
+  ({ m, b, mem } = auto('corrente')); b.acao('G1', { modo: 'mA', valor: 12 }); b.acao('A1', { s1: true }); b.acao('K1', { on: true }); roda(b, m, mem, 8); ok(b.inv.pwm && perto(b.inv.fS, 34.5, 0.6), '  4-20 mA: com K1 ligada o motor acompanha os 12 mA', b.inv.fS.toFixed(1) + ' Hz');
+  b.fios = b.fios.filter((f) => f.a !== 'G1.P' && f.b !== 'G1.P'); b.sujo = true; ok(roda(b, m, mem, 2), 'missão 4-20 mA só com os dois botões');
+  ({ m, b, mem } = auto('hmi')); b.acao('K1', { on: true }); b.avanca(1); tecla(b, 'i'); b.inv.P[121] = 30; roda(b, m, mem, 7); tecla(b, 'giro'); roda(b, m, mem, 12); tecla(b, 'o'); ok(roda(b, m, mem, 7), 'missão hmi só com os dois botões (LOCAL)');
+  ({ m, b, mem } = auto('di', true)); b.acao('K1', { on: true }); roda(b, m, mem, 3); ok(b.inv.pwm && !b.inv.loc && b.inv.P[400] === 380, '  rede 380 V: di parametrizada também comanda pelos bornes'); b.acao('K1', { on: false }); ok(roda(b, m, mem, 3), 'missão di na rede de 380 V só com os dois botões');
+  // a parametrização automática põe LOC/REM como numa energização, qualquer que fosse o estado da tecla antes
+  const r = nova('dois_fios'); liga(r); tecla(r, 'locrem'); ok(!r.inv.loc, '  antes: REMOTO pela tecla'); r.inv.parametrizar(SIM.placaP(r)); ok(r.inv.loc && r.inv.P[220] === 2, 'parametrizar automático sem P0220 na lista volta para LOCAL (fábrica)');
+  r.inv.parametrizar(SIM.placaP(r).concat([[220, 3]])); ok(!r.inv.loc, 'parametrizar automático com P0220 = 3 já deixa em REMOTO, como ao energizar');
+  ok(r.eventos.some((e) => /Parametrização automática.*REMOTO \(bornes\)/.test(e.txt || e.msg || e.m || String(e))), 'o registro da bancada diz se o comando ficou em LOCAL ou REMOTO');
+}
+// ------------------------------------------------------------------ realidade virtual: o que o PC parametriza precisa chegar ao óculos (public/js/vr-eco.js)
+{
+  require(path.join(__dirname, '..', 'public', 'js', 'vr-eco.js'));
+  const canais = [], f0 = globalThis.fetch, e0 = globalThis.EventSource, feito = { catch() { return this; }, finally(fn) { fn(); return this; } };    /* servidor de mentira: só repassa ao outro lado, na hora */
+  globalThis.EventSource = class { constructor(url) { this.lado = /lado=(\w+)/.exec(url)[1]; this.ouv = {}; canais.push(this); } addEventListener(t, fn) { this.ouv[t] = fn; } close() {} };
+  globalThis.fetch = (url, o) => { const lado = /lado=(\w+)/.exec(url)[1]; if (/\/cmd\?/.test(url)) for (const c of canais) if (c.lado !== lado && c.ouv.c) c.ouv.c({ data: JSON.stringify({ de: lado, c: JSON.parse(o.body).c }) }); return feito; };
+  const pc = nova('dois_fios'), vr = nova('dois_fios'); liga(pc); liga(vr);
+  SIM.vrEco({ banc: pc, lado: 'pc', sala: 'abcdefgh', id: 'pc1', ativo: () => true }).liga(); SIM.vrEco({ banc: vr, lado: 'vr', sala: 'abcdefgh', id: 'vr1' }).liga();
+  vr.inv.P[100] = 2.5; pc.inv.parametrizar(SIM.placaP(pc).concat(missao('di').params));
+  ok(!vr.inv.loc && vr.inv.P[220] === 1 && vr.inv.P[222] === 0 && vr.inv.P[100] === 10 && vr.inv.P[401] === 3, 'realidade virtual: a parametrização automática feita no PC chega ao óculos', `P0220 = ${vr.inv.P[220]}, P0100 = ${vr.inv.P[100]}`);
+  pc.acao('K1', { on: true }); pc.avanca(3); vr.avanca(3); ok(vr.comp('K1').st.on && vr.inv.pwm && perto(vr.inv.fS, pc.inv.fS, 0.01), '  e K1 ligada no PC gira o motor nos dois lados', `${pc.inv.fS.toFixed(1)} / ${vr.inv.fS.toFixed(1)} Hz`);
+  globalThis.fetch = f0; globalThis.EventSource = e0;
+}
 // ------------------------------------------------------------------ osciloscópio
 {
   const b = nova('forca'); liga(b); ok(!!b.porTipo('osc'), 'a bancada tem o osciloscópio');
@@ -179,7 +224,7 @@ function prep(id) { const m = missao(id), b = nova(m.montagem); liga(b); (m.para
   const pg = JSON.parse(JSON.stringify(pe.salvar())); pg.painel = 'extra'; ok(new SIM.Bancada({ salvo: pg }).painel === 'extra', 'o tamanho do painel é gravado na sessão');
   const f = nova('forca'); ok(f.corFio(f.fios[0].id, 'laranja') && f.fios[0].cor === 'laranja', 'trocar a cor de um fio');
   const g = nova('forca'); liga(g); g.inv.set(222, 8); g.inv.set(100, 2.5); const np = g.inv.parametrizar(SIM.PLACA_P.concat(SIM.MISSOES.find((m) => m.id === 'multispeed').params));
-  ok(np === 17 && g.inv.P[222] === 8 && g.inv.P[265] === 13 && g.inv.P[100] === 10 && g.inv.P[401] === 3, 'parametrizar automático: fábrica + placa + parâmetros da atividade', np);
+  ok(np === 16 && g.inv.P[220] === 1 && g.inv.P[264] === 8 && g.inv.P[222] === 8 && g.inv.P[265] === 13 && g.inv.P[100] === 10 && g.inv.P[401] === 3, 'parametrizar automático: fábrica + placa + parâmetros da atividade', np);
   g.avanca(0.1); ok(g.inv.P[47] === 0, 'a atividade parametrizada não fica em CONF', g.inv.P[47]);
   for (const m of SIM.MISSOES) { const x = nova('forca'); liga(x); x.inv.parametrizar(SIM.PLACA_P.concat(m.params || [])); x.avanca(0.05); if (x.inv.P[47] !== 0) ok(false, `  ${m.id} parametrizada sem CONF`, x.inv.P[47]); }
   ok(true, 'nenhuma atividade parametrizada automaticamente cai em CONF');

@@ -197,10 +197,42 @@ A mesma tabela está na aba **CLP** da tela, com o valor ao vivo e o botão **Co
 
 **Confira:** o topo da tela mostra `Fleet: Idle (3)` e `Automático`.
 
-### Conhecer a fábrica sem CLP
+### Conhecer a fábrica sem CLP: o botão Demonstração
 
-1. Clique em **Comunicação com o CLP** (botão laranja no topo).
-2. No fim da janela, clique em **Ligar o CLP de demonstração**. Ele roda dentro do simulador com o mesmo programa do arquivo `PRG_AMR.st`.
+Para ver a fábrica funcionando antes de programar, o simulador traz um **CLP virtual** com o programa já pronto. É o mesmo programa do arquivo `PRG_AMR.st`.
+
+1. Clique em **▶ Demonstração**, o botão verde no topo da tela.
+2. Na janela, clique em **Começar a demonstração**.
+3. Espere uns 10 segundos. O aviso no meio da cena mostra o passo em andamento.
+
+![A janela da demonstração, com os cinco passos](guia/27-demonstracao.png)
+
+O simulador faz sozinho, na ordem, o que você faria à mão:
+
+| Passo | O que acontece |
+|---|---|
+| 1 | Liga o CLP virtual (127.0.0.1) e conecta nele por Modbus TCP. |
+| 2 | Solta as emergências (S0 e as da KMP) e tira as falhas de teste da aba Bancada. |
+| 3 | Liga a KMP: stand-by, Iniciar, 6 s de inicialização e modo automático. Bateria abaixo de 35 % vai para 80 %. |
+| 4 | Dá um pulso em **S1**: a torre fica verde, a esteira e a injetora partem. |
+| 5 | Dá um pulso em **B1**: o AMR sai da estação e faz o fluxo W01. |
+
+![A demonstração no passo 3: a KMP inicializando, com a fita amarela](guia/27b-demonstracao-preparando.jpg)
+
+**Confira:** o botão do topo passa a mostrar `■ Demonstração ligada` e o primeiro chip mostra `CLP demo`. Daí em diante as estações chamam o AMR sozinhas.
+
+Para sair, clique no mesmo botão e em **Sair da demonstração**. O CLP virtual desliga, as saídas vão para o estado seguro e a KMP continua ligada.
+
+Três avisos:
+
+- A demonstração é só para mostrar o simulador. Na aula, quem programa as chamadas, as liberações, a porta e o muting é o aluno, no CLP dele (partes 2 a 5).
+- Se o seu CLP estiver conectado, a demonstração o desconecta enquanto estiver ligada.
+- Soltar a emergência sozinho é comodidade do simulador. Numa fábrica, emergência só se rearma no local, por uma pessoa, depois de conferir a causa.
+
+### Fazer o mesmo à mão
+
+1. Ligue a KMP, como na seção acima.
+2. Na aba **CLP**, clique em **Ligar CLP de demonstração**. Só o CLP virtual liga; o resto é com você.
 3. Abra o **Painel QC-01** (canto de cima da cena) e dê um pulso em **S1**. A torre fica verde, a esteira e a injetora partem.
 4. Dê um pulso em **B1**. O AMR sai da estação e faz o fluxo W01.
 
@@ -460,7 +492,7 @@ Os **callbacks** de status (`MOVE_BEGIN`, `ARRIVED`, `UP_CONTAINER`, `DOWN_CONTA
 
 ![A tela inteira](guia/22-tela-inteira.jpg)
 
-- **Topo:** CLP, status no Fleet, modo, bateria, velocidade e job atual.
+- **Topo:** CLP, status no Fleet, modo, bateria, velocidade e job atual. À direita, os botões **Demonstração** (CLP virtual com o programa pronto), **Comunicação com o CLP** e **Guia**.
 - **Aba AMR:** painel traseiro, estado da plataforma, bateria e alto-falante.
 - **Aba Fleet:** mapa ao vivo (clique num nó para mandar o AMR), fluxos, jobs, recarga e API.
 - **Aba CLP:** conexão, tabela de variáveis ao vivo, arquivos para o CODESYS.
@@ -674,6 +706,7 @@ Na janela do QR Code, **Ver nesta tela o que o óculos vê** põe a tela do PC n
 | Job em aviso (50) | erro de elevação, rack não encontrado ou QR não lido | corrija a causa, segure o Reset 2 s no AMR e clique em **Recuperar** |
 | Fita azul depois da manutenção | o AMR não está sobre um código QR | leve-o até um QR com o controle remoto (fita branca) |
 | A célula não parte | segurança atuada | libere a cortina e dê um pulso em S3 |
+| A demonstração parou com "fora de um código QR" | a KMP foi levada para fora de um QR | leve-a até um QR com o controle remoto e clique em **Tentar de novo** |
 
 ## O que não está simulado
 
