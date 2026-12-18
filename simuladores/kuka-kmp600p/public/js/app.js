@@ -34,7 +34,10 @@ $$('.float-win').forEach((w) => {
   barra.addEventListener('pointermove', (ev) => { if (!arr) return; const x = Math.max(0, Math.min(arr.p.width - 80, ev.clientX - arr.p.left - arr.dx)), y = Math.max(0, Math.min(arr.p.height - 30, ev.clientY - arr.p.top - arr.dy)); w.style.left = `${x}px`; w.style.top = `${y}px`; w.style.right = 'auto'; w.style.bottom = 'auto'; });
   barra.addEventListener('pointerup', () => { arr = null; });
 });
-$('#btOlho').onclick = () => { const c = $('.cena'); c.classList.toggle('limpa'); $('#btOlho').textContent = c.classList.contains('limpa') ? 'Mostrar painéis' : 'Ocultar painéis'; };
+// ocultar tudo de uma vez: o painel lateral e o que fica por cima do 3D (botão do topo, botão da cena e tecla P)
+function ocultarTudo(v) { const c = $('.cena'), on = v === undefined ? !c.classList.contains('limpa') : !!v; c.classList.toggle('limpa', on); $('.corpo').classList.toggle('so3d', on); for (const b of [$('#btOlho'), $('#btTudo')]) b.textContent = on ? 'Mostrar painéis' : 'Ocultar painéis'; $('#btTudo').classList.toggle('ativo', on); }
+$('#btOlho').onclick = () => ocultarTudo(); $('#btTudo').onclick = () => ocultarTudo();
+window.addEventListener('keydown', (ev) => { if (ev.key.toLowerCase() !== 'p' || ev.ctrlKey || ev.altKey || ev.metaKey || ev.repeat || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; ocultarTudo(); });
 
 // =================================================================== 3D
 p3d = criarProcesso3D($('#cena3d'), MAPA, {
@@ -50,13 +53,13 @@ const DICA_CAM = { perseguir: 'Câmera de perseguição: anda atrás do AMR e vi
 $$('#vistas button[data-cam]').forEach((b) => { b.onclick = () => { vrTela.sairDoEspelho(); p3d.camEspecial(p3d.camAtual() === b.dataset.cam ? null : b.dataset.cam); b.blur(); }; });
 $('#cena3d').addEventListener('camera', (e) => { $$('#vistas button').forEach((x) => x.classList.toggle('ativa', !!e.detail && x.dataset.cam === e.detail)); const d = $('#andarDica'); d.hidden = !e.detail; d.textContent = DICA_CAM[e.detail] || ''; });
 // mostrar e ocultar, um a um, o que fica por cima do 3D
-const exibir = guarda.ler('kmp.exibir', {}); const aplicaExibir = () => { for (const c of $$('#exibir input[data-ex]')) { const on = exibir[c.dataset.ex] !== false; c.checked = on; $('.cena').classList.toggle('sem-' + c.dataset.ex, !on); } guarda.gravar('kmp.exibir', exibir); };
+const exibir = guarda.ler('kmp.exibir', {}); const aplicaExibir = () => { for (const c of $$('#exibir input[data-ex]')) { const on = exibir[c.dataset.ex] !== false; c.checked = on; $('.cena').classList.toggle('sem-' + c.dataset.ex, !on); } $('.corpo').classList.toggle('sem-lateral', exibir.lateral === false); const n = $$('#exibir input[data-ex]').filter((c) => !c.checked).length; $('#btExibir').textContent = n ? `Exibir… (${n} oculto${n > 1 ? 's' : ''})` : 'Exibir…'; guarda.gravar('kmp.exibir', exibir); };
 $$('#exibir input[data-ex]').forEach((c) => { c.onchange = () => { exibir[c.dataset.ex] = c.checked; aplicaExibir(); }; }); $('#btExibir').onclick = () => { $('#exibir').hidden = !$('#exibir').hidden; };
 $('#exTudo').onclick = () => { for (const k of Object.keys(exibir)) exibir[k] = true; aplicaExibir(); }; $('#exNada').onclick = () => { for (const c of $$('#exibir input[data-ex]')) exibir[c.dataset.ex] = false; aplicaExibir(); }; aplicaExibir();
 const opc = guarda.ler('kmp.opc', { campos: true, rota: true, rotulos: true });
 if (opc.qualidade === undefined) opc.qualidade = true;
 $('#opCampos').checked = opc.campos; $('#opRota').checked = opc.rota; $('#opRotulos').checked = opc.rotulos; $('#opQualidade').checked = opc.qualidade; p3d.opcoes(opc);
-$('#cena3d').addEventListener('qualidade', () => { opc.qualidade = false; $('#opQualidade').checked = false; });
+$('#cena3d').addEventListener('qualidade', () => { opc.qualidade = false; $('#opQualidade').checked = false; guarda.gravar('kmp.opc', opc); aviso('Qualidade desligada sozinha: o computador estava abaixo de 24 quadros por segundo. Para ligar de novo, marque Qualidade no alto da cena.'); });
 for (const [id, k] of [['opCampos', 'campos'], ['opRota', 'rota'], ['opRotulos', 'rotulos'], ['opQualidade', 'qualidade']]) $('#' + id).onchange = (e) => { opc[k] = e.target.checked; p3d.opcoes(opc); guarda.gravar('kmp.opc', opc); };
 
 // =================================================================== painel de operação da KMP
@@ -237,6 +240,51 @@ function desenharAssistente() {
     + p(r.demo, 'Sem CLP agora? Veja uma demonstração', `<p>O botão <b>Demonstração</b> liga um CLP virtual dentro do simulador (127.0.0.46, porta 502) com o mesmo programa do <b>PRG_AMR.st</b>, liga a KMP e dá a partida. Serve para conhecer a fábrica antes de programar.</p><button class="botao demo" data-ass="demoAuto">▶ Demonstração</button> <button class="botao" data-ass="demo">${r.demo ? 'CLP de demonstração ligado' : 'Ligar só o CLP de demonstração'}</button>`));
 }
 
+// =================================================================== Mapeamento por SLAM (janela "Mapear (SLAM)")
+// A grade (560 x 360 células de 5 cm) é montada no servidor (src/slam.js). Aqui se busca a grade quando a versão muda,
+// se desenha por cima a KMP e os pontos que o laser está vendo, e se mandam os comandos (novo, iniciar, parar, salvar, retocar).
+const SL = { versao: -1, estados: null, img: null, buscando: false, tBusca: 0, confirma: 0, retoque: 0 };
+const telaSlam = $('#slamTela'), gSlam = telaSlam.getContext('2d');
+async function slamBuscar() {
+  SL.buscando = true; SL.tBusca = performance.now();
+  try { const j = await (await fetch('api/slam/mapa')).json(); SL.versao = j.versao; SL.estados = null;
+    if (j.rle) { const b = atob(j.rle), e = new Uint8Array(560 * 360); let k = 0; for (let i = 0; i < b.length; i++) { const v = b.charCodeAt(i), est = v >> 6, n = (v & 63) + 1; e.fill(est, k, k + n); k += n; } SL.estados = e; }
+    const img = gSlam.createImageData(560, 360), d = img.data, COR = [[91, 99, 106], [233, 236, 232], [22, 25, 28]];
+    for (let k = 0; k < 560 * 360; k++) { const c = COR[SL.estados ? SL.estados[k] : 0]; d[4 * k] = c[0]; d[4 * k + 1] = c[1]; d[4 * k + 2] = c[2]; d[4 * k + 3] = 255; } SL.img = img;
+  } catch (e) { /* tenta de novo na próxima */ }
+  SL.buscando = false;
+}
+function desenharSlam() {
+  if ($('#win-slam').hidden || $('#win-slam').classList.contains('min') || !S || !S.slam) return;
+  const sl = S.slam, a = S.amr, G = sl.grade, px = (x) => (x - G.x0) / G.res, py = (y) => (y - G.y0) / G.res;
+  if (sl.versao !== SL.versao && !SL.buscando && performance.now() - SL.tBusca > 350) slamBuscar();
+  if (SL.img) gSlam.putImageData(SL.img, 0, 0); else { gSlam.fillStyle = '#5b636a'; gSlam.fillRect(0, 0, 560, 360); }
+  if (!sl.aberto) { gSlam.fillStyle = '#e6eae7'; gSlam.font = '15px sans-serif'; gSlam.textAlign = 'center'; gSlam.fillText('Nenhum mapa aberto. Clique em "Novo mapa".', 280, 180); }
+  gSlam.fillStyle = '#ff3b2f'; for (const p of sl.pontos) gSlam.fillRect(px(p[0]) - 1, py(p[1]) - 1, 2, 2);                      // o que o laser vê agora
+  gSlam.save(); gSlam.translate(px(a.x), py(a.y)); gSlam.rotate(a.th);                                                         // a KMP: 980 x 686 mm, com a frente marcada
+  gSlam.fillStyle = '#f26a1b'; gSlam.strokeStyle = '#fff'; gSlam.lineWidth = 1; gSlam.fillRect(-9.8, -6.86, 19.6, 13.72); gSlam.strokeRect(-9.8, -6.86, 19.6, 13.72);
+  gSlam.fillStyle = '#fff'; gSlam.beginPath(); gSlam.moveTo(9, 0); gSlam.lineTo(3, -4.5); gSlam.lineTo(3, 4.5); gSlam.fill(); gSlam.restore();
+  gSlam.fillStyle = '#1e2327d9'; gSlam.fillRect(8, 322, 112, 28); gSlam.fillStyle = '#e6eae7'; gSlam.fillRect(14, 342, 100, 2); gSlam.fillRect(14, 338, 2, 6); gSlam.fillRect(112, 338, 2, 6); gSlam.font = '11px sans-serif'; gSlam.textAlign = 'left'; gSlam.fillText('5 m', 18, 335);      // escala
+  const pronto = a.energia === 'on' && a.modo === 'MAN';
+  html($('#slamInfo'), sl.aberto ? `<span>${sl.ativo ? '<b>● mapeando</b>' : 'parado'}</span><span>piso visto <b>${String(sl.cobertura).replace('.', ',')} %</b></span><span>percorrido <b>${String(sl.dist.toFixed(1)).replace('.', ',')} m</b></span><span>tempo <b>${sl.tempo} s</b></span><span>varreduras <b>${sl.varreduras}</b></span><span class="${sl.salvo ? 'ok' : ''}">${sl.salvo ? 'salvo como “' + esc(sl.nome) + '”' : 'não salvo'}</span>` : '<span>sem mapa aberto</span>');
+  if (document.activeElement !== $('#slamPorta')) $('#slamPorta').value = S.planta.porta.local || 'auto';
+  const bi = $('#slamIniciar'); bi.textContent = sl.ativo ? 'Parar mapeamento' : 'Iniciar mapeamento'; bi.classList.toggle('destaque', !sl.ativo);
+  const bn = $('#slamNovo'); bn.textContent = performance.now() < SL.confirma ? 'Apagar o mapa aberto?' : 'Novo mapa';
+  $('#slamSalvar').disabled = !sl.aberto || sl.ativo; $('#slamFerr').disabled = !sl.aberto || sl.ativo; if ($('#slamFerr').disabled && $('#slamFerr').value) $('#slamFerr').value = ''; telaSlam.classList.toggle('ferr', !!$('#slamFerr').value);
+  const pend = a.pend || {}, passos = [[pronto, 'Aba AMR: chave em <b>Manutenção (T1/T2)</b> e botão <b>Iniciar</b>.'], [pronto && pend.cabo, 'Abra o <b>Controle remoto</b> e conecte o cabo.'], [sl.ativo || sl.varreduras > 0, 'Clique em <b>Iniciar mapeamento</b>.'], [sl.cobertura >= 85, 'Conduza a KMP por toda a área, até passar de <b>85 %</b> do piso visto.'], [sl.salvo, 'Pare, retoque o que sobrou (pessoas, racks que mudam de lugar) e <b>salve</b>.']];
+  html($('#slamMapas'), `<ol class="slam-passos">${passos.map((p) => `<li class="${p[0] ? 'ok' : ''}">${p[0] ? '✓ ' : ''}${p[1]}</li>`).join('')}</ol>` + sl.mapas.map((m) => `<div class="slam-mapa"><span><b>${esc(m.nome)}</b> · ${String(m.cobertura).replace('.', ',')} % do piso · ${String(m.dist).replace('.', ',')} m</span><button class="botao" data-slam="abrir" data-id="${m.id}">Abrir</button><button class="botao" data-slam="apagar" data-id="${m.id}">Apagar</button></div>`).join(''));
+}
+$('#slamIniciar').onclick = () => comando({ tipo: 'slam', acao: S && S.slam.ativo ? 'parar' : 'iniciar' });
+$('#slamNovo').onclick = () => { const sl = S && S.slam; if (sl && sl.aberto && !sl.salvo && sl.varreduras > 0 && performance.now() > SL.confirma) { SL.confirma = performance.now() + 3500; return; } SL.confirma = 0; comando({ tipo: 'slam', acao: 'novo' }); };
+$('#slamSalvar').onclick = async () => { const r = await comando({ tipo: 'slam', acao: 'salvar', nome: $('#slamNome').value }); if (r && r.ok) { aviso('Mapa salvo. Ele fica guardado no simulador e aparece na lista da janela.'); $('#slamNome').value = ''; } };
+$('#slamMapas').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-slam]'); if (b) comando({ tipo: 'slam', acao: b.dataset.slam, id: b.dataset.id }); });
+{ let ativo = false; const retoca = (ev) => { const v = $('#slamFerr').value; if (!v || !S) return; const r = telaSlam.getBoundingClientRect(), G = S.slam.grade, agora = performance.now(); if (agora - SL.retoque < 40) return; SL.retoque = agora;
+    comando({ tipo: 'slam', acao: 'retocar', v, r: v === 'parede' ? 0.05 : 0.2, x: G.x0 + (ev.clientX - r.left) / r.width * G.larg * G.res, y: G.y0 + (ev.clientY - r.top) / r.height * G.alt * G.res }); };
+  telaSlam.addEventListener('pointerdown', (ev) => { ativo = true; SL.retoque = 0; retoca(ev); try { telaSlam.setPointerCapture(ev.pointerId); } catch (e) { /* sem ponteiro real */ } });
+  telaSlam.addEventListener('pointermove', (ev) => { if (ativo) retoca(ev); }); telaSlam.addEventListener('pointerup', () => { ativo = false; }); telaSlam.addEventListener('pointercancel', () => { ativo = false; }); }
+$('#slamPorta').onchange = () => comando({ tipo: 'porta', v: $('#slamPorta').value });
+$('#slamFerr').onchange = () => { $('#slamDica').textContent = { livre: 'Arraste sobre o que deve virar piso livre.', parede: 'Arraste para desenhar parede.', desconhecido: 'Arraste sobre o que deve voltar a ser "não visto".' }[$('#slamFerr').value] || ''; };
+
 // =================================================================== Demonstração de um clique (CLP virtual com o programa pronto)
 // O roteiro roda no servidor (src/demonstracao.js); aqui só se pede para começar ou sair e se mostra o andamento (S.demo).
 let demoErroVisto = '', demoEstava = '';
@@ -346,7 +394,7 @@ function desenhar() {
     html($('#tabKpi'), [['Linha · produtos montados', P.linha.montados], ['Linha · passaram sem kit', P.linha.semKit], ['Linha · tempo parada', P.linha.tParada + ' s'], ['Injetora · peças produzidas', P.inj.produzidas], ['Injetora · peças no chão', P.inj.noChao], ['Célula · peças alimentadas', P.cel.feitas], ['Célula · segurança', P.cel.falha || 'ok'], ['Porta', P.porta.falha || 'ok']].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join(''));
     html($('#diario'), S.eventos.slice().reverse().map((e) => `<div class="${e.nivel}"><span>${fmt(e.t, 1)} s</span>${esc(e.txt)}</div>`).join(''));
   }
-  desenharAssistente(); desenharDemo();
+  desenharAssistente(); desenharDemo(); desenharSlam();
 }
 
 // =================================================================== estado ao vivo

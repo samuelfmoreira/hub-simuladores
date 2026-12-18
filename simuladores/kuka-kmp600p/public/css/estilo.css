@@ -67,7 +67,7 @@ code { font-family: var(--mono); background: #15191c; padding: 1px 5px; border-r
 /* cena */
 .cena { position: relative; min-height: 0; overflow: hidden; background: #e4e7e3; } #cena3d { position: absolute; inset: 0; } #cena3d canvas { display: block; }
 .sobre { position: absolute; z-index: 5; } .cena.limpa .sobre, .cena.limpa .float-win, .cena.limpa .p3d-labels { display: none !important; }
-.vistas { top: 10px; left: 10px; display: flex; gap: 5px; flex-wrap: wrap; max-width: calc(100% - 330px); } .vistas button { padding: 4px 9px; border-radius: 6px; border: 1px solid #c3c8c1; background: #ffffffe6; cursor: pointer; font: 12.5px inherit; color: #20262a; } .vistas button:hover, .vistas button.ativa { border-color: var(--destaque); color: #b7480c; }
+.vistas { top: 10px; left: 10px; display: flex; gap: 5px; flex-wrap: wrap; max-width: calc(100% - 470px); } .vistas button { padding: 4px 9px; border-radius: 6px; border: 1px solid #c3c8c1; background: #ffffffe6; cursor: pointer; font: 12.5px inherit; color: #20262a; } .vistas button:hover, .vistas button.ativa { border-color: var(--destaque); color: #b7480c; }
 .opcoes { top: 10px; right: 10px; display: flex; gap: 10px; align-items: center; background: #ffffffe6; border: 1px solid #c3c8c1; border-radius: 8px; padding: 4px 8px; color: #20262a; font-size: 12.5px; } .opcoes label { display: flex; gap: 4px; align-items: center; cursor: pointer; } .opcoes .botao { background: #20262a; padding: 3px 9px; font-size: 12.5px; }
 .olho { position: absolute; z-index: 9; right: 10px; bottom: 10px; padding: 4px 10px; border-radius: 6px; border: 1px solid #c3c8c1; background: #ffffffe6; cursor: pointer; font: 12px inherit; color: #20262a; }
 .hud { left: 10px; bottom: 10px; display: grid; gap: 6px; max-width: 460px; } .hud-led { display: flex; gap: 10px; align-items: center; background: #1e2327e8; color: #e6eae7; border-radius: 8px; padding: 7px 12px; } .hud-led i { width: 46px; height: 12px; border-radius: 6px; background: #1c1f21; flex: none; } .hud-led b { display: block; font-size: 13px; } .hud-led span { font: 11.5px var(--mono); color: #aeb8bc; }
@@ -81,7 +81,11 @@ code { font-family: var(--mono); background: #15191c; padding: 1px 5px; border-r
 .float-win { position: absolute; z-index: 7; background: var(--painel); border: 1px solid #4a535a; border-radius: 10px; box-shadow: 0 10px 30px #0006; display: flex; flex-direction: column; max-width: calc(100% - 20px); } .float-win[hidden] { display: none; }
 .fw-barra { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; cursor: move; border-bottom: 1px solid var(--borda); user-select: none; } .fw-barra span { color: var(--quieto); font-size: 12px; margin-right: auto; } .fw-barra b { font-size: 13px; } .fw-barra b:only-of-type + button { margin-left: auto; }
 .fw-min, .fw-x { width: 24px; height: 24px; border-radius: 5px; border: 0; background: #3a4248; color: #e6eae7; cursor: pointer; font-size: 15px; line-height: 1; } .fw-x:hover { background: var(--erro); }
-.fw-corpo { padding: 10px; } .float-win.min .fw-corpo { display: none; }
+.fw-corpo { padding: 10px; overflow: auto; }
+#slamTela { width: 100%; height: auto; display: block; border-radius: 6px; background: #5b636a; image-rendering: pixelated; } #slamTela.ferr { cursor: crosshair; }
+.slam-info { display: flex; gap: 6px 14px; flex-wrap: wrap; font: 12.5px var(--mono); margin: 8px 0 2px; color: #c9d1d0; } .slam-info b { color: #ffb48a; } .slam-info .ok { color: var(--ok); } #slamNome { flex: 1; min-width: 110px; }
+#win-slam .dica { margin: 0; flex: 1; min-width: 160px; } .slam-mapa { display: flex; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--borda); font-size: 13px; } .slam-mapa span { margin-right: auto; } .slam-mapa .botao { padding: 3px 9px; font-size: 12.5px; }
+.slam-passos { margin: 8px 0 0; padding-left: 18px; color: var(--quieto); font-size: 12.5px; } .slam-passos li.ok { color: var(--ok); } .float-win.min .fw-corpo { display: none; }
 
 /* touchscreen da KMP (manual 2.2.6): menu lateral com 5 páginas */
 .touch { display: grid; grid-template-columns: 52px 1fr; background: #3d3f44; color: #eef0f2; border-radius: 6px; overflow: hidden; height: 262px; border: 8px solid #101113; font: 15px/1.3 'Segoe UI', system-ui, sans-serif; }
@@ -149,3 +153,9 @@ label.linha { flex-wrap: nowrap; align-items: flex-start; } label.linha input[ty
 .cena.limpa .esp-barra, .cena.limpa .exibir { display: none !important; }
 .vistas button[data-cam] { background: #1e2327; color: #fff; border-color: #1e2327; } .vistas button[data-cam].ativa { background: var(--destaque, #f26a1b); border-color: var(--destaque, #f26a1b); }
 .andar-dica { left: 50%; transform: translateX(-50%); bottom: 14px; background: #1e2327e8; color: #fff; padding: 7px 14px; border-radius: 8px; font-size: 13px; text-align: center; max-width: 70%; } .andar-dica[hidden] { display: none; }
+
+/* ocultar tudo (botão do topo, botão da cena e tecla P) e o painel lateral sozinho (menu Exibir…): o 3D ocupa a tela */
+.corpo.so3d, .corpo.sem-lateral { grid-template-columns: 1fr; grid-template-rows: 1fr; } .corpo.so3d .lado, .corpo.sem-lateral .lado { display: none; }
+.botao.ativo { background: var(--painel2); border-color: #8a949b; }
+/* topo em telas estreitas: velocidade e job continuam na aba AMR e na aba Fleet */
+@media (max-width: 1500px) { #chipVel { display: none; } } @media (max-width: 1380px) { #chipJob { display: none; } .marca span { display: none; } }

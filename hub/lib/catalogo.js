@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { RAIZ } = require('./config');
+const { CATEGORIAS, categoriaDe } = require('./categorias');
 
 const PASTA = path.join(RAIZ, 'simuladores');
 const FICHA = 'simulador.json';
@@ -98,6 +99,7 @@ function listar() {
     f.erroFicha = erroFicha;
     f.instalado = dependenciasInstaladas(pasta, pkg);
     f.contrato = verificarContrato(f, pasta);
+    f.categoria = categoriaDe(f);      // seção da tela Dispositivos (ver lib/categorias.js)
     lista.push(f);
   }
   // ordem dos cartões: campo "ordem" da ficha (menor primeiro; sem o campo = 100), depois o nome da pasta
@@ -121,7 +123,7 @@ function salvarFicha(id, dados) {
   const atual = obter(id);
   if (!atual) throw new Error(`Simulador ${id} não encontrado`);
   const campos = ['id', 'nome', 'fabricante', 'tipo', 'versao', 'descricao', 'protocolos', 'papel', 'iniciar', 'web',
-    'rede', 'variaveis', 'arquivos', 'preservarAoAtualizar', 'aprender', 'cor', 'icone', 'modos', 'remoto', 'pacote', 'ordem'];
+    'rede', 'variaveis', 'arquivos', 'preservarAoAtualizar', 'aprender', 'cor', 'icone', 'modos', 'remoto', 'pacote', 'ordem', 'categoria'];
   const ficha = {};
   for (const c of campos) if (dados[c] !== undefined) ficha[c] = dados[c];
   ficha.id = id;   // o id não muda pela tela
@@ -135,4 +137,4 @@ function publico(f) {
   return resto;
 }
 
-module.exports = { PASTA, FICHA, listar, obter, salvarFicha, publico, slug, lerJson };
+module.exports = { PASTA, FICHA, CATEGORIAS, listar, obter, salvarFicha, publico, slug, lerJson };

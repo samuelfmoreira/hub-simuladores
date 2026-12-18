@@ -19,6 +19,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <div class="chip" id="chipBat">— %</div>
     <div class="chip" id="chipVel">0,00 m/s</div>
     <div class="chip" id="chipJob">Sem job</div>
+    <button class="botao" id="btTudo" title="Esconde o painel lateral e tudo o que fica por cima do 3D. Tecla P.">Ocultar painéis</button>
     <button class="botao demo" id="btDemonstracao" title="Liga um CLP virtual com o programa pronto e deixa a fábrica rodando, sem CODESYS">▶ Demonstração</button>
     <button class="botao destaque" id="btAssistente">Comunicação com o CLP</button>
     <a class="botao" href="guia.html" target="_blank" rel="noopener">Guia</a>
@@ -64,6 +65,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
           <button class="botao" data-janela="touch">Touchscreen</button>
           <button class="botao" data-janela="pend">Controle remoto</button>
           <button class="botao" data-janela="carregador">Estação de carga</button>
+          <button class="botao" data-janela="slam" title="Fazer o mapa do prédio conduzindo a KMP, como no comissionamento">Mapear (SLAM)</button>
         </div>
         <div class="empurra" id="empurra" hidden>Freios liberados: <button class="botao" data-emp="-0.1">◀ empurrar 10 cm para trás</button> <button class="botao" data-emp="0.1">para a frente ▶</button></div>
 
@@ -172,19 +174,27 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       <div class="esp-mascara" id="espMascara" hidden></div>
       <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button class="botao" id="espSair">Sair do espelho</button></div>
       <div class="exibir" id="exibir" hidden>
-        <b>O que aparece por cima do 3D</b>
+        <b>O que aparece na tela</b>
+        <label><input type="checkbox" data-ex="lateral" checked> Painel lateral (abas AMR, Fleet, CLP…)</label>
         <label><input type="checkbox" data-ex="vistas" checked> Botões de vista e de câmera</label><label><input type="checkbox" data-ex="opcoes" checked> Opções (campos, rota, qualidade)</label><label><input type="checkbox" data-ex="hud" checked> Informações do AMR (fita de LED, campo)</label>
         <label><input type="checkbox" data-ex="rotulos" checked> Rótulos das estações</label><label><input type="checkbox" data-ex="avisos" checked> Avisos e dicas</label><label><input type="checkbox" data-ex="janelas" checked> Janelas flutuantes</label><label><input type="checkbox" data-ex="espelho" checked> Faixa do espelho do óculos</label>
         <div><button class="botao" id="exTudo">Mostrar tudo</button><button class="botao" id="exNada">Ocultar tudo</button></div>
       </div>
       <button class="olho olho2" id="btExibir" title="Escolher, um a um, o que aparece por cima do cenário">Exibir…</button>
-      <button class="olho" id="btOlho" title="Ocultar ou mostrar tudo o que fica por cima do cenário">Ocultar painéis</button>
+      <button class="olho" id="btOlho" title="Esconde o painel lateral e tudo o que fica por cima do 3D. Tecla P.">Ocultar painéis</button>
 
       <!-- janelas flutuantes -->
       <div class="float-win" id="win-touch" hidden style="left:16px;top:60px;width:500px"><div class="fw-barra"><b>Touchscreen da KMP</b><span>manual 2.2.6</span><button class="fw-min">—</button><button class="fw-x">×</button></div><div class="fw-corpo"><div class="touch" id="touch"></div></div></div>
+      <div class="float-win" id="win-slam" hidden style="left:16px;top:60px;width:600px"><div class="fw-barra"><b>Mapeamento por SLAM</b><span>o mapa do prédio para a navegação a laser</span><button class="fw-min">—</button><button class="fw-x">×</button></div><div class="fw-corpo">
+        <canvas id="slamTela" width="560" height="360" title="Cinza: ainda não visto · claro: piso livre · preto: parede ou máquina · vermelho: o que o laser vê agora"></canvas>
+        <div class="slam-info" id="slamInfo"></div>
+        <div class="linha"><button class="botao" id="slamNovo">Novo mapa</button><button class="botao destaque" id="slamIniciar">Iniciar mapeamento</button><input type="text" id="slamNome" placeholder="nome do mapa" maxlength="30"><button class="botao" id="slamSalvar">Salvar</button></div>
+        <div class="linha"><label>Retocar <select id="slamFerr"><option value="">desligado</option><option value="livre">Borracha: vira piso livre</option><option value="parede">Lápis: parede</option><option value="desconhecido">Marcar como não visto</option></select></label><label title="Chave local na caixa de comando da porta rápida, para passar com a KMP durante o mapeamento">Porta PT1 <select id="slamPorta"><option value="auto">pelo CLP</option><option value="abrir">aberta à mão</option><option value="fechar">fechada à mão</option></select></label><span class="dica" id="slamDica"></span></div>
+        <div id="slamMapas"></div>
+      </div></div>
       <div class="float-win" id="win-pend" hidden style="right:16px;top:60px;width:300px"><div class="fw-barra"><b>Controle remoto com fio</b><span>manual 13.2</span><button class="fw-min">—</button><button class="fw-x">×</button></div><div class="fw-corpo"><div class="pend" id="pend"></div></div></div>
       <div class="float-win" id="win-carregador" hidden style="left:16px;bottom:90px;width:430px"><div class="fw-barra"><b>Estação de carregamento</b><span>manual 13.3.2</span><button class="fw-min">—</button><button class="fw-x">×</button></div><div class="fw-corpo"><div class="carreg" id="carreg"></div></div></div>
-      <div class="float-win" id="win-painel" hidden style="right:330px;top:60px;width:400px"><div class="fw-barra"><b>Painel QC-01 e botoeiras de chamada</b><button class="fw-min">—</button><button class="fw-x">×</button></div><div class="fw-corpo"><div class="qc" id="qc"></div></div></div>
+      <div class="float-win" id="win-painel" hidden style="right:330px;top:60px;width:470px"><div class="fw-barra"><b>Painel QC-01 e botoeiras de chamada</b><button class="fw-min">—</button><button class="fw-x">×</button></div><div class="fw-corpo"><div class="qc" id="qc"></div></div></div>
     </section>
   </main>
 

@@ -60,12 +60,12 @@ function gravarDados(obj) {
 const nucleo = new Nucleo({ salvos: lerDados(), aoGravar: gravarDados, log });
 nucleo.fleet.agora = () => Date.now();
 const PASSO = 0.002;
-let ultimo = process.hrtime.bigint();
+let ultimo = process.hrtime.bigint(), sobra = 0;
 setInterval(() => {
   const agora = process.hrtime.bigint();
   let dt = Number(agora - ultimo) / 1e9; ultimo = agora;
-  dt = Math.min(dt, 0.1);
-  for (let t = 0; t < dt; t += PASSO) nucleo.passo(PASSO);
+  sobra += Math.min(dt, 0.1);                            // o que não fechou um passo de 2 ms fica para a próxima volta
+  while (sobra >= PASSO) { nucleo.passo(PASSO); sobra -= PASSO; }
 }, 10);
 
 // ---------------------------------------------------------------- [PROTOCOLO] cliente Modbus TCP (papel do ECS do Fleet)
@@ -198,6 +198,7 @@ function atender(req, res) {
     return;
   }
   if (url === '/api/estado') return json(res, 200, retrato());
+  if (url === '/api/slam/mapa') return json(res, 200, { versao: nucleo.slam.versao, rle: nucleo.slam.g ? nucleo.slam.rle() : null });      // a grade do mapa em construção (a tela busca quando a versão muda)
   if (url === '/api/mapa') return json(res, 200, { ...M.paraTela(), corpos: nucleo.fixos.map((c) => ({ nome: c.nome, r: c.r })) });
   if (url === '/api/tags') return json(res, 200, { tags: TG.tabelaDocs(), slave: TG.SLAVE });
   if (url === '/api/eventos') {        // estado ao vivo, 20 vezes por segundo

@@ -27,6 +27,10 @@ Para que serve: antes de entrar numa zona do CLP, o AMR para no nó de espera e 
 
 Para que serve cada um: **linha de montagem** (o AMR troca o rack de kits; o CLP destrava o rack), **injetora** (o AMR leva o contentor cheio à expedição; o CLP para a injetora e espera a esteira esvaziar), **célula robotizada** (o AMR troca a bandeja; o CLP põe o robô em casa e faz o muting da cortina de luz) e **porta automática** (o CLP abre, confirma aberta e só fecha com o vão livre). Erros do programa aparecem como na fábrica: porta fechando sobre o AMR, peças no chão, cortina de luz atuando.
 
+## Mapa por SLAM
+
+Para que serve: além dos códigos QR do piso, a KMP 600P pode navegar por **SLAM**, comparando o que os scanners a laser veem com um **mapa do prédio**. Esse mapa é feito no comissionamento, conduzindo o robô à mão em modo de manutenção até os scanners verem toda a área. No simulador, o botão **Mapear (SLAM)** (aba AMR) abre a janela de mapeamento; com 85 % ou mais do piso visto, o mapa serve. Neste layout a navegação continua sendo por QR: o robô para diante de obstáculo, não desvia.
+
 ## Realidade virtual no celular
 
 Para que serve: o aluno entra na fábrica com o celular num óculos tipo VR Box, olha em volta, troca de ponto, anda, **entra na frente do AMR** (o scanner vê a pessoa e o AMR para) e aperta as botoeiras pelo olhar. O professor vê na tela do PC o que o aluno está vendo. No HUB, a realidade virtual usa a porta 8460 (HTTPS).

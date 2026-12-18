@@ -2,6 +2,16 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.69.0
+- **AMR KMP 600P 1.6.0.1: mapeamento por SLAM.** Novo botão **Mapear (SLAM)** na aba AMR: com a KMP em manutenção, o aluno conduz o robô pela fábrica e os dois scanners a laser vão pintando o mapa do prédio (livre, ocupado ou desconhecido), como no comissionamento de um AMR da KUKA. Com 85 % do piso visto, o mapa serve e a missão **Mapeie a fábrica por SLAM** fica concluída. O guia ganhou a seção 12, com o passo a passo e o que é fiel e o que foi simplificado.
+- No KMP também: o 3D anda liso (o AMR, os robôs, as peças e a porta não andam mais aos trancos quando o computador está ocupado).
+- Ajustes do HUB reaplicados no KMP: ícone do HUB, fabricante "KUKA (simulado)", posição ao lado dos robôs, CLP de demonstração em 127.0.0.46:502 (também no guia) e a tela sem os ganchos de teste. O assistente aprendeu "SLAM".
+
+## 1.68.0
+- **Tela Dispositivos organizada por categoria.** Os cartões agora aparecem em seções: **Processos em 3D**, **Robôs industriais**, **Acionamentos** (inversores, servos e soft-starters), **Sistema de Visão e segurança**, **Instrumentação e comandos**, **Pneumática** e **Hidráulica**. Cada seção mostra quantos simuladores tem e para que serve.
+- No alto, botões de categoria filtram a tela (**Todas** mostra tudo). A escolha fica guardada no navegador.
+- Simulador novo cai sozinho na categoria certa pelo tipo e pelo nome (robô, inversor, sensor, hidráulica…); o que não se encaixar vai para **Outros**. A ficha (`simulador.json`) pode fixar a categoria com o campo `"categoria"`.
+
 ## 1.67.0
 - **Novo simulador: Robô SCARA Omron i4L** (1.1.0.1, tela na porta 3480, IP 192.168.100.40). Os quatro modelos do i4L (i4-350L, 450L, 550L e 550L com Z de 350 mm), com dados do manual I658: Front Panel com High Power, Pendant T20 com botão de habilitação de três posições, LED do braço e freio.
   - Janela no padrão do **ACE 4**: Multiview Explorer, editor **V+** com breakpoints, Task Status Control, Monitor Window, V+ Jog Control, Variables e Controller Settings, com os 9 programas do template padrão da Omron.

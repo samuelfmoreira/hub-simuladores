@@ -48,6 +48,8 @@ function criarDemonstracao({ nucleo, ligarClp, desligarClp, clpLigado, espera, l
     if (!a.wifi) { cmd({ tipo: 'falha', k: 'wifi', v: false }); mexidos.push('Wi-Fi do AMR'); }
     if (nucleo.falhas.scannerSujo) { cmd({ tipo: 'falha', k: 'scannerSujo', v: false }); mexidos.push('scanner sujo'); }
     if (nucleo.falhas.qrRuim) { cmd({ tipo: 'falha', k: 'qrRuim', v: 0 }); mexidos.push('código QR ruim'); }
+    if (P.porta.local) { cmd({ tipo: 'porta', v: 'auto' }); mexidos.push('porta PT1 de volta ao CLP'); }
+    if (nucleo.slam.ativo) { cmd({ tipo: 'slam', acao: 'parar' }); mexidos.push('mapeamento parado'); }
     if (mexidos.length) nucleo._ev(`Demonstração: normalizado (${mexidos.join(', ')}).`);
     await dorme(0.3, s);
 

@@ -62,7 +62,7 @@ function corrente(seguro, caminho) {
     r = await cmd({ tipo: 'pessoa', id: 'teste01', x: 5, y: 5 }); await espera(250); const tem = est().planta.pessoas.some((o) => o.id === 'teste01');
     await cmd({ tipo: 'pessoa', id: 'teste01', sair: true }); await espera(250);
     ok(r.status === 200 && tem && !est().planta.pessoas.length, 'pessoa na fábrica: entra na posição mandada e sai');
-    const fora = [{ tipo: 'botao', k: 'b9' }, { tipo: 'botao', k: 's0' }, { tipo: 'clpDemo', ligar: false }, { tipo: 'demonstracao', ligar: true }, { tipo: 'standby' }, { tipo: 'set_vr', interage: true }, { tipo: 'obstaculo', x: 9, y: 8 }, { tipo: 'pessoa', id: '!!', x: 1, y: 1 }, { tipo: 'pessoa', id: 'teste01', x: 'a', y: 1 }, {}];
+    const fora = [{ tipo: 'botao', k: 'b9' }, { tipo: 'botao', k: 's0' }, { tipo: 'clpDemo', ligar: false }, { tipo: 'demonstracao', ligar: true }, { tipo: 'slam', acao: 'novo' }, { tipo: 'porta', v: 'abrir' }, { tipo: 'standby' }, { tipo: 'set_vr', interage: true }, { tipo: 'obstaculo', x: 9, y: 8 }, { tipo: 'pessoa', id: '!!', x: 1, y: 1 }, { tipo: 'pessoa', id: 'teste01', x: 'a', y: 1 }, {}];
     let recusas = 0; for (const d of fora) { r = await cmd(d); if (r.status === 403) recusas++; }
     ok(recusas === fora.length, `comando fora da lista ou com valor errado é recusado (${recusas} de ${fora.length} com 403)`);
     r = await pedir(true, 'POST', '/api/vr/comando', '{"tipo":"botao"'); const grande = await pedir(true, 'POST', '/api/vr/comando', JSON.stringify({ tipo: 'botao', k: 's1', lixo: 'x'.repeat(3000) }));
@@ -86,6 +86,19 @@ function corrente(seguro, caminho) {
     ok(e1.rede.demo && e1.rede.conectado && e1.amr.modo === 'AUT' && e1.clp.saidas.H1_Verde === true && e1.fleet.jobs.some((j) => j.wf === 'W01'), 'CLP virtual conectado por Modbus TCP, KMP em automático, sistema ligado e job W01 criado');
     r = await pedir(false, 'POST', '/api/comando', { tipo: 'demonstracao', ligar: false }); await espera(500); e1 = await estado();
     ok(r.j && r.j.ok && !e1.demo.ativa && !e1.rede.demo && !e1.rede.conectado && e1.amr.modo === 'AUT', 'sair desliga o CLP virtual e deixa a KMP ligada');
+
+    console.log('Mapeamento por SLAM (pelo servidor)');
+    { const m0 = (await pedir(false, 'GET', '/api/slam/mapa')).j; r = await pedir(false, 'POST', '/api/comando', { tipo: 'slam', acao: 'iniciar' });
+      ok(m0 && m0.rle === null && r.j && r.j.ok === false && /manutenção/.test(r.j.erro), 'sem mapa aberto a grade vem vazia; com a KMP em automático o servidor recusa o mapeamento e explica');
+      for (let i = 0; i < 160 && Math.abs((await estado()).amr.v) > 0.005; i++) await espera(250);      // a demonstração acabou: sem CLP o AMR para na primeira liberação que faltar
+      for (const c of [{ tipo: 'chave', v: 'MAN' }, { tipo: 'iniciar' }, { tipo: 'slam', acao: 'iniciar' }]) await pedir(false, 'POST', '/api/comando', c);
+      await espera(1500); const e2 = await estado(), m1 = (await pedir(false, 'GET', '/api/slam/mapa')).j;
+      ok(e2.amr.modo === 'MAN' && e2.slam.ativo && e2.slam.varreduras >= 5 && e2.slam.pontos.length > 50 && m1.versao > 0 && typeof m1.rle === 'string' && m1.rle.length > 500, `mapeando em tempo real: ${e2.slam.varreduras} varreduras em 1,5 s e a grade sai comprimida em ${(m1.rle || '').length} caracteres`);
+      for (const c of [{ tipo: 'slam', acao: 'parar' }, { tipo: 'chave', v: 'AUT' }, { tipo: 'iniciar' }]) await pedir(false, 'POST', '/api/comando', c); }
+
+    console.log('Relógio da simulação');
+    { const a = await estado(), t0r = Date.now(); await espera(3000); const b = await estado(), real = (Date.now() - t0r) / 1000, ritmo = (b.t - a.t) / real;
+      ok(Math.abs(ritmo - 1) < 0.03, `em ${real.toFixed(1)} s de relógio a simulação andou ${(b.t - a.t).toFixed(2)} s (ritmo ${ritmo.toFixed(3)}; antes corria perto de 1,12)`); }
 
     console.log('Guia');
     const vrjs = fs.readFileSync(path.join(RAIZ, 'public', 'js', 'vr.js'), 'utf8'), guia = fs.readFileSync(path.join(RAIZ, 'GUIA.md'), 'utf8');

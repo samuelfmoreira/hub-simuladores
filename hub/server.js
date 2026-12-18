@@ -158,7 +158,7 @@ async function rotear(req, res) {
   }
 
   if (p === '/api/estado' && m === 'GET') {
-    return json(res, 200, { hub: { versao: VERSAO, plataforma: process.platform, porta: cfg.hubPorta, node: process.version, modo: MODO }, config: { rede: cfg.rede, primeiraConfigFeita: cfg.primeiraConfigFeita, abrirComo: cfg.abrirComo, abrirTelaAoIniciar: cfg.abrirTelaAoIniciar, pararAoFecharTela: cfg.pararAoFecharTela !== false, atualizacaoAutomatica: cfg.atualizacaoAutomatica }, atualizacao: resumoAtualizacao(), simuladores: estadoSimuladores() });
+    return json(res, 200, { hub: { versao: VERSAO, plataforma: process.platform, porta: cfg.hubPorta, node: process.version, modo: MODO }, config: { rede: cfg.rede, primeiraConfigFeita: cfg.primeiraConfigFeita, abrirComo: cfg.abrirComo, abrirTelaAoIniciar: cfg.abrirTelaAoIniciar, pararAoFecharTela: cfg.pararAoFecharTela !== false, atualizacaoAutomatica: cfg.atualizacaoAutomatica }, atualizacao: resumoAtualizacao(), categorias: catalogo.CATEGORIAS, simuladores: estadoSimuladores() });
   }
 
   // ---------- funções só do desenvolvedor ----------

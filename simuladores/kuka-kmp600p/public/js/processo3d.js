@@ -8,6 +8,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { criarInterpolador } from './interpola.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { COR, mat, novo, luz, metal, pintado, plastico, vidro, som, caixa, caixaR, cil, cilX, cilZ, cone, tubo, textura, placa, parafusos, fundir, ambiente, texZebra, suave } from './util3d.js';
 import { criarKMP, criarRack } from './kmp3d.js';
@@ -29,7 +30,7 @@ export function criarProcesso3D(host, mapa, api, vr = null) {
 
   const cena = new THREE.Scene(); cena.background = new THREE.Color(0xdfe3e0); cena.fog = new THREE.Fog(0xdfe3e0, 40, 95);
   ambiente(renderer, cena);
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);       // plano próximo a 10 cm: mais precisão de profundidade ao longe (as pinturas do piso não piscam)
   const controles = new OrbitControls(camera, renderer.domElement);
   controles.enableDamping = true; controles.dampingFactor = 0.12; controles.maxPolarAngle = Math.PI * 0.495; controles.minDistance = 0.5; controles.maxDistance = 46; controles.zoomSpeed = 0.9; controles.enabled = !vr;
 
@@ -273,8 +274,9 @@ export function criarProcesso3D(host, mapa, api, vr = null) {
   renderer.domElement.addEventListener('pointerleave', () => { dica.hidden = true; });
 
   // =================================================================== atualização
-  let E = null, pose = { x: 2.9, y: 12, th: 0 }, alvoPose = null, opc = { campos: true, rotulos: true, rota: true, qualidade: true }, tAnim = 0, tTelas = 0, deslEsteira = 0;
-  function atualizar(S) { E = S; { const vivos = new Set(); for (const o of S.planta.pessoas || []) { if (o.id === (vr ? vr.id : modoCam === 'andar' ? 'pc' : '')) continue; vivos.add(o.id); let m = marcas.get(o.id); if (!m) { m = marcaPessoa(); marcas.set(o.id, m); } m.position.set(o.x, 0, o.y); } for (const [id, m] of marcas) if (!vivos.has(id)) { gPessoas.remove(m); marcas.delete(id); } } alvoPose = { x: S.amr.x, y: S.amr.y, th: S.amr.th, v: S.amr.v, w: S.amr.w, t: performance.now() }; }
+  const laser = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(1200), 3)), new THREE.PointsMaterial({ color: 0xff3020, size: 0.06 })); laser.frustumCulled = false; laser.visible = false; cena.add(laser); let laserVersao = -1;
+  const interp = criarInterpolador(); let E = null, pose = { x: 2.9, y: 12, th: 0 }, opc = { campos: true, rotulos: true, rota: true, qualidade: true }, tAnim = 0, tTelas = 0, deslEsteira = 0;
+  function atualizar(S) { E = S; { const vivos = new Set(); for (const o of S.planta.pessoas || []) { if (o.id === (vr ? vr.id : modoCam === 'andar' ? 'pc' : '')) continue; vivos.add(o.id); let m = marcas.get(o.id); if (!m) { m = marcaPessoa(); marcas.set(o.id, m); } m.position.set(o.x, 0, o.y); } for (const [id, m] of marcas) if (!vivos.has(id)) { gPessoas.remove(m); marcas.delete(id); } } interp.amostra(S, performance.now() / 1000); }
   const pct = (v) => `${Math.round(v * 100)} %`;
 
   let composer = null, semComposer = !!vr, somaQ = 0, nQ = -25, travaQ = false;      // os primeiros quadros (compilação dos shaders) não entram na média
@@ -289,15 +291,16 @@ export function criarProcesso3D(host, mapa, api, vr = null) {
       composer.addPass(gtao); composer.addPass(new OutputPass());
     } catch (e) { console.warn('pós-processamento indisponível', e); composer = null; semComposer = true; }
   }
-  function quadro(dt) {
+  function quadro(dt, agoraMs = performance.now()) {
     tAnim += dt;
     if (anim) { anim.t = Math.min(1, anim.t + dt / 0.9); const k = suave(anim.t); camera.position.lerpVectors(anim.p0, anim.p1, k); controles.target.lerpVectors(anim.q0, anim.q1, k); if (anim.t >= 1) anim = null; }
     if (E) {
-      const a = E.amr, P = E.planta, clp = E.clp.saidas || {};
-      // ---- pose do AMR: segue o servidor com extrapolação curta pela velocidade (movimento liso entre as amostras)
-      if (alvoPose) { const idade = Math.min(0.12, (performance.now() - alvoPose.t) / 1000); const tx = alvoPose.x + alvoPose.v * Math.cos(alvoPose.th) * idade, ty = alvoPose.y + alvoPose.v * Math.sin(alvoPose.th) * idade, tth = alvoPose.th + alvoPose.w * idade;
-        const k = 1 - Math.exp(-dt * 22); let d = tth - pose.th; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-        const antes = { x: pose.x, y: pose.y }; pose.x += (tx - pose.x) * k; pose.y += (ty - pose.y) * k; pose.th += d * k;
+      // ---- movimento liso: a cena é a fábrica de ~0,1 s atrás, entre duas amostras do servidor (ver interpola.js).
+      // V traz o AMR, as peças, o molde, o robô da célula e a porta já no instante deste quadro; botões e lâmpadas vêm da amostra mais nova.
+      const V = interp.em(agoraMs / 1000) || { base: E, amr: E.amr, planta: E.planta };
+      const a = V.amr, P = V.planta, clp = E.clp.saidas || {}, EV = Object.assign({}, V.base, { amr: a, planta: P });
+      { const antes = { x: pose.x, y: pose.y }; let d = a.th - pose.th; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+        pose.x = a.x; pose.y = a.y; pose.th += d;
         if (seguir && !anim) { camera.position.x += pose.x - antes.x; camera.position.z += pose.y - antes.y; controles.target.set(pose.x, 0.25, pose.y); } }
       kmp.grupo.position.set(pose.x, 0, pose.y); kmp.grupo.rotation.y = -pose.th; kmp.atualizar(a, tAnim, dt, opc);
       lblAMR.obj.position.set(pose.x, 0.75 + (a.rack ? 1.1 : 0), pose.y);
@@ -307,7 +310,7 @@ export function criarProcesso3D(host, mapa, api, vr = null) {
         if (r.erguido && a.rack === r.codigo) { m.grupo.position.set(pose.x, Math.max(0, a.lift - 0.045), pose.y); m.grupo.rotation.y = -pose.th; }
         else { m.grupo.position.set(r.x, 0, r.y); m.grupo.rotation.y = -r.th; }
       }
-      const ninho = celula.atualizar(E, dt, tAnim, racks); linha.atualizar(E, dt, tAnim); injetora.atualizar(E, dt, tAnim); bancada.atualizar(E, dt, tAnim);
+      const ninho = celula.atualizar(EV, dt, tAnim, racks); linha.atualizar(EV, dt, tAnim); injetora.atualizar(EV, dt, tAnim); bancada.atualizar(EV, dt, tAnim);
       for (const r of P.racks) racks.get(r.codigo).atualizar(r, ninho && ninho.codigo === r.codigo ? ninho : null);
       // ---- campo de proteção
       const cp = a.campo_; campoG.visible = opc.campos && a.energia === 'on' && a.modo === 'AUT';
@@ -317,6 +320,9 @@ export function criarProcesso3D(host, mapa, api, vr = null) {
         for (const o of [campoM, campoB]) { o.scale.set(comp, larg, 1); o.position.x = desl; }
         const cor = a.paradaSeg || a.campo ? 0xff2a20 : cp.tipo === 'appcase' ? 0x3aa0ff : a.obst ? 0xa23cff : 0xffb000; mCampo.color.setHex(cor); campoB.material.color.setHex(cor); mCampo.opacity = a.paradaSeg ? 0.4 : 0.2;
       }
+      // ---- mapeamento por SLAM: os pontos que os scanners estão vendo agora (plano a 170 mm do piso)
+      { const pl = (E.slam && E.slam.pontos) || []; laser.visible = pl.length > 0;
+        if (laser.visible && E.slam.versao !== laserVersao) { laserVersao = E.slam.versao; const arr = laser.geometry.attributes.position.array, q = Math.min(pl.length, 400); for (let i = 0; i < q; i++) { arr[3 * i] = pl[i][0]; arr[3 * i + 1] = 0.17; arr[3 * i + 2] = pl[i][1]; } laser.geometry.setDrawRange(0, q); laser.geometry.attributes.position.needsUpdate = true; } }
       // ---- rota planejada
       const temRota = opc.rota && a.rota && a.rota.nos.length; rotaG.visible = !!temRota; alvoRota.visible = !!temRota;
       if (temRota) { const pts = [new THREE.Vector3(pose.x, 0.02, pose.y)]; for (const n of a.rota.nos) { const k = no(n); pts.push(new THREE.Vector3(k.x, 0.02, k.y)); } rotaG.geometry.setFromPoints(pts); rotaG.computeLineDistances(); const u = no(a.rota.nos[a.rota.nos.length - 1]); alvoRota.position.set(u.x, 0.02, u.y); alvoRota.scale.setScalar(1 + 0.08 * Math.sin(tAnim * 4)); }
@@ -325,11 +331,11 @@ export function criarProcesso3D(host, mapa, api, vr = null) {
       feixePorta.material.color.setHex(P.porta.fotocelulaLivre ? 0xff3020 : 0xffffff); feixePorta.material.opacity = P.porta.fotocelulaLivre ? 0.35 : 0.9;
       // ---- botoeiras de chamada e contato do carregador (avança quando o AMR encosta na estação)
       cx1.mB.emissiveIntensity = clp.L1_Chamada_Linha ? 2.2 : 0; cx2.mB.emissiveIntensity = clp.L2_Chamada_Injetora ? 2.2 : 0; cx3.mB.emissiveIntensity = clp.L3_Chamada_Celula ? 2.2 : 0;
-      cx1.b.position.z = P.painel.b1 ? 0.106 : 0.112; cx2.b.position.z = P.painel.b2 ? 0.106 : 0.112; cx3.b.position.z = P.painel.b3 ? 0.106 : 0.112;
+      cx1.b.position.z = E.planta.painel.b1 ? 0.106 : 0.112; cx2.b.position.z = E.planta.painel.b2 ? 0.106 : 0.112; cx3.b.position.z = E.planta.painel.b3 ? 0.106 : 0.112;
       const encostado = Math.hypot(pose.x - 2.9, pose.y - 12) < 0.04 && Math.abs(Math.sin(pose.th / 2)) < 0.03; contato.position.x += ((encostado ? 0.385 : 0.3) - contato.position.x) * Math.min(1, dt * 4);
       const cl = P.cel;
       // ---- coluna de comando
-      const pa = P.painel; for (const k of ['s1', 's2', 's3', 's0']) { const b = botoesCol[k]; b.b.position.z = b.z0 - (pa[k] ? (b.cog ? 0.012 : 0.006) : 0); }
+      const pa = E.planta.painel; for (const k of ['s1', 's2', 's3', 's0']) { const b = botoesCol[k]; b.b.position.z = b.z0 - (pa[k] ? (b.cog ? 0.012 : 0.006) : 0); }
       botoesCol.s1.m.emissiveIntensity = clp.H1_Verde ? 1.2 : 0;
       torre.h1.emissiveIntensity = clp.H1_Verde ? 2.4 : 0; torre.h2.emissiveIntensity = clp.H2_Amarela ? 2.4 : 0; torre.h3.emissiveIntensity = clp.H3_Vermelha ? 2.4 : 0;
       luzTorre.intensity = clp.H3_Vermelha ? 1.6 : clp.H2_Amarela ? 1.2 : clp.H1_Verde ? 0.9 : 0; luzTorre.color.setHex(clp.H3_Vermelha ? 0xff2a20 : clp.H2_Amarela ? 0xffb000 : 0x19e06b);
@@ -361,9 +367,9 @@ export function criarProcesso3D(host, mapa, api, vr = null) {
     if (esp) { anim = null; const k = Math.min(1, 14 * dt); camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k); if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); } }
     else if (modoCam) atualizaCamEspecial(dt); else controles.update();
     // qualidade alta: oclusão de ambiente (sombra de contato nos cantos e sob as máquinas), como no simulador GP25 do HUB.
-    // Se o computador não der conta (média acima de 70 ms por quadro), desliga sozinha e avisa a tela.
+    // Se o computador não der conta (média acima de 42 ms por quadro, uns 24 quadros por segundo), desliga sozinha e avisa a tela.
     if (opc.qualidade && !composer && !semComposer) criaComposer();
-    if (opc.qualidade && composer) { composer.render(); if (!travaQ) { if (nQ >= 0) somaQ += dt * 1000; if (++nQ === 60) { if (somaQ / nQ > 70) { opc.qualidade = false; host.dispatchEvent(new CustomEvent('qualidade', { detail: false })); } somaQ = 0; nQ = 0; } } }
+    if (opc.qualidade && composer) { composer.render(); if (!travaQ) { if (nQ >= 0) somaQ += dt * 1000; if (++nQ === 60) { if (somaQ / nQ > 42) { opc.qualidade = false; host.dispatchEvent(new CustomEvent('qualidade', { detail: false })); } somaQ = 0; nQ = 0; } } }
     else renderer.render(cena, camera);
     rotulos.render(cena, camera);
   }
@@ -391,7 +397,7 @@ export function criarProcesso3D(host, mapa, api, vr = null) {
   function redimensionar() { const w = host.clientWidth || 800, h = host.clientHeight || 600; renderer.setSize(w, h, false); if (composer) composer.setSize(w, h); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%'; rotulos.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   new ResizeObserver(redimensionar).observe(host); redimensionar();
   let ult = performance.now(), rodando = true;
-  function laco(agora) { if (!rodando) return; const dt = Math.max(0, Math.min(0.1, (agora - ult) / 1000)); ult = agora; quadro(dt); requestAnimationFrame(laco); }
+  function laco(agora) { if (!rodando) return; const dt = Math.max(0, Math.min(0.1, (agora - ult) / 1000)); ult = agora; quadro(dt, agora); requestAnimationFrame(laco); }
   requestAnimationFrame(laco);
 
   return {

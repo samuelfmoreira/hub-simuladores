@@ -3,8 +3,8 @@
   "nome": "AMR KMP 600P com KUKA.AMR Fleet",
   "fabricante": "KUKA (simulado)",
   "tipo": "Robô móvel autônomo (AMR)",
-  "versao": "1.4.0.1",
-  "descricao": "Plataforma móvel KUKA KMP 600P numa fábrica 3D: abastece a linha de montagem, retira produto da injetora, alimenta uma célula robotizada e atravessa uma porta automática. O gerenciador de frota (KUKA.AMR Fleet) conversa com o CLP por Modbus TCP: o aluno programa as chamadas, as liberações de estação, a porta e o muting da célula. Com realidade virtual no celular (óculos tipo VR Box): o aluno anda pela fábrica, entra na frente do AMR e aperta as botoeiras com o olhar.",
+  "versao": "1.6.0.1",
+  "descricao": "Plataforma móvel KUKA KMP 600P numa fábrica 3D: abastece a linha de montagem, retira produto da injetora, alimenta uma célula robotizada e atravessa uma porta automática. O gerenciador de frota (KUKA.AMR Fleet) conversa com o CLP por Modbus TCP: o aluno programa as chamadas, as liberações de estação, a porta e o muting da célula. O aluno também faz o mapa do prédio por SLAM, conduzindo a KMP pelo controle remoto como no comissionamento. Com realidade virtual no celular (óculos tipo VR Box): o aluno anda pela fábrica, entra na frente do AMR e aperta as botoeiras com o olhar.",
   "protocolos": [
     "Modbus TCP"
   ],

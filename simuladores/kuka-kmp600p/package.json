@@ -1,6 +1,6 @@
 {
   "name": "kuka-kmp600p",
-  "version": "1.4.0.1",
+  "version": "1.6.0.1",
   "description": "KUKA KMP 600P (AMR) com KUKA.AMR Fleet - simulador do HUB de simuladores",
   "main": "server.js",
   "private": true,

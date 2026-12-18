@@ -232,6 +232,13 @@ console.log('--- 11. Modbus TCP pela rede (o simulador é o cliente, como o ECS 
   // 3) os três fluxos de trabalho pelas botoeiras de chamada
   b.pulso('b1'); b.pulso('b2'); b.pulso('b3');
   ate2(() => ['W01', 'W02', 'W03'].every((w) => m.fleet.jobs.some((j) => j.wf === w && j.status === 30)), 1200);
+  // 4) mapear por SLAM: volta ao nó 1, modo de manutenção, porta aberta à mão, uma volta pela fábrica pelo controle remoto e salvar
+  m.fleet.api('robotMove', { robotId: '1', nodeCode: '1' }); ate2(() => !m.fleet.atual && m.amr.noAtual === 1 && Math.abs(m.amr.v) < 0.005, 200);
+  m.comando({ tipo: 'chave', v: 'MAN' }); m.comando({ tipo: 'iniciar' }); m.comando({ tipo: 'porta', v: 'abrir' }); m.comando({ tipo: 'slam', acao: 'iniciar' });
+  for (const [px, py] of [[3, 8], [3, 3], [8.5, 3.4], [8.5, 8], [12.4, 8], [16.4, 8], [13.5, 10.5], [13.5, 14.8], [18, 14.8], [18, 10], [17.8, 8], [22.8, 8], [22.8, 3.5], [22.8, 11], [25, 11], [25, 15]]) {
+    for (let k = 0; k < 6000; k++) { const a = m.amr, dx = px - a.x, dy = py - a.y; if (Math.hypot(dx, dy) < 0.12) break; let e = Math.atan2(dy, dx) - a.th; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI;
+      m.comando(Math.abs(e) > 0.08 ? { tipo: 'pend', cabo: true, habilita: 1, t2: true, jy: 0, jx: Math.sign(e) * Math.min(1, Math.abs(e) * 3 + 0.2) } : { tipo: 'pend', cabo: true, habilita: 1, t2: true, jy: 1, jx: e * 2 }); b.rodar(0.05); } }
+  m.comando({ tipo: 'pend', habilita: 0, jx: 0, jy: 0 }); roda(2); m.comando({ tipo: 'slam', acao: 'parar' }); m.comando({ tipo: 'slam', acao: 'salvar', nome: 'Aula' }); roda(0.4);
   for (const x of MISSOES) ok(feitas.has(x.id), `missão "${x.titulo}" é concluída por um aluno que segue o roteiro`);
 
   console.log('--- 13. Demonstração de um clique (CLP virtual com o programa pronto)');
@@ -264,6 +271,95 @@ console.log('--- 11. Modbus TCP pela rede (o simulador é o cliente, como o ECS 
   { const { d, n } = montar(); n.amr.x += 0.4;
     await d.comecar(); const r = d.retrato();
     ok(!r.ativa && !r.preparando && /fora de um código QR/.test(r.erro) && !n.clp.H1_Verde, 'KMP fora do código QR: a demonstração para e explica o que fazer, sem dar a partida'); }
+
+  console.log('--- 14. Movimento liso no 3D (a tela desenha entre duas amostras do servidor)');
+  // public/js/interpola.js é um módulo do navegador; aqui ele é carregado como texto para ser testado sem navegador
+  const { criarInterpolador, misturar } = new Function(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'interpola.js'), 'utf8').replace(/^export /gm, '') + '\nreturn { criarInterpolador, misturar };')();
+  const S14 = (t, amr, planta) => ({ t, amr: Object.assign({ x: 0, y: 0, th: 0, lift: 0, v: 0, w: 0 }, amr), planta: Object.assign({ linha: { produtos: [] }, inj: { molde: 0, pecas: [] }, cel: { fase: 'casa', p: 0, idx: -1 }, porta: { pos: 0 } }, planta) });
+  let semente = 7; const sorte = () => { semente = (semente * 1103515245 + 12345) % 2147483648; return semente / 2147483648; };      // sorteio fixo: o teste dá sempre o mesmo resultado
+  // tela: quadros de `quadroMs` (com variação); mensagens saem do servidor a cada 50 ms com atraso sorteado e, se `rajada`, só são lidas no começo do quadro seguinte
+  function ensaio({ fonte, quadroMs, varia, atrasoRede, rajada, seg = 12, antigo = false }) {
+    const it = criarInterpolador(); const saida = []; let prox = 0, agora = 0.5, alvo = null, pose = null; const pend = [];
+    while (agora < seg) {
+      const dt = (quadroMs + (sorte() * 2 - 1) * varia) / 1000; agora += dt;
+      while (prox * 0.05 + 0.3 <= agora) { const t = prox * 0.05; pend.push({ chega: t + 0.3 + sorte() * atrasoRede / 1000, S: S14(t, fonte(t)) }); prox++; }
+      pend.sort((x, y) => x.chega - y.chega);
+      while (pend.length && pend[0].chega <= agora) { const m = pend.shift(); const quando = rajada ? agora - dt * sorte() * 0.2 : m.chega; it.amostra(m.S, quando); alvo = Object.assign({ t: quando }, m.S.amr); }
+      if (!alvo) continue;
+      if (antigo) {                                    // o método da versão 1.4.0: adivinhar para a frente a partir da hora em que a mensagem chegou
+        const idade = Math.min(0.12, agora - alvo.t), tx = alvo.x + alvo.v * Math.cos(alvo.th) * idade, k = 1 - Math.exp(-dt * 22); pose = pose === null ? tx : pose + (tx - pose) * k; saida.push({ agora, dt, x: pose });
+      } else { const v = it.em(agora); saida.push({ agora, dt, x: v.amr.x, th: v.amr.th, tr: it.instante(agora), faltou: it.faltou(agora), atraso: it.atraso() }); }
+    }
+    return saida.filter((q) => q.agora > 4);          // depois de o relógio assentar
+  }
+  const tremor = (qs, vel) => { let pior = 0, soma = 0, n = 0; for (let i = 1; i < qs.length; i++) { const e = Math.abs((qs[i].x - qs[i - 1].x) / (vel * qs[i].dt) - 1); pior = Math.max(pior, e); soma += e * e; n++; } return { pior, rms: Math.sqrt(soma / n) }; };
+  const reta = (t) => ({ x: 1.5 * t, v: 1.5 }), pc = (v) => `${(100 * v).toFixed(1)} %`;
+  { const bom = { fonte: reta, quadroMs: 16.7, varia: 1.5, atrasoRede: 12, rajada: false }, fraco = { fonte: reta, quadroMs: 50, varia: 15, atrasoRede: 12, rajada: true };
+    const n1 = ensaio(bom), a1 = ensaio(Object.assign({ antigo: true }, bom)), n2 = ensaio(fraco), a2 = ensaio(Object.assign({ antigo: true }, fraco));
+    const t1 = tremor(n1, 1.5), ta1 = tremor(a1, 1.5), t2 = tremor(n2, 1.5), ta2 = tremor(a2, 1.5);
+    ok(t1.pior < 0.01 && !n1.some((q) => q.faltou), `AMR a 1,5 m/s, PC bom (60 quadros/s): o passo de cada quadro varia no máximo ${pc(t1.pior)} (com o método antigo: ${pc(ta1.pior)})`);
+    ok(t2.pior < 0.06 && !n2.some((q) => q.faltou), `PC fraco (20 quadros/s, mensagens em rajada): varia no máximo ${pc(t2.pior)} (antigo: ${pc(ta2.pior)}); folga de ${(1000 * n2[n2.length - 1].atraso).toFixed(0)} ms`);
+    ok(ta1.rms > 3 * t1.rms && ta2.rms > 3 * t2.rms, `tremor médio: PC bom ${pc(ta1.rms)} → ${pc(t1.rms)}, PC fraco ${pc(ta2.rms)} → ${pc(t2.rms)}`);
+    ok(n1.every((q) => Math.abs(q.x - 1.5 * q.tr) < 0.0005) && n1[n1.length - 1].atraso < 0.1, `a posição desenhada é a da trajetória real, ${(1000 * n1[n1.length - 1].atraso).toFixed(0)} ms atrás (erro abaixo de 0,5 mm)`); }
+  { const ac = ensaio({ fonte: (t) => ({ x: 0.4 * t * t, v: 0.8 * t }), quadroMs: 16.7, varia: 1.5, atrasoRede: 12, rajada: false, seg: 8 });
+    ok(ac.every((q) => Math.abs(q.x - 0.4 * q.tr * q.tr) < 0.001), 'acelerando a 0,8 m/s²: erro abaixo de 1 mm contra a trajetória real');
+    const gi = ensaio({ fonte: (t) => { let th = 0.61 * t; while (th > Math.PI) th -= 2 * Math.PI; return { th, w: 0.61 }; }, quadroMs: 16.7, varia: 1.5, atrasoRede: 12, rajada: false, seg: 14 });
+    ok(gi.every((q) => Math.abs(Math.sin((q.th - 0.61 * q.tr) / 2)) < 0.0005), 'girando a 35 °/s e passando por 180°: o rumo não dá a volta ao contrário'); }
+  { const it = criarInterpolador(), mk = (t, x, prod, pecas, molde, cel, porta) => S14(t, { x, v: 1 }, { linha: { produtos: prod.map((v) => ({ x: v, ok: null })) }, inj: { molde, pecas }, cel: Object.assign({ idx: 3 }, cel), porta: { pos: porta } });
+    const em = (A, B, u) => misturar(A, B, u);
+    const A = mk(10, 1, [10.06, 11.3, 12.6], [-0.2, 0.9], 0.99, { fase: 'pega', p: 0.98 }, 0.2), B = mk(10.05, 1.05, [11.293, 12.593, 14.15], [-0.175, 0.925, -1.5], 0.004, { fase: 'leva', p: 0.01 }, 0.25);
+    const m = em(A, B, 0.5), xs = m.planta.linha.produtos.map((o) => o.x);
+    ok(xs.length === 3 && xs[0] === 10.06 && Math.abs(xs[1] - 11.2965) < 1e-6 && Math.abs(xs[2] - 12.5965) < 1e-6, 'esteira: quando uma peça sai e outra entra, cada peça continua sendo ela mesma (nenhuma pula de lugar)');
+    ok(m.planta.inj.pecas.length === 2 && Math.abs(m.planta.inj.pecas[0] + 0.1875) < 1e-6 && (m.planta.inj.molde > 0.99 || m.planta.inj.molde < 0.004), 'injetora: peças na calha e o ciclo do molde passam pelo fim sem voltar para trás');
+    const c1 = em(A, B, 0.5).planta.cel, c2 = em(A, B, 0.9).planta.cel;
+    ok(c1.fase === 'pega' && Math.abs(c1.p - 0.995) < 1e-6 && c2.fase === 'leva' && Math.abs(c2.p - 0.007) < 1e-6 && Math.abs(m.planta.porta.pos - 0.225) < 1e-6, 'robô da célula: termina uma fase e começa a outra na ordem; porta no meio do caminho');
+    const c3 = em(mk(10, 1, [], [], 0, { fase: 'casa', p: 0 }, 0), mk(10.05, 1, [], [], 0, { fase: 'pega', p: 0.02 }, 0), 0.7).planta.cel;
+    ok(c3.fase === 'casa', 'o robô só sai de casa quando a amostra da partida chega ao instante desenhado');
+    it.amostra(mk(50, 5, [], [], 0, { fase: 'casa', p: 0 }, 0), 10); it.amostra(mk(50.05, 5.05, [], [], 0, { fase: 'casa', p: 0 }, 0), 10.05); it.amostra(mk(0.1, 2.9, [], [], 0, { fase: 'casa', p: 0 }, 0), 10.1);
+    ok(it.tamanho() === 1 && Math.abs(it.em(10.1).amr.x - 2.9) < 0.2, 'simulação reiniciada (Restaurar original): o 3D recomeça da amostra nova, sem ficar preso na antiga'); }
+
+  console.log('--- 15. Mapeamento por SLAM (conduzir a KMP em manutenção e montar o mapa do prédio)');
+  { const n = new Nucleo(), sl = n.slam, roda = (seg) => { for (let t = 0; t < seg - 1e-9; t += 0.002) n.passo(0.002); };
+    // conduz pelo controle remoto como um aluno faria: gira até apontar para o ponto e anda (T2, 0,6 m/s)
+    const conduzir = (pontos) => { for (const [px, py] of pontos) { for (let k = 0; k < 6000; k++) { const a = n.amr, dx = px - a.x, dy = py - a.y; if (Math.hypot(dx, dy) < 0.12) break; let e = Math.atan2(dy, dx) - a.th; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI;
+      n.comando(Math.abs(e) > 0.08 ? { tipo: 'pend', cabo: true, habilita: 1, t2: true, jy: 0, jx: Math.sign(e) * Math.min(1, Math.abs(e) * 3 + 0.2) } : { tipo: 'pend', cabo: true, habilita: 1, t2: true, jy: 1, jx: e * 2 }); roda(0.05); } } n.comando({ tipo: 'pend', habilita: 0, jx: 0, jy: 0 }); roda(2); };
+    n.comando({ tipo: '_pronto' });
+    const r0 = n.comando({ tipo: 'slam', acao: 'iniciar' });
+    ok(!r0.ok && /manutenção/.test(r0.erro) && !sl.ativo, 'em automático o mapeamento não começa: pede o modo de manutenção');
+    n.comando({ tipo: 'chave', v: 'MAN' }); n.comando({ tipo: 'iniciar' });
+    ok(n.comando({ tipo: 'slam', acao: 'iniciar' }).ok && sl.ativo && n.retrato().slam.aberto, 'em manutenção (T1/T2) o mapeamento começa e abre uma grade em branco');
+    roda(2);
+    ok(sl.varreduras >= 9 && sl.varreduras <= 11 && sl.pontos.length > 100 && sl.cobertura > 15 && sl.cobertura < 45, `parada na estação de carga, em 2 s: ${sl.varreduras} varreduras (5 por segundo) e ${sl.cobertura} % do piso visto`);
+    ok(sl.estadoEm(0.2, 10.5) === 1 && sl.estadoEm(-0.03, 10.5) === 2 && sl.estadoEm(-0.5, 10.5) === 0 && sl.estadoEm(1.0, 12) === 0, 'a 2,9 m da parede oeste: piso livre até ela, a parede ocupada, nada visto além dela nem atrás da estação de carga');
+    ok(sl.estadoEm(6.5, 12.6) === 1 && sl.estadoEm(6.93, 12.6) === 2 && sl.estadoEm(9, 13) === 0 && sl.estadoEm(12.5, 12.8) === 0, 'a injetora faz sombra: o laser marca a face dela e não enxerga o que está atrás');
+    ok(sl.estadoEm(14, 12) === 0 && Math.hypot(14 - n.amr.x, 0) > 10, 'o que está a mais de 10 m continua "não visto" (alcance útil de exemplo)');
+    const c0 = sl.cobertura; n.comando({ tipo: 'porta', v: 'abrir' });
+    conduzir([[5, 12], [5, 8], [3, 8], [3, 3], [8.5, 3.4], [8.5, 8], [12.4, 8], [12.4, 5], [12.4, 8], [16.4, 8], [16.4, 6.4], [16.4, 8]]);
+    const c1 = sl.cobertura; ok(c1 > c0 + 30 && !n.amr.bumper && n.planta.porta.pos === 1, `conduzindo pela área da produção a cobertura sobe de ${c0} % para ${c1} %; a porta PT1 abre pelo comando local`);
+    // uma pessoa parada na frente entra no mapa e some sozinha depois que sai
+    n.comando({ tipo: 'pessoa', id: 'p1', x: 16.4, y: 9.6 }); for (let i = 0; i < 20; i++) { n.comando({ tipo: 'pessoa', id: 'p1', x: 16.4, y: 9.6 }); roda(0.2); }
+    const comPessoa = [[16.2, 9.5], [16.3, 9.4], [16.4, 9.38], [16.5, 9.4], [16.6, 9.5]].some(([x, y]) => sl.estadoEm(x, y) === 2);
+    n.comando({ tipo: 'pessoa', id: 'p1', sair: true }); roda(6);
+    const semPessoa = ![[16.2, 9.5], [16.3, 9.4], [16.4, 9.38], [16.5, 9.4], [16.6, 9.5], [16.4, 9.6]].some(([x, y]) => sl.estadoEm(x, y) === 2);
+    ok(comPessoa && semPessoa, 'uma pessoa parada aparece no mapa enquanto está lá e some poucos segundos depois de sair');
+    conduzir([[13.5, 10.5], [13.5, 14.8], [18, 14.8], [18, 10], [17.8, 8], [22.8, 8], [22.8, 3.5], [22.8, 11], [25, 11], [25, 15], [25, 8]]);
+    ok(sl.cobertura > 95 && !n.amr.bumper && sl.dist > 80 && sl.dist < 110, `volta completa, com a expedição: ${sl.cobertura} % do piso visto em ${sl.dist.toFixed(0)} m e ${(sl.tempo / 60).toFixed(1)} min a 0,6 m/s`);
+    ok(sl.estadoEm(19, 8) === 1 && sl.estadoEm(18.93, 5) === 2 && sl.estadoEm(19.07, 5) === 2 && sl.estadoEm(9, 13) === 0, 'a divisória ficou no mapa com o vão da porta livre; o miolo da injetora continua desconhecido');
+    ok(!n.comando({ tipo: 'slam', acao: 'salvar', nome: 'x' }).ok, 'não salva com o mapeamento rodando');
+    n.comando({ tipo: 'slam', acao: 'parar' });
+    // retoque: lápis de parede e borracha
+    n.comando({ tipo: 'slam', acao: 'retocar', v: 'parede', x: 5, y: 10, r: 0.1 }); const p1 = sl.estadoEm(5, 10); n.comando({ tipo: 'slam', acao: 'retocar', v: 'livre', x: 5, y: 10, r: 0.2 });
+    ok(p1 === 2 && sl.estadoEm(5, 10) === 1 && sl.estadoEm(5.08, 10.08) === 1, 'retoque: o lápis desenha parede e a borracha devolve o piso livre');
+    const s1 = n.comando({ tipo: 'slam', acao: 'salvar', nome: 'Fábrica completa' }), cob = sl.cobertura, rle = sl.rle();
+    ok(s1.ok && sl.mapas.length === 1 && sl.mapas[0].nome === 'Fábrica completa' && sl.mapas[0].cobertura === cob && n.retrato().slam.salvo && rle.length < 40000, `salvar guarda o mapa com nome e cobertura (${rle.length} caracteres comprimidos)`);
+    const n2 = new Nucleo({ salvos: JSON.parse(JSON.stringify(n.paraGravar())) });
+    ok(n2.slam.mapas.length === 1 && !n2.slam.g && n2.comando({ tipo: 'slam', acao: 'abrir', id: n2.slam.mapas[0].id }).ok && n2.slam.rle() === rle && Math.abs(n2.slam.cobertura - cob) < 0.01, 'reabrindo o simulador o mapa salvo continua lá e abre idêntico');
+    n.comando({ tipo: 'slam', acao: 'novo' });
+    ok(sl.cobertura === 0 && sl.estadoEm(5, 8) === 0 && sl.mapas.length === 1 && n.comando({ tipo: 'slam', acao: 'apagar', id: sl.mapas[0].id }).ok && sl.mapas.length === 0, '"Novo mapa" zera a grade sem mexer nos mapas salvos; apagar tira da lista');
+    n.comando({ tipo: 'slam', acao: 'iniciar' }); n.comando({ tipo: 'pend', cabo: false }); n.comando({ tipo: 'chave', v: 'AUT' }); const rAut = n.comando({ tipo: 'iniciar' }); roda(0.3); if (!rAut.ok) console.log('       (troca de modo recusada:', rAut.erro, ')');
+    ok(!sl.ativo && n.amr.modo === 'AUT', 'voltar para o automático interrompe o mapeamento');
+    n.comando({ tipo: 'porta', v: 'fechar' }); roda(4); const fechou = n.planta.porta.pos === 0; n.comando({ tipo: 'porta', v: 'auto' });
+    ok(fechou && n.planta.porta.local === null && !n.comando({ tipo: 'porta', v: 'x' }).ok, 'porta PT1: fecha à mão e volta para o comando do CLP'); }
 
   console.log(`\n${falhas} falha(s)`); process.exit(falhas ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

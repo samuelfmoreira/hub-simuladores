@@ -5,7 +5,7 @@
 <p>Um robô móvel autônomo (AMR) KUKA KMP 600P trabalha numa fábrica em 3D. Você programa o CLP que conversa com o gerenciador de frota: as chamadas do robô, a liberação de cada estação, a porta automática e o muting da célula.</p>
 <p><img alt="A fábrica com o AMR levando um contentor" src="guia/01-visao-geral.jpg" /></p>
 <p><strong>Para quem é:</strong> quem vai programar o CLP (CODESYS) e quer entender como um AMR real se integra a uma fábrica. O robô, a segurança e o Fleet seguem os manuais da KUKA. O programa do CLP é com você.</p>
-<p>Versão do simulador: 1.4.0. Fontes: <em>Série KMP 600P, instruções de operação (BA KMP 600P series V1, 20.01.2026)</em> e <em>KUKA.AMR Fleet 2.16 (V1, 06.08.2026)</em>.</p>
+<p>Versão do simulador: 1.6.0. Fontes: <em>Série KMP 600P, instruções de operação (BA KMP 600P series V1, 20.01.2026)</em> e <em>KUKA.AMR Fleet 2.16 (V1, 06.08.2026)</em>.</p>
 <h2 id="1-o-robo-em-uma-pagina">1. O robô em uma página</h2>
 <p><img alt="A KMP 600P na estação de carregamento, vista de frente" src="guia/02-kmp-frente.jpg" /></p>
 <p>A KMP 600P é uma plataforma diferencial: duas rodas de acionamento no centro e quatro rodízios. Ela anda para a frente, de ré e gira no lugar. Entra embaixo do rack, levanta 80 mm e leva.</p>
@@ -171,7 +171,7 @@
 <p><img alt="O UR5e (R-03) aparafusando na bancada colaborativa BC1, sem gradil" src="guia/10c-cobot.jpg" /></p>
 <p><img alt="O robô de extração (X-01) dentro do molde aberto" src="guia/11c-extracao.jpg" /></p>
 <p>O que é modelo e o que é desenho: o núcleo calcula as fases e os tempos (a peça fica 3 s com o X-01, o R-01 leva 12 s por troca, o produto ganha a tampa ao passar pelo posto 1). O movimento dos eixos na tela segue essas fases, com a cinemática de cada robô. Aqui eles não têm programa próprio para editar: quem você programa é o CLP. Para programar o KR 10, o GP25 ou o UR5e, abra o simulador de cada um no HUB. Garras, ventosa, parafusadeira e o X-01 são desenho deste simulador. A origem e a licença de cada modelo estão em <code>public/modelos/LEIA-ME.txt</code>.</p>
-<p>A caixa <strong>Qualidade</strong>, no alto da cena, liga a sombra de contato (oclusão de ambiente). Se o computador ficar lento, ela se desliga sozinha.</p>
+<p>A caixa <strong>Qualidade</strong>, no alto da cena, liga a sombra de contato (oclusão de ambiente). Se o desenho cair abaixo de uns 24 quadros por segundo, ela se desliga sozinha, avisa na tela e continua desligada nas próximas vezes. Para ligar de novo, marque a caixa.</p>
 <p>No piso, tudo o que foi desenhado (postos, bancada colaborativa, gabinete do robô, secador, estantes, porta-paletes) existe também para os scanners do AMR.</p>
 <p><img alt="A linha de montagem com o rack de kits ao lado do posto" src="guia/10-linha.jpg" /></p>
 <p><img alt="A injetora descarregando no contentor, com o AMR embaixo" src="guia/11b-injetora-rack.jpg" /></p>
@@ -1773,20 +1773,23 @@ END_PROGRAM
 <h2 id="9-a-tela-bloco-por-bloco">9. A tela, bloco por bloco</h2>
 <p><img alt="A tela inteira" src="guia/22-tela-inteira.jpg" /></p>
 <ul>
-<li><strong>Topo:</strong> CLP, status no Fleet, modo, bateria, velocidade e job atual. À direita, os botões <strong>Demonstração</strong> (CLP virtual com o programa pronto), <strong>Comunicação com o CLP</strong> e <strong>Guia</strong>.</li>
-<li><strong>Aba AMR:</strong> painel traseiro, estado da plataforma, bateria e alto-falante.</li>
+<li><strong>Topo:</strong> CLP, status no Fleet, modo, bateria, velocidade e job atual. À direita, os botões <strong>Ocultar painéis</strong>, <strong>Demonstração</strong> (CLP virtual com o programa pronto), <strong>Comunicação com o CLP</strong> e <strong>Guia</strong>. Em telas estreitas a velocidade e o job saem do topo; continuam nas abas AMR e Fleet.</li>
+<li><strong>Aba AMR:</strong> painel traseiro, estado da plataforma, bateria e alto-falante. O botão <strong>Mapear (SLAM)</strong> abre a janela de mapeamento (seção 12).</li>
 <li><strong>Aba Fleet:</strong> mapa ao vivo (clique num nó para mandar o AMR), fluxos, jobs, recarga e API.</li>
 <li><strong>Aba CLP:</strong> conexão, tabela de variáveis ao vivo, arquivos para o CODESYS.</li>
-<li><strong>Aba Missões:</strong> 13 missões de treino. O progresso fica no navegador.</li>
+<li><strong>Aba Missões:</strong> 14 missões de treino. O progresso fica no navegador.</li>
 <li><strong>Aba Bancada:</strong> obstáculos, falhas, bateria, massa dos racks, indicadores e diário.</li>
 <li><strong>Cena 3D:</strong> botões de vista em cima. <strong>Campos</strong>, <strong>Rota</strong>, <strong>Rótulos</strong> e <strong>Qualidade</strong> ligam e desligam os desenhos.</li>
 <li><strong>Câmera de perseguição:</strong> anda 3,4 m atrás do AMR e vira junto com ele. <strong>Câmera a bordo:</strong> presa na frente do AMR, a 34 cm do piso, mostra o que o robô vê. Clique de novo no botão para sair.</li>
 <li><strong>Andar pela fábrica:</strong> você vira uma pessoa a pé (seção 6). <strong>Realidade virtual:</strong> abre a janela do QR Code (seção 11).</li>
-<li><strong>Exibir…:</strong> escolhe, item por item, o que aparece por cima do 3D: botões de vista e de câmera, opções, informações do AMR, rótulos das estações, avisos e dicas, janelas flutuantes e a faixa do espelho do óculos. A escolha fica guardada no navegador. <strong>Ocultar painéis</strong> limpa tudo de uma vez.</li>
+<li><strong>Ocultar painéis:</strong> esconde de uma vez o painel lateral e tudo o que fica por cima do 3D, e a fábrica ocupa a tela. Há três jeitos: o botão do topo, o botão no canto de baixo da cena e a tecla <strong>P</strong>. O mesmo comando traz tudo de volta.</li>
+<li><strong>Exibir…:</strong> escolhe, item por item, o que aparece na tela: painel lateral, botões de vista e de câmera, opções, informações do AMR, rótulos das estações, avisos e dicas, janelas flutuantes e a faixa do espelho do óculos. A escolha fica guardada no navegador, e o botão mostra quantos itens estão ocultos.</li>
+<li><strong>Movimento liso:</strong> o 3D mostra a fábrica com cerca de 0,1 s de atraso e desenha cada quadro entre duas amostras do servidor (ele manda 20 por segundo). Os valores das abas, as lâmpadas e a rede com o CLP não têm esse atraso.</li>
 </ul>
 <p><img alt="Câmera de perseguição: acompanha o AMR com o rack" src="guia/23-camera-perseguir.jpg" /></p>
 <p><img alt="Câmera a bordo: o AMR diante da porta rápida, esperando ela abrir" src="guia/24-camera-bordo.jpg" /></p>
-<p><img alt="O menu Exibir…, com cada item que fica por cima do 3D" src="guia/26-exibir.jpg" /></p>
+<p><img alt="O menu Exibir…, com cada item que pode ser escondido" src="guia/26-exibir.jpg" /></p>
+<p><img alt="Com Ocultar painéis, a fábrica ocupa a tela; o topo continua para trazer tudo de volta" src="guia/29-tela-limpa.jpg" /></p>
 <p><img alt="Aba AMR" src="guia/20-aba-amr.png" /></p>
 <h3 id="touchscreen-da-kmp-manual-226">Touchscreen da KMP (manual 2.2.6)</h3>
 <p><img alt="Touchscreen: página inicial" src="guia/05-touch.png" /></p>
@@ -2212,6 +2215,112 @@ END_PROGRAM
 <li>A realidade virtual usa a porta <strong>8460</strong> (a da tela + 5000), em HTTPS.</li>
 <li><strong>Não foi testado com celular, óculos nem controle de verdade</strong>, nem em iPhone. O que foi conferido: a página num navegador de computador, nos modos com e sem óculos, com giroscópio simulado.</li>
 </ul>
+<h2 id="12-mapear-a-fabrica-por-slam">12. Mapear a fábrica por SLAM</h2>
+<p>A KMP 600P navega por códigos QR no piso ou por <strong>SLAM</strong>, em que o robô se localiza comparando o que os scanners a laser veem com um <strong>mapa do prédio</strong>. Esse mapa não vem pronto: alguém precisa fazê-lo no comissionamento. Aqui o aluno faz o mapa do zero.</p>
+<p>No robô de verdade o mapa é feito no programa de comissionamento da KUKA (KUKA.AMR Studio): o robô é conduzido à mão, em modo de manutenção, pelo controle remoto com fio, até os scanners terem visto toda a área. Depois o mapa é retocado, salvo e enviado ao Fleet. O simulador segue esse procedimento.</p>
+<h3 id="passo-a-passo">Passo a passo</h3>
+<ol>
+<li>Ligue a KMP (Parte 1).</li>
+<li>Na aba <strong>AMR</strong>, escolha <strong>Manutenção (T1/T2)</strong> e aperte <strong>Iniciar</strong>. A fita de LED fica amarela piscando.</li>
+<li>Abra o <strong>Controle remoto</strong> e conecte o cabo. Em T2 a KMP anda a 0,6 m/s; em T1, a 0,2 m/s (seção 6).</li>
+<li>Ainda na aba AMR, clique em <strong>Mapear (SLAM)</strong>. Na janela, clique em <strong>Iniciar mapeamento</strong>.</li>
+<li>Na caixa <strong>Porta PT1</strong>, escolha <strong>aberta à mão</strong>. Sem isso a KMP não entra na expedição.</li>
+<li>Conduza a KMP por toda a área, contornando as máquinas.</li>
+<li>Clique em <strong>Parar mapeamento</strong>.</li>
+<li>Se sobrou alguma marca que não é do prédio, use <strong>Retocar</strong>.</li>
+<li>Escreva um nome e clique em <strong>Salvar</strong>.</li>
+</ol>
+<p><img alt="A janela de mapeamento com a KMP no meio do caminho: a expedição ainda não foi vista" src="guia/31-slam-tela.jpg" /></p>
+<p>Como ler o mapa:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Cor</th>
+<th>O que é</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cinza</td>
+<td>ainda não visto</td>
+</tr>
+<tr>
+<td>Claro</td>
+<td>piso livre</td>
+</tr>
+<tr>
+<td>Preto</td>
+<td>parede, máquina ou pé de rack</td>
+</tr>
+<tr>
+<td>Vermelho</td>
+<td>o que os scanners estão vendo agora</td>
+</tr>
+<tr>
+<td>Laranja</td>
+<td>a KMP, com a seta na frente</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Confira:</strong> a faixa abaixo do mapa mostra <code>piso visto</code>. Com 85 % ou mais o mapa serve, e a missão <strong>Mapeie a fábrica por SLAM</strong> fica concluída. Uma volta completa tem cerca de 95 m e leva 4 minutos em T2.</p>
+<p><img alt="O mapa da fábrica inteira, salvo" src="guia/32-slam-salvo.png" /></p>
+<h3 id="o-que-o-mapa-ensina">O que o mapa ensina</h3>
+<ul>
+<li><strong>Sombra:</strong> o laser não enxerga atrás das máquinas. É preciso contornar a injetora e entrar nos cantos.</li>
+<li><strong>Racks:</strong> o plano dos scanners fica a 170 mm do piso, então um rack aparece como quatro pontos, os pés. Se o rack mudar de lugar, o mapa fica com pontos que não existem mais: apague-os com a borracha.</li>
+<li><strong>Pessoas:</strong> quem fica parado na frente do robô entra no mapa. Se sair enquanto o mapeamento roda, some em poucos segundos.</li>
+<li><strong>Porta fechada vira parede.</strong> Abra a PT1 antes de mapear aquele trecho.</li>
+</ul>
+<h3 id="numeros-do-mapeamento">Números do mapeamento</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Grandeza</th>
+<th>Valor</th>
+<th>De onde vem</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Célula da grade</td>
+<td>5 cm</td>
+<td>exemplo</td>
+</tr>
+<tr>
+<td>Varreduras</td>
+<td>5 por segundo</td>
+<td>exemplo</td>
+</tr>
+<tr>
+<td>Scanners</td>
+<td>2, em cantos opostos, 270° cada</td>
+<td>disposição da KMP</td>
+</tr>
+<tr>
+<td>Altura do plano de varredura</td>
+<td>170 mm</td>
+<td>a mesma dos campos de proteção</td>
+</tr>
+<tr>
+<td>Alcance usado para o mapa</td>
+<td>10 m</td>
+<td>exemplo</td>
+</tr>
+<tr>
+<td>Velocidade ao mapear</td>
+<td>T1 0,2 m/s ou T2 0,6 m/s</td>
+<td>manual, modo de manutenção</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="o-que-e-fiel-e-o-que-foi-simplificado">O que é fiel e o que foi simplificado</h3>
+<ul>
+<li><strong>Segue o procedimento real:</strong> modo de manutenção, controle remoto com fio, condução por toda a área, retoque e gravação do mapa. A fonte é a descrição pública do comissionamento de um KMP 1500P, que usa o mesmo software.</li>
+<li><strong>A posição usada é a verdadeira do simulador.</strong> Não há erro de odometria nem o acerto que o SLAM real faz ao fechar uma volta.</li>
+<li><strong>A janela não é cópia do KUKA.AMR Studio.</strong> As ferramentas de retoque são didáticas.</li>
+<li><strong>A caixa Porta PT1</strong> representa a chave local da caixa de comando da porta. Com ela em manual, o CLP não comanda a porta.</li>
+<li><strong>Nesta versão o mapa ainda não é usado para navegar.</strong> O AMR continua andando pelos códigos QR. O editor de nós e rotas sobre o mapa vem numa próxima versão.</li>
+</ul>
 <h2 id="instalar-fora-do-hub">Instalar fora do HUB</h2>
 <ol>
 <li>Rode o <strong>INSTALAR.bat</strong> (instala o Node.js se faltar).</li>
@@ -2285,6 +2394,21 @@ END_PROGRAM
 <td>libere a cortina e dê um pulso em S3</td>
 </tr>
 <tr>
+<td>"Iniciar mapeamento" não começa</td>
+<td>a KMP não está em manutenção</td>
+<td>aba AMR: <strong>Manutenção (T1/T2)</strong> e <strong>Iniciar</strong></td>
+</tr>
+<tr>
+<td>O mapa não passa de 75 %</td>
+<td>a expedição não foi vista</td>
+<td>escolha <strong>aberta à mão</strong> na caixa Porta PT1 e leve a KMP até lá</td>
+</tr>
+<tr>
+<td>A imagem anda aos trancos</td>
+<td>computador sem placa de vídeo, ou muita coisa aberta</td>
+<td>desmarque <strong>Qualidade</strong> no alto da cena e feche outras abas do navegador</td>
+</tr>
+<tr>
 <td>A demonstração parou com "fora de um código QR"</td>
 <td>a KMP foi levada para fora de um QR</td>
 <td>leve-a até um QR com o controle remoto e clique em <strong>Tentar de novo</strong></td>
@@ -2294,7 +2418,7 @@ END_PROGRAM
 <h2 id="o-que-nao-esta-simulado">O que não está simulado</h2>
 <ul>
 <li>Mais de um AMR, controle de tráfego e áreas proibidas do Fleet.</li>
-<li>Navegação SLAM (o layout usa mapa de códigos QR) e desvio de obstáculos: diante de uma pessoa ou de um palete, o AMR para e espera.</li>
+<li>Navegar pelo mapa de SLAM: dá para fazer o mapa (seção 12), mas o AMR ainda anda pelos códigos QR. Também não há desvio de obstáculos: diante de uma pessoa ou de um palete, o AMR para e espera.</li>
 <li>Editor de layout, PDA, elevadores, SECS, Order Engine e autenticação do Fleet.</li>
 <li>Outras missões da API (<code>ROLLER_MOVE</code>, <code>PICKER_MOVE</code>, <code>FORKLIFT_MOVE</code>, <code>ROBOTICS_MOVE</code>).</li>
 <li>Os protocolos do ECS além do Modbus TCP (S7, OPC UA, EtherNet/IP, MQTT).</li>

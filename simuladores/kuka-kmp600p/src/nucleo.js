@@ -6,6 +6,7 @@
  */
 const M = require('./mapa');
 const { Fleet } = require('./fleet');
+const { Slam } = require('./slam');
 
 // ------------------------------------------------------------------ dados do manual (cap. 4.1 e 3.4.2)
 const KMP = {
@@ -63,6 +64,7 @@ class Nucleo {
     this.fixos = this._corposFixos();
     this.reiniciarPlanta(true);
     this.fleet = new Fleet(this, s.fleet || {});
+    this.slam = new Slam(this, s.slam || {});          // mapeamento por SLAM (src/slam.js)
     this._ev('Simulador iniciado. O AMR está desligado na estação de carregamento.');
   }
 
@@ -192,6 +194,7 @@ class Nucleo {
     this._passoBateria(dt);
     this._passoPlanta(dt);
     this.fleet.passo(dt);
+    this.slam.passo(dt);
   }
 
   ligado() { return this.amr.energia === 'on'; }
@@ -506,7 +509,8 @@ class Nucleo {
   _passoPlanta(dt) {
     const P = this.planta, a = this.amr, emerg = P.painel.s0;
     // --- porta automática (3 s de curso; os dois contatores juntos travam por intertravamento elétrico)
-    const pt = P.porta, abre = this.cv('PT_Abre') && !emerg && !pt.falha, fecha = this.cv('PT_Fecha') && !emerg && !pt.falha;
+    // pt.local: chave local na caixa de comando da porta ('abrir' ou 'fechar'); vazia, quem manda é o CLP. A porta à mão não fecha com a fotocélula cortada.
+    const pt = P.porta, abre = (pt.local ? pt.local === 'abrir' : this.cv('PT_Abre')) && !emerg && !pt.falha, fecha = (pt.local ? pt.local === 'fechar' && pt.fotocelulaLivre !== false : this.cv('PT_Fecha')) && !emerg && !pt.falha;
     const noVao = Math.abs(a.x - M.SALA.divisoria) < HL + 0.15 && a.y > M.SALA.portaY0 && a.y < M.SALA.portaY1;
     pt.fotocelulaLivre = !noVao && ![...P.obst, ...P.pessoas].some((o) => Math.abs(o.x - M.SALA.divisoria) < 0.35 && o.y > M.SALA.portaY0 && o.y < M.SALA.portaY1);
     if (abre && !fecha) pt.pos = Math.min(1, pt.pos + dt / 3);
@@ -652,6 +656,8 @@ class Nucleo {
       }
       case 'reset': a.resetApertado = !!c.v; return ok();
       // ---- controle remoto com fio (manual 13.2)
+      case 'slam': return this.slam.comando(c);
+      case 'porta': { if (!['abrir', 'fechar', 'auto'].includes(c.v)) return nao('comando da porta inválido'); P.porta.local = c.v === 'auto' ? null : c.v; this._ev(c.v === 'auto' ? 'Porta PT1: chave local em automático, quem comanda é o CLP.' : `Porta PT1: comando local, ${c.v === 'abrir' ? 'abrindo' : 'fechando'} à mão (o CLP não comanda enquanto a chave estiver em manual).`, 'aviso'); return ok(); }
       case 'pend': {
         const p = a.pend;
         for (const k of ['cabo', 't2', 'sobe', 'desce', 'giraH', 'giraA']) if (k in c) p[k] = !!c[k];
@@ -726,7 +732,7 @@ class Nucleo {
     } else { if (m === 'MAN') { this._fala('manut'); this._ev('AMR em modo de manutenção (T1/T2): offline no Fleet, comandado pelo controle remoto com fio. Scanners anulados.', 'aviso'); } this.fleet.aoRoboOffline(); }
   }
   _gravar() { this.aoGravar(this.paraGravar()); }
-  paraGravar() { return { cfg: this.cfg, fleet: this.fleet.paraGravar() }; }
+  paraGravar() { return { cfg: this.cfg, fleet: this.fleet.paraGravar(), slam: this.slam.paraGravar() }; }
 
   // ================================================================== fita de LED (manual 2.2.13)
   led() {
@@ -770,11 +776,12 @@ class Nucleo {
         linha: { ligada: P.linha.ligada, produtos: P.linha.produtos.map((p) => ({ x: r3(p.x), ok: p.ok })), montados: P.linha.montados, semKit: P.linha.semKit, tParada: Math.round(P.linha.tParada), travado: P.linha.travado },
         inj: { habilitada: P.inj.habilitada, molde: r3(P.inj.molde), pecas: P.inj.pecas.map((p) => r3(p.s)), produzidas: P.inj.produzidas, noChao: P.inj.noChao },
         cel: { habilitado: P.cel.habilitado, tMaq: Math.round(P.cel.tMaq || 0), fase: P.cel.fase, p: r3(P.cel.p), idx: P.cel.idx, feitas: P.cel.feitas, falha: P.cel.falha, cortinaLivre: P.cel.cortinaLivre, muting: P.cel.muting, mutingInseguro: P.cel.mutingInseguro },
-        porta: { pos: r3(P.porta.pos), falha: P.porta.falha, sinal: P.porta.sinal, fotocelulaLivre: !!P.porta.fotocelulaLivre },
+        porta: { pos: r3(P.porta.pos), falha: P.porta.falha, sinal: P.porta.sinal, fotocelulaLivre: !!P.porta.fotocelulaLivre, local: P.porta.local || null },
         carregador: Object.assign({}, P.carregador, { tensao: Math.round(P.carregador.tensao * 10) / 10, corrente: Math.round(P.carregador.corrente * 10) / 10, tempo: Math.round(P.carregador.tempo), ah: Math.round(P.carregador.ah * 100) / 100, kwh: Math.round(P.carregador.kwh * 1000) / 1000, temp: Math.round(P.carregador.temp) }),
         painel: P.painel, obst: P.obst.map((o) => ({ id: o.id, tipo: o.tipo, x: o.x, y: o.y })), pessoas: P.pessoas.map((o) => ({ id: o.id, x: r3(o.x), y: r3(o.y) })),
       },
       clp: { conectado: this.clpConectado, saidas: this.clp, entradas: this.saidasParaClp() },
+      slam: this.slam.retrato(),
       fleet: this.fleet.retrato(), falhas: Object.assign({}, this.falhas, { wifi: !a.wifi, estopExterno: a.estopExterno }), cfg: this.cfg, eventos: this.eventos.slice(-25),
     };
   }
