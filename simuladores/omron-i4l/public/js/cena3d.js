@@ -1,7 +1,8 @@
 /**
  * Cena 3D do simulador: robô SCARA Omron i4L (proporções do manual I658 e do datasheet) dentro de uma célula
  * de pick-and-place. Tudo é modelado em milímetros, no sistema World do robô (X para a frente, Z para cima);
- * um grupo-raiz converte para o three.js. Exporta criarCena(), usada pela tela do PC (e pronta para a página do óculos).
+ * um grupo-raiz converte para o three.js. Exporta criarCena(), usada pela tela do PC e pela página do óculos (public/js/vr.js).
+ * opts.vr = { leve, pixelRatio, quadro(dt em s, t em ms) }: realidade virtual. A cena continua animando tudo; o desenho final é do vr.js.
  */
 import { montaExtras } from './cena-extras.js';
 import * as THREE from 'three';
@@ -43,20 +44,21 @@ function placa(w, h, desenha, px = 4) { const m = new THREE.Mesh(new THREE.Plane
 function tubo(pts, r, m, seg = 40, rad = 8) { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'catmullrom', 0.5); const g = new THREE.Mesh(new THREE.TubeGeometry(c, seg, r, rad, false), m); g.castShadow = true; return g; }
 /** parafuso allen de cabeça cilíndrica, eixo em Z (cabeça para +Z) */
 function allen(d, m) { const g = new THREE.Group(); em(g, cil(d * 0.8, d, m || MAT.pretoFosco, 14), 0, 0, d / 2); em(g, cil(d * 0.42, 1, MAT.aco, 6), 0, 0, d + 0.3); return g; }
-function adesivo(w, h, tipo, txt) { return placa(w, h, (k, W, H) => { if (tipo === 'perigo') { k.fillStyle = '#f5c400'; k.fillRect(0, 0, W, H); k.fillStyle = '#111'; k.beginPath(); k.moveTo(W * 0.18, H * 0.82); k.lineTo(W * 0.5 > H ? H * 0.55 : W * 0.5, H * 0.14); k.lineTo((W * 0.5 > H ? H * 0.55 : W * 0.5) * 2 - W * 0.18, H * 0.82); k.closePath(); k.lineWidth = H * 0.06; k.stroke(); k.font = `bold ${H * 0.44}px Arial`; k.textAlign = 'center'; k.fillText('!', W * 0.5 > H ? H * 0.55 : W * 0.5, H * 0.76); k.font = `bold ${H * 0.2}px Arial`; k.textAlign = 'left'; (txt || '').split('|').forEach((l, i) => k.fillText(l, H * 1.15, H * (0.36 + i * 0.26))); } else { k.fillStyle = tipo === 'azul' ? '#1f5fb4' : '#f4f5f6'; k.fillRect(0, 0, W, H); k.fillStyle = tipo === 'azul' ? '#fff' : '#111'; k.font = `bold ${H * 0.32}px Arial`; k.textAlign = 'center'; (txt || '').split('|').forEach((l, i, a) => k.fillText(l, W / 2, H * (0.5 + 0.34 * (i - (a.length - 1) / 2)) + H * 0.1)); k.strokeStyle = '#555'; k.lineWidth = 2; k.strokeRect(1, 1, W - 2, H - 2); } }, 5); }
+function adesivo(w, h, tipo, txt) { return placa(w, h, (k, W, H) => { if (tipo === 'perigo') { k.fillStyle = '#f5c400'; k.fillRect(0, 0, W, H); k.fillStyle = '#111'; k.beginPath(); k.moveTo(W * 0.18, H * 0.82); k.lineTo(W * 0.5 > H ? H * 0.55 : W * 0.5, H * 0.14); k.lineTo((W * 0.5 > H ? H * 0.55 : W * 0.5) * 2 - W * 0.18, H * 0.82); k.closePath(); k.lineWidth = H * 0.06; k.stroke(); k.font = `bold ${H * 0.44}px Arial`; k.textAlign = 'center'; k.fillText('!', W * 0.5 > H ? H * 0.55 : W * 0.5, H * 0.76); k.font = `bold ${H * 0.2}px Arial`; k.textAlign = 'left'; (txt || '').split('|').forEach((l, i) => k.fillText(l, H * 1.15, H * (0.36 + i * 0.26))); } else { k.fillStyle = tipo === 'azul' ? '#1f5fb4' : '#f4f5f6'; k.fillRect(0, 0, W, H); k.fillStyle = tipo === 'azul' ? '#fff' : '#111'; let fs = H * 0.32; const ls = (txt || '').split('|'); k.font = `bold ${fs}px Arial`; while (fs > 6 && Math.max(...ls.map((l) => k.measureText(l).width)) > W * 0.92) { fs -= 1; k.font = `bold ${fs}px Arial`; } k.textAlign = 'center'; ls.forEach((l, i, a) => k.fillText(l, W / 2, H * (0.5 + 0.34 * (i - (a.length - 1) / 2)) + H * 0.1)); k.strokeStyle = '#555'; k.lineWidth = 2; k.strokeRect(1, 1, W - 2, H - 2); } }, 5); }
 function rotulo(txt) { const d = document.createElement('div'); d.className = 'rot'; d.innerHTML = txt; const o = new CSS2DObject(d); o.el = d; return o; }
 
 export function criarCena(el, opts = {}) {
+  const vr = opts.vr || null;              // realidade virtual: a página do celular chamando (gancho, ver o cabeçalho)
   const largura = () => el.clientWidth || 800, altura = () => el.clientHeight || 600;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: !!opts.captura });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(largura(), altura());
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const renderer = new THREE.WebGLRenderer({ antialias: !(vr && vr.leve), preserveDrawingBuffer: !vr && !!opts.captura });
+  renderer.setPixelRatio(vr ? vr.pixelRatio || 1 : Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(largura(), altura());
+  renderer.shadowMap.enabled = !(vr && vr.leve); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
   el.appendChild(renderer.domElement);
-  const rot2d = new CSS2DRenderer(); rot2d.setSize(largura(), altura()); Object.assign(rot2d.domElement.style, { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }); el.appendChild(rot2d.domElement);
+  const rot2d = new CSS2DRenderer(); rot2d.setSize(largura(), altura()); Object.assign(rot2d.domElement.style, { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }); if (vr) rot2d.domElement.style.display = 'none'; el.appendChild(rot2d.domElement);   // etiqueta HTML não aparece nos dois olhos
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc5cad0); scene.fog = new THREE.Fog(0xc5cad0, 9, 26);
   const camera = new THREE.PerspectiveCamera(42, largura() / altura(), 0.05, 60);
-  const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 0.35; controls.maxDistance = 9;
+  const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 0.35; controls.maxDistance = 9; controls.enabled = !vr;   // no óculos quem manda na câmera é a cabeça
   // luz e ambiente (um "galpão" simples para os metais refletirem)
   {
     const amb = new THREE.Scene(), g = new THREE.BoxGeometry(1, 1, 1);
@@ -81,6 +83,41 @@ export function criarCena(el, opts = {}) {
   faixa(2500, 60, 60, -1000); faixa(2500, 60, 60, 1000); faixa(60, 2060, -1190, 0); faixa(60, 2060, 1310, 0);
   const paredeF = caixa(14000, 200, 5200, M(0xd6dadd, 0, 0.9)); em(R, paredeF, 0, 3300, 1750); const rodape = caixa(14000, 30, 1100, M(0x55708a, 0, 0.85)); em(R, rodape, 0, 3185, -300);
   for (const x of [-5200, -1700, 1800, 5300]) em(R, caixa(260, 260, 5200, M(0xbfc4c9, 0.2, 0.7)), x, 3080, 1750);
+  // fechamento do galpão (laterais, frente com portão, cobertura com vigas, terças e luminárias): só aparece para quem está dentro,
+  // de óculos ou no espelho do óculos. A câmera da tela do PC olha de fora e continua vendo a célula como antes.
+  const predio = new THREE.Group(); predio.visible = false; R.add(predio);
+  {
+    const zP = -H_MESA, hP = 5200, zTopo = zP + hP, yF = -7000, yT = 3200, xL = 7000, compY = yT - yF, cy = (yF + yT) / 2;
+    const parede = M(0xd6dadd, 0, 0.9), azul = M(0x55708a, 0, 0.85), coluna = M(0xbfc4c9, 0.2, 0.7), viga = M(0x5d6670, 0.5, 0.55), telha = M(0xd3d7db, 0.1, 0.75, { side: THREE.DoubleSide, emissive: 0x3a3e43 });
+    const sem = (o) => { o.traverse((x) => { x.castShadow = false; x.receiveShadow = false; }); return o; };
+    const bloco = (w, d, h, m, x, y, z) => sem(em(predio, caixa(w, d, h, m), x, y, z));
+    for (const sx of [-1, 1]) {                                                   // paredes laterais com rodapé azul e colunas
+      bloco(200, compY, hP, parede, sx * (xL + 100), cy, zP + hP / 2); bloco(30, compY, 1100, azul, sx * (xL - 15), cy, zP + 550);
+      for (let y = yF + 1700; y < yT - 500; y += 3400) bloco(260, 260, hP, coluna, sx * (xL - 130), y, zP + hP / 2);
+    }
+    bloco(2 * xL + 400, 200, hP, parede, 0, yF - 100, zP + hP / 2); bloco(2 * xL, 30, 1100, azul, 0, yF + 15, zP + 550);   // frente
+    { // portão de enrolar (lâminas horizontais) e porta de pessoas
+      const xPt = -3200, lPt = 4000, hPt = 4200; bloco(lPt + 300, 60, 300, M(0x3e4650, 0.5, 0.5), xPt, yF + 60, zP + hPt + 150);
+      const porta = placa(lPt, hPt, (k, W, H) => { k.fillStyle = '#aeb5bc'; k.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 22) { k.fillStyle = '#8d959d'; k.fillRect(0, y, W, 3); k.fillStyle = '#c4cad0'; k.fillRect(0, y + 4, W, 2); } k.fillStyle = '#e8b90c'; k.fillRect(0, H - 40, W, 40); }, 0.25);
+      porta.rotation.x = Math.PI / 2; em(predio, sem(porta), xPt, yF + 32, zP + hPt / 2);
+      for (const sx of [-1, 1]) bloco(120, 120, hPt, M(0x3e4650, 0.5, 0.5), xPt + sx * (lPt / 2 + 60), yF + 60, zP + hPt / 2);
+      const pp = placa(1000, 2150, (k, W, H) => { k.fillStyle = '#2f5d8a'; k.fillRect(0, 0, W, H); k.strokeStyle = '#1d3c5c'; k.lineWidth = 6; k.strokeRect(3, 3, W - 6, H - 6); k.fillStyle = '#c9ced3'; k.fillRect(W * 0.8, H * 0.47, W * 0.12, H * 0.03); k.fillStyle = '#1c9a4b'; k.fillRect(W * 0.2, H * 0.08, W * 0.6, H * 0.06); k.fillStyle = '#fff'; k.font = `bold ${H * 0.04}px Arial`; k.textAlign = 'center'; k.fillText('SAÍDA', W / 2, H * 0.125); }, 0.25);
+      pp.rotation.x = Math.PI / 2; em(predio, sem(pp), 2500, yF + 4, zP + 1075);
+    }
+    for (const y of [yF, yT]) bloco(2 * xL, 200, 300, viga, 0, y + (y === yF ? 100 : -100), zTopo - 150);   // vigas de borda
+    for (let x = -xL + 1750; x < xL; x += 3500) bloco(160, compY, 420, viga, x, cy, zTopo - 210);            // vigas da cobertura (de fundo a frente)
+    for (let y = yF + 750; y < yT; y += 1500) bloco(2 * xL, 80, 120, viga, 0, y, zTopo + 60);                 // terças
+    const cob = new THREE.Mesh(new THREE.PlaneGeometry(2 * xL + 400, compY + 400), telha); sem(cob); em(predio, cob, 0, cy, zTopo + 125);   // telhas
+    for (const [x, y] of [[-1900, 900], [-1900, 2000], [-1700, 560], [-1000, 560]]) {      // tirantes que penduram a eletrocalha na cobertura
+      sem(em(predio, cil(5, zTopo - 2600, MAT.zincado, 8), x, y, (zTopo + 2600) / 2)); bloco(160, 40, 8, MAT.zincado, x, y, 2596); }
+    const lumMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e8, emissiveIntensity: 1.6 });
+    for (const x of [-3500, 0, 3500]) for (const y of [-5200, -1800, 1600]) {        // luminárias industriais presas às vigas, com haste até a cobertura
+      sem(em(predio, cil(10, 900, MAT.zincado, 8), x, y, zTopo - 450));
+      sem(em(predio, cil(260, 240, M(0x6b737b, 0.6, 0.4), 32, 90), x, y, zTopo - 1020));
+      sem(em(predio, cil(240, 4, lumMat, 32), x, y, zTopo - 1142));
+      bloco(3500, 60, 60, viga, x, y, zTopo - 30);                                  // travessa que segura a haste
+    }
+  }
   // base soldada + tampo
   const bx = [-560, 640], by = [-520, 520], cx = (bx[0] + bx[1]) / 2, lx = bx[1] - bx[0], ly = by[1] - by[0];
   em(R, caixa(lx + 40, ly + 40, 25, MAT.mesa), cx, 0, -12.5);
@@ -171,7 +208,7 @@ export function criarCena(el, opts = {}) {
   const col = new THREE.Group(); em(R, col, bx[1], by[0], Zt); em(col, cil(10, 120, MAT.aco, 12), 0, 0, 60);
   const lCol = [0xe03020, 0xf0b020, 0x30d060].map((c, i) => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0, roughness: 0.3, transparent: true, opacity: 0.92 }); em(col, cil(28, 50, m, 24), 0, 0, 240 - i * 52); return m; }); em(col, cil(29, 8, MAT.pretoFosco, 24), 0, 0, 270);
   // quadro elétrico ao fundo, com eletrocalha até a célula
-  { const q = new THREE.Group(); em(q, caixa(800, 400, 2000, M(0xd6d9dc, 0.3, 0.6)), 0, 0, 1000); em(q, caixa(760, 6, 1900, M(0xe2e5e8, 0.3, 0.55)), 0, -203, 1010); em(q, caixa(800, 400, 100, MAT.estrutura), 0, 0, 50); em(q, caixa(30, 30, 130, MAT.pretoFosco), 330, -215, 1050); em(q, cil(34, 20, MAT.amarelo, 20), 250, -212, 1500).rotation.x = Math.PI / 2; em(q, caixa(26, 24, 60, MAT.vermelho), 250, -226, 1500); em(R, q, -1900, 2700, -H_MESA); em(R, caixa(100, 60, 2300, MAT.alu), -1900, 2400, -H_MESA + 2300 - 0).rotation.x = 0; em(R, caixa(100, 1900, 60, MAT.alu), -1900, 1480, -H_MESA + 2300 + 1130 - 1130 + 1120); em(R, caixa(1500, 100, 60, MAT.alu), -1200, 560, -H_MESA + 2300 + 1120 - 1130 + 1130 - 10); em(R, caixa(60, 60, 1250, MAT.alu), -500, 560, -H_MESA + 2300 + 1120 - 640); }
+  { const q = new THREE.Group(); em(q, caixa(800, 400, 2000, M(0xd6d9dc, 0.3, 0.6)), 0, 0, 1000); em(q, caixa(760, 6, 1900, M(0xe2e5e8, 0.3, 0.55)), 0, -203, 1010); em(q, caixa(800, 400, 100, MAT.estrutura), 0, 0, 50); em(q, caixa(30, 30, 130, MAT.pretoFosco), 330, -215, 1050); em(q, cil(34, 20, MAT.amarelo, 20), 250, -212, 1500).rotation.x = Math.PI / 2; em(q, caixa(26, 24, 60, MAT.vermelho), 250, -226, 1500); em(R, q, -1900, 2700, -H_MESA); em(R, caixa(100, 60, 2300, MAT.alu), -1900, 2400, -H_MESA + 2300 - 0).rotation.x = 0; em(R, caixa(100, 1900, 60, MAT.alu), -1900, 1480, -H_MESA + 2300 + 1130 - 1130 + 1120); em(R, caixa(1500, 100, 60, MAT.alu), -1200, 560, -H_MESA + 2300 + 1120 - 1130 + 1130 - 10); em(R, caixa(60, 60, 1405, MAT.alu), -500, 560, Zt + 702); }   // a descida vai até o perfil de cima do fechamento
 
   // ------------------------------------------------------------------ detalhes do processo
   // guias laterais afuniladas e batente regulável no ponto de pega
@@ -392,15 +429,37 @@ export function criarCena(el, opts = {}) {
   vista('geral', true);
   const raio = new THREE.Raycaster(), pt = new THREE.Vector2(); let apertado = null, pDown = null;
   const acha = (ev) => { const r = renderer.domElement.getBoundingClientRect(); pt.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); raio.setFromCamera(pt, camera); const h = raio.intersectObjects(clicaveis, true)[0]; return h ? h.object.userData.acao : null; };
-  renderer.domElement.addEventListener('pointerdown', (ev) => { pDown = [ev.clientX, ev.clientY]; const a = acha(ev); if (a && opts.aoApertar) { apertado = a; opts.aoApertar(a, true); if (['s1', 's2', 's3', 'freio'].includes(a)) controls.enabled = false; } });
-  window.addEventListener('pointerup', (ev) => { if (apertado && opts.aoApertar) { const moveu = pDown && Math.hypot(ev.clientX - pDown[0], ev.clientY - pDown[1]) > 6; opts.aoApertar(apertado, false, moveu); } apertado = null; controls.enabled = true; });
-  renderer.domElement.addEventListener('pointermove', (ev) => { if (ev.buttons) return; renderer.domElement.style.cursor = acha(ev) ? 'pointer' : ''; });
+  if (!vr) renderer.domElement.addEventListener('pointerdown', (ev) => { pDown = [ev.clientX, ev.clientY]; const a = acha(ev); if (a && opts.aoApertar) { apertado = a; opts.aoApertar(a, true); if (['s1', 's2', 's3', 'freio'].includes(a)) controls.enabled = false; } });
+  if (!vr) window.addEventListener('pointerup', (ev) => { if (apertado && opts.aoApertar) { const moveu = pDown && Math.hypot(ev.clientX - pDown[0], ev.clientY - pDown[1]) > 6; opts.aoApertar(apertado, false, moveu); } apertado = null; controls.enabled = true; });
+  if (!vr) renderer.domElement.addEventListener('pointermove', (ev) => { if (ev.buttons) return; renderer.domElement.style.cursor = acha(ev) ? 'pointer' : ''; });
 
+  // ------------------------------------------------------------------ gancho de realidade virtual (espelho do óculos, pontos de observação)
+  let esp = null, espVolta = null, ultS = null, tAnt = performance.now();
+  const paraThree = (p) => V(p[0], p[1], p[2] || 0), deThree = (v) => [v.x * 1000, -v.z * 1000, v.y * 1000 - H_MESA];
+  const vTcp = new THREE.Vector3();
   const api = {
     THREE, scene, camera, renderer, controls, R, vista, VISTAS, pausado: false,
-    alterna(qual, on) { if (qual === 'envelope') { envelope.visible = on; eixos.visible = on; } else if (qual === 'locs') { locs.visible = on; locs.traverse((o) => { if (o.el) o.visible = on; }); } else if (qual === 'rastro') { rastro.visible = on; ptsRastro = []; } else if (qual === 'rotulos') rotulos.forEach((r) => { r.el.style.display = on ? '' : 'none'; }); else if (qual === 'carenagem') carenagem.visible = on; },
+    // --- usados pela página do celular, pelo espelho e pelos roteiros de foto e teste
+    tres: { THREE, cena: scene, renderer, mundo: R, paraThree, deThree },
+    pronto: () => !!robo,
+    geo: () => ({ cerca: { x0: bx[0], y0: by[0], x1: bx[1], y1: by[1] }, ...G }),
+    tcp() { if (robo) robo.garra.localToWorld(vTcp.set(0, 0, -60)); return vTcp.clone(); },          // ponta da ventosa, em metros da cena
+    camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }),
+    opcao(k, on) { api.alterna(k, on); },
+    parar(on) { api.pausado = !!on; },
+    desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) { tAnt = performance.now() - ms; if (ultS) api.atualiza(ultS, performance.now() / 1000); api.desenha(); } },
+    // espelho do óculos: pose = { p: [x, y, z] em metros da cena, q: [x, y, z, w], fov }; null devolve a câmera de antes
+    espelho(pose) {
+      if (pose && !esp) espVolta = { pos: camera.position.clone(), alvo: controls.target.clone(), fov: camera.fov };
+      if (!pose) { if (esp && espVolta) { camera.position.copy(espVolta.pos); controls.target.copy(espVolta.alvo); camera.fov = espVolta.fov; camera.updateProjectionMatrix(); } esp = null; controls.enabled = !vr; return; }
+      const novo = !esp; esp = { p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+      controls.enabled = false; alvoCam = null; if (novo) { camera.position.copy(esp.p); camera.quaternion.copy(esp.q); }
+    },
+    alterna(qual, on) { if (qual === 'envelope') { envelope.visible = on; eixos.visible = on; } else if (qual === 'area') envelope.visible = on;   // 'area': só a área de trabalho (realidade virtual)
+      else if (qual === 'locs') { locs.visible = on; locs.traverse((o) => { if (o.el) o.visible = on; }); } else if (qual === 'rastro') { rastro.visible = on; ptsRastro = []; } else if (qual === 'rotulos') rotulos.forEach((r) => { r.visible = on; }); /* o CSS2DRenderer refaz o display a cada quadro a partir do visible */ else if (qual === 'carenagem') carenagem.visible = on; },
     poeLocs,
     atualiza(s, t) {
+      ultS = s;
       if (!robo || robo.id !== s.rb.modelo) { montaRobo(s.rb.modelo); fazEnvelope(); }
       poeRobo(s.rb.q); poePecas(s.cel);
       const led = s.rb.led, cores = { apagado: 0x000000, branco: 0xffffff, azul: 0x2a7bff, verde: 0x20e060, vermelho: 0xff2a1a };
@@ -420,7 +479,15 @@ export function criarCena(el, opts = {}) {
       montes.forEach((m, i) => { const n = c.cont.pista[i]; m.visible = n > 0; m.scale.z = Math.min(20, Math.max(1, n)); m.position.z = -144 + 3 * Math.min(20, Math.max(1, n)); });
       if (rastro.visible && s.rb.mov) { const h = s.rb.h; ptsRastro.push(new THREE.Vector3(h[0], h[1], h[2])); if (ptsRastro.length > 1500) ptsRastro.shift(); rastro.geometry.dispose(); rastro.geometry = new THREE.BufferGeometry().setFromPoints(ptsRastro); }
     },
-    desenha() { if (alvoCam) { camera.position.lerp(alvoCam.p, 0.12); controls.target.lerp(alvoCam.t, 0.12); if (camera.position.distanceTo(alvoCam.p) < 0.01) alvoCam = null; } controls.update(); renderer.render(scene, camera); rot2d.render(scene, camera); },
+    desenha() {
+      const agora = performance.now(), dtq = Math.min(0.1, Math.max(0, (agora - tAnt) / 1000)); tAnt = agora;
+      predio.visible = !!vr || !!esp;                                         // o galpão fechado só aparece para quem está dentro (óculos e espelho)
+      if (vr) { vr.quadro(dtq, agora); return; }                                 // realidade virtual: quem desenha (um olho de cada vez) é o vr.js
+      if (esp) { const k = Math.min(1, 14 * dtq); camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k);
+        if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); } }
+      else { if (alvoCam) { camera.position.lerp(alvoCam.p, 0.12); controls.target.lerp(alvoCam.t, 0.12); if (camera.position.distanceTo(alvoCam.p) < 0.01) alvoCam = null; } controls.update(); }
+      renderer.render(scene, camera); rot2d.domElement.style.visibility = esp ? 'hidden' : ''; if (!esp) rot2d.render(scene, camera);
+    },
     redimensiona() { const w = largura(), h = altura(); renderer.setSize(w, h); rot2d.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
   };
   new ResizeObserver(() => api.redimensiona()).observe(el);

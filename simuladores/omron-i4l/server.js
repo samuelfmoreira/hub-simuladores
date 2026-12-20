@@ -6,6 +6,9 @@
  *   SIM_HTTP_PORT  porta da tela (sozinho: PORT ou 3000)
  *   SIM_IP         IP deste equipamento na rede virtual SIM-HUB: os SERVIDORES de protocolo escutam aqui
  *   HUB=1          iniciado pelo HUB (sozinho, OPEN_BROWSER=1 abre o navegador)
+ *   SIM_VR_PORT    porta HTTPS da realidade virtual no celular (padrão: porta da tela + 5000)
+ *   SIM_SEM_VR=1   desliga a realidade virtual
+ *   SIM_SEM_GRAVAR=1  não lê nem grava nada em data/ (testes)
  * Dados do usuário só em data/ (listada em preservarAoAtualizar; "Restaurar original" apaga a pasta).
  *
  * Sem dependências: http + Server-Sent Events (tela ao vivo) + POST /api/comando.
@@ -17,19 +20,22 @@ const path = require('path');
 const { Nucleo } = require('./src/nucleo');
 const { ServidorModbus } = require('./src/modbus/servidor');
 const { criaEip } = require('./src/eip/fachada');
+const { criarVR } = require('./src/vr-servidor');
 
 // ---------------------------------------------------------------- contrato do HUB
-const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3480);   // [HUB] 3460 é a tela do KMP 600P: no HUB o i4L usa a 3480
+const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3480);   // [HUB] 3460 é a tela do KMP 600P: no HUB o i4L usa a 3480 (e a realidade virtual, a 8480)
 const IP = process.env.SIM_IP || '0.0.0.0';          // servidores de protocolo escutam AQUI (nunca 0.0.0.0 fixo)
 const NO_HUB = process.env.HUB === '1';
 const PASTA_DADOS = path.join(__dirname, 'data');
 const ARQ_DADOS = path.join(PASTA_DADOS, 'parametros.json');
+const SEM_GRAVAR = process.env.SIM_SEM_GRAVAR === '1';
 const LAYOUT = 'v2';                                  // mude quando o significado dos dados gravados mudar (migração)
 
 function log(msg) { console.log(`[${new Date().toLocaleTimeString('pt-BR')}] ${msg}`); }   // aparece em "Mensagens do simulador"
 
 // ---------------------------------------------------------------- dados do usuário (parâmetros gravados)
 function lerDados() {
+  if (SEM_GRAVAR) return {};
   try {
     const d = JSON.parse(fs.readFileSync(ARQ_DADOS, 'utf8'));
     if (d.__layout !== LAYOUT) { log('dados gravados por uma versão antiga foram descartados'); return {}; }
@@ -38,6 +44,7 @@ function lerDados() {
 }
 let timerGravar = null;
 function gravarDados(obj) {          // com atraso, para não gravar a cada mudança
+  if (SEM_GRAVAR) return;
   clearTimeout(timerGravar);
   timerGravar = setTimeout(() => {
     try {
@@ -73,8 +80,9 @@ const assinantes = new Set();         // telas abertas recebendo o estado (SSE)
 
 function json(res, cod, obj) { res.writeHead(cod, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
 
-const srv = http.createServer((req, res) => {
+function atender(req, res) {          // serve as duas portas: a da tela (HTTP) e a da realidade virtual (HTTPS)
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (vr.tratar(req, res, url)) return;                   // /api/vr e /api/vr/pose (o celular não comanda nada)
   if (url === '/api/estado') return json(res, 200, nucleo.retrato());
   if (url === '/api/progs') return json(res, 200, nucleo.retratoProgs());
   if (url === '/api/vars') return json(res, 200, nucleo.retratoVars());
@@ -88,6 +96,7 @@ const srv = http.createServer((req, res) => {
   if (url === '/api/eventos') {        // estado ao vivo, 10 vezes por segundo
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write(`data: ${JSON.stringify(nucleo.retrato())}\n\n`);
+    res.write(vr.linhaPoses()); vr.assinante(req);
     assinantes.add(res); req.on('close', () => assinantes.delete(res)); req.on('error', () => assinantes.delete(res));
     return;
   }
@@ -105,12 +114,23 @@ const srv = http.createServer((req, res) => {
   if (!arq.startsWith(PUB) || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404); return res.end('não encontrado'); }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(arq).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   fs.createReadStream(arq).pipe(res);
-});
+}
+const srv = http.createServer(atender);
 setInterval(() => {
   if (!assinantes.size) return;
   const msg = `data: ${JSON.stringify(nucleo.retrato())}\n\n`;
   for (const r of assinantes) r.write(msg);
+  const v = vr.eventoPoses(); if (v) for (const r of assinantes) r.write(v);   // espelho do óculos, só quando muda
 }, 40);                               // 25 quadros por segundo: o braço anda liso na tela
+
+// ---------------------------------------------------------------- realidade virtual no celular (HTTPS na porta da tela + 5000)
+const vr = criarVR({
+  atender, portaTela: PORTA_WEB, pastaDados: PASTA_DADOS, log, ipSim: IP,
+  nome: 'Simulador Robo SCARA Omron i4L (HUB de Simuladores)',
+  porta: Number(process.env.SIM_VR_PORT) || undefined,
+  semGravar: SEM_GRAVAR,
+  desligada: process.env.SIM_SEM_VR === '1',
+});
 
 srv.on('error', (e) => { log(e.code === 'EADDRINUSE' ? `a porta ${PORTA_WEB} da tela já está em uso` : `erro na tela: ${e.message}`); process.exit(1); });
 srv.listen(PORTA_WEB, '0.0.0.0', () => {
@@ -120,5 +140,5 @@ srv.listen(PORTA_WEB, '0.0.0.0', () => {
   }
 });
 
-function encerrar() { log('encerrando'); modbus.parar(); eip.parar(); clearTimeout(timerGravar); gravarDados(nucleo.paraGravar()); setTimeout(() => process.exit(0), 500); }
+function encerrar() { log('encerrando'); vr.fechar(); modbus.parar(); eip.parar(); clearTimeout(timerGravar); gravarDados(nucleo.paraGravar()); setTimeout(() => process.exit(0), 500); }
 process.on('SIGINT', encerrar); process.on('SIGTERM', encerrar);

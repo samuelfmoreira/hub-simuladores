@@ -125,31 +125,15 @@
     const b = $(`.cartao[data-id="${CSS.escape(s.id)}"]`);
     if (b) b.innerHTML = htmlCartao(s);
   }
-  /** Categoria escolhida nos botões do alto ("todas" mostra todas as seções); fica guardada neste navegador. */
-  let catEscolhida = 'todas';
-  try { catEscolhida = localStorage.getItem('hub.categoria') || 'todas'; } catch (_) { /* sem armazenamento */ }
-
+  /** Os cartões ficam numa grade só, em sequência por área (processos em 3D, robôs, acionamentos…), sem títulos de seção.
+   *  A área de cada simulador vem do servidor (hub/lib/categorias.js); dentro da área vale o campo "ordem" da ficha. */
   function renderBancada() {
     const sims = E.estado.simuladores;
-    const cats = (E.estado.categorias && E.estado.categorias.length) ? E.estado.categorias : [{ id: 'outros', nome: 'Simuladores', descricao: '' }];
-    const conhecidas = new Set(cats.map((c) => c.id));
-    const catDe = (s) => (conhecidas.has(s.categoria) ? s.categoria : 'outros');
-    const usadas = cats.filter((c) => sims.some((s) => catDe(s) === c.id));
-    if (catEscolhida !== 'todas' && !usadas.some((c) => c.id === catEscolhida)) catEscolhida = 'todas';
-    const chip = (id, nome, n) => `<button type="button" class="chip-cat" data-cat="${esc(id)}" aria-pressed="${catEscolhida === id}">${esc(nome)}<span>${n}</span></button>`;
-    $('#filtroCat').innerHTML = usadas.length > 1
-      ? chip('todas', 'Todas', sims.length) + usadas.map((c) => chip(c.id, c.nome, sims.filter((s) => catDe(s) === c.id).length)).join('')
-      : '';
-    const cartao = (s) => `<button class="cartao" data-id="${esc(s.id)}" aria-pressed="${s.id === E.sel}">${htmlCartao(s)}</button>`;
-    const grupos = usadas.filter((c) => catEscolhida === 'todas' || catEscolhida === c.id).map((c) => {
-      const lista = sims.filter((s) => catDe(s) === c.id);
-      return `<section class="grupo-cat" aria-labelledby="cat-${esc(c.id)}">
-        <h3 class="grupo-cab" id="cat-${esc(c.id)}">${esc(c.nome)} <span class="grupo-n">${lista.length}</span>${c.descricao ? `<small>${esc(c.descricao)}</small>` : ''}</h3>
-        <div class="cartoes">${lista.map(cartao).join('')}</div>
-      </section>`;
-    }).join('');
-    $('#cartoes').innerHTML = grupos +
-      (E.dev ? '<div class="cartoes grupo-novo"><a class="cartao novo" href="#/adicionar"><b>+</b>Adicionar simulador</a></div>' : '');
+    const posCat = new Map((E.estado.categorias || []).map((c, i) => [c.id, i]));
+    const pos = (s) => (posCat.has(s.categoria) ? posCat.get(s.categoria) : posCat.size);
+    const ordenados = sims.map((s, i) => [s, i]).sort((x, y) => pos(x[0]) - pos(y[0]) || x[1] - y[1]).map(([s]) => s);
+    $('#cartoes').innerHTML = ordenados.map((s) => `<button class="cartao" data-id="${esc(s.id)}" aria-pressed="${s.id === E.sel}">${htmlCartao(s)}</button>`).join('') +
+      (E.dev ? '<a class="cartao novo" href="#/adicionar"><b>+</b>Adicionar simulador</a>' : '');
     renderDetalhe();
   }
 
@@ -330,12 +314,6 @@
     if (!semRolar && noFim) c.scrollTop = c.scrollHeight;
   }
 
-  $('#filtroCat').addEventListener('click', (e) => {
-    const b = e.target.closest('.chip-cat[data-cat]'); if (!b) return;
-    catEscolhida = b.dataset.cat;
-    try { localStorage.setItem('hub.categoria', catEscolhida); } catch (_) { /* sem armazenamento: vale só nesta sessão */ }
-    renderBancada();
-  });
   $('#cartoes').addEventListener('click', (e) => {
     const b = e.target.closest('.cartao[data-id]'); if (!b) return;
     E.sel = b.dataset.id;

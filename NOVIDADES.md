@@ -2,6 +2,15 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.71.0
+- **Tela Dispositivos sem as seções.** Saíram os títulos de categoria e os botões de filtro da 1.68.0. Os cartões voltam a ficar numa grade só, mas continuam em sequência por área: processos em 3D, robôs, acionamentos, Sistema de Visão e segurança, instrumentação e comandos, pneumática e hidráulica.
+
+## 1.70.0
+- **Robô SCARA Omron i4L 1.2.0.1: realidade virtual no celular.** O botão **Realidade virtual**, na barra do 3D, abre um QR Code. Com o celular num óculos tipo VR Box, o aluno entra na célula e vê o robô e as esteiras trabalhando ao vivo, em tamanho real. Pelo olhar (ou por um controle Bluetooth) ele troca de ponto de observação (frente da célula, painel do operador e outros). O celular **só observa**: nada do que se faz de óculos comanda o robô, então dá para usar no meio da aula, com o ciclo rodando. A turma acompanha pelo espelho do óculos na tela do PC.
+- O card do i4L ganhou o **mini óculos**. Agora são doze simuladores com realidade virtual.
+- **Ajuste do HUB:** como a tela do i4L fica na 3480 (a 3460 é do AMR KMP 600P), a realidade virtual dele fica na **8480** (o pacote vinha na 8460, que é a do KMP). Troquei na ficha, nos `.bat`, no script de firewall e no guia.
+- **HUB:** *Configurar a rede* agora libera também a **8480** no firewall. Quem já tinha a rede criada precisa clicar de novo uma vez.
+
 ## 1.69.0
 - **AMR KMP 600P 1.6.0.1: mapeamento por SLAM.** Novo botão **Mapear (SLAM)** na aba AMR: com a KMP em manutenção, o aluno conduz o robô pela fábrica e os dois scanners a laser vão pintando o mapa do prédio (livre, ocupado ou desconhecido), como no comissionamento de um AMR da KUKA. Com 85 % do piso visto, o mapa serve e a missão **Mapeie a fábrica por SLAM** fica concluída. O guia ganhou a seção 12, com o passo a passo e o que é fiel e o que foi simplificado.
 - No KMP também: o 3D anda liso (o AMR, os robôs, as peças e a porta não andam mais aos trancos quando o computador está ocupado).

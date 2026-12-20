@@ -1,5 +1,13 @@
 # Novidades
 
+## 1.2.0 (18/12/2026)
+- **Realidade virtual no celular**: botão **Realidade virtual** na barra do 3D abre um QR Code. Com o celular num óculos tipo VR Box (mesmo Wi-Fi), o aluno entra na célula ao vivo, por HTTPS na porta da tela + 5000 (8480). Comando pelo olhar (sem controle) ou pelo controle Bluetooth, escolhido antes de entrar. 7 pontos de observação, painel de informações (começa oculto), etiquetas no ar e a **área de trabalho do robô** mostrada no ar. O celular só observa: não comanda o robô nem a célula.
+- **Espelho do óculos**: a tela do PC mostra, ao vivo, o que a pessoa de óculos está vendo (para o projetor).
+- **Galpão fechado** (paredes, cobertura, luminárias e os tirantes da eletrocalha), visível só de óculos e no espelho. A descida da eletrocalha agora chega até o fechamento.
+- **Etiquetas do 3D desligadas** de início. O botão **Etiquetas** religa; ele não funcionava antes (as etiquetas voltavam no quadro seguinte) e foi consertado.
+- A placa "CÉLULA 01 · PICK AND PLACE" não corta mais o texto.
+- Firewall e `INSTALAR.bat` liberam as duas portas (3480 e 8480).
+
 ## 1.1.0 (18/12/2026)
 - **Botão ▶ Simular**: um clique liga o controlador, o High Power, roda o rob.monitor e dá a partida, com o CLP virtual no comando.
 - **Duas redes**: o robô fala **EtherNet/IP** (soft signals 2033 a 2048, saídas digitais, estado e posição) e o processo fala **Modbus TCP** (sensores, botoeiras, motores, sinaleiros). GVL, programa ST e EDS refeitos.

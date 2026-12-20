@@ -3,8 +3,8 @@
   "nome": "Robô SCARA Omron i4L",
   "fabricante": "Omron (simulado)",
   "tipo": "Robô SCARA · eV+ e ACE",
-  "versao": "1.1.0.1",
-  "descricao": "Robô SCARA Omron i4L (i4-350L, 450L e 550L) com Front Panel, Pendant T20, janela de programação no padrão do ACE 4 (editor V+ com breakpoints) e célula de pick-and-place em 3D. Botão Simular com CLP virtual. Com o CODESYS, o robô fala EtherNet/IP e o processo fala Modbus TCP.",
+  "versao": "1.2.0.1",
+  "descricao": "Robô SCARA Omron i4L (i4-350L, 450L e 550L) com Front Panel, Pendant T20, janela de programação no padrão do ACE 4 (editor V+ com breakpoints) e célula de pick-and-place em 3D. Botão Simular com CLP virtual. Realidade virtual no celular (óculos tipo VR Box) pelo QR Code, só observando. Com o CODESYS, o robô fala EtherNet/IP e o processo fala Modbus TCP.",
   "protocolos": [
     "Modbus TCP",
     "EtherNet/IP"
@@ -43,6 +43,11 @@
         "proto": "udp",
         "porta": 2222,
         "uso": "I/O cíclico"
+      },
+      {
+        "proto": "tcp",
+        "porta": 8480,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
       }
     ],
     "seSemIp": {

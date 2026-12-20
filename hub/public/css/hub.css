@@ -161,21 +161,6 @@ main { padding: 24px; max-width: 1400px; margin: 0 auto; }
 
 /* ------------------------------------------------------------ cartões de equipamento */
 .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 14px; margin-bottom: 12px; }
-/* categorias: botões de filtro e uma seção por área */
-.filtro-cat { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-.filtro-cat:empty { display: none; }
-.chip-cat { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
-  font: 600 14px/1.1 'Barlow', sans-serif; color: var(--grafite); background: var(--chapa-2); border: 1px solid var(--borda); }
-.chip-cat span { font: 600 12px/1 var(--mono); padding: 2px 6px; border-radius: 999px; background: var(--chapa); color: var(--grafite-2); }
-.chip-cat:hover { border-color: var(--grafite-2); }
-.chip-cat[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: var(--azul-texto); }
-.chip-cat[aria-pressed="true"] span { background: rgba(255,255,255,.22); color: #fff; }
-.grupos { display: block; }
-.grupo-cat { margin-bottom: 22px; }
-.grupo-cab { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 10px; padding-bottom: 6px;
-  border-bottom: 2px solid var(--borda); font: 700 20px/1.15 'Barlow Condensed', 'Barlow', sans-serif; text-transform: uppercase; letter-spacing: .4px; color: var(--grafite); }
-.grupo-cab .grupo-n { font: 600 12px/1 var(--mono); padding: 3px 7px; border-radius: 999px; background: var(--chapa-2); border: 1px solid var(--borda); color: var(--grafite-2); }
-.grupo-cab small { font: 400 14px/1.3 'Barlow', sans-serif; text-transform: none; letter-spacing: 0; color: var(--grafite-2); }
 .cartao {
   display: flex; flex-direction: column; text-align: left; padding: 0; cursor: pointer; overflow: hidden;
   background: var(--chapa-2); border: 1px solid var(--borda); border-radius: 8px;

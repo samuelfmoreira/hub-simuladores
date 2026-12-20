@@ -144,9 +144,12 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <div class="vistas" id="vistas">
       <button data-v="geral">Visão geral</button><button data-v="robo">Robô</button><button data-v="pega">Esteiras</button><button data-v="painel">Painel</button><button data-v="rede" title="Painel de rede e E/S: switch, remota Modbus TCP, Q1/Q2">Rede e E/S</button><button data-v="cima">De cima</button>
       <span class="sep"></span>
-      <button data-t="envelope" title="Área de trabalho do modelo">Envelope</button><button data-t="locs" title="Locations do workspace">Locations</button><button data-t="rastro" title="Caminho da ponta">Rastro</button><button data-t="rotulos" class="ativa">Etiquetas</button><button data-t="carenagem" class="ativa" title="Mostra ou esconde o fechamento de policarbonato">Fechamento</button>
+      <button data-t="envelope" title="Área de trabalho do modelo">Envelope</button><button data-t="locs" title="Locations do workspace">Locations</button><button data-t="rastro" title="Caminho da ponta">Rastro</button><button data-t="rotulos" title="Mostra ou esconde as etiquetas do 3D">Etiquetas</button><button data-t="carenagem" class="ativa" title="Mostra ou esconde o fechamento de policarbonato">Fechamento</button>
+    <span class="sep"></span><button id="btVR" class="bt-vr" title="Ver a célula em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real e não comanda o robô nem a célula.">Realidade virtual</button><button id="btEspelho" class="bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
     </div>
     <div class="hud" id="hud"></div>
+    <div class="esp-mascara" id="espMascara" hidden></div>
+    <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button class="botao" id="espSair">Sair do espelho</button></div>
     <div class="aviso" id="aviso" hidden></div>
   </section>
 </main>
@@ -186,6 +189,33 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   <div class="linha"><button id="banRestaurar">Restaurar programas e variáveis de fábrica</button></div>
 </div><i class="fw-grip"></i></div>
 <div class="float-win" id="winMis" hidden style="left:auto;right:56px;top:124px;width:430px"><div class="fw-barra"><b>Missões</b><span class="esp"></span><button data-fw="min">—</button><button data-fw="fechar">×</button></div><div class="fw-corpo" id="missoes"></div><i class="fw-grip"></i></div>
+<!-- realidade virtual: QR Code para abrir a célula no celular (óculos tipo VR Box) -->
+<div class="vr-fundo" id="vrFundo" hidden>
+  <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">
+    <button class="vr-x" id="vrFechar" title="Fechar" aria-label="Fechar">×</button>
+    <h2>Realidade virtual no celular</h2>
+    <div class="vr-cols">
+      <div class="vr-qr">
+        <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
+        <div class="vr-url" id="vrUrl"></div>
+        <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+        <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Pelo controle Bluetooth</label></fieldset>
+        <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+        <button class="botao destaque" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
+      </div>
+      <ol class="vr-passos">
+        <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
+        <li>Escolha ao lado <b>como a pessoa vai comandar</b> (olhar ou controle). Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+        <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
+        <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
+        <li>Olhe em volta. <b>Sem controle:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Com controle:</b> o joystick anda e os botões trocam de ponto, mostram o painel e a área de trabalho do robô.</li>
+      </ol>
+    </div>
+    <p class="vr-erro" id="vrErro" hidden></p>
+    <p class="quieto">O celular só observa: ele não comanda o robô nem a célula. Sem óculos também funciona (botão "Ver sem óculos"). <a id="vrPrev" href="vr.html" target="_blank" rel="noopener">Abrir a prévia neste computador</a></p>
+  </div>
+</div>
+<script src="vendor/qrcode-generator/qrcode.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

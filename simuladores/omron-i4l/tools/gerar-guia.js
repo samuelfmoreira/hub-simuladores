@@ -10,6 +10,12 @@ const tabCiclo = Object.entries(K.MODELOS).map(([id, m]) => `| ${m.nome} | ${m.c
 const tabTags = (rede, sent) => TG.tabela().filter((t) => t.rede === rede && t.sent === sent).map((t) => `| \`${t.nome}\` | ${t.tipo} | ${t.end}${t.classico ? ' · ' + t.classico : ''} | \`${t.codesys}\` | ${t.sig} |`).join('\n');
 const tabErros = Object.entries(ERROS).sort((a, b) => b[0] - a[0]).map(([c, m]) => `| ${c} | \`${m}\` |`).join('\n');
 const lista = (o) => Object.keys(o).sort().join(', ');
+// pontos de observação da realidade virtual: lidos do próprio public/js/vr.js, para a tabela nunca divergir da página do celular
+const fonteVR = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'vr.js'), 'utf8'), litVR = fonteVR.match(/const PONTOS = (\[[\s\S]*?\n\]);/);
+if (!litVR) throw new Error('não achei "const PONTOS = [ ... ];" em public/js/vr.js');
+const PONTOS_VR = new Function('return ' + litVR[1])();
+const tabPontosVR = PONTOS_VR.map((p, i) => `| ${i + 1} | ${p.nome}${i === 0 ? ' (onde a pessoa começa)' : ''} | ${p.alt ? `olhos a ${String(p.alt).replace('.', ',')} m do chão` : 'em pé'} |`).join('\n');
+const PORTA_TELA = require('../simulador.json').web.porta, PORTA_VR = PORTA_TELA + 5000;
 
 const G = `# Robô SCARA Omron i4L: guia passo a passo
 
@@ -28,6 +34,7 @@ Versão ${v}. Simulador didático do robô SCARA **Omron i4L** (i4-350L, i4-450L
 | Rede do **robô** | **EtherNet/IP** (o robô é o adapter): soft signals, saídas digitais, estado e posição | botão **Comunicação com o CLP** |
 | Rede do **processo** | **Modbus TCP** (a remota de E/S é o servidor, porta 502): sensores, botoeiras, motores, sinaleiros | botão **Comunicação com o CLP** |
 | Programas prontos | Os 9 programas do template padrão da Omron (módulo \`a.robot\`) e 3 exemplos (\`b.exemplos\`) | Multiview Explorer › V+ Modules |
+| Realidade virtual | O celular num óculos tipo VR Box entra na célula, ao vivo, e só observa (seção 15) | botão **Realidade virtual**, na barra do 3D |
 
 ## 2. Primeiros passos
 
@@ -479,7 +486,8 @@ ${tabErros}
 | Tempo de partida do controlador | encurtado para 6 s |
 | Rede de campo | no i4L real: EtherCAT ou PROFINET (guia M130), ou EtherNet/IP pelo ePLC Connect (guia P649). Aqui o robô fala EtherNet/IP com um desenho de dados **próprio do simulador** (EDS didático) e o processo fala Modbus TCP |
 | Janela do ACE 4 | reprodução didática feita a partir do manual I633 e das telas do Guia Rápido: nomes, áreas e fluxo são os do ACE; ícones, cores exatas e as funções em cinza não |
-| **Não simulado** | visão (Robot Vision Manager), PackManager, rastreamento de esteira por encoder, IO Blox, RS-232, comissionamento de segurança (Teach Restrict / E-Stop delay), arquivos no cartão SD, PROMPT e leitura de teclado no V+ |
+| Realidade virtual | aproximações listadas na seção 15 |
+| **Não simulado** | Sistema de Visão (Robot Vision Manager), PackManager, rastreamento de esteira por encoder, IO Blox, RS-232, comissionamento de segurança (Teach Restrict / E-Stop delay), arquivos no cartão SD, PROMPT e leitura de teclado no V+ |
 
 ## 14. Abrir, guardar e restaurar
 
@@ -487,7 +495,90 @@ ${tabErros}
 - Programas, variáveis e configurações ficam na pasta \`data/\` e voltam ao reabrir. Quem instalou a versão 1.0 começa com o workspace de fábrica novo (os sinais do CLP mudaram para soft signals).
 - **Restaurar programas e variáveis de fábrica**: janela Bancada. **Restaurar original** do HUB apaga tudo, inclusive o que a tela guardou no navegador.
 
-## 15. Problemas comuns
+## 15. Realidade virtual no celular
+
+Com um celular e um óculos simples (tipo **VR Box**), o aluno entra na célula: o mesmo robô e as mesmas esteiras da tela, se mexendo ao vivo. O celular **só observa**: nada do que se faz de óculos comanda o robô ou a célula, então dá para usar no meio da aula, com o ciclo rodando.
+
+**O que precisa:** um celular com giroscópio (quase todos têm), um óculos tipo VR Box e o celular no **mesmo Wi-Fi** do computador do simulador. O controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.
+
+### 15.1 Entrar
+
+1. No simulador, clique em **Realidade virtual** (na barra de botões do 3D). Abre uma janela com um QR Code.
+2. Escolha **como a pessoa vai comandar**: *pelo olhar* (sem controle) ou *pelo controle Bluetooth*. A escolha vai dentro do QR Code.
+3. Aponte a câmera do celular para o QR Code e abra o endereço (começa com \`https://\` e termina na porta **${PORTA_VR}**).
+4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** → **Continuar**. No iPhone: **Mostrar detalhes** → **visitar este site**. Esse aviso aparece uma vez por celular.
+5. Na tela de preparo, espere as luzes ficarem verdes e toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando ele perguntar.
+6. Deite o celular, encaixe no óculos e olhe em volta: a cena acompanha a cabeça.
+
+![Janela do QR Code na tela do PC](guia/24-vr-janela-qr.jpg)
+
+![Tela de preparo no celular](guia/25-vr-preparo.jpg)
+
+![Os dois olhos dentro do óculos](guia/26-vr-dois-olhos.jpg)
+
+Sem óculos também funciona: **Ver sem óculos** mostra uma imagem só, e arrastar o dedo (ou mover o celular) olha em volta.
+
+### 15.2 Comandar pelo olhar (sem controle)
+
+Olhe para os seus pés: aparece um menu. Fique olhando um botão por **1 segundo** para escolher. Olhar reto para baixo não escolhe nada (o meio do menu é um vão), e o botão que já estava na mira quando o menu abriu só vale depois que o olhar sai e volta.
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | vai para o próximo ponto de observação |
+| Painel | mostra ou oculta o painel de informações (fica à sua esquerda: vire um pouco a cabeça). Começa oculto |
+| Andar / Parar | anda para onde você olha (1,2 m/s) até escolher **Parar**. Com o menu aberto, espera parado |
+| Recentrar | põe a cena de novo à sua frente (andando livre, vira para o robô) |
+| Etiquetas | mostra ou oculta as etiquetas no ar (robô, esteiras, painel do CLP) |
+| Área do robô | mostra no ar a **área de trabalho** do i4L: até onde a garra alcança |
+
+![Menu do olhar](guia/27-vr-menu-olhar.jpg)
+
+![Área de trabalho do robô vista de óculos](guia/28-vr-area-trabalho.jpg)
+
+### 15.3 Comandar pelo controle Bluetooth
+
+| No controle | O que faz |
+|---|---|
+| Joystick para a frente e para trás | anda na direção do olhar (1,4 m/s; com o gatilho, 3,2 m/s) |
+| Joystick para os lados | gira o corpo aos saltos de 30° (girar contínuo enjoa) |
+| A | próximo ponto |
+| B | painel de informações |
+| C | área de trabalho do robô |
+| D | recentrar |
+
+Não foi testado com um controle de verdade. Cada modelo se apresenta de um jeito: em **Ajustes do óculos e do controle**, na tela de preparo, aparece o último sinal que o controle mandou, e há a opção **Meu controle manda letras (modo iCade)**.
+
+### 15.4 Pontos de observação
+
+| Ponto | Onde | Altura |
+|---|---|---|
+${tabPontosVR}
+
+### 15.5 Espelho do óculos
+
+Quando alguém entra de óculos, aparece na tela do PC o botão **Ver o que o óculos vê**. A cena do PC passa a ser desenhada da cabeça da pessoa: a turma acompanha no projetor. A faixa no canto de baixo diz o ponto e o comando; **Sair do espelho** devolve a câmera de antes. Com dois ou mais óculos, a faixa deixa escolher qual mostrar. A tecla **P** esconde a faixa junto com as outras barras.
+
+![Espelho do óculos na tela do PC](guia/29-vr-espelho.jpg)
+
+### 15.6 Problemas comuns da realidade virtual
+
+| O que acontece | O que fazer |
+|---|---|
+| O celular não abre o endereço | confira se está no mesmo Wi-Fi; escolha outro endereço na lista da janela; libere as portas no firewall (\`INSTALAR.bat\`). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, use um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | a página foi aberta por \`http://\` (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação" |
+| Aparece "a conexão não é particular" | é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site) |
+| Vejo duas imagens que não fecham | Ajustes → distância entre as lentes |
+| A janela diz que a realidade virtual não iniciou | a porta ${PORTA_VR} está em uso por outro programa; a janela mostra o motivo |
+
+### 15.7 O que é aproximação
+
+- sem correção da distorção das lentes; o campo de visão é estimado pelo tamanho da tela (dá para ajustar);
+- a cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera;
+- o óculos mostra o estado com o atraso da rede (imperceptível no teste daqui; não medido num Wi-Fi de escola);
+- o galpão (paredes, cobertura e luminárias) só aparece de óculos e no espelho; na tela do PC a câmera olha de fora, como antes;
+- a área de trabalho é o envelope do catálogo desenhado na mesa, como no botão **Envelope** da tela do PC; não é uma zona de segurança configurada.
+
+## 16. Problemas comuns
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|

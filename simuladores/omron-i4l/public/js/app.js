@@ -2,12 +2,13 @@
 import { criarCena } from './cena3d.js';
 import { criaFrontPanel, criaT20 } from './paineis.js';
 import { MISSOES } from './missoes.js';
+import { ligarVR } from './tela-vr.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let S = null, progs = [], vars = [], rev = { progs: 0, vars: 0, mon: -1 }, tSel = 0, online = true, redeInfo = null;
 const guarda = { get(k, d) { try { const v = localStorage.getItem('i4l.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('i4l.' + k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } } };
-const VERSAO = { sim: '1.1.0', ace: '4.8.3', ev: '6.102C', ctl: 'i4L-iCS Rev B' };
+const VERSAO = { sim: '1.2.0', ace: '4.8.3', ev: '6.102C', ctl: 'i4L-iCS Rev B' };
 
 async function cmd(c, quieto) {
   try {
@@ -34,8 +35,12 @@ const cena = criarCena($('#cena'), { captura: /[?&]captura=1/.test(location.sear
   if (a === 'fpEstop') return cmd({ tipo: 'fp', acao: 'estop' });
   return undefined;
 } });
-$$('#vistas [data-v]').forEach((b) => { b.onclick = () => cena.vista(b.dataset.v); });
-$$('#vistas [data-t]').forEach((b) => { b.onclick = () => { const on = !b.classList.contains('ativa'); b.classList.toggle('ativa', on); cena.alterna(b.dataset.t, on); if (b.dataset.t === 'locs' && on) cena.poeLocs(vars.filter((v) => v.t === 'loc')); }; });
+// realidade virtual: janela do QR Code e espelho do óculos (public/js/tela-vr.js). O celular só observa.
+const vrTela = ligarVR({ cena, chave: 'i4l' });
+$$('#vistas [data-v]').forEach((b) => { b.onclick = () => { vrTela.sairDoEspelho(); cena.vista(b.dataset.v); }; });
+$$('#vistas [data-t]').forEach((b) => { b.onclick = () => { const on = !b.classList.contains('ativa'); b.classList.toggle('ativa', on); cena.alterna(b.dataset.t, on); if (b.dataset.t === 'rotulos') guarda.set('rotulos', on); if (b.dataset.t === 'locs' && on) cena.poeLocs(vars.filter((v) => v.t === 'loc')); }; });
+// etiquetas do 3D começam desligadas (v1.2.0); o botão Etiquetas religa e a escolha fica gravada no navegador
+{ const on = guarda.get('rotulos', false); $('#vistas [data-t=rotulos]').classList.toggle('ativa', on); cena.alterna('rotulos', on); }
 function laco() { requestAnimationFrame(laco); if (S && !cena.pausado) { cena.atualiza(S, performance.now() / 1000); cena.desenha(); } }
 
 // ================================================================== janelas flutuantes do simulador
@@ -430,6 +435,7 @@ async function painelRede(forca) {
     el.innerHTML = `<div class="rede-duas">
       <div><h4>🤖 Robô · EtherNet/IP <small>(o robô é o adapter)</small></h4><div class="st" id="rdEip"></div><ol class="passos"><li>No CODESYS instale o arquivo <a href="docs/i4L_SIM.eds" download>i4L_SIM.eds</a>.</li><li><i>Ethernet → EtherNet_IP_Scanner</i> → adicione o <b>i4L-SIM</b> com o IP deste simulador. Adicione o robô <b>antes</b> do Modbus.</li><li>Conexão Exclusive Owner: <b>34 bytes</b> de entrada (T→O), <b>10 bytes</b> de saída (O→T), RPI 20 ms.</li><li>O CLP escreve os <b>soft signals 2033 a 2048</b> (o template lê com <code>SIG(i.ciclo.auto)</code>) e lê as saídas digitais, o estado e a posição do robô.</li></ol></div>
       <div><h4>🏭 Processo · Modbus TCP <small>(a remota da célula é o servidor)</small></h4><div class="st" id="rdMb"></div><ol class="passos"><li><i>Ethernet → Modbus_TCP_Master → Modbus_TCP_Slave</i> com o IP deste simulador, porta <b id="rdPorta">502</b>.</li><li>Crie 4 canais, nesta ordem: <b>FC02</b> Read Discrete Inputs (offset 0, 16 bits) · <b>FC04</b> Read Input Registers (0, 3) · <b>FC15</b> Write Multiple Coils (0, 16) · <b>FC16</b> Write Multiple Registers (0, 2).</li><li>O CLP lê sensores, botoeiras e falhas, e escreve motores, sinaleiros e a velocidade das esteiras.</li></ol></div></div>
+    <p class="nota" style="margin:4px 0">📱 Realidade virtual no celular: botão <b>Realidade virtual</b> na barra do 3D, por HTTPS na porta <b>${(Number(location.port) || 3480) + 5000}</b> (a da tela + 5000). Só observa: não entra nesta troca de dados com o CLP.</p>
     <div class="linha"><span>Arquivos para o CLP:</span><a href="docs/GVL_SIM.st" download>GVL_SIM.st</a> · <a href="docs/PRG_Celula.st" download>PRG_Celula.st</a> · <a href="docs/i4L_SIM.eds" download>i4L_SIM.eds</a><span class="esp"></span><span class="nota">Sem CLP? Clique em <b>▶ Simular</b>: o CLP virtual faz o papel do seu programa.</span></div>
     <div class="linha"><div class="seg linha" id="rdFiltro" style="margin:0"><button data-f="tudo" class="ativa">Tudo</button><button data-f="eip">Robô (EtherNet/IP)</button><button data-f="mb">Processo (Modbus TCP)</button></div><button id="rdCopia">Copiar tabela</button><span class="nota">E = simulador → CLP · S = CLP → simulador. Rede caiu ou CLP em STOP: as saídas daquela rede vão a zero.</span></div>
     <table class="tab" id="redeTab"><thead><tr><th style="width:88px">Rede</th><th style="width:150px">Variável</th><th style="width:22px"></th><th style="width:52px">Tipo</th><th style="width:180px">Endereço</th><th style="width:68px">CODESYS</th><th style="width:54px">Valor</th><th>Significado</th></tr></thead><tbody></tbody></table>`;
@@ -477,7 +483,7 @@ function recebe(s) {
   if (docAtivo === 'ctrl' && agora - (recebe.tc || 0) > 1500) { recebe.tc = agora; docCtrl(); }
   missoes(); painelRede();
 }
-function liga() { const es = new EventSource('api/eventos'); es.onmessage = (e) => recebe(JSON.parse(e.data)); es.onerror = () => { $('#chipClp').textContent = 'simulador fora do ar'; }; }
+function liga() { const es = new EventSource('api/eventos'); es.onmessage = (e) => recebe(JSON.parse(e.data)); es.addEventListener('v', (m) => vrTela.poses(JSON.parse(m.data))); es.onerror = () => { $('#chipClp').textContent = 'simulador fora do ar'; }; }
 addEventListener('keydown', (e) => { if (e.target.matches('input, textarea, select') || e.ctrlKey || e.altKey || e.metaKey) return; const k = e.key.toLowerCase(); const b = { p: '#btPaineis', f: '#btFP', t: '#btT20', c: '#btCel', b: '#btBan' }[k]; if (b) $(b).click(); });
 
 // ================================================================== partida
@@ -490,7 +496,7 @@ addEventListener('keydown', (e) => { if (e.target.matches('input, textarea, sele
   if (guarda.get('win.winFP', false)) wFP.abre(true); if (guarda.get('win.winT20', false)) wT20.abre(true); if (guarda.get('win.winCel', false)) wCel.abre(true);
   if (!guarda.get('visto2', false)) {
     $('#inicioCorpo').innerHTML = `<p><b>Quer ver funcionando agora?</b> Clique em <b style="color:#35c46f">▶ Simular</b>, no alto da tela: o simulador liga o controlador, o High Power, roda o programa <b>rob.monitor</b> e dá a partida, com o <b>CLP virtual</b> comandando as esteiras e autorizando o robô.</p>
-    <ol class="passos"><li>A janela escura à esquerda reproduz o <b>ACE 4</b>: no <b>Multiview Explorer</b> dê dois cliques em um programa de <b>V+ Modules</b> para abrir o editor.</li><li>No <b>Task Status Control</b> (à direita) ficam o botão <b>Robot Power</b>, a velocidade (Monitor Speed) e as tarefas. Logo abaixo, o <b>V+ Jog Control</b>.</li><li>No editor: <b>F9</b> põe um breakpoint, <b>F10</b>/<b>F11</b> andam passo a passo, <b>F5</b> continua.</li><li>O robô fala <b>EtherNet/IP</b> e o processo (esteiras, sensores) fala <b>Modbus TCP</b>: veja <b>Comunicação com o CLP</b>.</li></ol>
+    <ol class="passos"><li>A janela escura à esquerda reproduz o <b>ACE 4</b>: no <b>Multiview Explorer</b> dê dois cliques em um programa de <b>V+ Modules</b> para abrir o editor.</li><li>No <b>Task Status Control</b> (à direita) ficam o botão <b>Robot Power</b>, a velocidade (Monitor Speed) e as tarefas. Logo abaixo, o <b>V+ Jog Control</b>.</li><li>No editor: <b>F9</b> põe um breakpoint, <b>F10</b>/<b>F11</b> andam passo a passo, <b>F5</b> continua.</li><li>O robô fala <b>EtherNet/IP</b> e o processo (esteiras, sensores) fala <b>Modbus TCP</b>: veja <b>Comunicação com o CLP</b>.</li><li>Tem óculos tipo VR Box? O botão <b>Realidade virtual</b> (na barra do 3D) mostra um QR Code: o celular entra na célula, ao vivo, e só observa.</li></ol>
     <p class="nota">Atalhos: <b>P</b> oculta os painéis · <b>F</b> Front Panel · <b>T</b> Pendant T20 · <b>C</b> Célula · <b>B</b> Bancada. No 3D dá para clicar nas botoeiras, na porta e no LED do braço (botão do freio).</p><div class="linha"><button class="destaque" id="iniOk">Começar</button></div>`;
     wIni.abre(true); $('#iniOk').onclick = () => { wIni.abre(false); guarda.set('visto2', true); };
   }

@@ -27,6 +27,10 @@ Para que serve: esteira de entrada com batente e sensor B1, garra de vácuo, est
 
 Para que serve cada uma: são duas redes, como numa célula de verdade, no mesmo IP do simulador (no HUB, 192.168.100.40). O **robô** fala **EtherNet/IP** como adapter (o CLP é o scanner): o CLP escreve os soft signals 2033 a 2048 e os `q_int`, e lê as saídas digitais, o estado, a posição e os `i_int`. O **processo** fala **Modbus TCP** como servidor na porta 502: sensores, botoeiras, motores e sinaleiros. Se a EtherNet/IP cair, os soft signals vão a zero; se o Modbus cair, motores e sinaleiros desligam. O cartão traz o EDS (`i4L_SIM.eds`), a `GVL_SIM.st` e o `PRG_Celula.st` para o CODESYS.
 
+## Realidade virtual no celular
+
+Para que serve: com o celular num óculos tipo VR Box, o aluno entra na célula do i4L e vê o robô e as esteiras trabalhando ao vivo, em tamanho real, e troca de ponto de observação pelo olhar. O celular **só observa**: nada do que se faz de óculos comanda o robô, então dá para usar com o ciclo rodando. O professor acompanha na tela do PC o que o aluno está vendo. No HUB, a realidade virtual usa a porta 8480 (HTTPS).
+
 ## Sem CLP: o botão Simular
 
 Para que serve: o botão **▶ Simular** liga o controlador e o High Power, roda o `rob.monitor` e dá a partida com o **CLP virtual** no comando, com a mesma lógica do `PRG_Celula.st`. Com o CLP virtual ligado, o CLP externo é ignorado.
