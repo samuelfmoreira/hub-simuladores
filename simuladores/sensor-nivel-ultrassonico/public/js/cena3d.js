@@ -2,8 +2,12 @@
 // painel do CLP. Tudo é animado pelo estado que vem do servidor (objeto V montado em app.js); aqui não há física.
 // Dimensões reais: sensor pelas cotas do desenho dimensional do VEGASON 61 (mm), coluna de comando de 2,0 m com a
 // IHM na altura dos olhos (1,62 m) e sinaleiros de 22 mm a 1,33 m. Sem boneco na cena.
+// v1.4.0: mais realismo (aço inox com reflexo, piso de concreto, galpão, escada e plataforma no teto, válvulas com volante,
+// coluna de comando com porta e fecho) sem mudar a disposição, as câmeras nem as medidas. E o gancho de realidade virtual:
+// a página do celular (vr.js) usa ESTA mesma função, com o parâmetro vr.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const rad = (d) => d * Math.PI / 180;
@@ -30,17 +34,21 @@ const CAMS = {
   visor: { p: [G.sx, FACE_Y + 0.276 + 0.15, 0.028], t: [G.sx, FACE_Y + 0.276, 0] },       // de cima, a um palmo do módulo do transmissor
 };
 
-export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, aoMudarCamera = () => {}, aoTecla = () => {} }) {
+// vr (só a página do celular): { leve, pixelRatio, quadro(dt, t) }. Com ele não há mouse, rótulos HTML nem detalhe no canto,
+// e quem desenha cada quadro (um olho de cada vez) é o vr.js.
+export function criarCena({ view, canvas, labelsEl = null, insetEl = null, reduzido = false, aoMudarCamera = () => {}, aoTecla = () => {}, vr = null }) {
   const T3 = {}, labels = [];
-  let tween = null;
+  let tween = null, esp = null, espVolta = null, parado = false, comSom = true;   // comSom: feixe, ondas, zona morta e cotas à vista (desligado = como se vê na fábrica)
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !(vr && vr.leve) });
+  renderer.setPixelRatio(vr ? vr.pixelRatio || 1 : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = !(vr && vr.leve); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
   const scene = new THREE.Scene();
-  const BG = 0xe4e7e2;
+  const BG = 0xdfe3df;
   scene.background = new THREE.Color(BG);
-  scene.fog = new THREE.Fog(BG, 18, 46);
+  scene.fog = new THREE.Fog(BG, 20, 50);
+  { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }   // reflexos do aço inox e dos tubos
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 120);
   camera.position.set(...CAMS.geral.p);
   const camInset = new THREE.PerspectiveCamera(30, 1, 0.02, 30);
@@ -48,17 +56,20 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
   camInset.lookAt(G.sx + 0.012, FACE_Y + 0.118, 0);
 
   const controls = new OrbitControls(camera, canvas);
+  controls.enabled = !vr;
   controls.target.set(...CAMS.geral.t);
   controls.enableDamping = true; controls.dampingFactor = 0.08;
   controls.minDistance = 0.1; controls.maxDistance = 18; controls.maxPolarAngle = Math.PI / 2 - 0.03;
   controls.addEventListener('start', () => { tween = null; aoMudarCamera(null); });
+  if (vr && labelsEl) labelsEl.style.display = 'none';
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9bfb8, 1.9));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xa9aea6, 0.85));
+  const sun = new THREE.DirectionalLight(0xfff6ea, 2.1);
   sun.position.set(5, 9.5, 6); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 7, bottom: -3, near: 1, far: 30 });
   scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.45); fill.position.set(-6, 4, -3); scene.add(fill);   // luz rebatida das paredes do galpão
 
   // ---------------------------------------------------------------- ajudantes
   function mesh(geo, mat, x = 0, y = 0, z = 0, shadow = true) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = shadow; return m; }
@@ -75,7 +86,7 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
     return g;
   }
   function canvasTex(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return { c, g: c.getContext('2d'), tex }; }
-  function addLabel(cls, text, pos, anchor = 'c') { const el = document.createElement('div'); el.className = 'lb ' + cls; el.textContent = text; labelsEl.appendChild(el); const L = { el, pos: new THREE.Vector3(...pos), anchor, show: true, text }; labels.push(L); return L; }
+  function addLabel(cls, text, pos, anchor = 'c') { const el = document.createElement('div'); el.className = 'lb ' + cls; el.textContent = text; if (labelsEl) labelsEl.appendChild(el); const L = { el, pos: new THREE.Vector3(...pos), anchor, show: true, text }; labels.push(L); return L; }
   function setText(L, t) { if (L.text !== t) { L.text = t; L.el.textContent = t; } }
   function makeDim(color) {
     const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color });
@@ -93,29 +104,101 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
   }
   const capGeo = (theta) => new THREE.SphereGeometry(1, 40, 8, 0, Math.PI * 2, 0, theta);
 
+  // ---------------------------------------------------------------- texturas desenhadas aqui (sem arquivo e sem internet)
+  let semente = 11; const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+  function texDe(w, h, desenha, rep = [1, 1], cor = true) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; desenha(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); if (cor) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; return t;
+  }
+  // concreto polido do piso: placas de 2 m com junta serrada, manchas suaves e grão
+  const texPiso = texDe(1024, 1024, (g, w, h) => {
+    g.fillStyle = '#c9ccc6'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 120; const gr = g.createRadialGradient(x, y, 0, x, y, r); const a = 0.035 + rnd() * 0.05, esc = rnd() < 0.55;
+      gr.addColorStop(0, esc ? `rgba(120,124,118,${a})` : `rgba(240,242,236,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    const im = g.getImageData(0, 0, w, h); for (let i = 0; i < im.data.length; i += 4) { const n = (rnd() - 0.5) * 16; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0);
+    g.strokeStyle = 'rgba(70,74,70,.55)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h);          // junta nas bordas: a textura vale 2 m × 2 m
+  }, [20, 20]);
+  // aço inox escovado: riscos finos no sentido da chapa
+  const texEscovado = (vertical) => texDe(256, 256, (g, w, h) => {
+    g.fillStyle = '#b8bec2'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { const v = 150 + rnd() * 90; g.strokeStyle = `rgba(${v},${v + 3},${v + 6},${0.08 + rnd() * 0.18})`; g.lineWidth = 0.5 + rnd(); const p = rnd() * (vertical ? w : h), l = 30 + rnd() * 200, q = rnd() * (vertical ? h : w);
+      g.beginPath(); if (vertical) { g.moveTo(p, q); g.lineTo(p, q + l); } else { g.moveTo(q, p); g.lineTo(q + l, p); } g.stroke(); }
+  }, [3, 1], false);
+
   // ---------------------------------------------------------------- materiais
-  const mFloor = new THREE.MeshStandardMaterial({ color: 0xd6d9d3, roughness: 0.95 });
-  const mConcrete = new THREE.MeshStandardMaterial({ color: 0xaab0ab, roughness: 0.9 });
-  const mSteel = new THREE.MeshStandardMaterial({ color: 0xdde2e4, metalness: 0.05, roughness: 0.6, side: THREE.DoubleSide });
-  const mSteelDark = new THREE.MeshStandardMaterial({ color: 0x7f8d99, metalness: 0.1, roughness: 0.5 });
-  const mPipe = new THREE.MeshStandardMaterial({ color: 0xa9b6c0, metalness: 0.1, roughness: 0.45 });
-  const mGlass = new THREE.MeshStandardMaterial({ color: 0x9cc1d6, transparent: true, opacity: 0.12, roughness: 0.08, side: THREE.DoubleSide, depthWrite: false });
-  const mRoof = new THREE.MeshStandardMaterial({ color: 0xb9cbd6, transparent: true, opacity: 0.22, roughness: 0.2, depthWrite: false });
-  const mLiquid = new THREE.MeshStandardMaterial({ color: 0x2b7bcc, transparent: true, opacity: 0.74, roughness: 0.2 });
-  const mSurf = new THREE.MeshStandardMaterial({ color: 0x4d9be2, transparent: true, opacity: 0.9, roughness: 0.18, metalness: 0.1, side: THREE.DoubleSide });
-  const mBody = new THREE.MeshStandardMaterial({ color: 0x24282d, roughness: 0.55 });            // transdutor e conexão em PVDF
-  const mHouse = new THREE.MeshStandardMaterial({ color: 0xdfe3e6, roughness: 0.55 });            // carcaça (acabamento genérico)
-  const mLid = new THREE.MeshStandardMaterial({ color: 0x17324d, roughness: 0.5 });
-  const mCabinet = new THREE.MeshStandardMaterial({ color: 0xd7d9d2, roughness: 0.6, metalness: 0.1 });   // RAL 7035
-  const mBlack = new THREE.MeshStandardMaterial({ color: 0x1b2026, roughness: 0.6 });
+  const mFloor = new THREE.MeshStandardMaterial({ map: texPiso, roughness: 0.78, metalness: 0 });
+  const mConcrete = new THREE.MeshStandardMaterial({ color: 0xa9ada6, roughness: 0.92, map: texDe(256, 256, (g, w, h) => { g.fillStyle = '#d0d2cc'; g.fillRect(0, 0, w, h); const im = g.getImageData(0, 0, w, h); for (let i = 0; i < im.data.length; i += 4) { const n = (rnd() - 0.5) * 40; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0); }, [4, 1]) });
+  const escovado = texEscovado(false);
+  const mSteel = new THREE.MeshStandardMaterial({ color: 0xe9edef, metalness: 0.62, roughness: 0.38, roughnessMap: escovado, envMapIntensity: 1.35, side: THREE.DoubleSide });   // costado em aço inox AISI 304 escovado
+  const mSteelDark = new THREE.MeshStandardMaterial({ color: 0x9aa4ab, metalness: 0.7, roughness: 0.4 });
+  const mPipe = new THREE.MeshStandardMaterial({ color: 0xd9dee1, metalness: 0.85, roughness: 0.26, envMapIntensity: 1.1 });         // tubulação de inox
+  const mGlass = new THREE.MeshStandardMaterial({ color: 0xa8cadb, transparent: true, opacity: 0.1, roughness: 0.22, metalness: 0, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.7 });
+  const mRoof = new THREE.MeshStandardMaterial({ color: 0xb9cbd6, transparent: true, opacity: 0.2, roughness: 0.25, depthWrite: false, envMapIntensity: 0.7 });
+  const mLiquid = new THREE.MeshStandardMaterial({ color: 0x1f6fb8, transparent: true, opacity: 0.72, roughness: 0.08, metalness: 0.05, envMapIntensity: 0.8 });
+  const mSurf = new THREE.MeshStandardMaterial({ color: 0x3f8fd6, transparent: true, opacity: 0.9, roughness: 0.14, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.9 });
+  const mBody = new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.48, envMapIntensity: 0.6 });            // transdutor e conexão em PVDF
+  const mHouse = new THREE.MeshStandardMaterial({ color: 0xe4e7e9, roughness: 0.38, envMapIntensity: 0.7 });            // carcaça (acabamento genérico)
+  const mLid = new THREE.MeshStandardMaterial({ color: 0x17324d, roughness: 0.34, envMapIntensity: 0.7 });
+  const mCabinet = new THREE.MeshStandardMaterial({ color: 0xd6d8d0, roughness: 0.42, metalness: 0.15, envMapIntensity: 0.6 });   // chapa pintada RAL 7035
+  const mBlack = new THREE.MeshStandardMaterial({ color: 0x1b2026, roughness: 0.55 });
+  const mRed = new THREE.MeshStandardMaterial({ color: 0xc0261c, roughness: 0.42, metalness: 0.1 });                  // volantes das válvulas
+  const mGalv = new THREE.MeshStandardMaterial({ color: 0xaeb5b9, metalness: 0.65, roughness: 0.42 });              // guarda-corpo e escada em aço galvanizado (o nome ficou)
+  const mGrating = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.5,             // piso de grade: barras claras sobre o vão escuro (sem transparência, que tremia de longe)
+    map: texDe(128, 128, (g, w, h) => { g.fillStyle = '#4a5054'; g.fillRect(0, 0, w, h); g.fillStyle = '#a3abaf'; for (let i = 0; i < 8; i++) { g.fillRect(i * 16, 0, 5, h); g.fillRect(0, i * 32, w, 3); } }, [6, 12], true) });
   const TX = 0xe0650a, RX = 0x0a8794, BAD = 0xc5271d;
 
   // ---------------------------------------------------------------- piso e base
   const floor = mesh(new THREE.CircleGeometry(40, 72), mFloor); floor.rotation.x = -Math.PI / 2; floor.castShadow = false; scene.add(floor);
-  const grid = new THREE.GridHelper(40, 40, 0xbdc3bc, 0xc9cec8); grid.position.y = 0.003; scene.add(grid);
-  const mark = new THREE.Mesh(new THREE.RingGeometry(1.72, 1.8, 96), new THREE.MeshBasicMaterial({ color: 0xeab308 }));
-  mark.rotation.x = -Math.PI / 2; mark.position.y = 0.006; scene.add(mark);
+  const mark = new THREE.Mesh(new THREE.RingGeometry(1.72, 1.8, 96), new THREE.MeshStandardMaterial({ color: 0xe8b40c, roughness: 0.6 }));   // faixa de demarcação pintada no piso
+  mark.rotation.x = -Math.PI / 2; mark.position.y = 0.004; mark.receiveShadow = true; scene.add(mark);
   scene.add(mesh(cylG(1.28, 1.3, G.yb - 0.02, 64), mConcrete, 0, (G.yb - 0.02) / 2, 0));
+  { const ch = mesh(cylG(1.3, 1.3, 0.012, 64), new THREE.MeshStandardMaterial({ color: 0x9a9e98, roughness: 0.95 }), 0, G.yb - 0.026, 0); scene.add(ch); }   // chanfro da base
+  for (let i = 0; i < 8; i++) {                       // chumbadores do fundo do tanque (cadeiras de ancoragem)
+    const a = (i + 0.5) / 8 * Math.PI * 2, x = Math.cos(a) * 1.11, z = Math.sin(a) * 1.11;
+    const c = mesh(new THREE.BoxGeometry(0.06, 0.08, 0.05), mSteelDark, x, G.yb + 0.04, z); c.rotation.y = -a; scene.add(c);
+    scene.add(mesh(cylG(0.009, 0.009, 0.05, 10), mSteelDark, Math.cos(a) * 1.15, G.yb + 0.025, Math.sin(a) * 1.15));
+    scene.add(mesh(cylG(0.016, 0.016, 0.012, 6), mSteelDark, Math.cos(a) * 1.15, G.yb + 0.006, Math.sin(a) * 1.15));
+  }
+
+  // ---------------------------------------------------------------- galpão: paredes, cobertura e luminárias, só quando a câmera está dentro dele
+  // (de óculos e no espelho a pessoa está sempre dentro; na vista de cima da tela do PC ele some e o tanque continua à vista)
+  const GALPAO = { x0: -9, x1: 10, z0: -8, z1: 11, y1: 7.2 };
+  T3.galpao = new THREE.Group(); scene.add(T3.galpao);
+  { const W = GALPAO.x1 - GALPAO.x0, D = GALPAO.z1 - GALPAO.z0, H = 6.4, cx = (GALPAO.x0 + GALPAO.x1) / 2, cz = (GALPAO.z0 + GALPAO.z1) / 2;
+    const telha = (larg) => texDe(512, 256, (g, w, h) => { g.fillStyle = '#e3e6e2'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 32) { const gr = g.createLinearGradient(x, 0, x + 32, 0); gr.addColorStop(0, '#c9cdc9'); gr.addColorStop(0.3, '#f0f2ef'); gr.addColorStop(0.55, '#d6dad6'); gr.addColorStop(1, '#c4c8c4'); g.fillStyle = gr; g.fillRect(x, 0, 32, h); } }, [larg / 4, 1]);
+    const bloco = (larg) => texDe(512, 256, (g, w, h) => { g.fillStyle = '#b9bdb7'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(90,94,90,.45)'; g.lineWidth = 3; for (let y = 0; y <= h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let y = 0; y < h; y += 64) for (let x = (y / 64) % 2 ? 64 : 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 64); g.stroke(); } }, [larg / 2, 0.6]);
+    const parede = (larg, x, z, ry) => {
+      const mT = new THREE.MeshStandardMaterial({ map: telha(larg), roughness: 0.55, metalness: 0.25, envMapIntensity: 0.5 });
+      const mB = new THREE.MeshStandardMaterial({ map: bloco(larg), roughness: 0.9 });
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(larg, 1.2), mB); b.position.y = 0.6; g.add(b);                 // mureta de blocos
+      const t = new THREE.Mesh(new THREE.PlaneGeometry(larg, H - 1.2), mT); t.position.y = 1.2 + (H - 1.2) / 2; g.add(t);   // fechamento em telha metálica
+      const jan = new THREE.Mesh(new THREE.PlaneGeometry(larg - 1, 0.7), new THREE.MeshBasicMaterial({ color: 0xf3f8fb, toneMapped: false })); jan.position.set(0, H - 1.0, 0.01); g.add(jan);   // faixa de telha translúcida
+      for (let k = -larg / 2 + 0.5; k <= larg / 2 - 0.4; k += 5) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, H, 0.25), new THREE.MeshStandardMaterial({ color: 0x8a9398, roughness: 0.6, metalness: 0.3 })); p.position.set(k, H / 2, 0.13); g.add(p); }   // pilares
+      T3.galpao.add(g);
+    };
+    parede(W, cx, GALPAO.z0, 0); parede(W, cx, GALPAO.z1, Math.PI); parede(D, GALPAO.x0, cz, Math.PI / 2); parede(D, GALPAO.x1, cz, -Math.PI / 2);
+    const cob = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: telha(W), roughness: 0.8, metalness: 0, emissive: 0x4a4e4b, side: THREE.DoubleSide }));   // por baixo, a manta da cobertura clara, iluminada pelas luminárias
+    cob.rotation.x = Math.PI / 2; cob.position.set(cx, H + 0.35, cz); T3.galpao.add(cob);
+    const mTr = new THREE.MeshStandardMaterial({ color: 0x8d979d, roughness: 0.55, metalness: 0.3, emissive: 0x23272a });
+    for (let z = GALPAO.z0 + 0.5; z < GALPAO.z1; z += 5) {                // tesouras da cobertura (banzo inferior, superior e montantes)
+      const tr = new THREE.Group(); tr.position.set(cx, H, z);
+      tr.add(new THREE.Mesh(new THREE.BoxGeometry(W, 0.12, 0.1), mTr));
+      const sup = new THREE.Mesh(new THREE.BoxGeometry(W, 0.1, 0.1), mTr); sup.position.y = 0.3; tr.add(sup);
+      for (let x = -W / 2; x <= W / 2; x += 1.9) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), mTr); m.position.set(x, 0.15, 0); tr.add(m); }
+      T3.galpao.add(tr);
+    }
+    for (let x = GALPAO.x0 + 1; x < GALPAO.x1; x += 2.4) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, D), mTr); t.position.set(x, H + 0.32, cz); T3.galpao.add(t); }   // terças
+    const mLum = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    for (const [x, z] of [[-4, -3], [3.5, -3], [-4, 4], [3.5, 4], [-0.2, 0.5]]) {       // luminárias industriais (campânula) penduradas na tesoura
+      const l = new THREE.Group(); l.position.set(x, H - 0.75, z);
+      { const cabo = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.75, 6), mTr); cabo.position.y = 0.375; l.add(cabo); }
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.26, 0.22, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x9ba4aa, metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide })); l.add(c);
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.24, 24), mLum); d.rotation.x = Math.PI / 2; d.position.y = -0.1; l.add(d);
+      T3.galpao.add(l);
+    }
+    T3.galpao.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
+  }
 
   // ---------------------------------------------------------------- tanque em corte: costado atrás, visor na frente
   const Rw = G.R + 0.012, Hs = G.roof, yMid = G.yb + Hs / 2;
@@ -126,6 +209,31 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
   for (const a of [-85, 85]) scene.add(mesh(cylG(0.016, 0.016, Hs, 10), mSteelDark, Rw * Math.sin(rad(a)), yMid, Rw * Math.cos(rad(a))));
   const roof = mesh(cylG(Rw + 0.01, Rw + 0.01, 0.006, 72), mRoof, 0, ROOF_Y + 0.003, 0, false); roof.renderOrder = 7; scene.add(roof);
   for (let i = 0; i <= 6; i++) scene.add(mesh(new THREE.BoxGeometry(0.07, 0.006, 0.006), mBlack, Rw * Math.sin(rad(-83)) + 0.03, G.yb + i * 0.5, Rw * Math.cos(rad(-83)) + 0.012, false));
+  // cordões de solda do costado: anéis entre as chapas (a cada 1 m) e as costuras verticais, só na parte de aço
+  const mSolda = new THREE.MeshStandardMaterial({ color: 0xc9ced1, metalness: 0.6, roughness: 0.55 });
+  for (const y of [G.yb + 1.0, G.yb + 2.0]) { const o = new THREE.Group(); o.position.y = y; o.rotation.y = rad(185); const t = mesh(new THREE.TorusGeometry(Rw + 0.002, 0.0035, 6, 80, rad(190)), mSolda, 0, 0, 0, false); t.rotation.x = Math.PI / 2; o.add(t); scene.add(o); }   // arco de 190° atrás, como o costado
+  for (const [a, y0, y1] of [[150, 0, 1], [215, 1, 2], [125, 2, Hs]]) scene.add(mesh(cylG(0.0035, 0.0035, y1 - y0, 6), mSolda, (Rw + 0.002) * Math.sin(rad(a)), G.yb + (y0 + y1) / 2, (Rw + 0.002) * Math.cos(rad(a)), false));
+  // boca de visita e respiro no teto (atrás, longe do feixe), plataforma de grade com guarda-corpo e escada com gaiola até o transmissor
+  { const bv = mesh(cylG(0.25, 0.25, 0.12, 40), mSteel, -0.35, ROOF_Y + 0.06, -0.58); scene.add(bv); scene.add(mesh(cylG(0.29, 0.29, 0.022, 40), mSteelDark, -0.35, ROOF_Y + 0.131, -0.58));
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; scene.add(mesh(cylG(0.009, 0.009, 0.03, 6), mSteelDark, -0.35 + 0.27 * Math.cos(a), ROOF_Y + 0.15, -0.58 + 0.27 * Math.sin(a), false)); }
+    scene.add(tube([[-0.75, ROOF_Y, 0.45], [-0.75, ROOF_Y + 0.32, 0.45], [-0.75, ROOF_Y + 0.42, 0.53], [-0.75, ROOF_Y + 0.34, 0.6]], 0.032, mPipe)); }   // respiro em pescoço de ganso
+  const PLAT = { x0: 0.02, x1: 0.62, z0: -1.2, z1: -0.16 };                   // plataforma: do topo da escada até o lado do transmissor (em balanço sobre a borda)
+  { const y = ROOF_Y + 0.035, w = PLAT.x1 - PLAT.x0, d = PLAT.z1 - PLAT.z0, cx = (PLAT.x0 + PLAT.x1) / 2, cz = (PLAT.z0 + PLAT.z1) / 2;
+    const gr = mesh(new THREE.BoxGeometry(w, 0.03, d), mGrating, cx, y, cz); gr.material.map.repeat.set(w * 6, d * 6); scene.add(gr);
+    for (const x of [PLAT.x0, PLAT.x1]) scene.add(mesh(new THREE.BoxGeometry(0.008, 0.1, d), mGalv, x, y + 0.035, cz));                      // rodapé
+    for (const [x, z] of [[PLAT.x0, PLAT.z0], [PLAT.x0, PLAT.z1], [PLAT.x1, PLAT.z0], [PLAT.x1, PLAT.z1]]) scene.add(mesh(cylG(0.02, 0.02, 1.1, 12), mGalv, x, y + 0.55, z));
+    for (const x of [PLAT.x0, PLAT.x1]) for (const h of [0.55, 1.1]) scene.add(tube([[x, y + h, PLAT.z0], [x, y + h, PLAT.z1]], 0.019, mGalv));   // corrimão e travessa intermediária
+    for (const z of [-0.9, PLAT.z1]) for (const x of [PLAT.x0, PLAT.x1]) scene.add(mesh(new THREE.BoxGeometry(0.06, 0.03, 0.06), mSteelDark, x, ROOF_Y + 0.012, z));   // apoios soldados no teto
+    for (const x of [PLAT.x0 + 0.03, PLAT.x1 - 0.03]) scene.add(tube([[x, ROOF_Y + 0.02, PLAT.z0 + 0.02], [x, ROOF_Y - 0.32, -0.975]], 0.012, mSteelDark));   // mão-francesa do balanço até o costado
+    scene.add(tube([[PLAT.x0, y + 1.1, PLAT.z1], [PLAT.x1, y + 1.1, PLAT.z1]], 0.019, mGalv));   // corrimão de fechamento junto ao transmissor (acima da cabeça de quem se agacha)
+  }
+  { const zE = -(Rw + 0.22), xs = [0.12, 0.52], yTopo = ROOF_Y + 1.1;     // escada marinheiro com gaiola, atrás do tanque (fora das vistas da tela do PC)
+    for (const x of xs) scene.add(mesh(new THREE.BoxGeometry(0.05, yTopo, 0.012), mGalv, x, yTopo / 2, zE));
+    for (let y = 0.3; y < ROOF_Y + 0.05; y += 0.3) { const d = mesh(cylG(0.012, 0.012, xs[1] - xs[0], 10), mGalv, (xs[0] + xs[1]) / 2, y, zE); d.rotation.z = Math.PI / 2; scene.add(d); }   // degraus
+    for (const y of [0.6, 1.5, 2.4, ROOF_Y - 0.1]) { scene.add(mesh(new THREE.BoxGeometry(0.03, 0.03, 0.24), mGalv, xs[0], y, zE + 0.12)); scene.add(mesh(new THREE.BoxGeometry(0.03, 0.03, 0.24), mGalv, xs[1], y, zE + 0.12)); }   // suportes ao costado
+    for (let y = 2.3; y <= yTopo; y += 0.55) { const ar = mesh(new THREE.TorusGeometry(0.36, 0.012, 6, 32, Math.PI), mGalv, (xs[0] + xs[1]) / 2, y, zE); ar.rotation.set(Math.PI / 2, 0, Math.PI); scene.add(ar); }   // gaiola (arcos)
+    for (const a of [0.25, 0.5, 0.75]) { const x = (xs[0] + xs[1]) / 2 + Math.cos(Math.PI * a) * 0.36, z = zE - Math.sin(Math.PI * a) * 0.36; scene.add(mesh(new THREE.BoxGeometry(0.03, yTopo - 2.3, 0.012), mGalv, x, 2.3 + (yTopo - 2.3) / 2, z)); }
+  }
 
   // ---------------------------------------------------------------- líquido e espuma
   const liqGeo = cylG(0.985, 0.985, 1, 64); liqGeo.translate(0, 0.5, 0);
@@ -156,11 +264,12 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
   sen.add(mesh(cylG(0.0405, 0.0405, 0.041, 48), mLid, 0, 0.2555, 0));
   for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; const r = mesh(new THREE.BoxGeometry(0.004, 0.03, 0.007), mLid, 0.0415 * Math.cos(a), 0.258, 0.0415 * Math.sin(a), false); r.rotation.y = -a; sen.add(r); }
   T3.disp = canvasTex(512, 512);             // o módulo de visualização e configuração, desenhado e clicável
-  T3.dispMesh = mesh(new THREE.CircleGeometry(0.034, 48), new THREE.MeshBasicMaterial({ map: T3.disp.tex }), 0, 0.2764, 0, false); T3.dispMesh.rotation.x = -Math.PI / 2; sen.add(T3.dispMesh);
+  T3.dispMesh = mesh(new THREE.CircleGeometry(0.034, 48), new THREE.MeshBasicMaterial({ map: T3.disp.tex, toneMapped: false }), 0, 0.2764, 0, false); T3.dispMesh.rotation.x = -Math.PI / 2; sen.add(T3.dispMesh);
   sen.add(mesh(new THREE.BoxGeometry(0.024, 0.032, 0.058), mHouse, 0.046, 0.210, 0));        // saída dos prensa-cabos M20
   for (const z of [-0.0145, 0.0145]) {
     const n = mesh(cylG(0.0135, 0.0135, 0.008, 6), mBlack, 0.062, 0.210, z); n.rotation.z = Math.PI / 2; sen.add(n);
     const b = mesh(cylG(0.0105, 0.0105, z > 0 ? 0.02 : 0.008, 20), mBlack, z > 0 ? 0.076 : 0.070, 0.210, z); b.rotation.z = Math.PI / 2; sen.add(b);
+    if (z > 0) T3.prensa = b;                             // prensa-cabo por onde entra o cabo do laço 4–20 mA
   }
   // luva roscada G1½ soldada no teto: a ponta do transdutor fica 50 mm para dentro do tanque
   scene.add(mesh(cylG(0.034, 0.034, FACE_Y + 0.088 - (ROOF_Y + 0.006), 40), mSteelDark, G.sx, (FACE_Y + 0.088 + ROOF_Y + 0.006) / 2, 0));
@@ -174,7 +283,7 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
   T3.foot = mesh(new THREE.RingGeometry(0.94, 1, 64), new THREE.MeshBasicMaterial({ color: TX, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), G.sx, 0, 0, false);
   T3.foot.rotation.x = -Math.PI / 2; T3.foot.renderOrder = 4; scene.add(T3.foot);
   T3.dz = mesh(cylG(0.13, 0.13, G.zonaMorta, 40), new THREE.MeshBasicMaterial({ color: BAD, transparent: true, opacity: 0.16, depthWrite: false }), G.sx, FACE_Y - G.zonaMorta / 2, 0, false); T3.dz.renderOrder = 3; scene.add(T3.dz);
-  { const r = mesh(new THREE.TorusGeometry(0.13, 0.004, 6, 48), new THREE.MeshBasicMaterial({ color: BAD }), G.sx, FACE_Y - G.zonaMorta, 0, false); r.rotation.x = Math.PI / 2; scene.add(r); }
+  { const r = mesh(new THREE.TorusGeometry(0.13, 0.004, 6, 48), new THREE.MeshBasicMaterial({ color: BAD }), G.sx, FACE_Y - G.zonaMorta, 0, false); r.rotation.x = Math.PI / 2; scene.add(r); T3.dzAnel = r; }
 
   // ---------------------------------------------------------------- frentes de onda
   const capDown = capGeo(HALF), capUp = capGeo(HALF), capFalse = capGeo(0.55);
@@ -195,35 +304,67 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
   // ---------------------------------------------------------------- obstáculo: tubo horizontal a 1,20 m do sensor
   T3.obs = mesh(cylG(0.03, 0.03, 1.78, 20), mSteelDark, G.sx + G.obsEdge + 0.03, FACE_Y - G.obsD - 0.03, 0); T3.obs.rotation.x = Math.PI / 2; scene.add(T3.obs);
 
-  // ---------------------------------------------------------------- entrada (fora do feixe) e saída com válvula
+  // ---------------------------------------------------------------- entrada (fora do feixe) e saída, cada uma com válvula de volante
+  // As duas válvulas são de haste ascendente: aberta, a haste sobe acima do volante (dá para ver de longe se está aberta).
   const inX = -0.55, inZ = -0.25;
   scene.add(tube([[inX, ROOF_Y - 0.06, inZ], [inX, ROOF_Y + 0.45, inZ], [-1.45, ROOF_Y + 0.45, inZ], [-1.45, 0.02, inZ]], 0.04, mPipe));
+  const flange = (x, y, z, eixo) => { const f = mesh(cylG(0.075, 0.075, 0.022, 24), mSteelDark, x, y, z); if (eixo === 'x') f.rotation.z = Math.PI / 2; if (eixo === 'z') f.rotation.x = Math.PI / 2; scene.add(f);
+    for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * Math.PI * 2, r = 0.055, p = eixo === 'x' ? [x, y + r * Math.cos(a), z + r * Math.sin(a)] : eixo === 'z' ? [x + r * Math.cos(a), y + r * Math.sin(a), z] : [x + r * Math.cos(a), y, z + r * Math.sin(a)];
+      const b = mesh(cylG(0.008, 0.008, 0.05, 6), mBlack, ...p, false); if (eixo === 'x') b.rotation.z = Math.PI / 2; if (eixo === 'z') b.rotation.x = Math.PI / 2; scene.add(b); } };
+  flange(inX, ROOF_Y + 0.02, inZ, 'y');                 // bocal de entrada no teto
+  flange(-1.45, 0.03, inZ, 'y');                        // a linha vem do piso
   const stGeo = cylG(0.028, 0.034, 1, 16); stGeo.translate(0, -0.5, 0);
-  T3.stream = mesh(stGeo, new THREE.MeshStandardMaterial({ color: 0x4d9be2, transparent: true, opacity: 0.8, roughness: 0.2 }), inX, ROOF_Y - 0.06, inZ, false); T3.stream.renderOrder = 2; scene.add(T3.stream);
+  T3.stream = mesh(stGeo, new THREE.MeshStandardMaterial({ color: 0x4d9be2, transparent: true, opacity: 0.8, roughness: 0.1, envMapIntensity: 1.2 }), inX, ROOF_Y - 0.06, inZ, false); T3.stream.renderOrder = 2; scene.add(T3.stream);
+  function valvula(x, y, z, eixo, volanteParaZ) {        // corpo flangeado, castelo, haste e volante vermelho
+    const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+    const corpo = mesh(new THREE.SphereGeometry(0.075, 24, 16), mSteelDark); corpo.scale.set(1, 0.9, 0.9); g.add(corpo);
+    for (const s of [-1, 1]) { const f = mesh(cylG(0.08, 0.08, 0.02, 24), mSteelDark, eixo === 'x' ? s * 0.085 : 0, eixo === 'y' ? s * 0.085 : 0, eixo === 'z' ? s * 0.085 : 0); if (eixo === 'x') f.rotation.z = Math.PI / 2; if (eixo === 'z') f.rotation.x = Math.PI / 2; g.add(f); }
+    const cas = new THREE.Group(); g.add(cas); if (volanteParaZ) cas.rotation.x = Math.PI / 2;     // castelo para cima (saída) ou para a frente (entrada, na linha vertical)
+    cas.add(mesh(cylG(0.03, 0.045, 0.12, 16), mSteelDark, 0, 0.11, 0));
+    cas.add(mesh(new THREE.BoxGeometry(0.07, 0.02, 0.05), mSteelDark, 0, 0.18, 0));               // sobreposta do castelo
+    const haste = mesh(cylG(0.009, 0.009, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0xc8ced2, metalness: 0.9, roughness: 0.2 }), 0, 0.24, 0); cas.add(haste);
+    const volante = new THREE.Group(); volante.position.y = 0.23; cas.add(volante);
+    const aro = mesh(new THREE.TorusGeometry(0.075, 0.011, 10, 32), mRed); aro.rotation.x = Math.PI / 2; volante.add(aro);
+    for (const a of [0, Math.PI / 3, -Math.PI / 3]) { const r = mesh(new THREE.BoxGeometry(0.15, 0.012, 0.014), mRed); r.rotation.y = a; volante.add(r); }
+    volante.add(mesh(cylG(0.018, 0.018, 0.025, 12), mRed));
+    return { g, volante, haste, aberta: 0 };
+  }
   const oy = G.yb + 0.14, oz = -0.55;
   scene.add(tube([[0.86, oy, oz], [1.75, oy, oz], [1.75, 0.02, oz]], 0.04, mPipe));
-  scene.add(mesh(new THREE.SphereGeometry(0.075, 24, 16), mSteelDark, 1.3, oy, oz));
-  scene.add(mesh(cylG(0.012, 0.012, 0.16, 12), mSteelDark, 1.3, oy + 0.13, oz));
-  T3.wheel = mesh(new THREE.TorusGeometry(0.075, 0.011, 10, 32), new THREE.MeshStandardMaterial({ color: 0xc5271d, roughness: 0.5 }), 1.3, oy + 0.21, oz); T3.wheel.rotation.x = Math.PI / 2;
-  { const s1 = mesh(new THREE.BoxGeometry(0.15, 0.012, 0.012), T3.wheel.material); const s2 = s1.clone(); s2.rotation.z = Math.PI / 2; T3.wheel.add(s1, s2); }
-  scene.add(T3.wheel);
+  flange(1.75, 0.03, oz, 'y'); flange(0.93, oy, oz, 'x');
+  T3.valvSaida = valvula(1.3, oy, oz, 'x', false);
+  T3.wheel = T3.valvSaida.volante;                       // (nome antigo, usado na animação)
+  T3.valvEntrada = valvula(-1.45, 1.15, inZ, 'y', true);
+  // abraçadeiras e suportes da tubulação até o piso
+  for (const h of [0.55, 2.0, 3.2]) { scene.add(mesh(new THREE.BoxGeometry(0.03, 0.03, 0.12), mSteelDark, -1.45, h, inZ - 0.06)); const ab = mesh(new THREE.TorusGeometry(0.046, 0.007, 6, 20), mSteelDark, -1.45, h, inZ); ab.rotation.x = Math.PI / 2; scene.add(ab); }
+  scene.add(mesh(new THREE.BoxGeometry(0.06, ROOF_Y + 0.45, 0.06), mSteelDark, -1.45, (ROOF_Y + 0.45) / 2, inZ - 0.12));   // poste de apoio atrás da linha de entrada
+  scene.add(mesh(new THREE.BoxGeometry(0.16, 0.01, 0.16), mSteelDark, -1.45, 0.005, inZ - 0.12));
 
   // ---------------------------------------------------------------- coluna de comando de 2,0 m (painel do CLP)
   const cx = 2.35, cz = 0.1, front = cz + 0.175;
-  scene.add(mesh(new THREE.BoxGeometry(0.6, 0.1, 0.35), mSteelDark, cx, 0.05, cz));
+  scene.add(mesh(new THREE.BoxGeometry(0.6, 0.1, 0.35), new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.6 }), cx, 0.05, cz));   // soleira (base) do painel
   scene.add(mesh(new THREE.BoxGeometry(0.6, 1.9, 0.35), mCabinet, cx, 1.05, cz));
-  scene.add(mesh(new THREE.BoxGeometry(0.54, 1.78, 0.008), new THREE.MeshStandardMaterial({ color: 0xe1e3dc, roughness: 0.6 }), cx, 1.05, front + 0.004, false));
+  scene.add(mesh(new THREE.BoxGeometry(0.54, 1.78, 0.008), new THREE.MeshStandardMaterial({ color: 0xdcded7, roughness: 0.4, metalness: 0.15, envMapIntensity: 0.6 }), cx, 1.05, front + 0.004, false));   // porta
+  for (const y of [0.32, 1.78]) scene.add(mesh(cylG(0.009, 0.009, 0.07, 10), mSteelDark, cx - 0.276, y, front + 0.01, false));                 // dobradiças
+  { const f = new THREE.Group(); f.position.set(cx + 0.235, 1.05, front + 0.012); scene.add(f);                                                 // fecho de 1/4 de volta com manopla
+    f.add(mesh(new THREE.BoxGeometry(0.03, 0.12, 0.012), mBlack)); f.add(mesh(new THREE.BoxGeometry(0.022, 0.06, 0.022), mBlack, 0, 0, 0.014)); }
+  { const vent = (x) => { const v = texDe(64, 128, (g, w, h) => { g.fillStyle = '#d6d8d0'; g.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 12) { g.fillStyle = '#5c6066'; g.fillRect(6, y, w - 12, 5); } });   // venezianas laterais
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.3), new THREE.MeshStandardMaterial({ map: v, roughness: 0.6 })); m.position.set(x, 1.55, cz); m.rotation.y = x > cx ? Math.PI / 2 : -Math.PI / 2; scene.add(m); };
+    vent(cx + 0.301); vent(cx - 0.301); }
+  { const av = canvasTex(256, 224); const g = av.g; g.fillStyle = '#f2c200'; g.beginPath(); g.moveTo(128, 10); g.lineTo(246, 214); g.lineTo(10, 214); g.closePath(); g.fill(); g.lineWidth = 12; g.strokeStyle = '#111'; g.stroke();   // aviso de risco elétrico
+    g.fillStyle = '#111'; g.beginPath(); g.moveTo(140, 62); g.lineTo(96, 140); g.lineTo(126, 140); g.lineTo(110, 196); g.lineTo(162, 116); g.lineTo(132, 116); g.lineTo(150, 62); g.closePath(); g.fill(); av.tex.needsUpdate = true;
+    scene.add(mesh(new THREE.PlaneGeometry(0.07, 0.061), new THREE.MeshBasicMaterial({ map: av.tex, transparent: true, toneMapped: false }), cx, 0.62, front + 0.009, false)); }
   T3.painel = new THREE.Group(); scene.add(T3.painel);            // sinaleiros e plaquetas: só aparecem com o retorno do CLP ligado
   scene.add(mesh(new THREE.BoxGeometry(0.215, 0.172, 0.012), mBlack, cx, 1.62, front + 0.012, false));         // IHM de 7" (184 × 141 mm), sempre no painel
   T3.ihm = canvasTex(736, 564);
-  scene.add(mesh(new THREE.PlaneGeometry(0.184, 0.141), new THREE.MeshBasicMaterial({ map: T3.ihm.tex }), cx, 1.62, front + 0.0185, false));
+  T3.ihmMesh = mesh(new THREE.PlaneGeometry(0.184, 0.141), new THREE.MeshBasicMaterial({ map: T3.ihm.tex, toneMapped: false }), cx, 1.62, front + 0.0185, false); scene.add(T3.ihmMesh);
   T3.lamp = {};
   const plaquetas = canvasTex(920, 70);
   plaquetas.g.fillStyle = '#d7d9d2'; plaquetas.g.fillRect(0, 0, 920, 70);
   SINALEIROS.forEach((s, i) => {
     const x = cx + (i - 2) * 0.092;
     const bz = mesh(cylG(0.015, 0.015, 0.006, 24), mSteelDark, x, 1.33, front + 0.01, false); bz.rotation.x = Math.PI / 2; T3.painel.add(bz);
-    const m = new THREE.MeshStandardMaterial({ color: s.cor, emissive: s.luz, emissiveIntensity: 0, roughness: 0.35 });
+    const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(s.cor).multiplyScalar(0.45), emissive: s.luz, emissiveIntensity: 0, roughness: 0.35, toneMapped: false });   // apagado escuro; aceso, a cor do sinaleiro sem a correção de tom (não desbota)
     const l = mesh(cylG(0.011, 0.011, 0.012, 24), m, x, 1.33, front + 0.016, false); l.rotation.x = Math.PI / 2; T3.painel.add(l);
     T3.lamp[s.tag] = m;
     const px = 460 + (i - 2) * 184;                                    // plaqueta gravada sob cada sinaleiro
@@ -231,17 +372,17 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
     plaquetas.g.fillStyle = '#13212e'; plaquetas.g.font = '700 34px Arial'; plaquetas.g.textAlign = 'center'; plaquetas.g.textBaseline = 'middle'; plaquetas.g.fillText(s.txt, px, 37);
   });
   plaquetas.tex.needsUpdate = true;
-  T3.painel.add(mesh(new THREE.PlaneGeometry(0.46, 0.035), new THREE.MeshBasicMaterial({ map: plaquetas.tex }), cx, 1.285, front + 0.009, false));
+  T3.painel.add(mesh(new THREE.PlaneGeometry(0.46, 0.035), new THREE.MeshBasicMaterial({ map: plaquetas.tex, toneMapped: false }), cx, 1.285, front + 0.009, false));
   { const plate = canvasTex(480, 110);
     plate.g.fillStyle = '#f4f5f2'; plate.g.fillRect(0, 0, 480, 110); plate.g.fillStyle = '#13212e'; plate.g.font = '700 58px Arial'; plate.g.textAlign = 'center'; plate.g.textBaseline = 'middle'; plate.g.fillText('TQ-01 · LT-01', 240, 58); plate.tex.needsUpdate = true;
-    scene.add(mesh(new THREE.PlaneGeometry(0.22, 0.055), new THREE.MeshBasicMaterial({ map: plate.tex }), cx, 1.9, front + 0.009, false)); }
+    scene.add(mesh(new THREE.PlaneGeometry(0.22, 0.055), new THREE.MeshBasicMaterial({ map: plate.tex, toneMapped: false }), cx, 1.9, front + 0.009, false)); }
 
   // ---------------------------------------------------------------- cotas
   const zc = 0.62, xE = -1.75, xD = -1.24, ink = 0x13212e;
   T3.dimE = makeDim(ink); T3.dimD = makeDim(TX); T3.dimL = makeDim(0x2b7bcc); scene.add(T3.dimE, T3.dimD, T3.dimL);
   T3.dimE.set(xE, zc, G.yb, FACE_Y);
   const lead = (y, x0) => mesh(new THREE.BoxGeometry(-0.8 - x0, 0.005, 0.005), new THREE.MeshBasicMaterial({ color: ink }), (x0 - 0.8) / 2, y, zc, false);
-  scene.add(lead(FACE_Y, xE - 0.08), lead(G.yb, xE - 0.08));
+  T3.leads = [lead(FACE_Y, xE - 0.08), lead(G.yb, xE - 0.08)]; scene.add(...T3.leads);
   T3.leadL = lead(1, xD - 0.1); scene.add(T3.leadL);
 
   // ---------------------------------------------------------------- rótulos
@@ -258,6 +399,9 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
     out: addLabel('quiet', 'Saída', [1.3, oy + 0.4, oz]),
     clp: addLabel('quiet', 'Painel do CLP', [cx, 2.13, cz]),
   };
+
+  // marcas didáticas (feixe, ondas, cotas) e telas: cores exatas, sem a correção de tom da cena
+  scene.traverse((o) => { const m = o.material; if (m && m.isMeshBasicMaterial) m.toneMapped = false; });
 
   function resize() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(view); resize();
@@ -338,14 +482,16 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
     return k ? k[0] : 'visor';
   }
   let toque = null;
-  canvas.addEventListener('pointerdown', (ev) => { toque = { x: ev.clientX, y: ev.clientY }; });
-  canvas.addEventListener('pointerup', (ev) => {
-    if (!toque || Math.hypot(ev.clientX - toque.x, ev.clientY - toque.y) > 6) { toque = null; return; }
-    toque = null;
-    const k = teclaEm(ev);
-    if (k && k !== 'visor') aoTecla(k);
-  });
-  canvas.addEventListener('pointermove', (ev) => { if (ev.buttons) return; const k = teclaEm(ev); canvas.style.cursor = k && k !== 'visor' ? 'pointer' : ''; });
+  if (!vr) {                                         // no óculos não há mouse: as teclas se apertam pelo olhar (vr.js)
+    canvas.addEventListener('pointerdown', (ev) => { toque = { x: ev.clientX, y: ev.clientY }; });
+    canvas.addEventListener('pointerup', (ev) => {
+      if (!toque || Math.hypot(ev.clientX - toque.x, ev.clientY - toque.y) > 6) { toque = null; return; }
+      toque = null;
+      const k = teclaEm(ev);
+      if (k && k !== 'visor') aoTecla(k);
+    });
+    canvas.addEventListener('pointermove', (ev) => { if (ev.buttons || esp) return; const k = teclaEm(ev); canvas.style.cursor = k && k !== 'visor' ? 'pointer' : ''; });
+  }
 
   function telas(V) {
     desenharModulo3D(V);
@@ -378,14 +524,25 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
 
   // ---------------------------------------------------------------- quadro
   const v3 = new THREE.Vector3();
+  let ultV = null, ultP = { s: 0, wait: 1 };
   function quadro(dt, t, V, P) {
-    if (tween) {
-      tween.k = Math.min(1, tween.k + dt / 0.9);
-      const e = tween.k < 0.5 ? 4 * tween.k ** 3 : 1 - Math.pow(-2 * tween.k + 2, 3) / 2;
-      camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e);
-      if (tween.k >= 1) tween = null;
+    if (V) { ultV = V; ultP = P; } else { V = ultV; P = ultP; }
+    if (parado || !V) return;
+    if (vr) { /* no óculos a câmera é a cabeça (vr.js) */ }
+    else if (esp) {          // espelho do óculos: a câmera desta tela persegue a cabeça de quem está de óculos (as poses chegam a 15 por segundo)
+      tween = null; const k = Math.min(1, 14 * dt); camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k);
+      if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); }
+    } else {
+      if (tween) {
+        tween.k = Math.min(1, tween.k + dt / 0.9);
+        const e = tween.k < 0.5 ? 4 * tween.k ** 3 : 1 - Math.pow(-2 * tween.k + 2, 3) / 2;
+        camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e);
+        if (tween.k >= 1) tween = null;
+      }
+      controls.update();
     }
-    controls.update();
+    { const p = camera.position, c = GALPAO;       // galpão: só para quem está dentro dele
+      T3.galpao.visible = !!vr || !!esp || (p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1 && p.y < c.y1); }
 
     const dT = G.E - V.nivel, ySurf = G.yb + V.nivel;
     T3.liquid.scale.y = Math.max(0.002, V.nivel);
@@ -426,7 +583,10 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
     }
 
     T3.stream.visible = V.vazao > 0; if (V.vazao > 0) T3.stream.scale.y = Math.max(0.01, ROOF_Y - 0.06 - ySurf);
-    if (V.vazao < 0 && !reduzido) T3.wheel.rotation.z += dt * 2.5;
+    for (const [vv, alvo] of [[T3.valvSaida, V.vazao < 0 ? 1 : 0], [T3.valvEntrada, V.vazao > 0 ? 1 : 0]]) {   // volante gira enquanto a haste sobe ou desce
+      const ant = vv.aberta; vv.aberta += clamp(alvo - vv.aberta, -dt / 1.4, dt / 1.4);
+      vv.haste.position.y = 0.24 + 0.07 * vv.aberta; if (!reduzido) vv.volante.rotation.y += (vv.aberta - ant) * 18;
+    }
     T3.obs.visible = !!V.obstaculo;
 
     // nível indicado e cotas
@@ -438,7 +598,10 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
 
     // sinaleiros: acendem só com o que o CLP manda
     T3.painel.visible = !!V.retorno;
-    for (const s of SINALEIROS) T3.lamp[s.tag].emissiveIntensity = V.clp && V.clp[s.tag] ? 2.2 : 0;
+    for (const s of SINALEIROS) T3.lamp[s.tag].emissiveIntensity = V.clp && V.clp[s.tag] ? 1.0 : 0;
+
+    if (!comSom) for (const o of [T3.cone, T3.foot, T3.dz, T3.dzAnel, T3.ghost, T3.dimE, T3.dimD, T3.dimL, T3.leadL, ...T3.leads, ...T3.down, ...T3.up, ...T3.fal]) o.visible = false;   // "som invisível": como na fábrica
+    if (vr) { vr.quadro(dt, t); return; }          // realidade virtual: quem desenha (um olho de cada vez) é o vr.js
 
     // rótulos
     const fromTop = camera.position.y - controls.target.y > 0.9 * camera.position.distanceTo(controls.target);
@@ -456,8 +619,9 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
     const w = view.clientWidth, h = view.clientHeight;
     renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
     renderer.render(scene, camera);
-    const ir_ = insetEl.getBoundingClientRect(), vr = view.getBoundingClientRect();
-    const iw = ir_.width - 4, ih = ir_.height - 4 - 22, ix = ir_.left - vr.left + 2, iy = h - (ir_.top - vr.top + 2) - ih;
+    if (!insetEl || !labelsEl) return;
+    const ir_ = insetEl.getBoundingClientRect(), vrect = view.getBoundingClientRect();
+    const iw = ir_.width - 4, ih = ir_.height - 4 - 22, ix = ir_.left - vrect.left + 2, iy = h - (ir_.top - vrect.top + 2) - ih;
     if (iw > 20 && ih > 20) {
       camInset.aspect = iw / ih; camInset.updateProjectionMatrix();
       renderer.setScissorTest(true); renderer.setScissor(ix, iy, iw, ih); renderer.setViewport(ix, iy, iw, ih);
@@ -466,7 +630,7 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
       scene.fog = fog; T3.dz.visible = true; renderer.setScissorTest(false);
     }
     // projeta os rótulos
-    const ix0 = ir_.left - vr.left, iy1 = ir_.bottom - vr.top;
+    const ix0 = ir_.left - vrect.left, iy1 = ir_.bottom - vrect.top;
     for (const L of labels) {
       v3.copy(L.pos).project(camera);
       const x = (v3.x * 0.5 + 0.5) * w, y = (-v3.y * 0.5 + 0.5) * h;
@@ -485,5 +649,22 @@ export function criarCena({ view, canvas, labelsEl, insetEl, reduzido = false, a
     const r = canvas.getBoundingClientRect();
     return { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height };
   }
-  return { quadro, telas, ir, posTecla };
+  // ---------------------------------------------------------------- realidade virtual e testes
+  // espelho do óculos: pose = { p: [x, y, z] em metros da cena, q: [x, y, z, w], fov }; null devolve a câmera de antes
+  function espelho(pose) {
+    if (pose && !esp) espVolta = { pos: camera.position.clone(), alvo: controls.target.clone(), fov: camera.fov };
+    if (!pose) { if (esp && espVolta) { camera.position.copy(espVolta.pos); controls.target.copy(espVolta.alvo); camera.fov = espVolta.fov; camera.updateProjectionMatrix(); camera.lookAt(controls.target); } esp = null; controls.enabled = !vr; return; }
+    const novo = !esp; esp = { p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+    controls.enabled = false; if (novo) { camera.position.copy(esp.p); camera.quaternion.copy(esp.q); }
+  }
+  const tres = { THREE, cena: scene, renderer, mundo: scene, paraThree: (p) => new THREE.Vector3(p[0], p[2] || 0, p[1]), deThree: (v) => [v.x, v.z, v.y] };   // pontos em planta: [x, z] em metros
+  return { quadro, telas, ir, posTecla, espelho, tres, canvas,
+    camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }),
+    pronto: () => true,
+    parar(v) { parado = !!v; },
+    /** para os testes e as fotos: com o laço parado, desenha n quadros com o último estado */
+    desenhar(n = 1, ms = 16) { const v0 = parado; parado = false; for (let i = 0; i < n; i++) quadro(ms / 1000, performance.now() / 1000, ultV, ultP); parado = v0; },
+    opcao(nome, on) { if (nome === 'rotulos' && labelsEl) labelsEl.style.display = on ? '' : 'none'; if (nome === 'som') { comSom = !!on; if (comSom) { T3.dimE.visible = T3.dzAnel.visible = T3.dz.visible = true; for (const l of T3.leads) l.visible = true; } } },
+    // o que o vr.js precisa enxergar: visor do transmissor, IHM e as duas válvulas (para mirar com o olhar)
+    pecas: { visor: T3.dispMesh, texVisor: T3.disp.tex, texIhm: T3.ihm.tex, ihm: T3.ihmMesh, valvEntrada: T3.valvEntrada.volante, valvSaida: T3.valvSaida.volante, prensa: T3.prensa, galpao: GALPAO, plat: PLAT } };
 }

@@ -64,8 +64,15 @@ function criarEnderecosOpcionais(log = (m) => console.log(m)) {
       return completar(lo ? await enviar(endereco, lo) : null, lo);
     }
   }
+  /** true se o endereço ficou de fora (o CLP não tem): leituras dele voltam sempre 0/falso. */
+  function semTroca(fc, inicio, endereco) {
+    const tab = TABELA[fc] || `FC${fc}`;
+    if (ausentes[tab] && ausentes[tab].has(endereco)) return true;
+    const lim = limite[`${tab}@${inicio}`];
+    return lim !== undefined && endereco >= lim;
+  }
   const estado = () => ({ limite: { ...limite }, ausentes: Object.fromEntries(Object.entries(ausentes).map(([k, s]) => [k, [...s]])) });
-  return { executar, zerar, estado };
+  return { executar, zerar, estado, semTroca };
 }
 
 module.exports = { criarEnderecosOpcionais, enderecoIlegal };

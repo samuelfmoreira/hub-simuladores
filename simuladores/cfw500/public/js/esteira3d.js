@@ -4,6 +4,8 @@
 // =====================================================================
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MAPA as SEG7 } from './lcd.js';
 
 const L = 4.0;          // comprimento entre tambores (m) — igual ao servidor
 const W = 0.6;          // largura da correia (m)
@@ -12,9 +14,14 @@ const R_TAMBOR = 0.07;
 const PASSO_TEX = 0.25; // comprimento de um "módulo" da textura da correia
 
 let renderer, cena, camera, controles, relogio;
-let grupoEsteira, texCorreia, texRetorno, tamborCab, tamborCauda, ventoinha, pernas = [];
+let grupoEsteira, texCorreia, texRetorno, tamborCab, tamborCauda, pernas = [];
 let feixe1, feixe2, ledS1, ledS2, lampadas, objPreso, eixoAcopl;
 let painelGrupo, telaIHM, texIHM, ledIHM, canvasIHM, aoTocarIHM, apontarIHM, voo = null;
+// motor do STEP (public/assets/motor-inducao.glb), HMI remota do inversor na porta do painel e realidade virtual
+let motorGrupo = null, rotores = [], motorMats = [], motorInterno = [], motorEstaAberto = false, caboMotor = null, inclCabo = null;
+let hmiR = null;                         // { cv, c, tex, ass, grupo }
+let vrOp = null, esp = null, espVolta = null, predio = null, carregou = false, parado = false, containerCena = null;
+const Z_MOTOR = W / 2 + 0.08 + 0.16 + 0.141;   // origem do motor no eixo z do grupo: a face do anel de vedação encosta no redutor
 const raio = new THREE.Raycaster();
 const ponteiro = new THREE.Vector2();
 const VISTA = { pos: new THREE.Vector3(-0.4, 2.1, 3.6), alvo: new THREE.Vector3(2.1, 0.6, -0.2) };
@@ -62,10 +69,16 @@ function rotulo(texto, { cor = '#1f2426', fundo = 'rgba(243,244,241,.92)', escal
 
 const mat = (cor, o = {}) => new THREE.MeshStandardMaterial({ color: cor, roughness: o.r ?? 0.6, metalness: o.m ?? 0.1, ...o.extra });
 
-export function iniciarEsteira(container) {
-  renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
-  renderer.shadowMap.enabled = true;
+/**
+ * @param {HTMLElement} container
+ * @param {{ leve?: boolean, pixelRatio?: number, quadro: (dt: number, t: number) => void }|null} vr  preenchido só pela página do celular
+ *        (realidade virtual): quem desenha é ela, um olho de cada vez; aqui não há mouse nem câmera da tela.
+ */
+export function iniciarEsteira(container, vr = null) {
+  vrOp = vr; containerCena = container;
+  renderer = new THREE.WebGLRenderer({ antialias: !(vr && vr.leve) });
+  renderer.setPixelRatio(vr ? vr.pixelRatio || 1 : Math.min(2, window.devicePixelRatio));
+  renderer.shadowMap.enabled = !(vr && vr.leve);
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.prepend(renderer.domElement);
@@ -81,6 +94,7 @@ export function iniciarEsteira(container) {
   controles.enableDamping = true;
   controles.maxPolarAngle = Math.PI * 0.49;
   controles.minDistance = 0.2; controles.maxDistance = 12;
+  controles.enabled = !vr;
 
   cena.add(new THREE.HemisphereLight('#f4f6f2', '#6f756c', 1.1));
   const sol = new THREE.DirectionalLight('#ffffff', 2.0);
@@ -105,7 +119,9 @@ export function iniciarEsteira(container) {
   construirEsteira();
   if (!canvasIHM) { canvasIHM = document.createElement('canvas'); canvasIHM.width = 1280; canvasIHM.height = 800; }
   construirPainel();
-  ligarToque3D();
+  construirPredio();
+  carregarMotor();
+  if (!vr) ligarToque3D();
 
   relogio = new THREE.Clock();
   const ro = new ResizeObserver(() => redimensionar(container));
@@ -167,30 +183,21 @@ function construirEsteira() {
   const zM = W / 2 + 0.08;
   const redutor = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.16), mat('#5c666d', { m: 0.3 }));
   redutor.position.set(L, -R_TAMBOR, zM + 0.08); redutor.castShadow = true; grupoEsteira.add(redutor);
-  const verdeWEG = mat('#3a6249', { r: 0.45, m: 0.2 });
-  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.3, 32), verdeWEG);
-  motor.rotation.x = Math.PI / 2; motor.position.set(L, -R_TAMBOR, zM + 0.31); motor.castShadow = true; grupoEsteira.add(motor);
-  for (let i = 0; i < 12; i++) { // aletas
-    const a = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.26), verdeWEG);
-    const ang = (i / 12) * Math.PI * 2;
-    a.position.set(L + Math.cos(ang) * 0.1, -R_TAMBOR + Math.sin(ang) * 0.1, zM + 0.31); a.rotation.z = ang; grupoEsteira.add(a);
+  // mesa do motor: chapa sob os pés, dois braços de tubo e mãos-francesas, presos a uma chapa aparafusada na longarina (acompanha a inclinação)
+  const acoPreto = mat('#3b4146', { m: 0.45, r: 0.5 });
+  const yPes = -R_TAMBOR - 0.1;                                              // os pés do motor ficam 100 mm abaixo do eixo
+  const mesa = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.012, 0.3), acoPreto); mesa.position.set(L, yPes - 0.006, Z_MOTOR + 0.02); mesa.castShadow = true; grupoEsteira.add(mesa);
+  const fix = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.3, 0.008), acoPreto); fix.position.set(L, yPes - 0.092, W / 2 + 0.0815); fix.castShadow = true; grupoEsteira.add(fix);
+  for (const s of [-1, 1]) {
+    const braco = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, Z_MOTOR + 0.17 - (W / 2 + 0.085)), acoPreto);
+    braco.position.set(L + s * 0.095, yPes - 0.032, (Z_MOTOR + 0.17 + W / 2 + 0.085) / 2); braco.castShadow = true; grupoEsteira.add(braco);
+    const tri = new THREE.Shape(); tri.moveTo(0, 0); tri.lineTo(0.42, 0); tri.lineTo(0, -0.19); tri.closePath();
+    const mf = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 0.006, bevelEnabled: false }), acoPreto);
+    mf.rotation.y = -Math.PI / 2; mf.position.set(L + s * 0.095 + 0.003, yPes - 0.052, W / 2 + 0.086); mf.castShadow = true; grupoEsteira.add(mf);
+    for (const dz of [-0.07, 0.07]) {                                       // parafusos dos pés
+      const pf = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 6), mat('#8d9295', { m: 0.7 })); pf.position.set(L + s * 0.08, yPes + 0.018, Z_MOTOR + dz); grupoEsteira.add(pf);
+    }
   }
-  const tampa = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 32, 1, true), mat('#2f3335', { side: THREE.DoubleSide }));
-  tampa.rotation.x = Math.PI / 2; tampa.position.set(L, -R_TAMBOR, zM + 0.49); grupoEsteira.add(tampa);
-  ventoinha = new THREE.Group();
-  for (let i = 0; i < 6; i++) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.004), mat(i === 0 ? '#e3b11a' : '#d8dad6'));
-    p.position.x = 0.04; const g = new THREE.Group(); g.rotation.z = (i / 6) * Math.PI * 2; g.add(p); ventoinha.add(g);
-  }
-  ventoinha.position.set(L, -R_TAMBOR, zM + 0.505); grupoEsteira.add(ventoinha);
-  const cxLig = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.1), verdeWEG);
-  cxLig.position.set(L, -R_TAMBOR + 0.12, zM + 0.3); grupoEsteira.add(cxLig);
-  const placa = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.06), new THREE.MeshBasicMaterial({ map: texturaCanvas(240, 120, (c) => {
-    c.fillStyle = '#d9dcd6'; c.fillRect(0, 0, 240, 120); c.fillStyle = '#1d4f9a'; c.font = 'bold 30px sans-serif'; c.fillText('WEG W22', 12, 36);
-    c.fillStyle = '#222'; c.font = '20px sans-serif'; c.fillText('1,5 kW  4 polos', 12, 66); c.fillText('380 V  60 Hz  1710 rpm', 12, 94);
-  }) }));
-  placa.position.set(L + 0.097, -R_TAMBOR, zM + 0.31); placa.rotation.y = Math.PI / 2;
-  grupoEsteira.add(placa);
   eixoAcopl = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 12), mat('#9ba0a2', { m: 0.7 }));
   eixoAcopl.rotation.x = Math.PI / 2; eixoAcopl.position.set(L, -R_TAMBOR, W / 2 + 0.04); grupoEsteira.add(eixoAcopl);
 
@@ -260,6 +267,7 @@ function ajustarPernas(incl) {
     p.scale.y = Math.max(0.1, yTopo);
     p.position.set(x * Math.cos(th), yTopo / 2, p.userData.z);
   }
+  if (motorGrupo && incl !== inclCabo) refazerCabo(incl);
 }
 
 function construirPainel() {
@@ -303,6 +311,19 @@ function construirPainel() {
   ledIHM.position.set(0.128, -0.088, 0.0182); ihm.add(ledIHM);
   ihm.position.set(0, 1.42, zP + 0.0175);
   g.add(ihm);
+
+  // ---------------- HMI remota do CFW500 na porta (o inversor fica dentro do painel) ----------------
+  hmiR = { cv: document.createElement('canvas'), ass: '' }; hmiR.cv.width = HMI_REMOTA.largPx; hmiR.cv.height = HMI_REMOTA.altPx; hmiR.c = hmiR.cv.getContext('2d');
+  hmiR.tex = new THREE.CanvasTexture(hmiR.cv); hmiR.tex.colorSpace = THREE.SRGBColorSpace; hmiR.tex.anisotropy = 8;
+  const gr = new THREE.Group();
+  const corpoR = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.148, 0.02), mat('#1d2023', { r: 0.5, m: 0.1 })); corpoR.castShadow = true; gr.add(corpoR);
+  const faceR = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.14), new THREE.MeshBasicMaterial({ map: hmiR.tex, toneMapped: false })); faceR.position.z = 0.0103; gr.add(faceR);
+  const plaqR = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.018), new THREE.MeshBasicMaterial({ map: texturaCanvas(320, 48, (c) => {
+    c.fillStyle = '#1f2426'; c.fillRect(0, 0, 320, 48); c.fillStyle = '#f1f2ee'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('INVERSOR CFW500 · HMI', 160, 33);
+  }) }));
+  plaqR.position.set(0, 0.092, 0.0005 - 0.008); gr.add(plaqR);
+  gr.position.set(0, 1.13, zP + 0.01); g.add(gr); hmiR.grupo = gr; hmiR.face = faceR;
+  desenharHMIRemota(null, []);
 
   // torre de sinalização
   const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12), mat('#999')); poste.position.set(0.28, 1.96, 0); g.add(poste);
@@ -416,8 +437,9 @@ function malhaCaixa(massa) {
 export function atualizarEsteira(est) {
   snap = est; tSnap = performance.now();
   const pl = est.drive.planta;
-  ajustarPernas(pl.cfg.inclinacao);
   grupoEsteira.rotation.z = (pl.cfg.inclinacao * Math.PI) / 180;
+  ajustarPernas(pl.cfg.inclinacao);
+  if (est.hmi) desenharHMIRemota(est.hmi, est.teclas || est.teclasVR || []);
   objPreso.visible = pl.travada;
 
   // caixas: cria/remove conforme o servidor
@@ -493,16 +515,7 @@ function passoQueda(q) {
   return k >= 1;
 }
 
-function animar() {
-  const dt = Math.min(0.05, relogio.getDelta());
-  if (voo) {
-    const t = Math.min(1, (performance.now() - voo.t0) / 900);
-    const k = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-    camera.position.lerpVectors(voo.p0, voo.p1, k);
-    controles.target.lerpVectors(voo.a0, voo.a1, k);
-    if (t >= 1) voo = null;
-  }
-  controles.update();
+function passo(dt) {
   if (snap) {
     const pl = snap.drive.planta;
     const ext = Math.min(0.12, (performance.now() - tSnap) / 1000);
@@ -512,8 +525,8 @@ function animar() {
     const ang = pl.angTambor + (pl.vel / R_TAMBOR) * ext;
     tamborCab.rotation.y = -ang * (R_TAMBOR / R_TAMBOR); tamborCauda.rotation.y = -ang;
     eixoAcopl.rotation.y = -ang;
-    // ventoinha do motor: velocidade real reduzida 1:12 só para o olho acompanhar o sentido
-    ventoinha.rotation.z -= ((snap.drive.rpm / 60) * 2 * Math.PI / 12) * dt;
+    // rotor e ventilador do motor: velocidade real reduzida 1:12 só para o olho acompanhar o sentido
+    for (const r of rotores) r.rotation.x += ((snap.drive.rpm / 60) * 2 * Math.PI / 12) * dt;
     for (const c of pl.caixas) {
       const m = caixas.get(c.id); if (!m) continue;
       const x = c.x + pl.vel * ext;
@@ -522,11 +535,212 @@ function animar() {
       // o centro da caixa passou do tambor: ela tomba e sai da correia
       if (x >= L + 0.02 && pl.vel > 0) { caixas.delete(c.id); descarregadas.add(c.id); iniciarQueda(m); }
     }
-    // atualizar textura também quando inclinada não muda nada; ok
   }
   for (let i = caindo.length - 1; i >= 0; i--) {
     const q = caindo[i]; q.t += dt;
     if (passoQueda(q)) caindo.splice(i, 1);
   }
+  if (predio) predio.visible = !!vrOp || !!esp;                // o galpão fechado só existe para quem está dentro (óculos ou espelho)
+}
+
+function animar(dtFixo) {
+  const dt = typeof dtFixo === 'number' ? dtFixo : Math.min(0.05, relogio.getDelta());
+  passo(dt);
+  if (vrOp) { vrOp.quadro(dt, performance.now()); return; }    // realidade virtual: quem desenha (um olho de cada vez) é o vr.js
+  if (esp) {                                                    // espelho: a câmera do PC persegue a cabeça de quem está de óculos
+    const k = Math.min(1, 14 * dt);
+    camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k);
+    if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); }
+    renderer.render(cena, camera);
+    return;
+  }
+  if (voo) {
+    const t = Math.min(1, (performance.now() - voo.t0) / 900);
+    const k = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+    camera.position.lerpVectors(voo.p0, voo.p1, k);
+    controles.target.lerpVectors(voo.a0, voo.a1, k);
+    if (t >= 1) voo = null;
+  }
+  controles.update();
   renderer.render(cena, camera);
 }
+
+// ------------------------------------------------------------------
+//  Motor de indução (modelo 3D do professor, convertido do STEP: metros, eixo em X, nós fixo / rotor / interno / rotor_interno)
+// ------------------------------------------------------------------
+function carregarMotor() {
+  new GLTFLoader().load('assets/motor-inducao.glb', (gltf) => {
+    const g = gltf.scene;
+    g.rotation.y = Math.PI / 2;                                  // ponta do eixo (+X do modelo) para o redutor (−z da cena)
+    g.position.set(L, -R_TAMBOR, Z_MOTOR);
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      const interno = /^(interno|rotor_interno)/.test(o.name) || /^(interno|rotor_interno)$/.test(o.parent.name);
+      o.castShadow = !interno; o.receiveShadow = !interno;
+      if (/ferro fundido|chapa pintada/.test(o.material.name)) motorMats.push(o.material);
+    });
+    for (const n of ['rotor', 'rotor_interno']) { const r = g.getObjectByName(n); if (r) rotores.push(r); }
+    for (const n of ['interno', 'rotor_interno']) { const r = g.getObjectByName(n); if (r) { r.visible = false; motorInterno.push(r); } }
+    // placa de identificação: a chapa de alumínio já está no modelo (na lateral da caixa de ligação); aqui só os dizeres
+    const placa = new THREE.Mesh(new THREE.PlaneGeometry(0.056, 0.026), new THREE.MeshBasicMaterial({ map: texturaCanvas(448, 208, (c) => {
+      c.fillStyle = '#d9dcd6'; c.fillRect(0, 0, 448, 208); c.fillStyle = '#1d4f9a'; c.font = 'bold 54px sans-serif'; c.fillText('WEG W22', 18, 62);
+      c.fillStyle = '#222'; c.font = '34px sans-serif'; c.fillText('1,5 kW   4 polos', 18, 116); c.fillText('380 V  60 Hz  1710 rpm', 18, 166);
+    }) }));
+    placa.position.set(0.0496, 0.12, 0); placa.rotation.y = Math.PI / 2; g.add(placa);
+    grupoEsteira.add(g); motorGrupo = g;
+    motorAberto(motorEstaAberto); refazerCabo(snap ? snap.drive.planta.cfg.inclinacao : 0);
+    carregou = true;
+  }, undefined, (e) => { console.error('motor 3D não carregou:', e); carregou = true; });
+}
+
+/** "Motor aberto" (recurso de aula): a carcaça e a tampa defletora ficam translúcidas e aparecem o estator, as bobinas, os rolamentos e a gaiola girando */
+export function motorAberto(on) {
+  motorEstaAberto = !!on;
+  for (const m of motorMats) { m.transparent = motorEstaAberto; m.opacity = motorEstaAberto ? 0.16 : 1; m.depthWrite = !motorEstaAberto; m.needsUpdate = true; }
+  for (const o of motorInterno) o.visible = motorEstaAberto;
+}
+
+// cabo do motor: eletroduto flexível do prensa-cabo até a caixa de passagem no piso (refeito quando a inclinação muda) e canaleta de piso até o painel
+function refazerCabo(incl) {
+  inclCabo = incl;
+  if (!motorGrupo) return;
+  grupoEsteira.updateMatrixWorld(true);
+  const p0 = motorGrupo.localToWorld(new THREE.Vector3(0, 0.12, 0.076));
+  const fim = new THREE.Vector3(L + 0.45, 0.085, Z_MOTOR + 0.06);
+  const curva = new THREE.CatmullRomCurve3([p0, p0.clone().add(new THREE.Vector3(0.09, -0.015, 0)), new THREE.Vector3((p0.x + fim.x) / 2 + 0.12, Math.max(0.3, p0.y * 0.5), fim.z), fim.clone().setY(0.22), fim]);
+  const geo = new THREE.TubeGeometry(curva, 36, 0.0115, 8);
+  if (caboMotor) { caboMotor.geometry.dispose(); caboMotor.geometry = geo; return; }
+  caboMotor = new THREE.Mesh(geo, mat('#2b2f33', { r: 0.6, m: 0.2 })); caboMotor.castShadow = true; cena.add(caboMotor);
+  const alu = mat('#b9bec2', { m: 0.6, r: 0.4 }), zFim = -1.9, xPainel = 1.82;
+  const cx = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.13), alu); cx.position.set(fim.x, 0.045, fim.z); cx.castShadow = true; cena.add(cx);
+  const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, fim.z - zFim + 0.09), alu); c1.position.set(fim.x, 0.0125, (fim.z + zFim) / 2); c1.receiveShadow = true; cena.add(c1);
+  const c2 = new THREE.Mesh(new THREE.BoxGeometry(fim.x - xPainel + 0.09, 0.025, 0.09), alu); c2.position.set((fim.x + xPainel) / 2, 0.0125, zFim); c2.receiveShadow = true; cena.add(c2);
+  const sub = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(xPainel, 0.02, zFim), new THREE.Vector3(xPainel - 0.02, 0.06, zFim - 0.1), new THREE.Vector3(1.75, 0.06, -2.1), new THREE.Vector3(1.69, 0.06, -2.135)]), 16, 0.0115, 8), mat('#2b2f33', { r: 0.6, m: 0.2 }));
+  cena.add(sub);
+}
+
+// ------------------------------------------------------------------
+//  HMI remota do CFW500 (na porta do painel): visor de 7 segmentos e as nove teclas, desenhados num canvas
+// ------------------------------------------------------------------
+export const HMI_REMOTA = { largPx: 360, altPx: 560, teclas: [
+  { k: 'back', x: 24, y: 236, w: 92, h: 84, txt: ['BACK', 'ESC'] }, { k: 'up', x: 134, y: 228, w: 92, h: 46, txt: ['▲'] }, { k: 'down', x: 134, y: 282, w: 92, h: 46, txt: ['▼'] }, { k: 'enter', x: 244, y: 236, w: 92, h: 84, txt: ['MENU', 'ENTER'] },
+  { k: 'giro', x: 24, y: 344, w: 92, h: 66, txt: ['↻'] }, { k: 'locrem', x: 134, y: 344, w: 92, h: 66, txt: ['LOC', 'REM'] }, { k: 'jog', x: 244, y: 344, w: 92, h: 66, txt: ['JOG'] },
+  { k: 'stop', x: 40, y: 432, w: 124, h: 100, txt: ['O'] }, { k: 'start', x: 196, y: 432, w: 124, h: 100, txt: ['I'] }] };
+function seg7(c, txt, xDir, y, w, h, t, cor, fundo) {
+  const cel = []; for (const ch of String(txt)) { if ((ch === '.' || ch === ',') && cel.length) cel[cel.length - 1].p = true; else cel.push({ ch, p: false }); }
+  let x = xDir - cel.length * (w + t * 1.6);
+  for (const { ch, p } of cel) {
+    const on = SEG7[ch] !== undefined ? SEG7[ch] : (SEG7[String(ch).toUpperCase()] || '');
+    const seg = { a: [t, 0, w - 2 * t, t], g: [t, h / 2 - t / 2, w - 2 * t, t], d: [t, h - t, w - 2 * t, t], f: [0, t, t, h / 2 - 1.5 * t], b: [w - t, t, t, h / 2 - 1.5 * t], e: [0, h / 2 + t / 2, t, h / 2 - 1.5 * t], c: [w - t, h / 2 + t / 2, t, h / 2 - 1.5 * t] };
+    for (const [s, r] of Object.entries(seg)) { c.fillStyle = on.includes(s) ? cor : fundo; c.fillRect(x + r[0], y + r[1], r[2], r[3]); }
+    c.fillStyle = p ? cor : fundo; c.fillRect(x + w + t * 0.3, y + h - t, t, t);
+    x += w + t * 1.6;
+  }
+}
+function desenharHMIRemota(h, apertadas) {
+  if (!hmiR) return;
+  const pisca = h && h.piscar ? Math.floor(performance.now() / 350) % 2 : 0;
+  const ass = h ? [h.ligado, h.backlight, h.principal, h.secundario, h.unidade, Math.round((h.barra || 0) * 10), h.loc, h.rem, h.run, h.conf, h.sub, h.giro, h.menu, pisca, (apertadas || []).join()].join('|') : 'sem';
+  if (ass === hmiR.ass) return; hmiR.ass = ass;
+  const c = hmiR.c, W2 = HMI_REMOTA.largPx, H2 = HMI_REMOTA.altPx;
+  c.fillStyle = '#22262a'; c.fillRect(0, 0, W2, H2);
+  c.fillStyle = '#0d5ea8'; c.fillRect(0, 0, W2, 12); c.fillStyle = '#e9ecee'; c.font = 'bold 15px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  // visor
+  const lig = !!(h && h.ligado), fundo = !lig ? '#3b423c' : h.backlight ? '#c9d6b4' : '#9aa58c', apag = !lig ? '#3b423c' : h.backlight ? '#bccaa7' : '#8f9a82', tinta = '#1d2420';
+  c.fillStyle = '#0b0d0e'; c.fillRect(18, 22, W2 - 36, 196); c.fillStyle = fundo; c.fillRect(24, 28, W2 - 48, 184);
+  if (lig) {
+    c.fillStyle = tinta; c.font = 'bold 13px sans-serif';
+    const flags = [['LOC', h.loc], ['REM', h.rem], ['CONF', h.conf], ['SUB', h.sub], ['RUN', h.run]]; let fx = 32;
+    for (const [n, on] of flags) { c.fillStyle = on || h.boot ? tinta : apag; c.fillText(n, fx, 46); fx += c.measureText(n).width + 12; }
+    c.fillStyle = h.run || h.boot || h.giroAtivo ? tinta : apag; c.fillText(h.giro === 'AH' ? '↺' : '↻', fx + 2, 46);
+    seg7(c, h.secundario || '', W2 - 36, 54, 15, 30, 3.4, tinta, apag);
+    if (!pisca) seg7(c, h.principal || '', W2 - 70, 96, 34, 72, 7, tinta, apag);
+    c.fillStyle = tinta; c.font = 'bold 20px sans-serif'; c.textAlign = 'right'; c.fillText(h.unidade || '', W2 - 30, 168); c.textAlign = 'left';
+    const nb = Math.round((h.barra || 0) * 10); for (let i = 0; i < 10; i++) { c.fillStyle = i < nb ? tinta : apag; c.fillRect(34 + i * 29.5, 186, 24, 14); }
+  }
+  // teclas
+  for (const k of HMI_REMOTA.teclas) {
+    const ap = (apertadas || []).includes(k.k), verm = ['giro', 'locrem', 'jog'].includes(k.k);
+    c.fillStyle = k.k === 'start' ? (ap ? '#7dffa0' : '#2e9e4a') : k.k === 'stop' ? (ap ? '#ff9d94' : '#cf2e2e') : ap ? '#f4f6f8' : verm ? '#5b6168' : '#474d53';
+    c.beginPath(); c.roundRect(k.x, k.y, k.w, k.h, 10); c.fill(); c.lineWidth = 2; c.strokeStyle = '#0b0d0e'; c.stroke();
+    c.fillStyle = ap && !['start', 'stop'].includes(k.k) ? '#111' : '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `bold ${k.txt.length > 1 ? 19 : ['stop', 'start'].includes(k.k) ? 50 : 30}px sans-serif`;
+    k.txt.forEach((l, i) => c.fillText(l, k.x + k.w / 2, k.y + k.h / 2 + (i - (k.txt.length - 1) / 2) * 22));
+  }
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  hmiR.tex.needsUpdate = true;
+}
+
+// ------------------------------------------------------------------
+//  Galpão fechado: só aparece para quem está dentro (óculos ou espelho). A tela do PC continua com a vista aberta de sempre.
+// ------------------------------------------------------------------
+function construirPredio() {
+  const g = new THREE.Group(); g.visible = false; predio = g; cena.add(g);
+  const X0 = -5, X1 = 11, Z0 = -4.6, Z1 = 6.6, H = 5.2, CX = (X0 + X1) / 2, CZ = (Z0 + Z1) / 2;
+  const telha = texturaCanvas(64, 64, (c, w, h) => { const gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#c3c8c4'); gr.addColorStop(0.5, '#e4e7e3'); gr.addColorStop(1, '#c3c8c4'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  telha.wrapS = telha.wrapT = THREE.RepeatWrapping;
+  const bloco = texturaCanvas(128, 64, (c, w, h) => { c.fillStyle = '#b3b6ae'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9a9d95'; c.lineWidth = 2; for (const y of [0, 32]) { c.strokeRect(y ? -64 : 0, y, 128, 32); c.strokeRect(y ? 64 : 128, y, 128, 32); } });
+  bloco.wrapS = bloco.wrapT = THREE.RepeatWrapping;
+  const parede = (larg, x, z, ry) => {
+    const tb = bloco.clone(); tb.needsUpdate = true; tb.repeat.set(larg / 0.8, 1.4 / 0.4);
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(larg, 1.4), new THREE.MeshStandardMaterial({ map: tb, roughness: 0.95 })); b.position.set(x, 0.7, z); b.rotation.y = ry; g.add(b);
+    const tt = telha.clone(); tt.needsUpdate = true; tt.repeat.set(larg / 0.25, 1);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, H - 1.4), new THREE.MeshStandardMaterial({ map: tt, roughness: 0.7, metalness: 0.25 })); m.position.set(x, 1.4 + (H - 1.4) / 2, z); m.rotation.y = ry; g.add(m);
+  };
+  parede(X1 - X0, CX, Z0, 0); parede(X1 - X0, CX, Z1, Math.PI); parede(Z1 - Z0, X0, CZ, Math.PI / 2); parede(Z1 - Z0, X1, CZ, -Math.PI / 2);
+  const tc = telha.clone(); tc.needsUpdate = true; tc.repeat.set((X1 - X0) / 0.25, 1);
+  const teto = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: tc, roughness: 0.75, metalness: 0.2, side: THREE.DoubleSide })); teto.rotation.x = Math.PI / 2; teto.position.set(CX, H, CZ); g.add(teto);
+  const aco = mat('#6d7479', { m: 0.5, r: 0.5 });
+  for (const x of [X0 + 0.12, CX, X1 - 0.12]) for (const z of [Z0 + 0.12, Z1 - 0.12]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, H, 0.22), aco); p.position.set(x, H / 2, z); g.add(p); }
+  for (const x of [X0 + 0.12, CX, X1 - 0.12]) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, Z1 - Z0), aco); v.position.set(x, H - 0.19, CZ); g.add(v); }
+  for (let z = Z0 + 0.9; z < Z1; z += 1.6) { const t = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0, 0.08, 0.06), aco); t.position.set(CX, H - 0.05, z); g.add(t); }
+  // luminárias pendentes
+  const corpoL = mat('#2f3335', { r: 0.5 }), luz = new THREE.MeshBasicMaterial({ color: '#fff7e0' });
+  for (const x of [-1, 3, 7]) for (const z of [-1.8, 2.6]) {
+    const h1 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 6), corpoL); h1.position.set(x, H - 0.5, z); g.add(h1);
+    const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.24, 0.2, 20, 1, true), new THREE.MeshStandardMaterial({ color: '#3a3f42', side: THREE.DoubleSide, roughness: 0.5 })); c1.position.set(x, H - 1.05, z); g.add(c1);
+    const l1 = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20), luz); l1.rotation.x = Math.PI / 2; l1.position.set(x, H - 1.13, z); g.add(l1);
+  }
+  // portão de enrolar (parede do lado da alimentação) e porta de pedestres com a placa de saída (parede do fundo)
+  const tp = telha.clone(); tp.needsUpdate = true; tp.rotation = Math.PI / 2; tp.repeat.set(3.6 / 0.12, 1);
+  const portao = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshStandardMaterial({ map: tp, roughness: 0.6, metalness: 0.4, color: '#aeb4b6' })); portao.rotation.y = Math.PI / 2; portao.position.set(X0 + 0.02, 1.8, 3.2); g.add(portao);
+  for (const [w, h, y, z] of [[0.1, 3.7, 1.85, 1.35], [0.1, 3.7, 1.85, 5.05], [0.3, 0.3, 3.75, 3.2]]) { const q = new THREE.Mesh(new THREE.BoxGeometry(0.08, h, h > 1 ? w : 3.9), aco); q.position.set(X0 + 0.05, y, z); g.add(q); }
+  const porta = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.1, 0.05), mat('#56707f', { r: 0.6 })); porta.position.set(7.6, 1.05, Z0 + 0.03); g.add(porta);
+  const macaneta = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.05), mat('#c8ccce', { m: 0.7 })); macaneta.position.set(7.25, 1.05, Z0 + 0.08); g.add(macaneta);
+  const saida = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.18), new THREE.MeshBasicMaterial({ map: texturaCanvas(250, 90, (c) => { c.fillStyle = '#12803a'; c.fillRect(0, 0, 250, 90); c.fillStyle = '#fff'; c.font = 'bold 54px sans-serif'; c.textAlign = 'center'; c.fillText('SAÍDA', 125, 64); }) }));
+  saida.position.set(7.6, 2.36, Z0 + 0.03); g.add(saida);
+}
+
+// ------------------------------------------------------------------
+//  Realidade virtual: o que a página do celular (vr.js) e o espelho da tela do PC usam
+// ------------------------------------------------------------------
+export const cenaVR = {
+  /** a cena acabou de carregar (motor incluído)? */
+  pronto: () => carregou,
+  /** pausa ou retoma o laço de desenho, e avança n quadros de ms milissegundos (só para teste e foto) */
+  parar(sim) { parado = !!sim; renderer.setAnimationLoop(sim ? null : animar); },
+  desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) animar(ms / 1000); },
+  camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }),
+  /** o mesmo three.js da cena, para o vr.js criar câmeras, painel e etiquetas; pontos de planta [x, z] (metros) viram Vector3 */
+  get tres() { return { THREE, cena, renderer, mundo: cena, paraThree: (p) => new THREE.Vector3(p[0], p[2] || 0, p[1]), deThree: (v) => [v.x, v.z, v.y] }; },
+  /** espelho do óculos: pose = { p: [x, y, z], q: [x, y, z, w], fov }; null devolve a câmera de antes */
+  espelho(pose) {
+    if (pose && !esp) espVolta = { pos: camera.position.clone(), alvo: controles.target.clone() };
+    if (!pose) {
+      if (esp && espVolta) { camera.position.copy(espVolta.pos); controles.target.copy(espVolta.alvo); redimensionar(containerCena); }
+      esp = null; controles.enabled = !vrOp; return;
+    }
+    const novo = !esp;
+    esp = { p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+    controles.enabled = false; voo = null;
+    if (novo) { camera.position.copy(esp.p); camera.quaternion.copy(esp.q); }
+  },
+  motorAberto, get aberto() { return motorEstaAberto; },
+  /** onde ficam, no mundo, as coisas em que o óculos mexe ou que ele amplia (metros) */
+  geo() {
+    cena.updateMatrixWorld(true);
+    const w = (o, v = new THREE.Vector3()) => o.localToWorld(v).toArray();
+    return { L, W, ALT, ihm: w(telaIHM), hmi: w(hmiR.face), frentePainel: new THREE.Vector3(0, 0, 1).applyQuaternion(painelGrupo.getWorldQuaternion(new THREE.Quaternion())).toArray(),
+      motor: motorGrupo ? w(motorGrupo) : [L, ALT - R_TAMBOR, Z_MOTOR], entrada: w(grupoEsteira, new THREE.Vector3(0.2, 0.02, 0)), texIHM, texHMI: hmiR.tex };
+  },
+};

@@ -11,7 +11,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <header class="g-top">
   <div class="g-brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4h20v4H6zM8 8h16v16a8 8 0 0 1-16 0z"/></svg>
-    <div><h1>Guia passo a passo</h1><p>Estação de bombeamento · CODESYS / Altus XP325 · Modbus TCP, OPC UA, OPC DA · versão 0.12.1</p></div>
+    <div><h1>Guia passo a passo</h1><p>Estação de bombeamento · CODESYS / Altus XP325 · Modbus TCP, OPC UA, OPC DA · versão 0.13.0.1</p></div>
   </div>
   <div class="g-actions">
     <a href="diagrama.html">Diagrama de ligação</a>
@@ -34,6 +34,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <li><a href="#laboratório-de-histerese">Laboratório de histerese</a></li>
 <li><a href="#instrutor">Instrutor</a></li>
 <li><a href="#trilha-de-exercícios">Trilha de exercícios</a></li>
+<li><a href="#realidade-virtual-no-celular">Realidade virtual no celular</a></li>
 <li><a href="#instalar-iniciar-e-atualizar">Instalar, iniciar e atualizar</a></li>
 <li><a href="#problemas-comuns">Problemas comuns</a></li>
   </ol></nav>
@@ -605,8 +606,12 @@ GVL_SIMULADOR.IHM_Nivel_SP_Real := INT_TO_REAL(GVL_SIMULADOR.IHM_Setpoint) / 100
 <h2 id="interligar">Interligar</h2>
 <h3 id="modbus-tcp-codesys-control-win-ou-xp325-o-caminho-principal">Modbus TCP (CODESYS Control Win ou XP325) — o caminho principal</h3>
 <ol>
-<li>No CODESYS: dispositivo → <em>Add Device</em> → <strong>Ethernet</strong> → <em>Add Device</em> → <strong>Modbus TCP Slave Device</strong>. Na configuração: porta <strong>502</strong>, Unit ID <strong>1</strong>, <strong>Holding Registers 4, Input Registers 3, Coils 9, Discrete Inputs 6</strong> — é o que a estação usa por completo.
-<blockquote><p><strong>Não é obrigatório criar todos os endereços.</strong> Se o CLP tiver menos coils, entradas ou registradores do que o simulador usa (ou nenhum de uma área), o simulador troca só os que existem: os outros ficam em 0 (desligado) e o log avisa uma vez, por exemplo <em>"O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3"</em>. A conexão continua. Crie só o que o seu programa usa.</p></blockquote></li>
+<li>No CODESYS: dispositivo → <em>Add Device</em> → <strong>Ethernet</strong> → <em>Add Device</em> → <strong>Modbus TCP Slave Device</strong>. Na configuração: porta <strong>502</strong>, Unit ID <strong>1</strong>, <strong>Holding Registers 4, Input Registers 3, Coils 9, Discrete Inputs 6</strong> — é o que a estação usa por completo.</li>
+</ol>
+<blockquote>
+<p><strong>Não é obrigatório criar todos os endereços.</strong> Se o CLP tiver menos coils, entradas ou registradores do que o simulador usa (ou nenhum de uma área), o simulador troca só os que existem: os outros ficam em 0 (desligado) e o log avisa uma vez, por exemplo <em>"O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3"</em>. A conexão continua. Crie só o que o seu programa usa.</p>
+</blockquote>
+<ol start="2">
 <li>Crie a lista de variáveis globais <strong><code>GVL_SIMULADOR</code></strong> e cole o conteúdo de <code>mastertool/GVL_SIMULADOR.st</code> (as 22 variáveis da tabela, sem <code>AT</code>, mais a interna <code>IHM_Nivel_SP_Real</code>).</li>
 <li>Abra a aba <strong>Modbus TCP Slave Device I/O Mapping</strong> e ligue cada canal à sua variável: duplo clique na coluna <em>Variable</em> → botão <code>…</code> → <code>Application.GVL_SIMULADOR.&lt;nome&gt;</code>. A ordem é a da tabela: Holding Registers[0..3] = <code>LT01_Bruto</code>, <code>HB_Sim</code>, <code>IHM_Velocidade</code>, <code>IHM_Setpoint</code>; Input Registers[0..2] = <code>Ref_Bruto</code>, <code>HB_CLP</code>, <code>IHM_Nivel</code>; Coils[0].Bit0..7 e Coils[1].Bit0 = <code>S1_Liga</code> … <code>LSLL</code>; Discrete Inputs[0].Bit0..5 = <code>H1</code> … <code>Inv_Reset</code>. O ícone de cada linha tem que ser o de "variável existente" (sem estrela amarela) e o endereço fica riscado — é o normal. Deixe <strong>Always update variables</strong> ativado.</li>
 <li>Crie o programa <code>PRG_TQ01</code> com o conteúdo de <code>mastertool/PRG_TQ01_GVL_SIMULADOR.st</code> e chame-o na <strong>MainTask</strong>.</li>
@@ -622,7 +627,7 @@ GVL_SIMULADOR.IHM_Nivel_SP_Real := INT_TO_REAL(GVL_SIMULADOR.IHM_Setpoint) / 100
 <p><em>Ligar CLP de demonstração</em> sobe um CLP falso (Modbus ou OPC UA) com os exercícios 1, 3 e 4 resolvidos — para conhecer o processo antes de programar.</p>
 <h2 id="a-tela">A tela</h2>
 <ul>
-<li><strong>Estação (3D e sinótico):</strong> arraste para girar, rolagem para zoom. O quadro é uma coluna de comando de 2 m com os dispositivos na zona de operação (botoeiras a 0,86 m, cogumelo e seletor a 1,10 m, sinaleiros a 1,33 m, IHM de 10" a 1,62 m). Botoeiras e sinaleiros são de 22 mm em tamanho real, então aproxime a câmera (preset <em>Quadro</em> ou rolagem) para operar; segure as botoeiras, clique no seletor e no cogumelo; clique no volante da HV-01 para abrir e fechar o consumo. Os eletrodutos no piso levam os sinais do quadro ao motor, ao LT-01 e às boias.</li>
+<li><strong>Estação (3D e sinótico):</strong> arraste para girar, rolagem para zoom. A cena está em <strong>escala real</strong> (1 unidade = 1 m): a motobomba B-01 e a tubulação têm o tamanho que teriam na casa de bombas, por isso parecem pequenas na <em>Visão geral</em>; use os presets <em>Bomba</em>, <em>Tanque</em> e <em>Quadro</em> para chegar perto. O motor da B-01 é o desenho do motor de indução de gaiola (carcaça 100) convertido do arquivo STEP, em 1:1, com o eixo e o ventilador girando. O quadro é uma coluna de comando de 2 m com os dispositivos na zona de operação (botoeiras a 0,86 m, cogumelo e seletor a 1,10 m, sinaleiros a 1,33 m, IHM de 10" a 1,62 m). Botoeiras e sinaleiros são de 22 mm em tamanho real, então aproxime a câmera (preset <em>Quadro</em> ou rolagem) para operar; segure as botoeiras, clique no seletor e no cogumelo; clique no volante da HV-01 para abrir e fechar o consumo. Os eletrodutos no piso levam os sinais do quadro ao motor, ao LT-01 e às boias.</li>
 <li><strong>Medidores:</strong> coluna de nível com as marcas HH e LL (a entrada) e indicador de frequência do inversor (a saída, com a faixa vermelha abaixo de 36 Hz onde não entra água); tendência de 5 min com nível, referência, Hz, entrada e consumo.</li>
 <li><strong>Som:</strong> a sirene <code>H4</code> toca de verdade (tom bitonal). O navegador só libera áudio depois do primeiro clique na página — o botão <strong>🔈/🔊/🔇</strong> no topo mostra o estado e liga/desliga o som.</li>
 <li><strong>Painel de operação:</strong> a porta do quadro em 2D, igual à 3D, com a IHM do operador montada acima das botoeiras.</li>
@@ -636,6 +641,38 @@ GVL_SIMULADOR.IHM_Nivel_SP_Real := INT_TO_REAL(GVL_SIMULADOR.IHM_Setpoint) / 100
 <p><img alt="Painel de operação" src="guia/tela-painel.png" />
 <img alt="Quadro elétrico" src="guia/tela-quadro-eletrico.png" />
 <img alt="Diagrama de ligação ao vivo" src="guia/tela-diagrama.png" /></p>
+<h3 id="o-que-é-fiel-e-o-que-foi-proporcionado-no-3d">O que é fiel e o que foi proporcionado no 3D</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>De onde veio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Motor da B-01</td>
+<td>desenho do motor de indução de gaiola (arquivo STEP), em escala 1:1; a placa mostra os dados que o simulador usa (1,5 kW, 4,3 A, 1710 rpm, 60 Hz)</td>
+</tr>
+<tr>
+<td>Tanque TQ-01, régua, coluna de comando, botoeiras e sinaleiros de 22 mm, IHM de 10"</td>
+<td>medidas do próprio simulador (2 m², 3 m; coluna de 2 m)</td>
+</tr>
+<tr>
+<td>Bomba centrífuga, base, acoplamento e protetor</td>
+<td>proporcionados para o motor de 1,5 kW, sem catálogo de fabricante: são <strong>interpretação</strong></td>
+</tr>
+<tr>
+<td>Tubulação</td>
+<td>sucção DN80 e recalque DN65, diâmetros de <strong>exemplo</strong> para a vazão de ~20 m³/h</td>
+</tr>
+<tr>
+<td>Galpão, suportes, eletrodutos, escada com gaiola, guarda-corpo, ralos</td>
+<td>ambientação: não entram na física</td>
+</tr>
+</tbody>
+</table></div>
+<p>A rotação do eixo na tela é uma rotação visual (mais lenta que a real), para dar para ver girando.</p>
 <h2 id="laboratório-de-histerese">Laboratório de histerese</h2>
 <p><img alt="Laboratório de histerese" src="guia/laboratorio-histerese.png" /></p>
 <p>O botão <strong>Laboratório de histerese</strong>, no topo da tela, abre uma página para mostrar ao aluno por que todo liga-desliga precisa de banda morta.</p>
@@ -656,11 +693,181 @@ GVL_SIMULADOR.IHM_Nivel_SP_Real := INT_TO_REAL(GVL_SIMULADOR.IHM_Setpoint) / 100
 <li><strong>Controle proporcional e PID de nível pela velocidade.</strong> Setpoint vindo da IHM (<code>IHM_Setpoint</code>); saída limitada a 0–100 %; comece com <code>ref = 60 + Kp × (SP − PV)</code> e observe o erro em regime, depois adicione a integral (bloco PID do CODESYS/MasterTool). Aprovação: com o perfil de consumo automático, o nível fica a ±10 cm do setpoint e a bomba não para e liga toda hora.</li>
 <li><strong>Proteções.</strong> Bomba sem vazão (referência abaixo de 36 Hz por mais de 20 s em automático), LSLL, falha do inversor, perda de comunicação. Aprovação: cada falha injetada para a bomba, acende H3 e mostra a causa.</li>
 </ol>
+<h2 id="realidade-virtual-no-celular">Realidade virtual no celular</h2>
+<p>Com um celular e um óculos simples (tipo VR Box), você entra na estação: a mesma cena da tela, se mexendo ao vivo, com o nível, a bomba e as vazões em tempo real. Pelo óculos dá para <strong>operar o painel, ajustar a IHM e abrir ou fechar a HV-01</strong>, só olhando.</p>
+<p><img alt="Janela do QR Code na tela do PC" src="guia/vr-janela-qr.jpg" /></p>
+<h3 id="o-que-precisa">O que precisa</h3>
+<ul>
+<li>um celular com giroscópio, no <strong>mesmo Wi-Fi</strong> do PC do simulador;</li>
+<li>um óculos de encaixar o celular (tipo VR Box ou Cardboard);</li>
+<li>controle Bluetooth é <strong>opcional</strong>: tudo funciona só com o olhar.</li>
+</ul>
+<h3 id="como-entrar">Como entrar</h3>
+<ol>
+<li>Na tela do simulador, na barra da vista 3D, clique em <strong>Realidade virtual</strong>. Abre a janela com o QR Code.</li>
+<li>Escolha <strong>como a pessoa vai comandar</strong>: <em>Pelo olhar, sem controle</em> (padrão) ou <em>Pelo controle Bluetooth</em>.</li>
+<li>Aponte a câmera do celular para o <strong>QR Code</strong> e abra o endereço (começa com <code>https://</code> e termina na porta <strong>8050</strong>).</li>
+<li>O celular avisa que <strong>a conexão não é particular</strong>. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: <strong>Avançado</strong> → <strong>Continuar</strong>. No iPhone: <strong>Mostrar detalhes</strong> → <strong>visitar este site</strong>. O aviso aparece uma vez.</li>
+<li>Toque em <strong>Entrar com o óculos</strong>. No iPhone, permita <strong>Movimento e orientação</strong> quando perguntar.</li>
+<li>Deite o celular, encaixe no óculos e olhe em volta: a cena acompanha a cabeça.</li>
+</ol>
+<p>Sem óculos também funciona: <strong>Ver sem óculos</strong> mostra um olho só, e a janela tem o atalho <em>Abrir a prévia neste computador</em>.</p>
+<p><img alt="Tela de preparo no celular" src="guia/vr-preparo.jpg" />
+<img alt="Dentro do óculos: uma imagem para cada olho" src="guia/vr-dois-olhos.jpg" /></p>
+<h3 id="o-menu-do-olhar-sem-controle">O menu do olhar (sem controle)</h3>
+<p>Olhe para os <strong>seus pés</strong>: aparece um menu. Fique olhando um botão por <strong>1 segundo</strong> para escolher. Olhar reto para baixo não escolhe nada (o meio é um vão).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Botão</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Próximo ponto</td>
+<td>leva ao próximo ponto de observação</td>
+</tr>
+<tr>
+<td>Painel</td>
+<td>liga ou oculta o painel de informações (fica à sua esquerda; começa oculto)</td>
+</tr>
+<tr>
+<td>Andar / Parar</td>
+<td>anda para onde você olha, até escolher Parar</td>
+</tr>
+<tr>
+<td>Recentrar</td>
+<td>volta a olhar para o centro do ponto</td>
+</tr>
+<tr>
+<td>Etiquetas</td>
+<td>liga ou oculta as etiquetas do TQ-01, da B-01, da HV-01 e do LT-01</td>
+</tr>
+<tr>
+<td>Setas</td>
+<td>liga ou oculta as setas de fluxo na tubulação</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Menu do olhar" src="guia/vr-menu.jpg" /></p>
+<h3 id="com-o-controle-bluetooth">Com o controle Bluetooth</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Comando</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Joystick</td>
+<td>anda na direção do olhar; para os lados, gira aos saltos de 30°</td>
+</tr>
+<tr>
+<td>A</td>
+<td>próximo ponto</td>
+</tr>
+<tr>
+<td>B</td>
+<td>painel de informações</td>
+</tr>
+<tr>
+<td>C</td>
+<td>aciona na hora o que está na mira</td>
+</tr>
+<tr>
+<td>D</td>
+<td>recentrar</td>
+</tr>
+</tbody>
+</table></div>
+<p>O mapeamento depende do controle: nos <em>Ajustes do óculos e do controle</em> da página do celular há um diagnóstico que mostra o que o seu controle manda.</p>
+<h3 id="para-mexer-na-estação">Para mexer na estação</h3>
+<ol>
+<li>Vá ao ponto <strong>Painel de operação</strong> ou <strong>Válvula HV-01</strong> (botão <em>Próximo ponto</em>).</li>
+<li>No painel, olhe para o comando: <strong>Liga B-01 (S1)</strong>, <strong>Desliga B-01 (S2)</strong>, <strong>Reset (S3)</strong>, <strong>Emergência (S0)</strong>, <strong>seletor S4</strong> ou a manopla do <strong>disjuntor Q1</strong>. Uma etiqueta verde diz o que será acionado.</li>
+<li>Fique olhando por <strong>0,9 segundo</strong>: a mira fecha um anel verde e o comando acontece. Destravar a emergência leva 0,5 segundo.</li>
+<li>Em volta da <strong>IHM</strong> aparecem a tela ampliada e quatro botões: <strong>Veloc. −10 %</strong>, <strong>Veloc. +10 %</strong>, <strong>SP −10 cm</strong> e <strong>SP +10 cm</strong>.</li>
+<li>Na <strong>HV-01</strong> aparecem <strong>Fechar −20 %</strong> e <strong>Abrir +20 %</strong>, com a abertura atual no meio.</li>
+<li>Para repetir o mesmo comando, tire o olhar e volte.</li>
+</ol>
+<p><img alt="Painel de operação visto do óculos, com a IHM ampliada" src="guia/vr-painel.jpg" />
+<img alt="Válvula HV-01 vista do óculos" src="guia/vr-hv01.jpg" /></p>
+<p>Pelo óculos só se comanda isso. As botoeiras S1, S2 e S3 são soltas pelo próprio simulador depois de 0,6 s. Tudo o que o óculos fizer aparece no registro da tela do PC com o prefixo <strong>Óculos:</strong>. Na janela do QR Code, a caixa <strong>O que o óculos pode fazer</strong> desliga a interação na hora: desmarcada, quem está de óculos só observa.</p>
+<p>Na estação de verdade, o operador não desliga o Q1 nem mexe no painel sem ver o entorno. Aqui é treino: de óculos a pessoa não enxerga a sala, então combine antes quem está no comando.</p>
+<h3 id="pontos-de-observação">Pontos de observação</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nº</th>
+<th>Ponto</th>
+<th>Altura dos olhos</th>
+<th>Dá para mexer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Entrada do galpão, visão geral</td>
+<td>a do ajuste (1,65 m)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Painel de operação</td>
+<td>a do ajuste (1,65 m)</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Motobomba B-01</td>
+<td>a do ajuste (1,65 m)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Válvula HV-01</td>
+<td>1,45 m</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Tanque TQ-01, visor de nível</td>
+<td>a do ajuste (1,65 m)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Reservatório, visto de cima</td>
+<td>3,7 m</td>
+<td>—</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Teto do tanque, junto ao LT-01</td>
+<td>5,22 m</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>No ponto da HV-01 os olhos ficam a 1,45 m (como quem se inclina sobre a válvula). Nos pontos do alto não há escada nem plataforma desenhada até eles: você é levado direto.</p>
+<h3 id="espelho-do-óculos">Espelho do óculos</h3>
+<p>Quando alguém entra de óculos, aparece na tela do PC o botão <strong>Ver o que o óculos vê</strong>. A vista 3D passa a mostrar, ao vivo, o que a pessoa está vendo: bom para a turma acompanhar pelo projetor. A faixa <em>Espelho do óculos</em> diz o ponto e o comando; o <strong>–</strong> recolhe a faixa e <strong>Sair do espelho</strong> devolve a câmera.</p>
+<p><img alt="Espelho do óculos na tela do PC" src="guia/vr-espelho.jpg" /></p>
+<h3 id="o-que-é-aproximação">O que é aproximação</h3>
+<ul>
+<li>sem correção da distorção das lentes; o campo de visão é estimado pelo tamanho da tela (há ajuste manual);</li>
+<li>a cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera;</li>
+<li>o óculos mostra o estado com o atraso da rede (não medido em Wi-Fi real);</li>
+<li>não há som dentro do óculos (a sirene H4 toca só na tela do PC);</li>
+<li>os tempos do olhar (1 s no menu, 0,9 s para acionar) saíram de teste automático, não de gente usando.</li>
+</ul>
 <h2 id="instalar-iniciar-e-atualizar">Instalar, iniciar e atualizar</h2>
 <ol>
 <li>Descompacte a pasta inteira em um lugar com permissão de escrita.</li>
 <li><code>INSTALAR.bat</code>: Node.js se faltar, dependências, atalho.</li>
-<li><code>INICIAR_SIMULADOR.bat</code>: abre http://127.0.0.1:3050.</li>
+<li><code>INICIAR_SIMULADOR.bat</code>: abre http://127.0.0.1:3050. A realidade virtual usa também a porta <strong>8050</strong> (HTTPS); o <code>INSTALAR.bat</code> pergunta se libera as duas no firewall.</li>
 <li><code>TESTAR.bat</code>: testes automáticos, deve terminar em "0 falha(s)".</li>
 </ol>
 <p>No HUB de simuladores, importe o .zip em <em>Adicionar e atualizar</em>. <code>config/</code> (conexão) e <code>server/data/</code> (EEPROM do inversor) são preservados.</p>
@@ -671,6 +878,12 @@ GVL_SIMULADOR.IHM_Nivel_SP_Real := INT_TO_REAL(GVL_SIMULADOR.IHM_Setpoint) / 100
 <li><strong>Escrevo na SA0 e nada gira:</strong> disjuntor Q1 ligado, cogumelo S0 destravado (ele corta a DI1), inversor em REM (botão <em>Parametrizar inversor</em>), referência acima de 60 % para haver vazão. F00xx no display é falha: reset pela DI3 ou tecla O.</li>
 <li><strong>Bruto estranho:</strong> modo do canal na Bancada contra o transmissor (4–20 mA) e contra a AI1 (0–10 V); fundo de escala do A/D do seu CLP.</li>
 <li><strong>OPC DA não conecta:</strong> rode <code>INSTALAR_OPCDA.bat</code> e leia em qual passo parou.</li>
+<li><strong>Realidade virtual: o celular não abre o endereço:</strong> confira se está no mesmo Wi-Fi; escolha outro endereço na lista da janela; libere a porta 8050 no firewall (<code>INSTALAR.bat</code>). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, use um roteador próprio.</li>
+<li><strong>Realidade virtual: abre, mas a imagem não acompanha a cabeça:</strong> a página foi aberta por <code>http://</code> (digitada à mão). Use o QR Code. No iPhone, permita <em>Movimento e orientação</em>.</li>
+<li><strong>Realidade virtual: "a conexão não é particular":</strong> é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site).</li>
+<li><strong>Realidade virtual: vejo duas imagens que não fecham:</strong> <em>Ajustes do óculos e do controle</em> → distância entre as lentes.</li>
+<li><strong>Realidade virtual: a janela diz que não iniciou:</strong> a porta 8050 está em uso por outro programa; a janela mostra o motivo.</li>
+<li><strong>Realidade virtual: olho para o botão e nada acontece:</strong> a caixa <em>O que o óculos pode fazer</em> está desmarcada na janela do QR Code, ou o menu do olhar está aberto (levante a cabeça).</li>
 </ul>
     <p class="g-end"><a href="#top" onclick="window.scrollTo(0,0);return false">Voltar ao início</a></p>
   </main>

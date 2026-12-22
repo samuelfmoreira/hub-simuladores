@@ -6,10 +6,14 @@
  *   SIM_HTTP_PORT  porta da tela (sozinho: PORT ou 3320)
  *   SIM_IP         este simulador é CLIENTE Modbus TCP (não abre servidor de protocolo); o valor é só informativo
  *   HUB=1          iniciado pelo HUB: não abre navegador
+ * Realidade virtual (v1.4.0): uma segunda porta, HTTPS, atende a mesma tela para o celular no óculos (o giroscópio só funciona em página segura).
+ *   SIM_VR_PORT    porta HTTPS da realidade virtual (padrão: porta da tela + 5000, isto é, 8320)
+ *   SIM_SEM_VR=1   não abre a porta da realidade virtual
+ *   SIM_SEM_GRAVAR=1  testes: não lê nem grava nada em data/ (sessões e certificado)
  * Dados do usuário só em data/ (listada em preservarAoAtualizar; "Restaurar original" apaga a pasta).
  *
  * Vários alunos ao mesmo tempo: cada navegador entra numa SESSÃO (src/sessoes.js) com o seu tanque, o seu
- * transmissor e a sua conexão com o seu CLP. O CLP de demonstração de cada sessão escuta só em 127.0.0.1.
+ * transmissor e a sua conexão com o seu CLP. O CLP de demonstração de cada sessão escuta só neste PC (127.x).
  *
  * Sem dependências: http + Server-Sent Events (tela ao vivo) + POST para os comandos.
  * O núcleo (src/nucleo.js) roda em passo fixo de 2 ms.
@@ -19,6 +23,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { Gerente } = require('./src/sessoes');
+const { criarVR } = require('./src/vr-servidor');
 const TG = require('./src/tags');
 const { PARAMETROS, SENSOR, GEO, FUNDO_AD } = require('./src/nucleo');
 const { LIMITES } = require('./src/modbus/programa-demo');
@@ -33,7 +38,8 @@ const PASTA_DADOS = path.join(__dirname, 'data');
 function log(msg) { console.log(`[${new Date().toLocaleTimeString('pt-BR')}] ${msg}`); }   // aparece em "Mensagens do simulador"
 
 // ---------------------------------------------------------------- sessões e núcleo
-const gerente = new Gerente({ pastaDados: PASTA_DADOS, log });
+const SEM_GRAVAR = process.env.SIM_SEM_GRAVAR === '1';
+const gerente = new Gerente({ pastaDados: PASTA_DADOS, log, semGravar: SEM_GRAVAR });
 const PASSO = 0.002;                  // 2 ms
 let ultimo = process.hrtime.bigint();
 setInterval(() => {
@@ -67,10 +73,29 @@ function enderecos() {                // IPs deste PC, para o professor passar a
 }
 const textoArquivo = (rel) => { try { return fs.readFileSync(path.join(__dirname, rel), 'utf8'); } catch (_) { return ''; } };
 
-const srv = http.createServer(async (req, res) => {
+// ---------------------------------------------------------------- realidade virtual: o que é de cada sessão
+// O módulo vr-servidor.js (igual para todo simulador do HUB) não conhece sessões. Aqui ficam as duas coisas que aqui são por sessão:
+// as poses (o id da pose do óculos começa pelo código da sessão) e quantos celulares estão com a página aberta.
+const posesDa = (sid) => vr.posesVivas().filter((p) => p.id.startsWith(sid));
+const celulares = new Map();          // sessão -> celulares com a corrente de eventos aberta
+function comandoDoOculos(req, res, s) {
+  let c = '';
+  req.on('data', (d) => { c += d; if (c.length > 500) req.destroy(); });
+  req.on('end', () => {
+    let r; try { r = s.comandoVR(JSON.parse(c || '{}')) || { ok: true }; } catch (e) { r = { ok: false, erro: 'pedido inválido' }; }
+    json(res, r.ok === false ? 403 : 200, r);
+  });
+}
+
+async function atender(req, res) {
   const u = new URL(req.url || '/', 'http://x');
   const rota = decodeURIComponent(u.pathname);
   const sessao = () => gerente.obter(u.searchParams.get('s'));
+  if (rota === '/api/vr' && u.searchParams.get('s')) {        // a janela do QR Code: os números são da sessão dela
+    const sid = u.searchParams.get('s'); return json(res, 200, Object.assign(vr.estado(), { conectados: celulares.get(sid) || 0, emVR: posesDa(sid).length }));
+  }
+  if (rota === '/api/vr/comando' && req.method === 'POST') { const s = sessao(); return s ? comandoDoOculos(req, res, s) : json(res, 404, { ok: false, erro: 'sessão não encontrada' }); }
+  if (vr.tratar(req, res, rota)) return;                      // /api/vr e /api/vr/pose
   try {
     if (rota === '/api/info') {
       return json(res, 200, { nome: 'Sensor ultrassônico VEGA', versao: pkg.version, porta: PORTA_WEB, hub: NO_HUB, enderecos: enderecos(),
@@ -90,8 +115,10 @@ const srv = http.createServer(async (req, res) => {
       if (!s) return json(res, 404, { ok: false, erro: 'sessão não encontrada' });
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
       res.write(`data: ${JSON.stringify(s.retrato())}\n\n`);
+      const ps = JSON.stringify(posesDa(s.id)); res.write(`event: v\ndata: ${ps}\n\n`); posesEnviadas.set(res, ps);
+      if (vr.assinante(req)) { celulares.set(s.id, (celulares.get(s.id) || 0) + 1); req.on('close', () => celulares.set(s.id, Math.max(0, (celulares.get(s.id) || 1) - 1))); }
       assinantes.set(res, s); s.telas++; s.tocar();
-      req.on('close', () => { if (assinantes.delete(res)) { s.telas = Math.max(0, s.telas - 1); s.tocar(); } });
+      req.on('close', () => { posesEnviadas.delete(res); if (assinantes.delete(res)) { s.telas = Math.max(0, s.telas - 1); s.tocar(); } });
       return;
     }
     if (rota === '/api/comando' && req.method === 'POST') {
@@ -106,13 +133,25 @@ const srv = http.createServer(async (req, res) => {
   if (!arq.startsWith(PUB) || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404); return res.end('não encontrado'); }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(arq).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   fs.createReadStream(arq).pipe(res);
-});
+}
+const srv = http.createServer(atender);
+const posesEnviadas = new Map();      // resposta SSE -> últimas poses mandadas (o evento "v" só vai quando muda)
 setInterval(() => {
   for (const [r, s] of assinantes) {
     if (!gerente.obter(s.id)) { r.write('event: fim\ndata: {}\n\n'); r.end(); assinantes.delete(r); continue; }   // sessão excluída
     r.write(`data: ${JSON.stringify(s.retrato())}\n\n`);
+    const ps = JSON.stringify(posesDa(s.id)); if (ps !== posesEnviadas.get(r)) { posesEnviadas.set(r, ps); r.write(`event: v\ndata: ${ps}\n\n`); }   // espelho do óculos
   }
 }, 100);
+
+// a segunda porta, HTTPS, com a mesma tela e a mesma API (para o celular no óculos)
+const vr = criarVR({
+  atender, portaTela: PORTA_WEB, pastaDados: PASTA_DADOS, log, ipSim: IP,
+  nome: 'Sensor ultrassonico VEGA (HUB de Simuladores)',
+  porta: Number(process.env.SIM_VR_PORT) || undefined,
+  semGravar: SEM_GRAVAR,
+  desligada: process.env.SIM_SEM_VR === '1',
+});
 
 srv.on('error', (e) => { log(e.code === 'EADDRINUSE' ? `a porta ${PORTA_WEB} da tela já está em uso` : `erro na tela: ${e.message}`); process.exit(1); });
 srv.listen(PORTA_WEB, '0.0.0.0', () => {
@@ -125,5 +164,5 @@ srv.listen(PORTA_WEB, '0.0.0.0', () => {
 });
 
 let encerrando = false;
-async function encerrar() { if (encerrando) return; encerrando = true; log('encerrando'); try { await gerente.encerrar(); } catch (_) { /* ok */ } setTimeout(() => process.exit(0), 300); }
+async function encerrar() { if (encerrando) return; encerrando = true; log('encerrando'); try { vr.fechar(); } catch (_) { /* ok */ } try { await gerente.encerrar(); } catch (_) { /* ok */ } setTimeout(() => process.exit(0), 300); }
 process.on('SIGINT', encerrar); process.on('SIGTERM', encerrar);

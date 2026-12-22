@@ -313,4 +313,7 @@ ModbusTcpClient.prototype.request = function (r) {
   });
 };
 
+/** [HUB] true se o CLP não tem esse endereço (descoberto nesta conexão). */
+ModbusTcpClient.prototype.semTroca = function (fc, inicio, endereco) { return !!this._opc && this._opc.semTroca(fc, inicio, endereco); };
+
 module.exports = { ModbusTcpClient, hex, FC_NAMES };

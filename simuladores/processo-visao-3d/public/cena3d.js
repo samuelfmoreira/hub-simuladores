@@ -137,12 +137,17 @@ function peNivelador(x, z, alt = 0.06) {
 }
 
 export class Cena3D {
-  constructor(container, canvasVisao, G) {
+  /**
+   * @param vr  só a página do celular passa (realidade virtual): { leve, pixelRatio, quadro(dt, t) }.
+   *            Com ele, a cena anima tudo igual, mas quem desenha (um olho de cada vez) é o vr.js, no lugar do desenho normal.
+   */
+  constructor(container, canvasVisao, G, vr = null) {
     this.G = G;
+    this.vr = vr;
     this.container = container;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.shadowMap.enabled = true;
+    this.renderer = new THREE.WebGLRenderer({ antialias: !(vr && vr.leve) });
+    this.renderer.setPixelRatio(vr ? vr.pixelRatio || 1 : Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = !(vr && vr.leve);
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.92;
@@ -151,6 +156,7 @@ export class Cena3D {
     this.rotulosRenderer = new CSS2DRenderer();
     this.rotulosRenderer.domElement.className = 'camada-rotulos';
     container.appendChild(this.rotulosRenderer.domElement);
+    if (vr) this.rotulosRenderer.domElement.style.display = 'none';   // no óculos os rótulos HTML não aparecem (as etiquetas de lá são feitas no vr.js)
 
     this.scene = new THREE.Scene();
     const ceu = 0xdfe3e1;
@@ -167,6 +173,9 @@ export class Cena3D {
     this.controles.maxPolarAngle = Math.PI * 0.48;
     this.controles.minDistance = 1.2;
     this.controles.maxDistance = 32;
+    this.controles.enabled = !vr;                                      // no óculos quem manda na câmera é a cabeça
+    this.esp = null; this.espVolta = null;                             // espelho do óculos na tela do PC
+    this.caronaId = null;                                              // peça que a "carona" do óculos acompanha
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x7d827d, 0.7));
     const sol = new THREE.DirectionalLight(0xfff8ee, 2.1);
@@ -205,12 +214,66 @@ export class Cena3D {
     this._robo();
     this._caixaOk();
     this._cabos();
+    this._predio();
+    this._campoVisao();
 
     new ResizeObserver(() => this._redimensionar()).observe(container);
     this._redimensionar();
     this.relogio = new THREE.Timer();
+    this.carregou = true;
     this.renderer.setAnimationLoop(() => this._quadro());
   }
+
+  // ================================================================== realidade virtual: o que a página do celular e o espelho usam
+  /** a cena está montada (não há modelo carregado depois): libera o botão Entrar do celular */
+  pronto() { return !!this.carregou; }
+  /** pausa ou retoma o laço de desenho (só para teste e foto) */
+  parar(sim) { this.parado = !!sim; this.renderer.setAnimationLoop(sim ? null : () => this._quadro()); }
+  /** avança n quadros de ms milissegundos com o laço parado (só para teste e foto) */
+  desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) this._quadro(ms / 1000); }
+  camPose() { return { p: this.camera.position.toArray(), q: this.camera.quaternion.toArray(), fov: this.camera.fov }; }
+  /** o mesmo three.js da cena, para o vr.js criar câmeras, painel e etiquetas; pontos de planta [x, z] (metros) viram Vector3 */
+  get tres() {
+    return { THREE, cena: this.scene, renderer: this.renderer, mundo: this.scene,
+      paraThree: (p) => new THREE.Vector3(p[0], p[2] || 0, p[1]), deThree: (v) => [v.x, v.z, v.y] };
+  }
+  /** espelho do óculos: pose = { p: [x, y, z], q: [x, y, z, w], fov }; null devolve a câmera de antes */
+  espelho(pose) {
+    const cam = this.camera, ctl = this.controles;
+    if (pose && !this.esp) this.espVolta = { pos: cam.position.clone(), alvo: ctl.target.clone(), fov: cam.fov };
+    if (!pose) {
+      if (this.esp && this.espVolta) { cam.position.copy(this.espVolta.pos); ctl.target.copy(this.espVolta.alvo); cam.fov = this.espVolta.fov; cam.updateProjectionMatrix(); }
+      this.esp = null; ctl.enabled = !this.vr; return;
+    }
+    const novo = !this.esp;
+    this.esp = { p: new THREE.Vector3().fromArray(pose.p), q: new THREE.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+    ctl.enabled = false; this.transicao = null;
+    if (novo) { cam.position.copy(this.esp.p); cam.quaternion.copy(this.esp.q); }
+  }
+  /**
+   * "Carona" do óculos: a peça que a pessoa acompanha pela esteira. Fica na mesma peça enquanto ela estiver na correia;
+   * quando ela sai (rejeitada ou pega pelo robô), passa para a que vem logo atrás (a mais adiantada que ainda não passou de xRef);
+   * se não houver, para a mais nova da correia. Sem peça nenhuma, devolve a entrada da esteira.
+   * @param {number|null} xRef  onde a peça acompanhada estava (metros); null = começar pela peça mais nova
+   * @returns {{ id: number|null, pos: THREE.Vector3 }}
+   */
+  carona(xRef) {
+    const G = this.G;
+    let obj = this.caronaId === null || xRef === null ? null : this.pecas.get(this.caronaId);
+    if (!obj || obj.userData.estado !== 'esteira') {
+      obj = null; let nova = null;
+      for (const o of this.pecas.values()) {
+        if (o.userData.estado !== 'esteira') continue;
+        if (!nova || o.position.x < nova.position.x) nova = o;
+        if (xRef !== null && xRef !== undefined && o.position.x <= xRef + 0.3 && (!obj || o.position.x > obj.position.x)) obj = o;
+      }
+      obj = obj || nova;
+      this.caronaId = obj ? obj.userData.id : null;
+    }
+    return { id: this.caronaId, pos: obj ? obj.position.clone() : new THREE.Vector3(G.X_S1 + 0.6, G.TOPO + G.ALT / 2, 0) };
+  }
+  /** liga ou desliga o desenho do campo do Sistema de Visão (o que a câmera enxerga), recurso da realidade virtual */
+  campoVisao(ligado) { this.campoLigado = !!ligado; this.campo.visible = this.campoLigado; }
 
   // ================================================================== API (igual à versão anterior)
   atualizar(est) {
@@ -232,6 +295,7 @@ export class Cena3D {
       }
       obj.userData.alvo.set(p.x, p.y, p.z);
       obj.userData.ry = p.ry;
+      obj.userData.estado = p.estado;
     }
     for (const [id, obj] of this.pecas) if (!vistas.has(id)) { this.scene.remove(obj); this.pecas.delete(id); }
 
@@ -257,6 +321,9 @@ export class Cena3D {
     this.torre.vermelha.material.emissiveIntensity = io.LAMP_VERMELHA ? 3.4 : 0;
     this.ledCamera.material.emissiveIntensity = io.VISAO_TRIGGER ? 3 : 0.2;
     this.rotVisao.element.classList.toggle('ativo', !!io.VISAO_TRIGGER);
+    // campo do Sistema de Visão: guarda o último resultado para colorir o campo (verde OK, vermelho NG) por 2 s
+    const v = est.visao;
+    if (v && v.resultadoSeq !== this.campoSeq) { if (this.campoSeq !== undefined && v.resultadoSeq > 0) { this.campoRes = v.resultado; this.campoAte = performance.now() + 2000; } this.campoSeq = v.resultadoSeq; }
   }
 
   flash() { this.flashNivel = 1; }
@@ -271,9 +338,9 @@ export class Cena3D {
     };
   }
 
-  _quadro() {
+  _quadro(dtFixo) {
     this.relogio.update();
-    const dt = Math.min(this.relogio.getDelta(), 0.1);
+    const dt = dtFixo !== undefined ? dtFixo : Math.min(this.relogio.getDelta(), 0.1);
     const k = 1 - Math.exp(-dt * 18);   // suaviza entre pacotes do servidor
     const G = this.G;
 
@@ -302,6 +369,19 @@ export class Cena3D {
     if (this.flashNivel > 0.001) this.flashNivel *= Math.exp(-dt * 16); else this.flashNivel = 0;
     this.difusor.material.emissiveIntensity = 0.4 + this.flashNivel * 14;
     this.luzFlash.intensity = this.flashNivel * 12;
+    if (this.campoLigado) this._atualizaCampo();
+
+    // o prédio fechado (teto, paredes da frente e dos lados) só existe para quem está dentro: o óculos e o espelho do óculos
+    this.predio.visible = !!this.vr || !!this.esp; this.calhaParede.visible = !this.predio.visible;
+    if (this.vr) { this.vr.quadro(dt, performance.now()); return; }   // realidade virtual: quem desenha (um olho de cada vez) é o vr.js
+    if (this.esp) {                                                    // espelho: a câmera do PC persegue a cabeça de quem está de óculos
+      const k2 = Math.min(1, 14 * dt), cam = this.camera;
+      cam.position.lerp(this.esp.p, k2); cam.quaternion.slerp(this.esp.q, k2);
+      if (Math.abs(cam.fov - this.esp.fov) > 0.5) { cam.fov = this.esp.fov; cam.updateProjectionMatrix(); }
+      this.renderer.render(this.scene, cam);
+      this.rotulosRenderer.render(this.scene, cam);
+      return;
+    }
 
     if (this.transicao) {
       const tr = this.transicao;
@@ -393,7 +473,7 @@ export class Cena3D {
       this.scene.add(p);
     }
     // eletrocalha aérea ao longo da parede
-    this.scene.add(caixa(26, 0.08, 0.3, M.inox, 0, 3.2, -6.7));
+    this.calhaParede = caixa(26, 0.08, 0.3, M.inox, 0, 3.2, -6.7); this.scene.add(this.calhaParede);
   }
 
   // ================================================================== esteira de correia com perfil de alumínio
@@ -684,7 +764,7 @@ export class Cena3D {
     this.luzFlash.position.set(X, yAnel - 0.03, 0);
     this.luzFlash.target.position.set(X, 0, 0);
     this.scene.add(this.luzFlash, this.luzFlash.target);
-    this.rotVisao = this._rotulo('Sistema de visão', X - 0.42, hP - 0.18, 0.05);
+    this.rotVisao = this._rotulo('Sistema de Visão', X - 0.42, hP - 0.18, 0.05);
   }
 
   // ================================================================== painel elétrico: monitor da inspeção na porta, controlador pelo visor, sinaleiro
@@ -725,7 +805,7 @@ export class Cena3D {
     plq.position.set(0, 1.79, zf + 0.022); g.add(plq);
     // prensa-cabos no teto
     for (const dx of [-0.25, -0.15]) g.add(cilindro(0.018, 0.04, M.preto, 'y', 12).translateX(dx).translateY(yb + H + 0.05));
-    this._rotulo('Controlador de visão', px - 0.1, 1.95, pz + 0.3);
+    this._rotulo('Controlador do Sistema de Visão', px - 0.1, 1.95, pz + 0.3);
 
     // sinaleiro (coluna luminosa) no teto do painel
     const torre = new THREE.Group(); torre.position.set(px + 0.27, yb + H + 0.03, pz + 0.05); this.scene.add(torre);
@@ -954,6 +1034,105 @@ export class Cena3D {
   }
 
   // Disco furado (6 furos + furo central); ângulos espelhados para bater com a imagem 2D
+  // ================================================================== prédio fechado: só para quem está DENTRO (óculos e espelho do óculos)
+  // A câmera da tela do PC olha de fora, por cima: para ela o galpão continua aberto, como sempre foi.
+  // De óculos a pessoa olha para cima e para trás: aí precisa haver cobertura, paredes, portão e luminárias.
+  _predio() {
+    const g = new THREE.Group(); g.visible = false; this.predio = g; this.scene.add(g);
+    const X0 = -15, X1 = 15, Z0 = -7.2, Z1 = 9.6, H = 9, cz = (Z0 + Z1) / 2, compZ = Z1 - Z0;
+    g.userData.caixa = { x0: X0, x1: X1, z0: Z0, z1: Z1, y1: H };
+    const ss = (m) => { m.traverse((o) => { o.castShadow = false; o.receiveShadow = false; }); g.add(m); return m; };
+    const ondas = (c, t) => {
+      c.fillStyle = 'rgba(0,0,0,0.10)'; for (let x = 0; x < t; x += 32) c.fillRect(x, 0, 2, t);
+      c.fillStyle = 'rgba(255,255,255,0.18)'; for (let x = 4; x < t; x += 32) c.fillRect(x, 0, 2, t);
+    };
+    const telha = (cor, rx, ry) => { const tx = texRuido(cor, 0.04, 256, 3000, ondas); tx.repeat.set(rx, ry); return std({ map: tx, roughness: 0.75, metalness: 0.2 }); };
+    const concreto = std({ color: 0x8c918d, roughness: 0.8 }), acoPint = std({ color: 0xa9b2ba, metalness: 0.4, roughness: 0.55 }), galv = std({ color: 0xb9c0c6, metalness: 0.6, roughness: 0.45 });
+    const parede = (larg, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, H), telha('#d4d7d3', larg / 3.75, 2)); m.position.set(x, H / 2, z); m.rotation.y = ry; return ss(m); };
+    parede(compZ, X0, cz, Math.PI / 2); parede(compZ, X1, cz, -Math.PI / 2); parede(X1 - X0, 0, Z1, Math.PI);
+    ss(caixa(0.12, 1.1, compZ, concreto, X0 + 0.08, 0.55, cz)); ss(caixa(0.12, 1.1, compZ, concreto, X1 - 0.08, 0.55, cz));     // muretas
+    ss(caixa(3.6, 1.1, 0.12, concreto, X0 + 1.8, 0.55, Z1 - 0.08)); ss(caixa(19.5, 1.1, 0.12, concreto, X1 - 9.75, 0.55, Z1 - 0.08));
+    // faixa de telhas translúcidas no alto das paredes novas (entrada de luz natural)
+    const translucida = new THREE.MeshBasicMaterial({ color: 0xf3f7f5, fog: false });
+    const faixaLuz = (larg, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, 1.5), translucida); m.position.set(x, 6.9, z); m.rotation.y = ry; ss(m);
+      for (let i = 0; i <= Math.round(larg / 3); i++) { const d = -larg / 2 + i * (larg / Math.round(larg / 3)); const mt = caixa(0.05, 1.5, 0.03, galv, 0, 6.9, 0); mt.position.set(x + Math.cos(ry) * d, 6.9, z - Math.sin(ry) * d); mt.rotation.y = ry; ss(mt); } };
+    faixaLuz(compZ - 1.2, X0 + 0.02, cz, Math.PI / 2); faixaLuz(compZ - 1.2, X1 - 0.02, cz, -Math.PI / 2); faixaLuz(X1 - X0 - 1.2, 0, Z1 - 0.02, Math.PI);
+    // pilares metálicos (perfil I) nas paredes novas, iguais aos da parede de fundo
+    const pilar = (x, z, ry) => { const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = ry;
+      p.add(caixa(0.36, H - 0.5, 0.05, acoPint, 0, (H - 0.5) / 2, 0)); p.add(caixa(0.05, H - 0.5, 0.4, acoPint, -0.16, (H - 0.5) / 2, 0)); p.add(caixa(0.05, H - 0.5, 0.4, acoPint, 0.16, (H - 0.5) / 2, 0));
+      p.add(caixa(0.6, 0.02, 0.6, M.aco, 0, 0.01, 0)); return ss(p); };
+    for (const x of [-12, -6, 0, 6, 12]) pilar(x, Z1 - 0.25, 0);
+    for (const z of [-1.6, 4.0]) { pilar(X0 + 0.25, z, Math.PI / 2); pilar(X1 - 0.25, z, Math.PI / 2); }
+    // cobertura: telha metálica, vigas principais (sobre cada linha de pilares) e terças
+    const teto = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, compZ), telha('#c3c8c4', 8, 4)); teto.rotation.x = Math.PI / 2; teto.position.set(0, H, cz); ss(teto);
+    for (const x of [-12, -6, 0, 6, 12]) { ss(caixa(0.05, 0.46, compZ, acoPint, x, H - 0.4, cz)); ss(caixa(0.26, 0.035, compZ, acoPint, x, H - 0.16, cz)); ss(caixa(0.26, 0.035, compZ, acoPint, x, H - 0.64, cz)); }
+    const zTercas = []; for (let z = Z0 + 1.2; z < Z1 - 0.3; z += 2.4) { zTercas.push(z); ss(caixa(X1 - X0, 0.13, 0.06, galv, 0, H - 0.075, z)); }
+    // luminárias industriais (LED linear) penduradas nas vigas principais por duas hastes
+    const luz = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), corpoLum = std({ color: 0xe9ecee, metalness: 0.3, roughness: 0.5 });
+    for (const x of [-6, 0, 6]) for (const z of [-3.6, 1.2, 6.0]) {
+      const l = new THREE.Group(); l.position.set(x, 7.55, z);
+      l.add(caixa(0.34, 0.09, 1.3, corpoLum, 0, 0, 0)); const d = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 1.22), luz); d.rotation.x = Math.PI / 2; d.position.y = -0.047; l.add(d);
+      for (const dz of [-0.5, 0.5]) l.add(cilindro(0.006, H - 0.66 - 7.595, galv, 'y', 6).translateY((H - 0.66 - 7.595) / 2 + 0.045).translateZ(dz));
+      ss(l);
+    }
+    // portão de enrolar (fechado) e porta de pedestres com a placa de saída, na parede da frente
+    const xp = -9.3, lp = 4.6, hp = 4.6, zf = Z1 - 0.06;
+    const laminas = texRuido('#8f979e', 0.03, 256, 1500, (c, t) => { c.fillStyle = 'rgba(0,0,0,0.22)'; for (let y = 0; y < t; y += 16) c.fillRect(0, y, t, 2); c.fillStyle = 'rgba(255,255,255,0.14)'; for (let y = 3; y < t; y += 16) c.fillRect(0, y, t, 2); });
+    laminas.repeat.set(2, 9);
+    const folha = new THREE.Mesh(new THREE.PlaneGeometry(lp, hp), std({ map: laminas, metalness: 0.5, roughness: 0.5 })); folha.rotation.y = Math.PI; folha.position.set(xp, hp / 2, zf - 0.02); ss(folha);
+    for (const s of [-1, 1]) ss(caixa(0.12, hp + 0.3, 0.14, acoPint, xp + s * (lp / 2 + 0.06), (hp + 0.3) / 2, zf - 0.07));           // guias laterais
+    ss(caixa(lp + 0.5, 0.42, 0.42, acoPint, xp, hp + 0.3, zf - 0.21));                                                             // caixa do rolo
+    ss(caixa(lp, 0.06, 0.1, M.amarelo, xp, 0.03, zf - 0.07));                                                                       // soleira
+    const xd = -5.0;
+    ss(caixa(1.0, 2.15, 0.06, std({ color: 0x5d6b74, metalness: 0.3, roughness: 0.6 }), xd, 1.075, zf - 0.03));
+    ss(caixa(0.9, 2.08, 0.04, std({ color: 0x2f7d4f, metalness: 0.2, roughness: 0.55 }), xd, 1.06, zf - 0.07));
+    ss(caixa(0.5, 0.06, 0.07, M.inox, xd, 1.05, zf - 0.11));                                                                        // barra antipânico
+    const placa = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.2), new THREE.MeshBasicMaterial({ map: texTexto('SAÍDA', { w: 512, h: 164, fundo: '#0a7a3d', cor: '#ffffff', fonte: 'bold 96px Arial', borda: '#0a7a3d' }), fog: false }));
+    placa.rotation.y = Math.PI; placa.position.set(xd, 2.42, zf - 0.07); ss(placa);
+    // eletrocalha da parede do fundo, vista de perto: a da tela do PC (vista de longe) atravessa os pilares e termina no ar.
+    // Para quem está dentro ela é trocada por esta: de parede a parede, na frente dos pilares, apoiada em mão-francesa em cada pilar.
+    const yc = 3.2, zc = -6.36;
+    ss(caixa(X1 - X0 - 0.04, 0.012, 0.3, M.inox, 0, yc - 0.034, zc));                                                             // fundo da calha
+    for (const s of [-1, 1]) ss(caixa(X1 - X0 - 0.04, 0.08, 0.012, M.inox, 0, yc, zc + s * 0.15));                                  // abas
+    for (const x of [-12, -6, 0, 6, 12]) {
+      ss(caixa(0.05, 0.05, 0.36, galv, x, yc - 0.07, zc + 0.03));                                                                  // braço da mão-francesa
+      const esc = caixa(0.04, 0.04, 0.4, galv, x, yc - 0.2, zc - 0.02); esc.rotation.x = -0.72; ss(esc);                           // escora inclinada
+      ss(caixa(0.12, 0.42, 0.012, galv, x, yc - 0.2, -6.563));                                                                     // chapa presa à mesa do pilar
+    }
+  }
+
+  // ================================================================== campo do Sistema de Visão (recurso da realidade virtual)
+  // Desenha no ar o que a câmera enxerga: a pirâmide da lente até a esteira, a área que aparece na imagem e a janela de busca.
+  // É um recurso de aula (não existe na máquina de verdade); fica azul em espera, pisca no disparo e fica verde (OK) ou vermelho (NG) por 2 s.
+  _campoVisao() {
+    const G = this.G, X = G.X_VISAO, yL = this.hPortico - 0.1 - 0.177, yB = G.TOPO + 0.006, ESC = 74 / 0.35;
+    // a imagem tem 320 px de largura e 168 px de altura útil (entre as barras), a 211 px por metro, com o centro 6 px abaixo do meio
+    const x0 = X - 160 / ESC, x1 = X + 160 / ESC, z0 = (26 - 116) / ESC, z1 = (194 - 116) / ESC, jb = G.R + 10 / ESC;
+    const g = new THREE.Group(); g.visible = false; this.campo = g; this.campoLigado = false; this.scene.add(g);
+    const cor = new THREE.Color(0x4aa8ff);
+    this.campoFace = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    this.campoLinha = new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: 0.85, fog: false });
+    this.campoPiso = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    const A = [X, yL, 0], C = [[x0, yB, z0], [x1, yB, z0], [x1, yB, z1], [x0, yB, z1]];
+    const tri = []; for (let i = 0; i < 4; i++) tri.push(...A, ...C[i], ...C[(i + 1) % 4]);
+    const gf = new THREE.BufferGeometry(); gf.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); g.add(new THREE.Mesh(gf, this.campoFace));
+    const lin = []; for (let i = 0; i < 4; i++) lin.push(...A, ...C[i], ...C[i], ...C[(i + 1) % 4]);
+    for (const [a, b] of [[[X - jb, -jb], [X + jb, -jb]], [[X + jb, -jb], [X + jb, jb]], [[X + jb, jb], [X - jb, jb]], [[X - jb, jb], [X - jb, -jb]]]) lin.push(a[0], yB + 0.002, a[1], b[0], yB + 0.002, b[1]);   // janela de busca
+    const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(lin, 3)); g.add(new THREE.LineSegments(gl, this.campoLinha));
+    const piso = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), this.campoPiso); piso.rotation.x = -Math.PI / 2; piso.position.set((x0 + x1) / 2, yB, (z0 + z1) / 2); g.add(piso);
+    for (const o of g.children) o.renderOrder = 5;
+    // telão: a imagem que o controlador do Sistema de Visão vê (a mesma do monitor do painel PN-01), grande, acima da estação
+    const telao = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texVisao, toneMapped: false, fog: false }));
+    telao.scale.set(1.5, 1.5 * 220 / 320, 1); telao.position.set(G.X_VISAO, 3.72, -0.2); telao.renderOrder = 6; g.add(telao);
+  }
+  _atualizaCampo() {
+    const agora = performance.now(), res = agora < (this.campoAte || 0) ? this.campoRes : null;
+    const hex = res === 'OK' ? 0x22c55e : res ? 0xef4444 : 0x4aa8ff;
+    this.campoFace.color.setHex(hex); this.campoLinha.color.setHex(hex); this.campoPiso.color.setHex(hex);
+    this.campoFace.opacity = 0.1 + Math.min(0.45, this.flashNivel * 0.6) + (res ? 0.06 : 0);
+    this.campoPiso.opacity = 0.14 + Math.min(0.5, this.flashNivel * 0.7) + (res ? 0.12 : 0);
+  }
+
   _geoPeca(faltante) {
     const chave = String(faltante);
     if (this.geoPecas.has(chave)) return this.geoPecas.get(chave);
@@ -987,7 +1166,7 @@ export class Cena3D {
       const curva = new THREE.QuadraticBezierCurve3(pt(a, 0.55), pt(a + 0.5, 0.85), pt(a + 0.9, 0.95));
       grupo.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 16, 0.006, 4), std({ color: 0x3a2a20, roughness: 0.9 })));
     }
-    grupo.userData = { alvo: new THREE.Vector3(), ry: p.ry };
+    grupo.userData = { alvo: new THREE.Vector3(), ry: p.ry, id: p.id, estado: p.estado };
     grupo.rotation.y = p.ry;
     return grupo;
   }

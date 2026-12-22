@@ -56,8 +56,9 @@ echo  [3/4] Criando atalho "Sensor ultrassonico de nivel LT-01" na area de traba
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\criar-atalho.ps1" -Pasta "%~dp0."
 
 echo  [4/4] Acesso por outros PCs da rede
-echo        Necessario so se alunos/outros PCs forem abrir o simulador pelo navegador.
-choice /c SN /n /m "        Liberar a porta 3320 no firewall do Windows? [S/N] "
+echo        Necessario so se alunos/outros PCs forem abrir o simulador pelo navegador,
+echo        ou se um celular for entrar na realidade virtual (oculos tipo VR Box).
+choice /c SN /n /m "        Liberar as portas 3320 (tela) e 8320 (realidade virtual) no firewall do Windows? [S/N] "
 if errorlevel 2 goto done
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\liberar-firewall.ps1"
 

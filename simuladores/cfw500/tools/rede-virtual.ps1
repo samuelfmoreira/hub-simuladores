@@ -10,7 +10,7 @@
 #
 #  Também libera no firewall as portas do inversor:
 #     TCP 44818, UDP 44818, UDP 2222 (EtherNet/IP), TCP 502 (Modbus TCP),
-#     TCP 8080 (página do simulador)
+#     TCP 8080 (página do simulador) e TCP 13080 (realidade virtual no celular, HTTPS)
 #
 #  Executar como administrador (o 2-criar-rede-virtual.bat já faz isso).
 # =====================================================================
@@ -143,7 +143,8 @@ New-NetFirewallRule -Group $GrupoFw -DisplayName 'CFW500 - EtherNet/IP TCP 44818
 New-NetFirewallRule -Group $GrupoFw -DisplayName 'CFW500 - EtherNet/IP UDP 44818 e 2222' -Direction Inbound -Protocol UDP -LocalPort 44818,2222 -Action Allow -Profile Any | Out-Null
 New-NetFirewallRule -Group $GrupoFw -DisplayName 'CFW500 - Modbus TCP 502' -Direction Inbound -Protocol TCP -LocalPort 502 -Action Allow -Profile Any | Out-Null
 New-NetFirewallRule -Group $GrupoFw -DisplayName 'CFW500 - Pagina web 8080' -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Any | Out-Null
-Write-Host "Liberadas: TCP 44818, UDP 44818, UDP 2222, TCP 502, TCP 8080 (grupo '$GrupoFw')."
+New-NetFirewallRule -Group $GrupoFw -DisplayName 'CFW500 - Realidade virtual 13080' -Direction Inbound -Protocol TCP -LocalPort 13080 -Action Allow -Profile Any | Out-Null
+Write-Host "Liberadas: TCP 44818, UDP 44818, UDP 2222, TCP 502, TCP 8080, TCP 13080 (grupo '$GrupoFw')."
 
 # ---------------------------------------------------------------------
 #  Teste rápido

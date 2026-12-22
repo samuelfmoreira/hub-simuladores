@@ -714,6 +714,128 @@ Os cálculos são feitos em REAL de propósito: em INT, 900 × 8192 estoura o li
 | Depois de P0810 = 0, o inversor não responde no 192.168.100.20 | IP dos parâmetros diferente (P0813/P0814) ou falta o P0849 = 1 | confira P0811…P0814 = 192.168.100.20 e faça P0849 = 1 (seção 1.2) |
 | Interface SIM-HUB não aparece no CODESYS | rede virtual não criada | aba **Rede virtual** do HUB → criar a rede |
 
+## Realidade virtual no celular
+
+Com um celular e um óculos de encaixar (tipo VR Box), o aluno entra no galpão da esteira: vê o motor girando, as caixas passando e o painel QC-01, tudo ao vivo, igual à tela do PC. Diante do painel, ele comanda **pelo olhar** a HMI do inversor e a IHM, e põe caixas na esteira.
+
+O treino continua o mesmo: parametrizar, ligar na rede e programar o CLP se fazem na tela do PC. A realidade virtual é mais um jeito de ver e de operar.
+
+### O que precisa
+
+- Celular com giroscópio (Android ou iPhone) no **mesmo Wi-Fi** do PC.
+- Óculos de encaixar o celular (VR Box, Cardboard e parecidos).
+- Controle Bluetooth é opcional. Sem ele, tudo se faz pelo olhar.
+
+### Como entrar
+
+1. Na cena 3D, clique em **Realidade virtual**. Abre uma janela com um QR Code.
+2. Escolha como a pessoa vai comandar: **Pelo olhar** (sem controle) ou **Pelo controle**.
+3. Aponte a câmera do celular para o QR Code e abra o endereço.
+4. O celular avisa que "a conexão não é particular". É esperado. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e depois **visitar este site**.
+5. Toque em **Entrar com o óculos**, deite o celular e encaixe no óculos. No iPhone, permita "Movimento e orientação" quando ele perguntar.
+
+![Janela do QR Code na tela do PC](guia/vr-janela-qr.webp)
+
+![Tela de preparo no celular](guia/vr-preparo.webp)
+
+![A cena em dois olhos, pronta para o óculos](guia/vr-dois-olhos.webp)
+
+### Menu do olhar (sem controle)
+
+Olhe para os seus pés: aparece um menu com seis botões. Fique olhando um botão por 1 segundo para escolher. Levante a cabeça e o menu some.
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | leva ao próximo ponto de observação |
+| Painel | liga e oculta o painel de informações (inversor, frequência, motor, esteira, caixas, sensores) |
+| Andar / Parar | o corpo anda para onde você olha, até escolher Parar |
+| Recentrar | põe a cena de novo à sua frente |
+| Etiquetas | liga e oculta as etiquetas sobre o motor, a esteira, o painel e a caçamba |
+| Motor | abre o motor: a carcaça fica translúcida e aparecem o estator, as bobinas, os rolamentos e a gaiola girando |
+
+![Menu do olhar](guia/vr-menu.webp)
+
+![Motor aberto, com a gaiola girando](guia/vr-motor-aberto.webp)
+
+### Comando pelo controle Bluetooth
+
+| No controle | O que faz |
+|---|---|
+| Joystick para frente e para trás | anda na direção do olhar |
+| Joystick para os lados | gira o corpo 30° por toque |
+| Gatilho | corre |
+| Botão A | próximo ponto |
+| Botão B | painel de informações |
+| Botão C | aciona na hora o que está na mira (tecla da HMI, botão da IHM ou Colocar caixa) |
+| Botão D | recentrar |
+
+Se o controle manda letras em vez de botões, marque **Meu controle manda letras** nos ajustes da tela de preparo.
+
+### Comandar o inversor de óculos
+
+1. Vá ao ponto **Painel QC-01**. Aparecem dois visores ampliados: a **IHM do painel** à esquerda e a **HMI do inversor** à direita. Em frente fica o painel de verdade, que não aciona nada.
+2. Vire a cabeça para o visor e ponha a mira (o anel branco) sobre uma tecla. A tecla fica verde e um anel começa a fechar.
+3. Fique olhando por **1 segundo**: a tecla é apertada.
+4. Enquanto você olha, a tecla **continua apertada**. É assim que as setas sobem e descem a frequência, como no aparelho.
+5. Tire o olhar e a tecla solta.
+
+No ponto **Alimentação**, o botão **Colocar caixa** fica acima da entrada da esteira e funciona do mesmo jeito.
+
+| Pelo óculos dá para | Como |
+|---|---|
+| Usar as 9 teclas da HMI do inversor | BACK/ESC, setas, MENU/ENTER, sentido de giro, LOC/REM, JOG, O (para) e I (liga) |
+| Usar os botões da IHM do painel | liga e desliga, sentido, reset e o teclado do set point. Só funcionam com a IHM comunicando com o CLP, como na tela do PC |
+| Pôr uma caixa na entrada da esteira | botão Colocar caixa |
+
+Todo o resto fica só na tela do PC: energia, falhas e alarmes de teste, inclinação, massa, travar a esteira, abas de parâmetros e de rede.
+
+**Para desligar a interação:** na janela do QR Code, desmarque a caixa em **O que o óculos pode fazer**. Os visores continuam, mas nada aciona, e a tela de preparo do celular passa a dizer "Você só observa". Marcar de novo devolve o comando.
+
+![No ponto do painel: IHM à esquerda, painel de verdade em frente e HMI do inversor à direita](guia/vr-painel.webp)
+
+![Tecla na mira: fica verde e o anel fecha em 1 segundo](guia/vr-hmi.webp)
+
+![Botão Colocar caixa, no ponto da alimentação](guia/vr-caixa.webp)
+
+### Pontos de observação
+
+| Nº | Ponto | O que se vê |
+|---|---|---|
+| 1 | Entrada do galpão, vista geral | a esteira inteira, o painel ao fundo e a caçamba |
+| 2 | Painel QC-01: HMI do inversor e IHM | os dois visores ampliados para comandar pelo olhar |
+| 3 | Alimentação: colocar caixa | a entrada da esteira, o sensor S1 e o botão Colocar caixa |
+| 4 | Motor e redutor | o motor de indução no suporte, o eletroduto até a caixa de passagem no piso |
+| 5 | Descarga: sensor S2, calha e caçamba | o fim da esteira e o contador de caixas entregues |
+| 6 | Do alto, sobre a esteira | a planta inteira, de cima |
+
+### Espelho do óculos na tela do PC
+
+Com alguém de óculos, aparece na cena o botão **Ver o que o óculos vê**. A tela do PC passa a mostrar o que a pessoa está vendo, em tempo real, para a turma acompanhar pelo projetor. Se ela abrir o motor, ele abre no espelho também. **Sair do espelho** devolve a câmera para onde estava.
+
+![Espelho do óculos na tela do PC](guia/vr-espelho.webp)
+
+### Problemas comuns
+
+| O que acontece | O que fazer |
+|---|---|
+| O celular não abre o endereço | confira se está no mesmo Wi-Fi do PC; escolha outro endereço na lista da janela; libere a porta **13080** no firewall (no HUB, pelo botão **Configurar a rede**, que precisa ser clicado de novo uma vez depois desta versão; fora dele, pelo `2-criar-rede-virtual.bat`). Possível causa: a rede da escola isola os aparelhos entre si. Nesse caso, use um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | a página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação" |
+| Aparece "a conexão não é particular" | é esperado. Avançado e Continuar (iPhone: Mostrar detalhes e visitar este site) |
+| Vejo duas imagens que não fecham | na tela de preparo, Ajustes: distância entre as lentes |
+| Olho a tecla e nada acontece | confira na janela do QR Code se a caixa **O que o óculos pode fazer** está marcada; chegue perto do painel (os visores somem de longe); tire o olhar e volte, porque a tecla que já estava na mira ao chegar não conta |
+| A tecla I não liga o motor | como no aparelho, as teclas I e O só comandam quando o gira/para vem da HMI (padrão de fábrica em LOCAL). Com o inversor em REMOTO pela rede, quem liga é o CLP |
+| O botão da IHM diz "sem comunicação" | a IHM do painel precisa do CLP. Ative a comunicação na aba IHM Modbus, na tela do PC |
+| A janela diz que a realidade virtual não iniciou | a porta 13080 está em uso por outro programa. A janela mostra o motivo |
+
+### O que é aproximação
+
+- Os **visores ampliados** e o botão **Colocar caixa** flutuando no ar não existem numa fábrica. São o jeito de acertar uma tecla pequena com o olhar.
+- A **HMI do inversor na porta do painel** é uma HMI remota: mostra e comanda o mesmo que a HMI da tela do PC. No painel real, o CFW500 fica dentro do armário.
+- **Motor aberto** é recurso de aula. O rotor é mostrado 12 vezes mais devagar que o real, para dar para ver a gaiola girar.
+- O **motor** veio do modelo 3D enviado pelo professor (motor de indução de gaiola). A plaqueta é ilustrativa.
+- As **paredes e o teto do galpão** só aparecem para quem está de óculos e no espelho. Na tela do PC a cena continua aberta.
+- O tempo de 1 segundo de olhar e o ângulo do menu saíram de teste automático, não de gente usando.
+
 ## Extra 1: Rampas de aceleração e desaceleração pelo CLP
 
 O CFW500 deixa acrescentar palavras de **saída** na conexão EtherNet/IP. Cada palavra extra escreve um parâmetro a cada RPI. Aqui, a 3ª e a 4ª palavras escrevem as rampas.

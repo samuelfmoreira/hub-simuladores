@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { Nucleo } = require('./nucleo');
+const { Nucleo, PARAMETROS } = require('./nucleo');
 const TG = require('./tags');
 const { ClienteModbus } = require('./modbus/cliente');
 const { criarClpDemo } = require('./modbus/clp-demo');
@@ -47,8 +47,9 @@ function traduzir(e, alvo) {
 }
 
 class Sessao {
-  constructor(gerente, { id, nome, alvo, par, ultimoUso, retorno }) {
+  constructor(gerente, { id, nome, alvo, par, ultimoUso, retorno, vrInterage }) {
     this.g = gerente; this.id = id; this.nome = nome;
+    this.vrInterage = vrInterage !== false;                  // realidade virtual: o óculos desta sessão pode mexer (válvulas, módulo, cabo); a caixa na janela do QR Code desliga
     this.alvo = Object.assign({}, ALVO_PADRAO, alvo);       // o CLP do aluno (fica gravado)
     this.conexao = null;                                     // onde está conectado agora (o CLP do aluno ou o de demonstração)
     this.retorno = !!retorno;                                // true = lê do CLP os sinaleiros e o valor da IHM do painel
@@ -184,7 +185,35 @@ class Sessao {
       enviado: this.enviado,
     });
   }
-  retrato() { return Object.assign(this.nucleo.retrato(), { id: this.id, nome: this.nome, rede: this.estadoRede(), mensagens: this.mensagens.slice(-12) }); }
+  retrato() { return Object.assign(this.nucleo.retrato(), { id: this.id, nome: this.nome, rede: this.estadoRede(), mensagens: this.mensagens.slice(-12), vrInterage: this.vrInterage }); }
+
+  // ---------------------------------------------------------------- comandos que chegam do ÓCULOS (realidade virtual)
+  // Rota própria (/api/vr/comando), LISTA FECHADA: só o que a pessoa faria em pé diante do tanque. Tudo o mais é recusado.
+  //   valvula: abre ou fecha a válvula de entrada (enche) ou a de saída (esvazia)
+  //   cabo:    solta ou refaz o cabo do laço 4–20 mA no prensa-cabo do transmissor
+  //   modulo:  as teclas do módulo de ajuste mandam os mesmos pedidos que a Bancada manda (parâmetro, TAG, supressão, simulação, reset)
+  comandoVR(d) {
+    if (!this.vrInterage) return { ok: false, erro: 'A interação pelo óculos está desligada na tela do PC.' };
+    this.tocar();
+    const proc = (campo, v) => this.nucleo.comando({ tipo: 'proc', campo, v });
+    if (d.tipo === 'valvula' && (d.qual === 'entrada' || d.qual === 'saida') && typeof d.abrir === 'boolean') {
+      const vaz = this.nucleo.proc.vazao, sinal = d.qual === 'entrada' ? 1 : -1;
+      const novo = d.abrir ? sinal : (vaz === sinal ? 0 : vaz);
+      const r = proc('vazao', novo);
+      this.log(`Óculos: válvula de ${d.qual === 'entrada' ? 'entrada' : 'saída'} ${d.abrir ? 'aberta' : 'fechada'}${d.abrir && vaz === -sinal ? ` (a de ${d.qual === 'entrada' ? 'saída' : 'entrada'} fechou)` : ''}.`);
+      return r;
+    }
+    if (d.tipo === 'cabo' && typeof d.rompido === 'boolean') { this.log(`Óculos: cabo do laço ${d.rompido ? 'solto no prensa-cabo' : 'refeito'}.`); return proc('cabo', d.rompido ? 1 : 0); }
+    if (d.tipo === 'modulo' && d.c && typeof d.c === 'object') {
+      const c = d.c, ids = new Set(PARAMETROS.map((x) => x.id));
+      if (c.tipo === 'param' && ids.has(c.id) && typeof c.v === 'number') return this.nucleo.comando({ tipo: 'param', id: c.id, v: c.v });
+      if (c.tipo === 'tag' && typeof c.v === 'string' && c.v.length <= 32) return this.nucleo.comando({ tipo: 'tag', v: c.v });
+      if (c.tipo === 'supressao' && ['criar', 'atualizar', 'apagar'].includes(c.acao)) return this.nucleo.comando({ tipo: 'supressao', acao: c.acao, dist: Number(c.dist) || 0 });
+      if (c.tipo === 'simular' && ['mA', 'pct', 'manter', 'parar'].includes(c.modo)) return this.nucleo.comando({ tipo: 'simular', modo: c.modo, v: Number(c.v) || 0 });
+      if (c.tipo === 'reset' && ['basico', 'fabrica', 'picos'].includes(c.qual)) return this.nucleo.comando({ tipo: 'reset', qual: c.qual });
+    }
+    return { ok: false, erro: 'comando não aceito pelo óculos' };
+  }
 
   async comando(c) {
     this.tocar();
@@ -193,20 +222,23 @@ class Sessao {
       if (c.tipo === 'desconectar') { await this.desconectar(); return { ok: true }; }
       if (c.tipo === 'demo') { if (c.ligado) await this.ligarDemo(); else await this.desconectar(); return { ok: true }; }
       if (c.tipo === 'retorno') { this.retorno = !!c.ligado; this.t.leitura = 0; this.g.gravar(); this.log(this.retorno ? 'retorno do CLP ligado: sinaleiros no painel e IHM com o valor calculado pelo CLP' : 'retorno do CLP desligado: o simulador só envia o LT01_Bruto; a IHM mostra o valor enviado'); return { ok: true }; }
+      if (c.tipo === 'vr') { this.vrInterage = !!c.interage; this.g.gravar(); this.log(this.vrInterage ? 'realidade virtual: o óculos pode mexer nas válvulas, no módulo de ajuste e no cabo do laço' : 'realidade virtual: o óculos só observa'); return { ok: true }; }
       if (c.tipo === 'renomear') { const n = limparNome(c.nome); if (!n) return { ok: false, erro: 'digite um nome' }; this.nome = this.g.nomeLivre(n, this); this.g.gravar(); return { ok: true, nome: this.nome }; }
     } catch (e) { return { ok: false, erro: e.message }; }
     return this.nucleo.comando(c);
   }
-  paraGravar() { return { id: this.id, nome: this.nome, alvo: this.alvo, retorno: this.retorno, par: this.nucleo.paraGravar(), ultimoUso: this.ultimoUso }; }
+  paraGravar() { return { id: this.id, nome: this.nome, alvo: this.alvo, retorno: this.retorno, vrInterage: this.vrInterage, par: this.nucleo.paraGravar(), ultimoUso: this.ultimoUso }; }
 }
 
 class Gerente {
-  constructor({ pastaDados, log = () => {} }) {
+  constructor({ pastaDados, log = () => {}, semGravar = false }) {
     this.pasta = pastaDados; this.arquivo = path.join(pastaDados, 'sessoes.json'); this.log = log;
+    this.semGravar = !!semGravar;                            // testes (SIM_SEM_GRAVAR=1): não lê nem grava data/
     this.sessoes = new Map(); this.timerGravar = null;
     this.carregar();
   }
   carregar() {
+    if (this.semGravar) return;
     try {
       const d = JSON.parse(fs.readFileSync(this.arquivo, 'utf8'));
       if (d.__layout !== LAYOUT && d.__layout !== 'v1') { this.log('sessões gravadas por uma versão antiga foram descartadas'); return; }
@@ -224,6 +256,7 @@ class Gerente {
   }
   gravarAgora() {
     clearTimeout(this.timerGravar);
+    if (this.semGravar) return;
     try {
       fs.mkdirSync(this.pasta, { recursive: true });          // recria a pasta depois de "Restaurar original"
       fs.writeFileSync(this.arquivo, JSON.stringify({ __layout: LAYOUT, sessoes: [...this.sessoes.values()].map((s) => s.paraGravar()) }, null, 1));

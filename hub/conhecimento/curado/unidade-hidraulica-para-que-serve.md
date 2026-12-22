@@ -109,3 +109,10 @@ Para que serve: achar defeitos no comando. Com o diagrama de comando aberto, cli
 - Velocidade da haste: v = Q ÷ A.
 - Potência hidráulica: P = p × Q ÷ 600 (kW, com p em bar e Q em L/min).
 - Calor no alívio: Q × Δp ÷ 600 (kW).
+
+## Realidade virtual no celular
+
+**Para que serve:** ver a unidade hidráulica por dentro de uma oficina, em tamanho real, com o celular num óculos tipo VR Box, e acionar a porta do painel pelo olhar.
+**Como ligar:** deixe a tela do simulador aberta no PC (é ela que simula), clique em "Realidade virtual", escolha o comando (pelo olhar ou pelo controle Bluetooth) e aponte a câmera do celular para o QR Code. O celular precisa estar no mesmo Wi-Fi do PC. O endereço é https na porta 8430; o aviso de "conexão não é particular" é esperado.
+**Como mexer:** olhar para os pés abre o menu (Próximo ponto, Painel, Andar, Recentrar, Etiquetas e Raio-X). No ponto "Porta do painel", ficar olhando um botão por 0,9 s aciona: LIGA (S2), DESLIGA (S1), AVANÇA (S3) e RECUA (S4) enquanto a pessoa olha, as seletoras S5 Manual/Automático e S6 Descarga, e a emergência S0. O óculos não troca S7, não mexe na chave geral nem em cabos, mangueiras e falhas. A caixa "O que o óculos pode fazer", na janela do QR Code, desliga a interação: aí o óculos só observa.
+**Raio-X e espelho:** no ponto "Blocos e válvulas", o Raio-X mostra o óleo colorido pela pressão e a direcional em corte. Com alguém de óculos, o botão "Ver o que o óculos vê" mostra na tela do PC o que a pessoa está vendo.

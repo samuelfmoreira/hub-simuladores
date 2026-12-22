@@ -43,6 +43,9 @@ def build(src_name, out_name, TITLE, other):
   def short(name: str) -> str:
       return html.unescape(name)
 
+  # [HUB] "Restaurar original": o HUB abre a tela com ?hubRestaurar=1 e ela apaga o que guardou no navegador
+  HUB_RESTORE = "<script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */\ntry { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>"
+
   toc_html = "\n".join(
       f'<li><a href="#{i}">{html.escape(short(n))}</a></li>' for i, n in toc
   )
@@ -51,8 +54,9 @@ def build(src_name, out_name, TITLE, other):
   <html lang="pt-BR">
   <head>
   <meta charset="utf-8">
+  {HUB_RESTORE}
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{TITLE} — Simulador Sistema de Incêndio</title>
+  <title>{TITLE} — Sistema de Incêndio</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/guia.css">
   </head>
@@ -62,7 +66,7 @@ def build(src_name, out_name, TITLE, other):
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c3.5 6 8 8 8 15a8 8 0 0 1-16 0c0-3.5 2-6 3.5-8 1 3.5 2.5 4.5 4.5 4.5-1-4.5-1-8 0-11.5z"/></svg>
       <div>
         <h1>{TITLE}</h1>
-        <p>Simulador Sistema de Incêndio · Modbus TCP · versão {VERSION}</p>
+        <p>Sistema de Incêndio · Modbus TCP · versão {VERSION}</p>
       </div>
     </div>
     <div class="g-actions">

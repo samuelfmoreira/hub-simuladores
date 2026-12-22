@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
 try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guia passo a passo — Sistema de Incêndio</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/guia.css">
@@ -15,7 +15,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c3.5 6 8 8 8 15a8 8 0 0 1-16 0c0-3.5 2-6 3.5-8 1 3.5 2.5 4.5 4.5 4.5-1-4.5-1-8 0-11.5z"/></svg>
       <div>
         <h1>Guia passo a passo</h1>
-        <p>Sistema de Incêndio · Modbus TCP · versão 2.0.3</p>
+        <p>Sistema de Incêndio · Modbus TCP · versão 2.1.1</p>
       </div>
     </div>
     <div class="g-actions">
@@ -44,6 +44,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <li><a href="#passo-11-simulação-de-falhas-ssw-05-pressostatos-e-jockey">Passo 11 — Simulação de falhas: SSW-05, pressostatos e jockey</a></li>
 <li><a href="#passo-12-várias-bancadas-e-acesso-por-outros-pcs">Passo 12 — Várias bancadas e acesso por outros PCs</a></li>
 <li><a href="#passo-13-diagrama-elétrico-interativo">Passo 13 — Diagrama elétrico interativo</a></li>
+<li><a href="#passo-14-realidade-virtual-no-celular">Passo 14 — Realidade virtual no celular</a></li>
 <li><a href="#solução-de-problemas">Solução de problemas</a></li>
       </ol>
     </nav>
@@ -111,7 +112,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <li>Isso só é necessário se outros PCs forem abrir o simulador pelo navegador. Para usar só neste PC, pode clicar em Cancelar.</li>
 </ol>
 </li>
-<li>O navegador abre sozinho em <code>http://localhost:3001</code>. Se não abrir, abra o Chrome ou o Edge e digite esse endereço.</li>
+<li>O navegador abre sozinho em <code>http://localhost:3070</code>. Se não abrir, abra o Chrome ou o Edge e digite esse endereço.</li>
 <li>Na área de trabalho aparece o atalho <strong>Sistema de Incêndio</strong>. Das próximas vezes, abra por ele.</li>
 </ol>
 <p><strong>Para fechar:</strong> feche a janela preta. Tudo o que você configurou (IP, parâmetros das soft-starters, pressostatos, sessões) fica salvo automaticamente em <code>%LOCALAPPDATA%\SimuladorSP02</code>.</p>
@@ -454,7 +455,9 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <p>Atenção ao 0-based e 1-based: o simulador sempre usa o endereço do protocolo (começa em 0). Se o seu CLP ou software numerar a partir de 1, some 1 ao preencher (é para isso que serve a coluna de notação 0x/1x).</p>
 <h2 id="passo-4a-configurar-o-clp-como-servidor-modbus-no-codesys">Passo 4A — Configurar o CLP como servidor Modbus no CODESYS</h2>
 <p>No CODESYS, o servidor Modbus tem uma área própria para coils e outra para discrete inputs. As coils chegam ao programa como <strong>entradas</strong> e as discrete inputs saem do programa como <strong>saídas</strong>, exatamente o que o simulador espera. Faça este passo se o seu CLP for CODESYS (CODESYS Control Win no PC ou um CLP baseado em CODESYS). Os nomes dos menus seguem a ajuda oficial; em versões antigas o dispositivo se chama "Slave" em vez de "Server".</p>
-<blockquote><p><strong>Não é obrigatório criar todos os endereços.</strong> Se o CLP tiver menos coils, entradas ou registradores do que o simulador usa (ou nenhum de uma área), o simulador troca só os que existem: os outros ficam em 0 (desligado) e o log avisa uma vez, por exemplo <em>"O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3"</em>. A conexão continua. Crie só o que o seu programa usa.</p></blockquote>
+<blockquote>
+<p><strong>Não é obrigatório criar todos os endereços.</strong> Se o CLP tiver menos coils, entradas ou registradores do que o simulador usa (ou nenhum de uma área), o simulador troca só os que existem: os outros ficam em 0 (desligado) e o log avisa uma vez, por exemplo <em>"O CLP não tem todos os coils que o simulador usa (0 a 8): existem só até o 3"</em>. A conexão continua. Crie só o que o seu programa usa.</p>
+</blockquote>
 <p><strong>4A.1 — Adicionar a rede Ethernet</strong></p>
 <ol>
 <li>Abra o projeto da SP02 no CODESYS.</li>
@@ -1682,8 +1685,8 @@ GVL_SIM.xSimOut[9] := RAX7;  GVL_SIM.xSimOut[10] := RAX8;
 <p>Na SSW-05 não há reset de fábrica: o ajuste é a posição física dos trimpots e chaves DIP. Ao terminar a aula, volte ao ajuste de referência (11.2).</p>
 <h2 id="passo-12-várias-bancadas-e-acesso-por-outros-pcs">Passo 12 — Várias bancadas e acesso por outros PCs</h2>
 <p>Um único simulador aberto atende várias bancadas ao mesmo tempo. Cada sessão tem seu próprio CLP, fila, processo, soft-starters, pressostatos e endereçamento, sem interferir nas outras.</p>
-<p><strong>Porta automática:</strong> o simulador usa a porta 3001. Se ela estiver ocupada (outra janela do simulador já aberta, por exemplo), ele abre sozinho na próxima livre (3001, 3002…) — o endereço aparece na janela preta e na seção Este computador. Não trava mais por causa da porta.</p>
-<p><strong>Liberar o acesso pela rede (Windows):</strong> abra o painel <strong>Conectar ao CLP</strong> e veja a seção <strong>Este computador</strong>. Ela mostra o endereço que os outros PCs devem digitar no navegador (por exemplo <code>http://192.168.0.10:3001</code>). Se aparecer <em>Acesso pela rede bloqueado pelo firewall</em>, clique em <strong>Liberar acesso na rede</strong>: o Windows pede permissão de administrador, você clica em <strong>Sim</strong> e pronto. Não precisa instalar nada.</p>
+<p><strong>Porta automática:</strong> o simulador usa a porta 3070. Se ela estiver ocupada (outra janela do simulador já aberta, por exemplo), ele abre sozinho na próxima livre (3071, 3072… até 3099) — o endereço aparece na janela preta e na seção Este computador. Não trava mais por causa da porta.</p>
+<p><strong>Liberar o acesso pela rede (Windows):</strong> abra o painel <strong>Conectar ao CLP</strong> e veja a seção <strong>Este computador</strong>. Ela mostra o endereço que os outros PCs devem digitar no navegador (por exemplo <code>http://192.168.0.10:3070</code>). Se aparecer <em>Acesso pela rede bloqueado pelo firewall</em>, clique em <strong>Liberar acesso na rede</strong>: o Windows pede permissão de administrador, você clica em <strong>Sim</strong> e pronto. Não precisa instalar nada.</p>
 <p><strong>Cada PC ganha a sua sessão automaticamente.</strong> Quando outro computador abre o endereço do simulador, o servidor cria (na primeira vez) uma sessão só dele, com o nome <strong>PC 192.168.x.x</strong>, e abre direto nela. Nas próximas vezes, o mesmo PC volta para a mesma sessão, com tudo o que configurou. O PC onde o simulador está rodando usa a primeira sessão. A aba do próprio computador aparece marcada com <strong>este PC</strong>.</p>
 <p>As outras abas continuam visíveis: o professor pode clicar na sessão de qualquer aluno para acompanhar. Mexer na aba de outro PC mexe no processo daquele aluno.</p>
 <p><strong>12.1 — Criar uma sessão por bancada</strong></p>
@@ -1697,7 +1700,7 @@ GVL_SIM.xSimOut[9] := RAX7;  GVL_SIM.xSimOut[10] := RAX8;
 <p>A bolinha da aba mostra o estado: verde = conectada, laranja = tentando reconectar, cinza = desconectada.</p>
 <p><strong>12.2 — Abrir de outro PC (aluno na própria bancada)</strong></p>
 <ol>
-<li>No PC onde o <code>.exe</code> está aberto, veja na janela preta a linha <strong>Em outros PCs: http://192.168.x.x:3001</strong>.</li>
+<li>No PC onde o <code>.exe</code> está aberto, veja na janela preta a linha <strong>Em outros PCs: http://192.168.x.x:3070</strong>.</li>
 <li>Na primeira vez, o Windows deve ter mostrado o aviso do firewall. Se você cancelou, veja Solução de problemas.</li>
 <li>No PC do aluno, abra o Chrome ou o Edge e digite esse endereço.</li>
 <li>A sessão dele abre sozinha (aba <strong>este PC</strong>). Configure o IP do CLP da bancada e conecte.</li>
@@ -1785,6 +1788,226 @@ GVL_SIM.xSimOut[9] := RAX7;  GVL_SIM.xSimOut[10] := RAX8;
 </tbody>
 </table></div>
 <p>Os botões <strong>Ligar corretamente</strong>, <strong>Trocar 2 fases</strong> e <strong>Soltar todos os cabos</strong>, no painel do motor, preparam o exercício rápido. A caixa <strong>Motor da jockey ligado ao painel</strong>, no quadro elétrico do simulador, faz o mesmo que ligar ou soltar os três cabos.</p>
+<!-- VR:INICIO (secao gerada por tools/secao-vr.py: edite o script, nao este trecho) -->
+<h2 id="passo-14-realidade-virtual-no-celular">Passo 14 — Realidade virtual no celular</h2>
+<p>Com um celular e um óculos simples (tipo VR Box ou Cardboard), o aluno <strong>entra na casa de bombas</strong>: vê as bombas girando, o manômetro, as lâmpadas do painel e o jato do hidrante, tudo ao vivo, igual à tela do computador. Pelo olhar, ele também <strong>opera o painel de operação e o hidrante</strong>. O CLP continua comandando o sistema como sempre: a realidade virtual é mais um jeito de ver e de operar o campo.</p>
+<p>A casa de bombas do 3D segue o que as normas pedem para bomba de incêndio (ABNT NBR 16704 e NFPA 20): um <strong>compartimento exclusivo</strong>, separado da fábrica, com acesso direto de fora por porta corta-fogo, ventilação, iluminação e dreno. O reservatório e o hidrante ficam no pátio cercado, do lado de fora.</p>
+<h3 id="141-o-que-precisa">14.1 O que precisa</h3>
+<ul>
+<li>um celular com giroscópio (quase todos têm) e navegador atualizado;</li>
+<li>um óculos de realidade virtual para celular (VR Box, Cardboard ou parecido);</li>
+<li>o celular no <strong>mesmo Wi-Fi</strong> do computador do simulador;</li>
+<li>controle Bluetooth: <strong>opcional</strong>. Sem controle, tudo se faz pelo olhar.</li>
+</ul>
+<h3 id="142-como-entrar">14.2 Como entrar</h3>
+<ol>
+<li>Na vista <strong>3D</strong>, clique em <strong>Realidade virtual</strong>. Abre uma janela com um QR Code.</li>
+<li>Escolha <strong>como a pessoa vai comandar</strong> (pelo olhar ou pelo controle) e deixe marcada, ou desmarque, a caixa <strong>O que o óculos pode fazer</strong>.</li>
+<li>Aponte a câmera do celular para o <strong>QR Code</strong> e abra o endereço.</li>
+<li>O celular avisa que <strong>a conexão não é particular</strong>. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android (Chrome): <strong>Avançado</strong> e depois <strong>Continuar</strong>. No iPhone (Safari): <strong>Mostrar detalhes</strong> e <strong>visitar este site</strong>. Esse aviso aparece uma vez.</li>
+<li>Toque em <strong>Entrar com o óculos</strong>. No iPhone, permita <strong>Movimento e orientação</strong> quando ele perguntar.</li>
+<li>Deite o celular, encaixe no óculos e olhe em volta.</li>
+</ol>
+<p><img alt="Janela do botão Realidade virtual: QR Code, escolha do comando e a caixa do que o óculos pode fazer" src="img/guia/vr-janela.jpg" /></p>
+<p><em>Janela do botão Realidade virtual: QR Code, escolha do comando e a caixa do que o óculos pode fazer</em></p>
+<p><img alt="Tela de preparo no celular, antes de encaixar no óculos" src="img/guia/vr-preparo.jpg" /></p>
+<p><em>Tela de preparo no celular, antes de encaixar no óculos</em></p>
+<p><img alt="Dentro do óculos: uma imagem para cada olho" src="img/guia/vr-olhos.jpg" /></p>
+<p><em>Dentro do óculos: uma imagem para cada olho</em></p>
+<p>O endereço usa <code>https</code> e a porta da tela <strong>+ 5000</strong> (tela na 3070, realidade virtual na <strong>8070</strong>). O <code>INSTALAR.bat</code> libera as duas no firewall.</p>
+<p>Sem óculos também funciona: na tela de preparo, toque em <strong>Ver sem óculos</strong> e mova o celular.</p>
+<h3 id="143-menu-do-olhar-sem-controle">14.3 Menu do olhar (sem controle)</h3>
+<p>Olhe para os <strong>seus pés</strong>: aparece um menu com seis botões. Fique olhando um botão por <strong>1 segundo</strong> para escolher.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Botão</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Próximo ponto</td>
+<td>leva ao próximo ponto de observação</td>
+</tr>
+<tr>
+<td>Painel</td>
+<td>mostra ou oculta o painel de informações (CLP, pressão, bombas, pressostatos). Ele fica à sua esquerda</td>
+</tr>
+<tr>
+<td>Andar / Parar</td>
+<td>anda para onde você olha, até escolher Parar</td>
+</tr>
+<tr>
+<td>Recentrar</td>
+<td>põe a cena de novo à sua frente</td>
+</tr>
+<tr>
+<td>Etiquetas</td>
+<td>mostra ou oculta as etiquetas das bombas, da pressão e do hidrante</td>
+</tr>
+<tr>
+<td>Fluxo</td>
+<td>mostra ou oculta as setas de fluxo sobre os tubos</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Menu do olhar, aos pés de quem está de óculos" src="img/guia/vr-menu.jpg" /></p>
+<p><em>Menu do olhar, aos pés de quem está de óculos</em></p>
+<h3 id="144-pelo-controle-bluetooth">14.4 Pelo controle Bluetooth</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Comando</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Joystick</td>
+<td>anda na direção do olhar e gira para os lados</td>
+</tr>
+<tr>
+<td>Botão A</td>
+<td>próximo ponto</td>
+</tr>
+<tr>
+<td>Botão B</td>
+<td>painel de informações</td>
+</tr>
+<tr>
+<td>Botão C</td>
+<td>aciona na hora o que está na mira (botoeira, chave ou volante do hidrante)</td>
+</tr>
+<tr>
+<td>Botão D</td>
+<td>recentrar</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cada controle se apresenta de um jeito. Se o seu não responder, abra <strong>Ajustes do óculos e do controle</strong> na tela de preparo: ali aparece o que o controle está mandando. Nenhum controle de verdade foi testado até agora.</p>
+<h3 id="145-operar-o-painel-e-o-hidrante-pelo-olhar">14.5 Operar o painel e o hidrante pelo olhar</h3>
+<ol>
+<li>Vá ao ponto <strong>Painel de operação</strong> (menu do olhar → Próximo ponto). Aparece uma <strong>mira</strong> no centro da vista.</li>
+<li><strong>Botoeira</strong>: olhe para ela por 1 segundo. Um anel verde em volta da mira mostra o tempo. O simulador aperta e solta a botoeira (pulso).</li>
+<li><strong>Chave</strong> (Seleção, Manual/Automático): ao lado de cada chave aparecem dois botões, <strong>◄</strong> e <strong>►</strong>, com a posição para onde a chave vai. Olhe para um deles por 1 segundo.</li>
+<li><strong>Hidrante</strong>: vá ao ponto <strong>Hidrante, no pátio</strong> e olhe para o <strong>volante</strong> por 1 segundo para abrir. Para fechar, olhe de novo (meio segundo).</li>
+<li>O que já estava na mira quando você chegou não conta: tire o olhar e volte.</li>
+</ol>
+<p><img alt="No ponto do painel: os botões ◄ e ► ao lado de cada chave; as botoeiras são alvos na própria porta" src="img/guia/vr-painel.jpg" /></p>
+<p><em>No ponto do painel: os botões ◄ e ► ao lado de cada chave; as botoeiras são alvos na própria porta</em></p>
+<p><img alt="No pátio: o hidrante aberto pelo olhar" src="img/guia/vr-hidrante.jpg" /></p>
+<p><em>No pátio: o hidrante aberto pelo olhar</em></p>
+<p>Pelo óculos só se comandam as <strong>quatro chaves e as seis botoeiras do painel de operação</strong> e o <strong>volante do hidrante</strong>. Disjuntores, soft-starters, pressostatos, vazamento e conexão com o CLP continuam só na tela do computador.</p>
+<p>Para o óculos <strong>só observar</strong>, desmarque a caixa <strong>O que o óculos pode fazer</strong> na janela do QR Code. Vale na hora. Cada comando feito pelo óculos aparece no <strong>Diagnóstico</strong> com o texto "Óculos:".</p>
+<h3 id="146-pontos-de-observação">14.6 Pontos de observação</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nº</th>
+<th>Ponto</th>
+<th>O que se vê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Entrada da casa de bombas</td>
+<td>Dentro, junto da porta: as duas bombas principais à frente, o barrilete por cima e o painel ao fundo. É onde a pessoa "nasce".</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Painel de operação</td>
+<td>De frente para o painel, a 1,5 m: lâmpadas, chaves e botoeiras. <strong>Daqui se opera o painel pelo olhar.</strong> Olhos a 1,3 m.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Bombas principais</td>
+<td>Ao lado do motor da bomba 01: acoplamento com proteção, carcaça, válvulas de retenção e de gaveta.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Bomba jockey</td>
+<td>Bomba vertical, lanterna com o acoplamento à vista, válvulas do recalque e a sucção vinda do reservatório.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Instrumentos, do alto</td>
+<td>Na altura do manômetro e dos pressostatos PJ e PB, sobre o barrilete (não há escada desenhada: é só o ponto de vista). Olhos a 3,4 m.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Hidrante, no pátio</td>
+<td>Do lado de fora, junto do hidrante e da canaleta. <strong>Daqui se abre e fecha o hidrante pelo olhar</strong> e se vê o jato.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Reservatório, no pátio</td>
+<td>Do lado de fora, o reservatório com a escada, o visor de nível e a saída de sucção entrando na casa de bombas.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Pátio, em frente à casa de bombas</td>
+<td>O conjunto visto de fora: a casa de bombas com a porta corta-fogo, o hidrante, a cerca do pátio e a fábrica ao fundo.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="147-espelho-do-óculos">14.7 Espelho do óculos</h3>
+<p>Quando alguém entra de óculos, aparece na barra do 3D o botão <strong>Ver o que o óculos vê</strong>. A tela do computador passa a mostrar, ao vivo, o que a pessoa está vendo: bom para a turma acompanhar pelo projetor. A faixa <strong>Espelho do óculos</strong> pode ser ocultada (botão <strong>–</strong>) e reexibida. <strong>Sair do espelho</strong> devolve a câmera.</p>
+<p><img alt="Espelho do óculos na tela do computador" src="img/guia/vr-espelho.jpg" /></p>
+<p><em>Espelho do óculos na tela do computador</em></p>
+<p>Com várias bancadas (Passo 12), cada QR Code leva à bancada da tela que o mostrou, e o espelho mostra só os óculos dessa bancada.</p>
+<h3 id="148-problemas-comuns">14.8 Problemas comuns</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>O que acontece</th>
+<th>O que fazer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O celular não abre o endereço</td>
+<td>Confira se está no mesmo Wi-Fi; escolha outro endereço na lista da janela; libere a porta no firewall (<code>INSTALAR.bat</code>). Possível causa: a rede da escola isola os aparelhos entre si. Nesse caso, use um roteador próprio</td>
+</tr>
+<tr>
+<td>Abre, mas a imagem não acompanha a cabeça</td>
+<td>A página foi aberta por <code>http://</code> (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação"</td>
+</tr>
+<tr>
+<td>Aparece "a conexão não é particular"</td>
+<td>É esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site)</td>
+</tr>
+<tr>
+<td>Vejo duas imagens que não fecham</td>
+<td>Na tela de preparo: Ajustes → Distância entre as lentes</td>
+</tr>
+<tr>
+<td>A janela diz que a realidade virtual não iniciou</td>
+<td>A porta está em uso por outro programa. A janela mostra o motivo</td>
+</tr>
+<tr>
+<td>Não aparecem a mira nem os botões ◄ ►</td>
+<td>A caixa "O que o óculos pode fazer" está desmarcada, ou você está longe do painel (mais de 2,3 m) ou do hidrante (mais de 2,6 m)</td>
+</tr>
+<tr>
+<td>Celular fraco, imagem travando</td>
+<td>Na tela de preparo: Ajustes → Imagem leve</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="149-o-que-é-aproximação">14.9 O que é aproximação</h3>
+<ul>
+<li>as lentes do óculos distorcem a imagem e isso <strong>não</strong> é corrigido; o campo de visão é estimado pelo tamanho da tela;</li>
+<li>a cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera;</li>
+<li>o óculos mostra o estado com o atraso da rede (não foi medido em Wi-Fi real);</li>
+<li>dá para atravessar paredes e equipamentos andando: não há colisão;</li>
+<li>o jato do hidrante é uma representação, não um cálculo de alcance;</li>
+<li>o ponto "Instrumentos, do alto" e a altura do olhar no painel são só pontos de vista: não há escada nem plataforma desenhadas;</li>
+<li>não há som.</li>
+</ul>
+<!-- VR:FIM -->
+
 <h2 id="solução-de-problemas">Solução de problemas</h2>
 <p>Comece pela caixa <strong>Diagnóstico</strong>: a última mensagem quase sempre diz o que aconteceu.</p>
 <div class="tw"><table>
@@ -1848,11 +2071,11 @@ GVL_SIM.xSimOut[9] := RAX7;  GVL_SIM.xSimOut[10] := RAX8;
 </tr>
 <tr>
 <td>Outro PC não abre o simulador</td>
-<td>Firewall bloqueou a porta 3001</td>
+<td>Firewall bloqueou a porta 3070</td>
 <td>Painel de Controle → Firewall do Windows → Permitir um aplicativo → marque o SimuladorSistemaIncendio em Privada. Ou peça à TI</td>
 </tr>
 <tr>
-<td>"A porta 3001 já está em uso"</td>
+<td>"A porta 3070 já estava em uso"</td>
 <td>O simulador já está aberto</td>
 <td>O navegador abre no que já está rodando; feche a janela preta duplicada</td>
 </tr>

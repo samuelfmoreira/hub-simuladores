@@ -10,7 +10,8 @@ Esta parte explica o que muda quando o simulador roda dentro do HUB. Depois dela
 | --- | --- |
 | **Abrir** | **Dispositivos** → **Sistema de Incêndio + Soft SSW-05** → **Iniciar**. A tela abre na janela do HUB. **Pule o Passo 1** do guia: ele é para o `.exe` avulso |
 | **Rede** | o simulador é **cliente** Modbus TCP: ele não ocupa IP na rede virtual, só se conecta ao CLP |
-| **Porta da tela** | o HUB escolhe (normalmente **3000**) e mostra no cartão. Para outros PCs (Passo 12): `http://IP-DESTE-PC:porta` |
+| **Porta da tela** | o HUB escolhe (normalmente **3070**) e mostra no cartão. Para outros PCs (Passo 12): `http://IP-DESTE-PC:porta` |
+| **Realidade virtual** | o celular entra pela porta da tela **+ 5000** (normalmente **8070**, HTTPS). No HUB, quem libera essa porta no firewall é o botão **Configurar a rede**, e não o `INSTALAR.bat`. Como usar: **Passo 14** |
 | **Dados** | sessões, IPs, soft-starters e pressostatos ficam na pasta `config/` do simulador e são mantidos nas atualizações |
 | **Outros guias** | **Programar o CLP** (lógica da SP02, rede por rede) e **Diagrama elétrico** abrem pelos botões no topo da tela do simulador |
 
@@ -21,7 +22,7 @@ Esta parte explica o que muda quando o simulador roda dentro do HUB. Depois dela
 | **CODESYS Control Win** com o nó Ethernet na placa **SIM-HUB** (como nos outros simuladores do HUB) | **192.168.100.10** | 502 |
 | CODESYS Control Win com o nó Ethernet em outra placa do PC | o IP dessa placa | 502 |
 | **Altus XP325** da bancada (ou S7-1200) | o IP do CLP na rede física (ex.: 192.168.0.1) | 502 |
-| **CLP virtual de teste** do próprio simulador (Passo 6) | **127.0.0.1** | **127.0.0.100** (uma por sessão: .101, .102…) | 502 |
+| **CLP virtual de teste** do próprio simulador (Passo 6) | **127.0.0.100** (um endereço por sessão: .101, .102…) | 502 |
 
 No CODESYS, o servidor Modbus escuta na placa escolhida no nó **Ethernet** (Passo 4A.1). Por isso, com a SIM-HUB, o IP certo é 192.168.100.10, e não 127.0.0.1. O mesmo projeto pode conversar ao mesmo tempo com este simulador (Modbus TCP) e com o CFW500 ou o SCA06 (EtherNet/IP).
 
@@ -71,7 +72,7 @@ O `.exe` não instala nada: ele já leva tudo dentro. Basta copiar e abrir.
     1. Marque **Redes privadas**.
     2. Clique em **Permitir acesso**.
     3. Isso só é necessário se outros PCs forem abrir o simulador pelo navegador. Para usar só neste PC, pode clicar em Cancelar.
-6. O navegador abre sozinho em `http://localhost:3001`. Se não abrir, abra o Chrome ou o Edge e digite esse endereço.
+6. O navegador abre sozinho em `http://localhost:3070`. Se não abrir, abra o Chrome ou o Edge e digite esse endereço.
 7. Na área de trabalho aparece o atalho **Sistema de Incêndio**. Das próximas vezes, abra por ele.
 
 **Para fechar:** feche a janela preta. Tudo o que você configurou (IP, parâmetros das soft-starters, pressostatos, sessões) fica salvo automaticamente em `%LOCALAPPDATA%\SimuladorSP02`.
@@ -799,9 +800,9 @@ Na SSW-05 não há reset de fábrica: o ajuste é a posição física dos trimpo
 
 Um único simulador aberto atende várias bancadas ao mesmo tempo. Cada sessão tem seu próprio CLP, fila, processo, soft-starters, pressostatos e endereçamento, sem interferir nas outras.
 
-**Porta automática:** o simulador usa a porta 3001. Se ela estiver ocupada (outra janela do simulador já aberta, por exemplo), ele abre sozinho na próxima livre (3001, 3002…) — o endereço aparece na janela preta e na seção Este computador. Não trava mais por causa da porta.
+**Porta automática:** o simulador usa a porta 3070. Se ela estiver ocupada (outra janela do simulador já aberta, por exemplo), ele abre sozinho na próxima livre (3071, 3072… até 3099) — o endereço aparece na janela preta e na seção Este computador. Não trava mais por causa da porta.
 
-**Liberar o acesso pela rede (Windows):** abra o painel **Conectar ao CLP** e veja a seção **Este computador**. Ela mostra o endereço que os outros PCs devem digitar no navegador (por exemplo `http://192.168.0.10:3001`). Se aparecer *Acesso pela rede bloqueado pelo firewall*, clique em **Liberar acesso na rede**: o Windows pede permissão de administrador, você clica em **Sim** e pronto. Não precisa instalar nada.
+**Liberar o acesso pela rede (Windows):** abra o painel **Conectar ao CLP** e veja a seção **Este computador**. Ela mostra o endereço que os outros PCs devem digitar no navegador (por exemplo `http://192.168.0.10:3070`). Se aparecer *Acesso pela rede bloqueado pelo firewall*, clique em **Liberar acesso na rede**: o Windows pede permissão de administrador, você clica em **Sim** e pronto. Não precisa instalar nada.
 
 **Cada PC ganha a sua sessão automaticamente.** Quando outro computador abre o endereço do simulador, o servidor cria (na primeira vez) uma sessão só dele, com o nome **PC 192.168.x.x**, e abre direto nela. Nas próximas vezes, o mesmo PC volta para a mesma sessão, com tudo o que configurou. O PC onde o simulador está rodando usa a primeira sessão. A aba do próprio computador aparece marcada com **este PC**.
 
@@ -819,7 +820,7 @@ A bolinha da aba mostra o estado: verde = conectada, laranja = tentando reconect
 
 **12.2 — Abrir de outro PC (aluno na própria bancada)**
 
-1. No PC onde o `.exe` está aberto, veja na janela preta a linha **Em outros PCs: http://192.168.x.x:3001**.
+1. No PC onde o `.exe` está aberto, veja na janela preta a linha **Em outros PCs: http://192.168.x.x:3070**.
 2. Na primeira vez, o Windows deve ter mostrado o aviso do firewall. Se você cancelou, veja Solução de problemas.
 3. No PC do aluno, abra o Chrome ou o Edge e digite esse endereço.
 4. A sessão dele abre sozinha (aba **este PC**). Configure o IP do CLP da bancada e conecte.
@@ -879,6 +880,140 @@ O que acontece com cada ligação:
 
 Os botões **Ligar corretamente**, **Trocar 2 fases** e **Soltar todos os cabos**, no painel do motor, preparam o exercício rápido. A caixa **Motor da jockey ligado ao painel**, no quadro elétrico do simulador, faz o mesmo que ligar ou soltar os três cabos.
 
+<!-- VR:INICIO (secao gerada por tools/secao-vr.py: edite o script, nao este trecho) -->
+## Passo 14 — Realidade virtual no celular
+
+Com um celular e um óculos simples (tipo VR Box ou Cardboard), o aluno **entra na casa de bombas**: vê as bombas girando, o manômetro, as lâmpadas do painel e o jato do hidrante, tudo ao vivo, igual à tela do computador. Pelo olhar, ele também **opera o painel de operação e o hidrante**. O CLP continua comandando o sistema como sempre: a realidade virtual é mais um jeito de ver e de operar o campo.
+
+A casa de bombas do 3D segue o que as normas pedem para bomba de incêndio (ABNT NBR 16704 e NFPA 20): um **compartimento exclusivo**, separado da fábrica, com acesso direto de fora por porta corta-fogo, ventilação, iluminação e dreno. O reservatório e o hidrante ficam no pátio cercado, do lado de fora.
+
+### 14.1 O que precisa
+
+- um celular com giroscópio (quase todos têm) e navegador atualizado;
+- um óculos de realidade virtual para celular (VR Box, Cardboard ou parecido);
+- o celular no **mesmo Wi-Fi** do computador do simulador;
+- controle Bluetooth: **opcional**. Sem controle, tudo se faz pelo olhar.
+
+### 14.2 Como entrar
+
+1. Na vista **3D**, clique em **Realidade virtual**. Abre uma janela com um QR Code.
+2. Escolha **como a pessoa vai comandar** (pelo olhar ou pelo controle) e deixe marcada, ou desmarque, a caixa **O que o óculos pode fazer**.
+3. Aponte a câmera do celular para o **QR Code** e abra o endereço.
+4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android (Chrome): **Avançado** e depois **Continuar**. No iPhone (Safari): **Mostrar detalhes** e **visitar este site**. Esse aviso aparece uma vez.
+5. Toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando ele perguntar.
+6. Deite o celular, encaixe no óculos e olhe em volta.
+
+![Janela do botão Realidade virtual: QR Code, escolha do comando e a caixa do que o óculos pode fazer](public/img/guia/vr-janela.jpg)
+
+*Janela do botão Realidade virtual: QR Code, escolha do comando e a caixa do que o óculos pode fazer*
+
+![Tela de preparo no celular, antes de encaixar no óculos](public/img/guia/vr-preparo.jpg)
+
+*Tela de preparo no celular, antes de encaixar no óculos*
+
+![Dentro do óculos: uma imagem para cada olho](public/img/guia/vr-olhos.jpg)
+
+*Dentro do óculos: uma imagem para cada olho*
+
+O endereço usa `https` e a porta da tela **+ 5000** (tela na 3070, realidade virtual na **8070**). O `INSTALAR.bat` libera as duas no firewall.
+
+Sem óculos também funciona: na tela de preparo, toque em **Ver sem óculos** e mova o celular.
+
+### 14.3 Menu do olhar (sem controle)
+
+Olhe para os **seus pés**: aparece um menu com seis botões. Fique olhando um botão por **1 segundo** para escolher.
+
+| Botão | O que faz |
+| --- | --- |
+| Próximo ponto | leva ao próximo ponto de observação |
+| Painel | mostra ou oculta o painel de informações (CLP, pressão, bombas, pressostatos). Ele fica à sua esquerda |
+| Andar / Parar | anda para onde você olha, até escolher Parar |
+| Recentrar | põe a cena de novo à sua frente |
+| Etiquetas | mostra ou oculta as etiquetas das bombas, da pressão e do hidrante |
+| Fluxo | mostra ou oculta as setas de fluxo sobre os tubos |
+
+![Menu do olhar, aos pés de quem está de óculos](public/img/guia/vr-menu.jpg)
+
+*Menu do olhar, aos pés de quem está de óculos*
+
+### 14.4 Pelo controle Bluetooth
+
+| Comando | O que faz |
+| --- | --- |
+| Joystick | anda na direção do olhar e gira para os lados |
+| Botão A | próximo ponto |
+| Botão B | painel de informações |
+| Botão C | aciona na hora o que está na mira (botoeira, chave ou volante do hidrante) |
+| Botão D | recentrar |
+
+Cada controle se apresenta de um jeito. Se o seu não responder, abra **Ajustes do óculos e do controle** na tela de preparo: ali aparece o que o controle está mandando. Nenhum controle de verdade foi testado até agora.
+
+### 14.5 Operar o painel e o hidrante pelo olhar
+
+1. Vá ao ponto **Painel de operação** (menu do olhar → Próximo ponto). Aparece uma **mira** no centro da vista.
+2. **Botoeira**: olhe para ela por 1 segundo. Um anel verde em volta da mira mostra o tempo. O simulador aperta e solta a botoeira (pulso).
+3. **Chave** (Seleção, Manual/Automático): ao lado de cada chave aparecem dois botões, **◄** e **►**, com a posição para onde a chave vai. Olhe para um deles por 1 segundo.
+4. **Hidrante**: vá ao ponto **Hidrante, no pátio** e olhe para o **volante** por 1 segundo para abrir. Para fechar, olhe de novo (meio segundo).
+5. O que já estava na mira quando você chegou não conta: tire o olhar e volte.
+
+![No ponto do painel: os botões ◄ e ► ao lado de cada chave; as botoeiras são alvos na própria porta](public/img/guia/vr-painel.jpg)
+
+*No ponto do painel: os botões ◄ e ► ao lado de cada chave; as botoeiras são alvos na própria porta*
+
+![No pátio: o hidrante aberto pelo olhar](public/img/guia/vr-hidrante.jpg)
+
+*No pátio: o hidrante aberto pelo olhar*
+
+Pelo óculos só se comandam as **quatro chaves e as seis botoeiras do painel de operação** e o **volante do hidrante**. Disjuntores, soft-starters, pressostatos, vazamento e conexão com o CLP continuam só na tela do computador.
+
+Para o óculos **só observar**, desmarque a caixa **O que o óculos pode fazer** na janela do QR Code. Vale na hora. Cada comando feito pelo óculos aparece no **Diagnóstico** com o texto "Óculos:".
+
+### 14.6 Pontos de observação
+
+| Nº | Ponto | O que se vê |
+| --- | --- | --- |
+| 1 | Entrada da casa de bombas | Dentro, junto da porta: as duas bombas principais à frente, o barrilete por cima e o painel ao fundo. É onde a pessoa "nasce". |
+| 2 | Painel de operação | De frente para o painel, a 1,5 m: lâmpadas, chaves e botoeiras. **Daqui se opera o painel pelo olhar.** Olhos a 1,3 m. |
+| 3 | Bombas principais | Ao lado do motor da bomba 01: acoplamento com proteção, carcaça, válvulas de retenção e de gaveta. |
+| 4 | Bomba jockey | Bomba vertical, lanterna com o acoplamento à vista, válvulas do recalque e a sucção vinda do reservatório. |
+| 5 | Instrumentos, do alto | Na altura do manômetro e dos pressostatos PJ e PB, sobre o barrilete (não há escada desenhada: é só o ponto de vista). Olhos a 3,4 m. |
+| 6 | Hidrante, no pátio | Do lado de fora, junto do hidrante e da canaleta. **Daqui se abre e fecha o hidrante pelo olhar** e se vê o jato. |
+| 7 | Reservatório, no pátio | Do lado de fora, o reservatório com a escada, o visor de nível e a saída de sucção entrando na casa de bombas. |
+| 8 | Pátio, em frente à casa de bombas | O conjunto visto de fora: a casa de bombas com a porta corta-fogo, o hidrante, a cerca do pátio e a fábrica ao fundo. |
+
+### 14.7 Espelho do óculos
+
+Quando alguém entra de óculos, aparece na barra do 3D o botão **Ver o que o óculos vê**. A tela do computador passa a mostrar, ao vivo, o que a pessoa está vendo: bom para a turma acompanhar pelo projetor. A faixa **Espelho do óculos** pode ser ocultada (botão **–**) e reexibida. **Sair do espelho** devolve a câmera.
+
+![Espelho do óculos na tela do computador](public/img/guia/vr-espelho.jpg)
+
+*Espelho do óculos na tela do computador*
+
+Com várias bancadas (Passo 12), cada QR Code leva à bancada da tela que o mostrou, e o espelho mostra só os óculos dessa bancada.
+
+### 14.8 Problemas comuns
+
+| O que acontece | O que fazer |
+| --- | --- |
+| O celular não abre o endereço | Confira se está no mesmo Wi-Fi; escolha outro endereço na lista da janela; libere a porta no firewall (`INSTALAR.bat`). Possível causa: a rede da escola isola os aparelhos entre si. Nesse caso, use um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | A página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação" |
+| Aparece "a conexão não é particular" | É esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site) |
+| Vejo duas imagens que não fecham | Na tela de preparo: Ajustes → Distância entre as lentes |
+| A janela diz que a realidade virtual não iniciou | A porta está em uso por outro programa. A janela mostra o motivo |
+| Não aparecem a mira nem os botões ◄ ► | A caixa "O que o óculos pode fazer" está desmarcada, ou você está longe do painel (mais de 2,3 m) ou do hidrante (mais de 2,6 m) |
+| Celular fraco, imagem travando | Na tela de preparo: Ajustes → Imagem leve |
+
+### 14.9 O que é aproximação
+
+- as lentes do óculos distorcem a imagem e isso **não** é corrigido; o campo de visão é estimado pelo tamanho da tela;
+- a cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera;
+- o óculos mostra o estado com o atraso da rede (não foi medido em Wi-Fi real);
+- dá para atravessar paredes e equipamentos andando: não há colisão;
+- o jato do hidrante é uma representação, não um cálculo de alcance;
+- o ponto "Instrumentos, do alto" e a altura do olhar no painel são só pontos de vista: não há escada nem plataforma desenhadas;
+- não há som.
+<!-- VR:FIM -->
+
 ## Solução de problemas
 
 Comece pela caixa **Diagnóstico**: a última mensagem quase sempre diz o que aconteceu.
@@ -895,8 +1030,8 @@ Comece pela caixa **Diagnóstico**: a última mensagem quase sempre diz o que ac
 | Simulador manda, CLP não vê (ou o contrário) | Só uma das áreas mapeada | Confira na tabela de Endereçamento Modbus qual lado muda; refaça o mapeamento dessa área |
 | `Verificação FC01: CLP diferente do simulador` | O programa do CLP escreve nas mesmas variáveis das coils | Não escreva no programa as variáveis ligadas às coils |
 | A soft não parte com K-B1 fechada | D2/DB1/DG desligados ou erro ativo (LED piscando) | Veja os LEDs e o painel lateral da soft; Passo 7 |
-| Outro PC não abre o simulador | Firewall bloqueou a porta 3001 | Painel de Controle → Firewall do Windows → Permitir um aplicativo → marque o SimuladorSistemaIncendio em Privada. Ou peça à TI |
-| "A porta 3001 já está em uso" | O simulador já está aberto | O navegador abre no que já está rodando; feche a janela preta duplicada |
+| Outro PC não abre o simulador | Firewall bloqueou a porta 3070 | Painel de Controle → Firewall do Windows → Permitir um aplicativo → marque o SimuladorSistemaIncendio em Privada. Ou peça à TI |
+| "A porta 3070 já estava em uso" | O simulador já está aberto | O navegador abre no que já está rodando; feche a janela preta duplicada |
 | A porta 502 do CLP virtual já está em uso | CODESYS Control Win ou outro simulador na 502 | Use a porta 5020 no CLP virtual |
 | Antivírus apagou ou bloqueou o `.exe` | Falso positivo comum em executáveis feitos com Node.js | Libere o arquivo no antivírus ou peça à TI |
 | A tela parou de atualizar | A janela preta foi fechada | Abra o simulador de novo; tudo o que foi salvo volta |

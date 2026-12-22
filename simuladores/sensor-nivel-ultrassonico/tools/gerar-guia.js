@@ -40,6 +40,13 @@ const nZona = medir(C('proc', 'nivel', 2.85));
 const nEspuma = medir(C('proc', 'espuma', 95));
 const nCabo = medir(C('proc', 'cabo', 1));
 const n22 = medir((n) => { C('proc', 'espuma', 95)(n); C('par', 'modoFalha', 3)(n); });
+// ---- realidade virtual: os pontos de observação lidos do próprio vr.js (o guia nunca diverge da página do celular)
+const fonteVR = fs.readFileSync(path.join(raiz, 'public', 'js', 'vr.js'), 'utf8');
+const PONTOS_VR = new Function('ROOF_Y', 'return ' + fonteVR.match(/const PONTOS = (\[[\s\S]*?\n\]);/)[1])(0.30 + 3.05);
+const MEXE = { entrada: 'Abrir e fechar a válvula de entrada (olhando o volante)', saida: 'Abrir e fechar a válvula de saída (olhando o volante)', transmissor: 'Visor ampliado, teclas ESC, +, ->, OK e o cabo do laço' };
+const tabPontos = ['| Nº | Ponto de observação | Altura dos olhos | O que se faz ali |', '| --- | --- | --- | --- |']
+  .concat(PONTOS_VR.map((p, i) => `| ${i + 1} | ${p.nome} | ${p.alt ? v(p.alt, 2) + ' m' + (p.alt > 3 ? ' (na plataforma do teto)' : p.alt < 1.2 ? ' (agachado)' : '') : '1,65 m (de pé, ajustável)'} | ${p.mexe ? MEXE[p.mexe] : 'Só observar'} |`)).join('\n');
+const PORTA_VR = 3320 + 5000;
 const cargaEnvio = 1000 / REDE.escritaMs + 1000 / REDE.sincMs;
 const cargaMax = (1000 / REDE.leituraMs) * 2 + cargaEnvio;
 
@@ -339,10 +346,95 @@ Na aba **Missões** há ${MISSOES.length} tarefas, da comunicação até a armad
 - Aba **Aula**: oito passos guiados, cada um com um botão que monta a experiência.
 - Aba **CLP** → **Ligar CLP de demonstração**: um CLP interno, só da sua sessão, roda o programa de referência. Serve para ver os sinaleiros e a IHM funcionando antes de programar.
 
+## Realidade virtual no celular
+
+O mesmo tanque, ao vivo, num celular encaixado num óculos tipo VR Box. A pessoa anda pelo galpão, sobe na plataforma do teto e, pelo olhar, **abre e fecha as válvulas**, **usa o módulo do transmissor** e **solta o cabo do laço**. Tudo o que ela faz aparece na tela do PC, porque é o mesmo tanque da mesma sessão.
+
+**O que precisa:** um celular com giroscópio (quase todos têm), um óculos tipo VR Box e o celular no **mesmo Wi-Fi** do PC do simulador. Controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.
+
+### Entrar
+
+1. Na tela do PC, na barra de câmeras, clique em **Realidade virtual**. Abre uma janela com um QR Code.
+2. Escolha **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth. A escolha vai dentro do QR Code.
+3. Aponte a câmera do celular para o QR Code e abra o endereço. Ele começa com \`https://\`, usa a porta **${PORTA_VR}** e leva o código da sua sessão: o celular entra no **mesmo tanque** da tela que mostrou o QR Code.
+4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** → **Continuar**. No iPhone: **Mostrar detalhes** → **visitar este site**. Esse aviso aparece uma vez por celular.
+5. Toque em **Entrar com o óculos** (no iPhone, permita **Movimento e orientação**), deite o celular e encaixe no óculos.
+
+![Janela do QR Code na tela do PC](guia/vr-janela.jpg)
+
+### Olhar, andar e o menu do olhar
+
+A cena acompanha a cabeça. Para ver sem óculos, toque em **Ver sem óculos** e mova o celular (ou arraste o dedo).
+
+![Os dois olhos no celular, junto ao transmissor](guia/vr-transmissor.jpg)
+
+**Sem controle**, olhe para os seus pés: aparece um menu. Ficar olhando um botão por 1 segundo escolhe. Olhar reto para baixo não escolhe nada (o meio é um vão).
+
+| Botão do menu | O que faz |
+| --- | --- |
+| Próximo ponto | Vai para o próximo ponto de observação |
+| Painel | Liga ou oculta o painel de informações, à esquerda do olhar (começa oculto) |
+| Andar / Parar | Anda para onde você olha, devagar, até escolher Parar |
+| Recentrar | Põe o tanque (ou o que interessa no ponto) à sua frente |
+| Etiquetas | Liga ou oculta as etiquetas presas ao transmissor, ao tanque, ao painel e às válvulas |
+| Som: visível / invisível | Mostra ou esconde o feixe, o pulso, o eco, a zona morta e as cotas (invisível = como se vê na fábrica) |
+
+![Menu do olhar](guia/vr-menu.jpg)
+
+**Com controle:** o joystick anda na direção do olhar e gira aos saltos de 30°. Os botões vêm de fábrica com nomes diferentes em cada controle; a tela de preparo tem, em **Ajustes**, um diagnóstico que mostra o que o seu controle manda. Pelo teclado (sem óculos, no computador): setas ou W A S D andam, Enter troca de ponto, F aciona o que está na mira, P mostra o painel.
+
+### Mexer pelo olhar
+
+O óculos comanda **só** isto, e só com a caixa **O que o óculos pode fazer** marcada na janela do QR Code (vem marcada):
+
+1. **Válvula de entrada (encher):** no ponto 3, fique olhando o **volante vermelho**. Um anel verde em volta da mira mostra o tempo; em 0,9 s a válvula abre e o tanque enche. Olhar de novo fecha (0,5 s).
+2. **Válvula de saída (esvaziar):** no ponto 4, do mesmo jeito.
+3. **Módulo do transmissor:** no ponto 5, agachado na plataforma do teto, aparecem o **visor ampliado** (o mesmo visor da tampa) e as teclas **ESC** e **+** à esquerda, **->** e **OK** à direita. Olhar uma tecla por 0,9 s aperta a tecla, como no aparelho. Para apertar a mesma tecla de novo, tire o olhar e volte. Os menus são os mesmos da Bancada.
+4. **Cabo do laço:** no ponto 5, em cima do visor, **Soltar o cabo** abre o laço 4–20 mA no prensa-cabo do transmissor (ele apaga e o CLP lê 0 mA); **Religar o cabo** refaz.
+
+Pelo controle, um dos botões aciona na hora o que está na mira; qual é depende do controle (o diagnóstico em **Ajustes** mostra o que ele manda). No teclado, é a tecla F.
+
+![Válvula de entrada: o volante é o alvo do olhar](guia/vr-valvula.jpg)
+
+Cada coisa feita pelo óculos aparece nas mensagens da sessão com "Óculos:", para o professor ver. Desmarcar a caixa na janela do QR Code faz o óculos **só observar**, na hora: somem as teclas e o cabo, e as válvulas não respondem. O visor ampliado continua, para leitura.
+
+### Pontos de observação
+
+${tabPontos}
+
+O ponto 1 é onde a pessoa nasce. Na válvula de saída ela fica agachada; no teto, na plataforma de grade, que tem escada com gaiola e guarda-corpo.
+
+### Espelho do óculos
+
+Com alguém de óculos, aparece na barra de câmeras o botão **Ver o que o óculos vê**: a cena do PC passa a ser desenhada da cabeça da pessoa, ao vivo, e a turma acompanha pelo projetor. A faixa no alto diz o ponto de observação e o modo de comando. Clicar numa vista (Geral, Sensor…) sai do espelho. Com mais de um óculos na mesma sessão, a faixa mostra uma lista para escolher.
+
+![Espelho do óculos na tela do PC](guia/vr-espelho.jpg)
+
+### Problemas comuns na realidade virtual
+
+| O que acontece | O que fazer |
+| --- | --- |
+| O celular não abre o endereço | Conferir se está no mesmo Wi-Fi; escolher outro endereço na lista da janela; liberar as portas no firewall (no HUB, o botão **Configurar a rede**; fora do HUB, o \`INSTALAR.bat\`). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, usar um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | A página foi aberta por \`http://\` (digitada à mão). Usar o QR Code. No iPhone, permitir "Movimento e orientação" quando perguntar |
+| Aparece "a conexão não é particular" | É esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site) |
+| Vejo duas imagens que não fecham | Ajustes → distância entre as lentes |
+| "Endereço sem a sessão" no celular | O endereço foi digitado sem o \`?s=\`. Leia o QR Code da tela do PC |
+| Olho a válvula e nada acontece | A caixa "O que o óculos pode fazer" está desmarcada na tela do PC, ou o olhar já estava no volante ao chegar: tire o olhar e volte |
+| A janela diz que a realidade virtual não iniciou | A porta ${PORTA_VR} está em uso por outro programa; a janela mostra o motivo |
+
+### O que é aproximação na realidade virtual
+
+- Sem correção da distorção das lentes; o campo de visão é estimado pelo tamanho da tela.
+- A cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera. Para andar, use o menu ou o controle.
+- O óculos mostra o estado com o atraso da rede (não medido numa rede Wi-Fi real).
+- As duas válvulas comandam um único sentido de vazão: abrir a entrada fecha a saída, e o contrário.
+- O feixe, o pulso, o eco e as cotas são desenho didático; na fábrica o som não se vê (botão **Som: invisível**).
+- O galpão, a escada e a plataforma são cenário: não fazem parte do modelo do sensor.
+
 ## Instalar fora do HUB
 
 1. Extraia o .zip em uma pasta.
-2. Clique duas vezes em \`INSTALAR.bat\` (instala o Node.js se faltar e cria o atalho). Responda **S** para liberar a porta 3320 no firewall se outros PCs forem abrir a tela.
+2. Clique duas vezes em \`INSTALAR.bat\` (instala o Node.js se faltar e cria o atalho). Responda **S** para liberar as portas 3320 (tela) e ${PORTA_VR} (realidade virtual no celular) no firewall se outros PCs ou celulares forem abrir o simulador.
 3. Clique duas vezes em \`INICIAR_SIMULADOR.bat\`. A janela preta mostra o endereço para os outros PCs.
 4. Para conferir a instalação: \`TESTAR.bat\` deve terminar com "0 falha(s)".
 
@@ -362,6 +454,7 @@ Na aba **Missões** há ${MISSOES.length} tarefas, da comunicação até a armad
 | Faixa vermelha no topo: "a tela é da versão X, mas o programa... é da versão Y" | Os arquivos foram trocados com o simulador aberto | Feche o simulador (janela preta ou cartão do HUB) e abra de novo |
 | Tela 3D não aparece | WebGL desligado no navegador | Use Chrome ou Edge atualizados; o resto da tela funciona |
 | Outros PCs não abrem a tela | Firewall bloqueando a porta 3320 | Rode o \`INSTALAR.bat\` e responda S, ou libere a porta à mão |
+| O celular não abre a realidade virtual | Firewall bloqueando a porta ${PORTA_VR} | No HUB, clique em **Configurar a rede**. Fora do HUB, rode o \`INSTALAR.bat\` e responda S (libera as duas portas) |
 
 ## O que é modelo didático
 

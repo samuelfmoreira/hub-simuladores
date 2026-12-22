@@ -1,6 +1,7 @@
 // Tela da estação de bombeamento TQ-01 — mesma linguagem visual dos simuladores do HUB.
 import { el, svg, fmt } from './util.js';
 import { createProcess3D } from './process3d.js';
+import { ligarVR } from './tela-vr.js';
 import { createSinotico } from './sinotico.js';
 import { createTrend, createLevelGauge, createPressureGauge } from './medidores.js';
 import { createCFW } from './cfw-view.js';
@@ -15,7 +16,6 @@ let diagLines = [];
 // ------------------------------------------------------------------ WebSocket
 function connectWs() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
-  window.__ws = ws;   // acesso de depuração (testes da tela)
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     if (msg.log) { addLog(msg.log); return; }
@@ -23,6 +23,7 @@ function connectWs() {
     if (msg.clp) { onClpReply(msg); return; }
     if (msg.comissionar) { const r = msg.comissionar; toast(r.erros.length ? `Inversor: ${r.erros.join('; ')}` : r.aplicados.length ? `Inversor parametrizado: ${r.aplicados.join(', ')}` : 'Inversor já estava parametrizado para a bancada'); return; }
     if (msg.erro) { toast(msg.erro); return; }
+    if (msg.v) { vrTela?.poses(msg.v); return; }   // espelho do óculos: poses de quem está em realidade virtual
     if (msg.estado) onState(msg.estado);
   };
   ws.onclose = () => { setTimeout(connectWs, 1500); $('clpBadge').textContent = 'simulador fechado'; $('clpBadge').className = 'badge off'; };
@@ -305,10 +306,12 @@ function updateComm(c) {
 }
 
 // ------------------------------------------------------------------ Processo (3D, sinótico, medidores, tendência)
-let p3d = null, sin = null, trend = null, levelG = null, pressG = null;
+let p3d = null, sin = null, trend = null, levelG = null, pressG = null, vrTela = null;
 function bindProcess() {
   try { p3d = createProcess3D($('p3dHost'), { onAction: (a) => { if (a.tipo === 'ui' && a.acao === 'ihm') floatIHM?.abrir(); else send(a); } }); }
   catch (e) { $('p3dHost').innerHTML = `<p class="p3d-fallback">A cena 3D não pôde ser criada neste navegador (${e.message}). Use a vista Sinótico.</p>`; }
+  // gancho de teste e de fotos: só existe quando a página é aberta com ?gancho
+  if (new URLSearchParams(location.search).has('gancho')) window.__sim = { p3d, enviar: (c) => send(c), estado: () => state };
   sin = createSinotico($('sinHost'), { onAction: (a) => send(a) });
   levelG = createLevelGauge($('levelHost'));
   pressG = createPressureGauge($('gaugeHost'));
@@ -320,7 +323,13 @@ function bindProcess() {
     { k: 'qOut', nome: 'Consumo', cor: '#5d666c', max: 20, un: 'm³/h' },
   ]);
   document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => setView(b.dataset.view));
-  document.querySelectorAll('[data-cam]').forEach((b) => b.onclick = () => p3d?.setCamera(b.dataset.cam));
+  document.querySelectorAll('[data-cam]').forEach((b) => b.onclick = () => { vrTela?.sairDoEspelho(); p3d?.setCamera(b.dataset.cam); });
+  // realidade virtual: janela do QR Code, espelho do óculos e a caixa que deixa (ou não) o óculos mexer na estação
+  if (p3d) {
+    vrTela = ligarVR({ cena: p3d, chave: 'tq01' });
+    $('vrInterage').addEventListener('change', (e) => send({ tipo: 'set_vr', interage: e.target.checked }));
+    $('espMini').onclick = () => $('espBarra').classList.toggle('mini');
+  } else { $('btVR').hidden = true; }
   $('btnLabels').onclick = () => { const v = $('btnLabels').getAttribute('aria-pressed') !== 'true'; $('btnLabels').setAttribute('aria-pressed', String(v)); p3d?.setLabels(v); };
 }
 function setView(v) {
@@ -380,6 +389,7 @@ function onState(s) {
   $('rNivel').textContent = fmt(s.h, 2); $('rNivelPct').textContent = `${Math.round(s.h / 3 * 100)} % de TQ-01 · LT-01 ${fmt(s.sensores['LT-01'].sinal, 2)} mA · ${s.sensores['LT-01'].raw}`;
   $('rPress').textContent = fmt(s.inv.fHz, 1); $('rVazao').textContent = `SA0 ${s.ao.sinais && s.ao.sinais.ref ? fmt(s.ao.sinais.ref.valor, 2) + ' ' + s.ao.sinais.ref.tipo : '—'} · entra ${fmt(s.qIn, 1)} m³/h · sai ${fmt(s.qOut, 1)} m³/h`;
   levelG?.(s); pressG?.(s); trend?.(s); p3d?.update(s); sin?.(s);
+  const cx = $('vrInterage'); if (cx && document.activeElement !== cx) cx.checked = s.vrInterage !== false;
 }
 
 updaters.door = buildDoor();   // cria também o lugar da IHM na porta

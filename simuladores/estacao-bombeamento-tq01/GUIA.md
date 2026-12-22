@@ -15,6 +15,7 @@ O caminho principal é o **Modbus TCP** (seção *Interligar*): a tela já abre 
 
 3. Sem CLP à mão: **Ligar CLP de demonstração** (OPC UA ou Modbus). Ele roda só neste PC: o Modbus em **127.0.0.50, porta 502** (um endereço só dele, para não disputar a 502 do CODESYS), e o OPC UA em 127.0.0.1, porta 4841 (a 4840 fica para o CODESYS); a tela mostra "ligado".
 4. A conexão que você escolher fica guardada. **Restaurar original**, no cartão do HUB, volta o simulador ao de fábrica.
+5. **Realidade virtual** (seção *Realidade virtual no celular*): o celular entra pela porta **8050** (HTTPS). No HUB, quem libera essa porta no firewall é o botão **Configurar a rede**, e não o `INSTALAR.bat`.
 
 ## Para quem é este guia
 
@@ -244,7 +245,7 @@ O modo Simulação do MasterTool não tem rede, mas o servidor OPC DA do MasterT
 
 ## A tela
 
-- **Estação (3D e sinótico):** arraste para girar, rolagem para zoom. O quadro é uma coluna de comando de 2 m com os dispositivos na zona de operação (botoeiras a 0,86 m, cogumelo e seletor a 1,10 m, sinaleiros a 1,33 m, IHM de 10" a 1,62 m). Botoeiras e sinaleiros são de 22 mm em tamanho real, então aproxime a câmera (preset *Quadro* ou rolagem) para operar; segure as botoeiras, clique no seletor e no cogumelo; clique no volante da HV-01 para abrir e fechar o consumo. Os eletrodutos no piso levam os sinais do quadro ao motor, ao LT-01 e às boias.
+- **Estação (3D e sinótico):** arraste para girar, rolagem para zoom. A cena está em **escala real** (1 unidade = 1 m): a motobomba B-01 e a tubulação têm o tamanho que teriam na casa de bombas, por isso parecem pequenas na *Visão geral*; use os presets *Bomba*, *Tanque* e *Quadro* para chegar perto. O motor da B-01 é o desenho do motor de indução de gaiola (carcaça 100) convertido do arquivo STEP, em 1:1, com o eixo e o ventilador girando. O quadro é uma coluna de comando de 2 m com os dispositivos na zona de operação (botoeiras a 0,86 m, cogumelo e seletor a 1,10 m, sinaleiros a 1,33 m, IHM de 10" a 1,62 m). Botoeiras e sinaleiros são de 22 mm em tamanho real, então aproxime a câmera (preset *Quadro* ou rolagem) para operar; segure as botoeiras, clique no seletor e no cogumelo; clique no volante da HV-01 para abrir e fechar o consumo. Os eletrodutos no piso levam os sinais do quadro ao motor, ao LT-01 e às boias.
 - **Medidores:** coluna de nível com as marcas HH e LL (a entrada) e indicador de frequência do inversor (a saída, com a faixa vermelha abaixo de 36 Hz onde não entra água); tendência de 5 min com nível, referência, Hz, entrada e consumo.
 - **Som:** a sirene `H4` toca de verdade (tom bitonal). O navegador só libera áudio depois do primeiro clique na página — o botão **🔈/🔊/🔇** no topo mostra o estado e liga/desliga o som.
 - **Painel de operação:** a porta do quadro em 2D, igual à 3D, com a IHM do operador montada acima das botoeiras.
@@ -258,6 +259,18 @@ O modo Simulação do MasterTool não tem rede, mas o servidor OPC DA do MasterT
 ![Painel de operação](guia/tela-painel.png)
 ![Quadro elétrico](guia/tela-quadro-eletrico.png)
 ![Diagrama de ligação ao vivo](guia/tela-diagrama.png)
+
+### O que é fiel e o que foi proporcionado no 3D
+
+| Parte | De onde veio |
+|---|---|
+| Motor da B-01 | desenho do motor de indução de gaiola (arquivo STEP), em escala 1:1; a placa mostra os dados que o simulador usa (1,5 kW, 4,3 A, 1710 rpm, 60 Hz) |
+| Tanque TQ-01, régua, coluna de comando, botoeiras e sinaleiros de 22 mm, IHM de 10" | medidas do próprio simulador (2 m², 3 m; coluna de 2 m) |
+| Bomba centrífuga, base, acoplamento e protetor | proporcionados para o motor de 1,5 kW, sem catálogo de fabricante: são **interpretação** |
+| Tubulação | sucção DN80 e recalque DN65, diâmetros de **exemplo** para a vazão de ~20 m³/h |
+| Galpão, suportes, eletrodutos, escada com gaiola, guarda-corpo, ralos | ambientação: não entram na física |
+
+A rotação do eixo na tela é uma rotação visual (mais lenta que a real), para dar para ver girando.
 
 ## Laboratório de histerese
 
@@ -287,11 +300,108 @@ Consumo da HV-01 (slider ou perfil automático), fio rompido no LT-01, LT-01 tra
 5. **Controle proporcional e PID de nível pela velocidade.** Setpoint vindo da IHM (`IHM_Setpoint`); saída limitada a 0–100 %; comece com `ref = 60 + Kp × (SP − PV)` e observe o erro em regime, depois adicione a integral (bloco PID do CODESYS/MasterTool). Aprovação: com o perfil de consumo automático, o nível fica a ±10 cm do setpoint e a bomba não para e liga toda hora.
 6. **Proteções.** Bomba sem vazão (referência abaixo de 36 Hz por mais de 20 s em automático), LSLL, falha do inversor, perda de comunicação. Aprovação: cada falha injetada para a bomba, acende H3 e mostra a causa.
 
+## Realidade virtual no celular
+
+Com um celular e um óculos simples (tipo VR Box), você entra na estação: a mesma cena da tela, se mexendo ao vivo, com o nível, a bomba e as vazões em tempo real. Pelo óculos dá para **operar o painel, ajustar a IHM e abrir ou fechar a HV-01**, só olhando.
+
+![Janela do QR Code na tela do PC](guia/vr-janela-qr.jpg)
+
+### O que precisa
+
+- um celular com giroscópio, no **mesmo Wi-Fi** do PC do simulador;
+- um óculos de encaixar o celular (tipo VR Box ou Cardboard);
+- controle Bluetooth é **opcional**: tudo funciona só com o olhar.
+
+### Como entrar
+
+1. Na tela do simulador, na barra da vista 3D, clique em **Realidade virtual**. Abre a janela com o QR Code.
+2. Escolha **como a pessoa vai comandar**: *Pelo olhar, sem controle* (padrão) ou *Pelo controle Bluetooth*.
+3. Aponte a câmera do celular para o **QR Code** e abra o endereço (começa com `https://` e termina na porta **8050**).
+4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** → **Continuar**. No iPhone: **Mostrar detalhes** → **visitar este site**. O aviso aparece uma vez.
+5. Toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando perguntar.
+6. Deite o celular, encaixe no óculos e olhe em volta: a cena acompanha a cabeça.
+
+Sem óculos também funciona: **Ver sem óculos** mostra um olho só, e a janela tem o atalho *Abrir a prévia neste computador*.
+
+![Tela de preparo no celular](guia/vr-preparo.jpg)
+![Dentro do óculos: uma imagem para cada olho](guia/vr-dois-olhos.jpg)
+
+### O menu do olhar (sem controle)
+
+Olhe para os **seus pés**: aparece um menu. Fique olhando um botão por **1 segundo** para escolher. Olhar reto para baixo não escolhe nada (o meio é um vão).
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | leva ao próximo ponto de observação |
+| Painel | liga ou oculta o painel de informações (fica à sua esquerda; começa oculto) |
+| Andar / Parar | anda para onde você olha, até escolher Parar |
+| Recentrar | volta a olhar para o centro do ponto |
+| Etiquetas | liga ou oculta as etiquetas do TQ-01, da B-01, da HV-01 e do LT-01 |
+| Setas | liga ou oculta as setas de fluxo na tubulação |
+
+![Menu do olhar](guia/vr-menu.jpg)
+
+### Com o controle Bluetooth
+
+| Comando | O que faz |
+|---|---|
+| Joystick | anda na direção do olhar; para os lados, gira aos saltos de 30° |
+| A | próximo ponto |
+| B | painel de informações |
+| C | aciona na hora o que está na mira |
+| D | recentrar |
+
+O mapeamento depende do controle: nos *Ajustes do óculos e do controle* da página do celular há um diagnóstico que mostra o que o seu controle manda.
+
+### Para mexer na estação
+
+1. Vá ao ponto **Painel de operação** ou **Válvula HV-01** (botão *Próximo ponto*).
+2. No painel, olhe para o comando: **Liga B-01 (S1)**, **Desliga B-01 (S2)**, **Reset (S3)**, **Emergência (S0)**, **seletor S4** ou a manopla do **disjuntor Q1**. Uma etiqueta verde diz o que será acionado.
+3. Fique olhando por **0,9 segundo**: a mira fecha um anel verde e o comando acontece. Destravar a emergência leva 0,5 segundo.
+4. Em volta da **IHM** aparecem a tela ampliada e quatro botões: **Veloc. −10 %**, **Veloc. +10 %**, **SP −10 cm** e **SP +10 cm**.
+5. Na **HV-01** aparecem **Fechar −20 %** e **Abrir +20 %**, com a abertura atual no meio.
+6. Para repetir o mesmo comando, tire o olhar e volte.
+
+![Painel de operação visto do óculos, com a IHM ampliada](guia/vr-painel.jpg)
+![Válvula HV-01 vista do óculos](guia/vr-hv01.jpg)
+
+Pelo óculos só se comanda isso. As botoeiras S1, S2 e S3 são soltas pelo próprio simulador depois de 0,6 s. Tudo o que o óculos fizer aparece no registro da tela do PC com o prefixo **Óculos:**. Na janela do QR Code, a caixa **O que o óculos pode fazer** desliga a interação na hora: desmarcada, quem está de óculos só observa.
+
+Na estação de verdade, o operador não desliga o Q1 nem mexe no painel sem ver o entorno. Aqui é treino: de óculos a pessoa não enxerga a sala, então combine antes quem está no comando.
+
+### Pontos de observação
+
+| Nº | Ponto | Altura dos olhos | Dá para mexer |
+|---|---|---|---|
+| 1 | Entrada do galpão, visão geral | a do ajuste (1,65 m) | — |
+| 2 | Painel de operação | a do ajuste (1,65 m) | sim |
+| 3 | Motobomba B-01 | a do ajuste (1,65 m) | — |
+| 4 | Válvula HV-01 | 1,45 m | sim |
+| 5 | Tanque TQ-01, visor de nível | a do ajuste (1,65 m) | — |
+| 6 | Reservatório, visto de cima | 3,7 m | — |
+| 7 | Teto do tanque, junto ao LT-01 | 5,22 m | — |
+
+No ponto da HV-01 os olhos ficam a 1,45 m (como quem se inclina sobre a válvula). Nos pontos do alto não há escada nem plataforma desenhada até eles: você é levado direto.
+
+### Espelho do óculos
+
+Quando alguém entra de óculos, aparece na tela do PC o botão **Ver o que o óculos vê**. A vista 3D passa a mostrar, ao vivo, o que a pessoa está vendo: bom para a turma acompanhar pelo projetor. A faixa *Espelho do óculos* diz o ponto e o comando; o **–** recolhe a faixa e **Sair do espelho** devolve a câmera.
+
+![Espelho do óculos na tela do PC](guia/vr-espelho.jpg)
+
+### O que é aproximação
+
+- sem correção da distorção das lentes; o campo de visão é estimado pelo tamanho da tela (há ajuste manual);
+- a cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera;
+- o óculos mostra o estado com o atraso da rede (não medido em Wi-Fi real);
+- não há som dentro do óculos (a sirene H4 toca só na tela do PC);
+- os tempos do olhar (1 s no menu, 0,9 s para acionar) saíram de teste automático, não de gente usando.
+
 ## Instalar, iniciar e atualizar
 
 1. Descompacte a pasta inteira em um lugar com permissão de escrita.
 2. `INSTALAR.bat`: Node.js se faltar, dependências, atalho.
-3. `INICIAR_SIMULADOR.bat`: abre http://127.0.0.1:3050.
+3. `INICIAR_SIMULADOR.bat`: abre http://127.0.0.1:3050. A realidade virtual usa também a porta **8050** (HTTPS); o `INSTALAR.bat` pergunta se libera as duas no firewall.
 4. `TESTAR.bat`: testes automáticos, deve terminar em "0 falha(s)".
 
 No HUB de simuladores, importe o .zip em *Adicionar e atualizar*. `config/` (conexão) e `server/data/` (EEPROM do inversor) são preservados.
@@ -303,3 +413,9 @@ No HUB de simuladores, importe o .zip em *Adicionar e atualizar*. `config/` (con
 - **Escrevo na SA0 e nada gira:** disjuntor Q1 ligado, cogumelo S0 destravado (ele corta a DI1), inversor em REM (botão *Parametrizar inversor*), referência acima de 60 % para haver vazão. F00xx no display é falha: reset pela DI3 ou tecla O.
 - **Bruto estranho:** modo do canal na Bancada contra o transmissor (4–20 mA) e contra a AI1 (0–10 V); fundo de escala do A/D do seu CLP.
 - **OPC DA não conecta:** rode `INSTALAR_OPCDA.bat` e leia em qual passo parou.
+- **Realidade virtual: o celular não abre o endereço:** confira se está no mesmo Wi-Fi; escolha outro endereço na lista da janela; libere a porta 8050 no firewall (`INSTALAR.bat`). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, use um roteador próprio.
+- **Realidade virtual: abre, mas a imagem não acompanha a cabeça:** a página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita *Movimento e orientação*.
+- **Realidade virtual: "a conexão não é particular":** é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site).
+- **Realidade virtual: vejo duas imagens que não fecham:** *Ajustes do óculos e do controle* → distância entre as lentes.
+- **Realidade virtual: a janela diz que não iniciou:** a porta 8050 está em uso por outro programa; a janela mostra o motivo.
+- **Realidade virtual: olho para o botão e nada acontece:** a caixa *O que o óculos pode fazer* está desmarcada na janela do QR Code, ou o menu do olhar está aberto (levante a cabeça).

@@ -1,6 +1,6 @@
 # Unidade hidráulica com painel de comando
 
-> Para ensinar hidráulica industrial junto com comandos elétricos: o aluno opera a unidade pelas botoeiras de um painel real, acompanha a corrente no diagrama de comando e o óleo no diagrama hidráulico, mede com o multímetro e, no modo Instalar, faz o comissionamento do zero. O painel também tem um CLP (A1): a unidade conecta por Modbus TCP no CLP do aluno, que pode comandar junto com os botões ou no lugar deles.
+> Para ensinar hidráulica industrial junto com comandos elétricos: o aluno opera a unidade pelas botoeiras de um painel real, acompanha a corrente no diagrama de comando e o óleo no diagrama hidráulico, mede com o multímetro e, no modo Instalar, faz o comissionamento do zero. O painel também tem um CLP (A1): a unidade conecta por Modbus TCP no CLP do aluno, que pode comandar junto com os botões ou no lugar deles. Com um celular e um óculos tipo VR Box, a pessoa entra na oficina e aciona a unidade pelo olhar (seção 8).
 
 ![A tela com a unidade avançando o cilindro](guia/tela.jpg)
 
@@ -269,7 +269,135 @@ Na aba **CLP**, sem CLP conectado, as chaves ao lado de cada saída ligam daqui 
 | A bomba liga e cai em seguida (modo CLP) | o programa não faz o selo, ou S1 foi tratado como NA | `S1_DESLIGA_NF` vale 1 com o botão solto |
 | H4 piscando | S7 fora de Painel sem CLP conectado | conecte o CLP ou volte S7 para Painel |
 
-## 8. Proteções que o simulador respeita
+## 8. Realidade virtual no celular
+
+O botão **Realidade virtual** da tela leva a unidade para dentro de um óculos tipo VR Box. A pessoa vê **ao vivo a mesma unidade da tela do PC**, dentro de uma oficina fechada (teto, paredes, bancada, tambor de óleo, extintor), troca de lugar pelo olhar e aciona os comandos da porta do painel olhando para eles. A turma acompanha pelo projetor.
+
+![Os dois olhos, como aparecem no celular](guia/vr-olhos.jpg)
+
+**O que precisa**
+
+- um celular com giroscópio, no **mesmo Wi-Fi** do PC;
+- um óculos tipo VR Box ou Cardboard;
+- controle Bluetooth: opcional. Sem ele, tudo se faz pelo olhar;
+- o simulador iniciado pelo **HUB** (ou pelo `INICIAR_COM_MODBUS.bat`). Aberto só como arquivo, o botão não aparece;
+- a **tela do simulador aberta no PC** o tempo todo: é ela que simula, o óculos só mostra.
+
+### Como entrar
+
+1. Na tela do PC, clique em **Realidade virtual**. Abre uma janela com um QR Code.
+2. Escolha como a pessoa vai comandar: **Pelo olhar** (padrão) ou **Pelo controle Bluetooth**.
+3. Aponte a câmera do celular para o QR Code e abra o endereço.
+4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com certificado próprio. No Android, toque em **Avançado** e em **Continuar**. No iPhone, **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por PC.
+5. Toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação**.
+6. Deite o celular e encaixe no óculos.
+
+![A janela do QR Code na tela do PC](guia/vr-janela.jpg)
+
+![A tela de preparo no celular](guia/vr-preparo.jpg)
+
+A porta usada pelo celular é a da tela mais 5000: **8430**.
+
+### Menu do olhar (sem controle)
+
+Olhe para os seus pés: aparece um menu. Fique olhando um botão por 1 segundo e ele é escolhido. Levante a cabeça e o menu some.
+
+![O menu do olhar](guia/vr-menu.jpg)
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | vai ao próximo ponto de observação |
+| Painel | mostra ou oculta o painel de informações (pressão, vazões, cilindro, solenoides, óleo, corrente). Começa oculto |
+| Andar | anda para onde você olha; olhe para os pés e escolha **Parar** |
+| Recentrar | põe a unidade de novo à sua frente |
+| Etiquetas | mostra ou oculta as etiquetas presas à bomba, ao cilindro, ao painel e ao tanque |
+| Raio-X | carcaças transparentes, óleo colorido pela pressão e a válvula direcional em corte |
+
+### Pelo controle Bluetooth
+
+| No controle | O que faz |
+|---|---|
+| Joystick para frente e para trás | anda na direção do olhar |
+| Joystick para os lados | gira o corpo 30° por toque |
+| Gatilho | corre |
+| Botão A | próximo ponto |
+| Botão B | painel de informações |
+| Botão C | aciona o que está na mira (na porta do painel) |
+| Botão D | Raio-X |
+
+As letras mudam de um controle para outro. A tela de preparo mostra o que o seu controle manda quando você aperta um botão. Se ele manda letras, marque **Meu controle manda letras** em Ajustes.
+
+### Acionar a unidade pelo olhar
+
+1. Vá ao ponto **Porta do painel**.
+2. Olhe para um botão ou uma seletora. Um anel em volta dele marca qual está na mira, e o nome aparece à esquerda da porta.
+3. Continue olhando: um anel verde se fecha na mira e, em **0,9 s**, o comando é dado.
+4. **AVANÇA** e **RECUA** são de manter apertado: valem enquanto você olha (anel laranja) e soltam quando o olhar sai.
+
+![O botão AVANÇA na mira, no ponto Porta do painel](guia/vr-porta.jpg)
+
+| Na mira | O que acontece |
+|---|---|
+| S2 LIGA, S1 DESLIGA | um toque no botão |
+| S3 AVANÇA, S4 RECUA | apertado enquanto a pessoa olha |
+| S5 Manual/Automático | troca de posição a cada olhada |
+| S6 Descarga | troca de posição a cada olhada |
+| S0 Emergência | aciona em 0,9 s; para soltar, 0,5 s |
+
+O que o óculos **não** faz: trocar a seletora S7, mexer na chave geral, abrir a porta, ligar cabos e mangueiras, provocar falhas. Isso continua só na tela do PC.
+
+A lógica é a mesma dos botões de verdade: com S7 em **CLP**, o botão olhado vai para o CLP como entrada, e é o programa que decide.
+
+**Para o óculos só observar**, desmarque na janela do QR Code a caixa **O que o óculos pode fazer**. Vale na hora, para todos os celulares.
+
+### Raio-X dentro do óculos
+
+No ponto **Blocos e válvulas**, ligue o Raio-X e acione AVANÇA ou RECUA pela tela do PC (ou peça a um colega): o óleo aparece correndo pelas mangueiras, com a cor da pressão, e a direcional mostra o carretel.
+
+![Raio-X visto de dentro do óculos](guia/vr-raiox.jpg)
+
+### Pontos de observação
+
+![Os pontos de observação na planta da oficina](guia/vr-pontos.jpg)
+
+| Nº | Ponto | Altura dos olhos | O que se vê |
+|---|---|---|---|
+| 1 | **Visão geral, de frente** | 1,65 m | onde a pessoa nasce: a unidade inteira à frente, o tambor de óleo à direita, o quadro branco atrás |
+| 2 | **Porta do painel** | 1,12 m | de frente para a porta do painel, a menos de 1 m: é daqui que se acionam os comandos pelo olhar |
+| 3 | **Motor e bomba** | 1,0 m | o acoplamento, a bomba de engrenagens e o resfriador, vistos de cima |
+| 4 | **Blocos e válvulas** | 1,0 m | os dois blocos, o alívio, a direcional 4/3 e o manômetro. O melhor lugar para ligar o Raio-X |
+| 5 | **Cilindro** | 0,9 m | a haste avançando e recuando, os fins de curso e a carga |
+| 6 | **De lado, pelo cilindro** | 1,3 m | o conjunto visto pela ponta do cilindro, com as mangueiras A e B |
+| 7 | **Vista do alto** | 2,6 m | a 2,6 m do piso: o arranjo todo e a oficina |
+
+### Espelho do óculos na tela do PC
+
+Com alguém de óculos, aparece na barra da tela o botão **Ver o que o óculos vê**. A tela do PC passa a mostrar o que a pessoa vê, inclusive o Raio-X, e uma faixa diz o ponto e o comando. **Sair do espelho** devolve a câmera.
+
+![O espelho do óculos na tela do PC](guia/vr-espelho.jpg)
+
+### Problemas comuns
+
+| O que acontece | O que fazer |
+|---|---|
+| O celular não abre o endereço | confira se está no mesmo Wi-Fi; escolha outro endereço na lista da janela; libere a porta no firewall (no HUB, **Conferir a rede e o firewall**; fora do HUB, `LIBERAR_FIREWALL_VR.bat`). Possível causa: a rede da escola isola os aparelhos entre si; nesse caso, use um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | a página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação" |
+| Aparece "a conexão não é particular" | é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site) |
+| Vejo duas imagens que não fecham | Ajustes → distância entre as lentes |
+| A unidade aparece parada, ou "esperando a tela do simulador" | a tela do simulador foi fechada no PC (minimizada, continua valendo). Abra de novo, pelo HUB |
+| Olho para o botão e nada acontece | você precisa estar no ponto **Porta do painel**, com a porta fechada; e a caixa da janela do QR Code precisa estar marcada |
+| A imagem trava num celular mais fraco | ela se alivia sozinha (tira as sombras e depois a definição). Se não bastar, marque **Imagem leve** em Ajustes |
+| A janela diz que a realidade virtual não iniciou | a porta 8430 está em uso por outro programa; a janela mostra o motivo |
+
+### O que é aproximação na realidade virtual
+
+- A oficina em volta (bancada, armário, tambor, quadro, avisos) é cenário: não faz parte da unidade.
+- O óculos recebe o estado da tela do PC 20 vezes por segundo; a haste e o carretel são alisados entre uma amostra e outra.
+- Os tempos do olhar (1 s no menu, 0,9 s para acionar, 0,5 s para soltar a emergência) saíram de teste automático, não de gente usando.
+- Não há mãos nem corpo: aciona-se pelo olhar ou pelo controle.
+- Se o celular cair no meio de um AVANÇA, a tela do PC solta o botão sozinha em 0,6 s.
+
+## 9. Proteções que o simulador respeita
 
 | Proteção | Quando atua | O que acontece |
 |---|---|---|
@@ -281,7 +409,7 @@ Na aba **CLP**, sem CLP conectado, as chaves ao lado de cada saída ligam daqui 
 | Intertravamento KA/KR | os dois botões juntos | o segundo relé não atraca |
 | Válvula de alívio | pressão no ajuste | abre para o tanque; o óleo que passa por ela vira calor |
 
-## 9. O que é exemplo ou interpretação
+## 10. O que é exemplo ou interpretação
 
 - A segunda válvula com solenoide que aparece no CAD foi interpretada como **ventagem do alívio (Y3)**. Confirme no projeto da unidade real.
 - O circuito de comando é um comando típico de unidade hidráulica; o da sua máquina pode ser diferente.

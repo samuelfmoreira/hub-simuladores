@@ -3,6 +3,7 @@
 import { criarCena, G } from './cena3d.js';
 import { MISSOES, avaliar } from './missoes.mjs';
 import { criarModulo } from './modulo-ajuste.mjs';
+import { ligarVR } from './tela-vr.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -10,10 +11,10 @@ const fmt = (v, n = 2) => Number(v).toFixed(n).replace('.', ',').replace('-', '�
 const REDUZIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const VERSAO_TELA = '1.3.0.4';   // tem de ser igual à versão do package.json (os testes conferem)
+const VERSAO_TELA = '1.4.0.1';   // tem de ser igual à versão do package.json (os testes conferem)
 let INFO = null;      // dados fixos do servidor (tabela de variáveis, parâmetros, programas ST)
 let E = null;         // último estado da sessão
-let sid = null, es = null, cena = null, ok3d = false;
+let sid = null, es = null, cena = null, ok3d = false, vrTela = null;   // vrTela: janela do QR Code e espelho do óculos (realidade virtual)
 const vis = { nivel: 1 };                      // nível suavizado entre duas mensagens do servidor
 const P = { s: 0, wait: 0, paused: REDUZIDO }; // pulso em câmera lenta (só visual)
 const VVIS = 1.6;                              // m/s na tela: cerca de 215× mais lento que o som
@@ -53,6 +54,7 @@ async function entrar(id) {
   if (es) es.close();
   es = new EventSource(`api/eventos?s=${sid}`);
   es.onmessage = (m) => { E = JSON.parse(m.data); aoEstado(); };
+  es.addEventListener('v', (m) => { if (vrTela) vrTela.poses(JSON.parse(m.data)); });   // poses dos óculos desta sessão (espelho)
   es.addEventListener('fim', () => { es.close(); abrirSessoes('Esta sessão foi excluída.'); });
   es.onerror = () => {
     $('chipRede').textContent = 'Simulador desconectado'; $('chipRede').className = 'chip erro';
@@ -284,7 +286,7 @@ async function montarPasso() {
   if (L.demo && !(E.rede.conectado)) await cmd({ tipo: 'demo', ligado: true });
   P.s = 0; P.wait = 0;
   for (const k of Object.keys(mexido)) mexido[k] = 0;
-  if (ok3d) cena.ir(L.cam);
+  if (ok3d && !(vrTela && vrTela.espelhando())) cena.ir(L.cam);
 }
 
 // ------------------------------------------------------------------ bancada
@@ -322,10 +324,10 @@ function ligarBancada() {
   $('btnDrain').addEventListener('click', () => cmd({ tipo: 'proc', campo: 'vazao', v: -1 }));
   $('btnStop').addEventListener('click', () => cmd({ tipo: 'proc', campo: 'vazao', v: 0 }));
   $('btnFill').addEventListener('click', () => cmd({ tipo: 'proc', campo: 'vazao', v: 1 }));
-  $('btnReset').addEventListener('click', async () => { await cmd({ tipo: 'cenario' }); for (const k of Object.keys(mexido)) mexido[k] = 0; if (ok3d) cena.ir('geral'); });
+  $('btnReset').addEventListener('click', async () => { await cmd({ tipo: 'cenario' }); for (const k of Object.keys(mexido)) mexido[k] = 0; if (ok3d) { if (vrTela) vrTela.sairDoEspelho(); cena.ir('geral'); } });
   $('btnPause').addEventListener('click', (e) => { P.paused = !P.paused; e.currentTarget.setAttribute('aria-pressed', String(P.paused)); e.currentTarget.textContent = P.paused ? 'Soltar pulso' : 'Pausar pulso'; });
   if (P.paused) { $('btnPause').setAttribute('aria-pressed', 'true'); $('btnPause').textContent = 'Soltar pulso'; P.s = 1.2; }
-  document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => ok3d && cena.ir(b.dataset.cam)));
+  document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => { if (!ok3d) return; if (vrTela) vrTela.sairDoEspelho(); cena.ir(b.dataset.cam); }));
 }
 
 // ------------------------------------------------------------------ módulo de visualização e configuração
@@ -594,6 +596,8 @@ function ligarAssistente() {
 // ------------------------------------------------------------------ estado novo e laço de desenho
 function aoEstado() {
   if (!E) return;
+  if (livre('vrInterage')) $('vrInterage').checked = E.vrInterage !== false;
+  $('vrSessao').textContent = E.nome;
   sincronizar(false); desenharLeituras(); desenharClp(); avaliarMissoes(); conferirAssistente();
 }
 function estadoVisual() {
@@ -639,8 +643,11 @@ function quadro(agora) {
     cena = criarCena({ view: $('view'), canvas: $('gl'), labelsEl: $('labels'), insetEl: $('inset'), reduzido: REDUZIDO,
       aoMudarCamera: (nome) => document.querySelectorAll('[data-cam]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cam === nome))),
       aoTecla: async (k) => { await modulo.tecla(k); desenharModulo(); if (E) cena.telas(estadoVisual()); } });
-    for (const ev of ['click', 'keydown']) $('inset').addEventListener(ev, (e) => { if (ev === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; cena.ir('visor'); });
+    for (const ev of ['click', 'keydown']) $('inset').addEventListener(ev, (e) => { if (ev === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; if (vrTela) vrTela.sairDoEspelho(); cena.ir('visor'); });
     cena.ir('geral', true); ok3d = true;
+    // realidade virtual: o QR Code leva o código desta sessão; o celular entra no mesmo tanque
+    vrTela = ligarVR({ cena, chave: 'lt01', sessao: () => sid || '' });
+    $('vrInterage').addEventListener('change', (e) => { mexeu('vrInterage'); cmd({ tipo: 'vr', interage: e.target.checked }); });
   } catch (err) { ok3d = false; $('view').classList.add('fail'); console.warn('3D indisponível:', err); }
 
   const daUrl = new URL(location.href).searchParams.get('s');
@@ -651,4 +658,5 @@ function quadro(agora) {
   }
   requestAnimationFrame(quadro);
   window.__sim = { get E() { return E; }, cmd, entrar, abrirAba, mostrarPasso, posTecla: (k) => cena.posTecla(k) };
+  if (new URLSearchParams(location.search).has('gancho')) Object.assign(window.__sim, { cena, vrTela });   // só para os testes e as fotos da realidade virtual
 })();

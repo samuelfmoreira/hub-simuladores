@@ -130,9 +130,11 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
                 <button id="btnLabels" aria-pressed="true">Rótulos</button>
                 <button id="btnInvFloat" aria-pressed="false" title="Abre o inversor CFW500 em uma janela flutuante ao lado do processo">Inversor ⧉</button>
                 <button id="btnIhmFloat" aria-pressed="false" title="Abre a IHM do operador em uma janela flutuante">IHM ⧉</button>
+                <button id="btVR" class="bt-vr" title="Ver a estação em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real; pelo óculos dá para mexer no painel, na IHM e na válvula HV-01.">Realidade virtual</button>
+                <button id="btEspelho" class="bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
               </div>
             </div>
-            <div id="p3dHost" class="p3d"><p class="p3d-hint">Arraste para girar · rolagem para zoom · no quadro, segure as botoeiras, clique no seletor, no cogumelo e na manopla do disjuntor Q1 · clique no volante da HV-01 para abrir/fechar o consumo</p></div>
+            <div id="p3dHost" class="p3d"><div class="esp-mascara" id="espMascara" hidden></div><div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button class="btn small" id="espSair">Sair do espelho</button><button class="esp-mini" id="espMini" title="Recolher ou reabrir esta faixa" aria-label="Recolher ou reabrir a faixa do espelho">–</button></div><p class="p3d-hint">Arraste para girar · rolagem para zoom · no quadro, segure as botoeiras, clique no seletor, no cogumelo e na manopla do disjuntor Q1 · clique no volante da HV-01 para abrir/fechar o consumo</p></div>
             <div id="sinHost" class="sinotico" hidden></div>
           </div>
           <div class="gauge-col">
@@ -217,6 +219,35 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   </div>
 
   <div id="toast" class="toast" role="alert" hidden></div>
+  <!-- realidade virtual: QR Code para abrir a estação no celular (óculos tipo VR Box) -->
+  <div class="vr-fundo" id="vrFundo" hidden>
+    <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">
+      <button class="vr-x" id="vrFechar" title="Fechar" aria-label="Fechar">×</button>
+      <h2>Realidade virtual no celular</h2>
+      <div class="vr-cols">
+        <div class="vr-qr">
+          <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
+          <div class="vr-url" id="vrUrl"></div>
+          <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+          <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Pelo controle Bluetooth</label></fieldset>
+          <fieldset class="vr-comando"><legend>O que o óculos pode fazer</legend><label><input type="checkbox" id="vrInterage" checked> Mexer no painel (S0 a S4 e Q1), na IHM e na válvula HV-01</label></fieldset>
+          <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+          <button class="btn go" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
+        </div>
+        <ol class="vr-passos">
+          <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
+          <li>Escolha ao lado <b>como a pessoa vai comandar</b> (olhar ou controle). Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+          <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
+          <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
+          <li>Olhe em volta. <b>Sem controle:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Com controle:</b> o joystick anda e os botões trocam de ponto, mostram o painel e acionam o que está na mira.</li>
+          <li><b>Para mexer:</b> nos pontos <b>Painel de operação</b> e <b>Válvula HV-01</b>, ficar olhando um comando por 1 segundo aciona.</li>
+        </ol>
+      </div>
+      <p class="vr-erro" id="vrErro" hidden></p>
+      <p class="quieto">Pelo óculos só se comandam as botoeiras S1, S2 e S3, a emergência S0, o seletor S4, o disjuntor Q1, os dois ajustes da IHM e a válvula HV-01, e só com a caixa acima marcada. Sem óculos também funciona (botão "Ver sem óculos"). <a id="vrPrev" href="vr.html" target="_blank" rel="noopener">Abrir a prévia neste computador</a></p>
+    </div>
+  </div>
+  <script src="vendor/qrcode-generator/qrcode.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

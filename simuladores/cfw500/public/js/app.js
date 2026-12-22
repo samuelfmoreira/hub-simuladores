@@ -2,7 +2,8 @@
 //  Interface web do simulador CFW500 (cliente Socket.IO)
 // =====================================================================
 import { Display7 } from './lcd.js';
-import { iniciarEsteira, atualizarEsteira, registrarIHM3D, focarIHM, atualizarTexturaIHM, projetarIHM, posicionarCamera } from './esteira3d.js';
+import { iniciarEsteira, atualizarEsteira, registrarIHM3D, focarIHM, atualizarTexturaIHM, projetarIHM, posicionarCamera, cenaVR } from './esteira3d.js';
+import { ligarVR } from './tela-vr.js';
 import { IHMTela } from './ihm.js';
 import { Grafico } from './grafico.js';
 
@@ -607,8 +608,25 @@ const ihmMeta = { info: null, sujo: false };
 })();
 
 // ---- câmera e IHM ampliada ----
-$('#btnVerIHM').addEventListener('click', () => focarIHM(true));
-$('#btnVistaGeral').addEventListener('click', () => focarIHM(false));
+$('#btnVerIHM').addEventListener('click', () => { vr.sairDoEspelho(); focarIHM(true); });
+$('#btnVistaGeral').addEventListener('click', () => { vr.sairDoEspelho(); focarIHM(false); });
+
+// ---------- realidade virtual: janela do QR Code, espelho do óculos e a caixa "O que o óculos pode fazer"
+// O espelho repete o que a pessoa ligou lá dentro (motor aberto): a marca vai no nome do ponto, que o servidor guarda na pose.
+const MOTOR_VR = / · motor aberto$/;
+let posesVR = [];
+function acompanharOculos() {
+  if (!vr.espelhando() || !posesVR.length) return;
+  const p = posesVR.find((x) => x.id === $('#espQual').value) || posesVR[0];
+  cenaVR.motorAberto(MOTOR_VR.test(p.ponto));
+}
+const vr = ligarVR({
+  cena: { espelho(p) { cenaVR.espelho(p ? { ...p, ponto: String(p.ponto || '').replace(MOTOR_VR, '') } : null); } },
+  chave: 'cfw500rede', aoEspelhar: (on) => { if (on) setTimeout(acompanharOculos, 0); else cenaVR.motorAberto(false); },
+});
+socket.on('vr_poses', (lista) => { posesVR = lista; vr.poses(lista); acompanharOculos(); });
+$('#vrInterage').addEventListener('change', (e) => socket.emit('vrInterage', e.target.checked));
+socket.on('estado', (e) => { if (document.activeElement !== $('#vrInterage')) $('#vrInterage').checked = e.vrInterage !== false; });
 const janela = $('#janelaIhm');
 const JAN_CHAVE = 'cfw500.janelaIhm';
 let janEst = { w: 640, x: null, y: null, min: false };

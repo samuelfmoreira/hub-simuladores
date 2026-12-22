@@ -1,7 +1,7 @@
 {
   "name": "estacao-bombeamento-sim",
-  "version": "0.12.1.7",
-  "description": "Simulador da estação de bombeamento TQ-01 (OPC UA, Altus XP325) — HUB de simuladores",
+  "version": "0.13.0.1",
+  "description": "Estação de bombeamento TQ-01 (Modbus TCP, OPC UA, OPC DA; realidade virtual) — HUB de Simuladores",
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
@@ -10,7 +10,8 @@
     "test": "node tools/test-sim.js tudo",
     "test:fisica": "node tools/test-sim.js fisica",
     "test:fila": "node tools/test-sim.js fila",
-    "test:opcua": "node tools/test-sim.js opcua"
+    "test:opcua": "node tools/test-sim.js opcua",
+    "test:vr": "node tools/teste-vr-rede.js"
   },
   "keywords": [],
   "author": "",

@@ -2,18 +2,24 @@
 // Servidor do simulador: HTTP (vistas) + WebSocket (estado a 20 Hz, comandos) + ponte com o CLP.
 // Uso: node server/server.js [--endpoint opc.tcp://IP:4840] [--prefixo "ns=4;s=|var|XP325.Application.GVL_SIMULADOR."]
 //                             [--clp-falso [porta]] [--sem-clp] [--http PORTA] [--ip IP]
+// Realidade virtual: a mesma tela sai também por HTTPS, na porta da tela + 5000 (o celular só entrega o giroscópio a página segura).
+//   SIM_VR_PORT=porta   muda a porta HTTPS (padrão: porta da tela + 5000)
+//   SIM_SEM_VR=1        não abre a porta HTTPS
+//   SIM_SEM_GRAVAR=1    não lê nem grava config/config.json nem o certificado (para os testes não mexerem no que o usuário guardou)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const { createBridge } = require('./bridge');
+const { criarVR } = require('./vr-servidor');
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true) : d; };
 // config.json (ao lado de package.json): o que o usuário salvou pela tela
 const ARQ_CFG = path.join(__dirname, '..', 'config', 'config.json');
-function lerConfig() { try { return JSON.parse(fs.readFileSync(ARQ_CFG, 'utf8')); } catch (e) { return {}; } }
-function salvarConfig(c) { try { fs.mkdirSync(path.dirname(ARQ_CFG), { recursive: true }); fs.writeFileSync(ARQ_CFG, JSON.stringify(c, null, 2)); } catch (e) { console.log(`não consegui salvar config.json: ${e.message}`); } }
+const SEM_GRAVAR = process.env.SIM_SEM_GRAVAR === '1';
+function lerConfig() { if (SEM_GRAVAR) return {}; try { return JSON.parse(fs.readFileSync(ARQ_CFG, 'utf8')); } catch (e) { return {}; } }
+function salvarConfig(c) { if (SEM_GRAVAR) return; try { fs.mkdirSync(path.dirname(ARQ_CFG), { recursive: true }); fs.writeFileSync(ARQ_CFG, JSON.stringify(c, null, 2)); } catch (e) { console.log(`não consegui salvar config.json: ${e.message}`); } }
 const SALVO = lerConfig();
 // [HUB] conexão gravada pela versão antiga (só OPC UA, sem "protocolo"): descarta uma vez,
 // para a estação abrir no Modbus TCP, o caminho principal da aula
@@ -31,13 +37,14 @@ const CFG = {
   clpFalso: opt('--clp-falso', null), semClp: args.includes('--sem-clp'),
   fundoEscala: Number(process.env.FUNDO_ESCALA || SALVO.fundoEscala || 32767),
   abrirNavegador: args.includes('--abrir') || process.env.OPEN_BROWSER === '1',
+  vrInterage: SALVO.vrInterage !== false,   // o óculos pode mexer no painel, na IHM e na HV-01 (a caixa da janela do QR Code desliga)
 };
 // aceita só o IP ("192.168.0.10") ou o endpoint completo
 function normalizarEndpoint(e) { e = String(e || '').trim(); if (!e) return null; if (!/^opc\.tcp:\/\//i.test(e)) e = `opc.tcp://${e}${/:\d+$/.test(e) ? '' : ':4840'}`; return e; }
 
 const LOGS = []; let broadcastLog = () => {};
 const log = (m) => { const l = `[${new Date().toLocaleTimeString('pt-BR')}] ${m}`; console.log(l); LOGS.push(l); if (LOGS.length > 300) LOGS.shift(); broadcastLog(l); };
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary' };
 
 async function main() {
   const ponte = createBridge({ log, physics: { canais: Object.assign({}, require('./catalog').canaisPadrao, { fundoEscala: CFG.fundoEscala }) } });
@@ -134,12 +141,57 @@ async function main() {
   } else log('sem CLP: conecte pela tela (IP do CLP) ou use o CLP de demonstração');
 
   const pub = path.join(__dirname, '..', 'public');
-  const srv = http.createServer((req, res) => {
+  // ---- comandos do óculos: lista fechada (painel, IHM e HV-01), e só enquanto a tela do PC permitir.
+  // Botão de impulso é solto pelo próprio servidor: se o celular perder o Wi-Fi com o botão apertado, ele não fica preso.
+  const pulsosVR = {}, NOME_BT = { S1: 'Liga B-01 (S1)', S2: 'Desliga B-01 (S2)', S3: 'Reset (S3)' };
+  function comandoVR(d) {
+    if (!CFG.vrInterage) return { ok: false, erro: 'A interação pelo óculos está desligada na tela do PC.' };
+    if (!d || typeof d !== 'object') return { ok: false, erro: 'pedido inválido' };
+    const e = ponte.estado();
+    if (d.tipo === 'botao' && Object.prototype.hasOwnProperty.call(NOME_BT, d.nome)) {
+      ponte.comando({ tipo: 'btn', id: d.nome, down: true }); clearTimeout(pulsosVR[d.nome]);
+      pulsosVR[d.nome] = setTimeout(() => ponte.comando({ tipo: 'btn', id: d.nome, down: false }), 600);
+      log(`Óculos: botão ${NOME_BT[d.nome]} do painel.`); return { ok: true };
+    }
+    if (d.tipo === 'emergencia' && typeof d.valor === 'boolean') {
+      if (!!e.quadro.S0 !== d.valor) log(`Óculos: emergência S0 ${d.valor ? 'acionada' : 'destravada'}.`);
+      ponte.comando({ tipo: 'cogumelo', acionado: d.valor }); return { ok: true };
+    }
+    if (d.tipo === 'seletor' && ['manual', 'auto'].includes(d.pos)) {
+      if (e.quadro.S4 !== d.pos) log(`Óculos: seletor S4 em ${d.pos === 'auto' ? 'automático' : 'manual'}.`);
+      ponte.comando({ tipo: 'seletor', pos: d.pos }); return { ok: true };
+    }
+    if (d.tipo === 'disjuntor' && typeof d.on === 'boolean') {
+      if (!!e.quadro.q1 !== d.on) log(`Óculos: disjuntor Q1 ${d.on ? 'ligado' : 'desligado'}.`);
+      ponte.comando({ tipo: 'disjuntor', on: d.on }); return { ok: true };
+    }
+    if (d.tipo === 'ihm' && ['vel', 'sp'].includes(d.campo) && [-1, 1].includes(d.passo)) {
+      if (d.campo === 'vel') { const v = Math.max(0, Math.min(100, Math.round((e.ihm.vel + d.passo * 10) / 5) * 5)); ponte.comando({ tipo: 'ihm', vel: v }); log(`Óculos: IHM, velocidade em ${v} %.`); }
+      else { const v = Math.max(0, Math.min(3, Math.round((e.ihm.sp + d.passo * 0.1) * 10) / 10)); ponte.comando({ tipo: 'ihm', sp: v }); log(`Óculos: IHM, setpoint em ${v.toFixed(2).replace('.', ',')} m.`); }
+      return { ok: true };
+    }
+    if (d.tipo === 'hv' && [-1, 1].includes(d.passo)) {
+      const v = Math.max(0, Math.min(1, Math.round((e.cons + d.passo * 0.2) * 5) / 5)); ponte.comando({ tipo: 'cons', valor: v });
+      log(`Óculos: HV-01 em ${Math.round(v * 100)} % de abertura.`); return { ok: true };
+    }
+    return { ok: false, erro: 'comando não aceito pelo óculos' };
+  }
+  function atender(req, res) {
     let p = decodeURIComponent(req.url.split('?')[0]);
+    if (vr.tratar(req, res, p)) return;                 // /api/vr e /api/vr/pose
+    if (req.method === 'POST' && p === '/api/vr/comando') {
+      let corpo = '';
+      req.on('data', (d) => { corpo += d; if (corpo.length > 500) req.destroy(); });
+      req.on('end', () => {
+        let resp; try { resp = comandoVR(JSON.parse(corpo || '{}')); } catch (e) { resp = { ok: false, erro: 'pedido inválido' }; }
+        res.writeHead(resp.ok ? 200 : 403, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(resp));
+      });
+      return;
+    }
     if (p === '/') p = '/index.html';
     if (p === '/api/histerese') { const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); res.writeHead(200, { 'Content-Type': MIME['.json'] }); return res.end(JSON.stringify(require('./lab-histerese').comparar(q))); }
     if (p === '/api/tags' || p === '/api/modbus-mapa') { res.writeHead(200, { 'Content-Type': MIME['.json'] }); return res.end(JSON.stringify(require('./tags').tabelaDocs())); }
-    if (p === '/api/estado') { res.writeHead(200, { 'Content-Type': MIME['.json'] }); return res.end(JSON.stringify(ponte.estado())); }
+    if (p === '/api/estado') { res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(Object.assign(ponte.estado(), { vrInterage: CFG.vrInterage }))); }
     let base = pub;
     if (p.startsWith('/mastertool/')) { base = path.join(__dirname, '..'); }
     const f = path.join(base, p);
@@ -147,14 +199,28 @@ async function main() {
     const ext = path.extname(f);
     res.writeHead(200, { 'Content-Type': ext === '.st' ? 'text/plain; charset=utf-8' : (MIME[ext] || 'application/octet-stream') });
     fs.createReadStream(f).pipe(res);
+  }
+  const srv = http.createServer(atender);
+  const vr = criarVR({
+    atender, portaTela: CFG.http, pastaDados: path.join(__dirname, 'data'), log, ipSim: process.env.SIM_IP || CFG.ip,
+    nome: 'Estação de bombeamento (HUB de Simuladores)', porta: Number(process.env.SIM_VR_PORT) || undefined,
+    semGravar: SEM_GRAVAR, desligada: process.env.SIM_SEM_VR === '1',
   });
   const wss = new WebSocketServer({ server: srv });
+  // a página do óculos está em https://, então o mesmo WebSocket atende também a porta HTTPS (wss://)
+  const srvVR = vr.servidor();
+  if (srvVR) srvVR.on('upgrade', (req, socket, head) => wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req)));
   broadcastLog = (l) => { for (const c of wss.clients) if (c.readyState === 1) c.send(JSON.stringify({ log: l })); };
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
+    // celular de óculos (…?vr=1): conta na janela do QR Code, só RECEBE o estado e não manda comando nenhum por aqui
+    const oculos = vr.assinante({ url: (req && req.url) || '', on: (ev, fn) => { if (ev === 'close') ws.on('close', fn); } });
+    if (oculos) return;
     ws.send(JSON.stringify({ logs: LOGS }));
+    ws.send(JSON.stringify({ v: vr.posesVivas() }));
     ws.on('message', async (m) => {
       try {
         const c = JSON.parse(m);
+        if (c.tipo === 'set_vr') { CFG.vrInterage = !!c.interage; const salvo = lerConfig(); salvo.vrInterage = CFG.vrInterage; salvarConfig(salvo); log(`Realidade virtual: o óculos ${CFG.vrInterage ? 'pode mexer no painel, na IHM e na HV-01' : 'só observa'}.`); return; }
         if (c.tipo === 'clp') {
           try {
             if (c.acao === 'conectar') { await conectar(c); const salvo = lerConfig(); Object.assign(salvo, { protocolo: c.protocolo || 'opcua', endpoint: c.protocolo === 'opcua' ? normalizarEndpoint(c.endpoint) : (salvo.endpoint || ''), prefixo: c.prefixo || '', user: c.user || '', senha: c.senha || '', progId: c.progId || '', host: c.host || '', port: c.port || '', unitId: c.unitId || '' }); salvarConfig(salvo); }
@@ -176,8 +242,9 @@ async function main() {
   });
   setInterval(() => {
     if (!wss.clients.size) return;
-    const s = JSON.stringify({ estado: ponte.estado() });
+    const s = JSON.stringify({ estado: Object.assign(ponte.estado(), { vrInterage: CFG.vrInterage }) });
     for (const c of wss.clients) if (c.readyState === 1) c.send(s);
+    if (vr.eventoPoses()) { const v = JSON.stringify({ v: vr.posesVivas() }); for (const c of wss.clients) if (c.readyState === 1) c.send(v); }   // espelho do óculos: só quando a pose muda
   }, 50);
   srv.listen(CFG.http, CFG.ip, () => {
     log(`vistas em http://${CFG.ip}:${CFG.http}`);
@@ -185,6 +252,7 @@ async function main() {
   });
   srv.on('error', (e) => { log(e.code === 'EADDRINUSE' ? `a porta ${CFG.http} já está em uso: o simulador já está aberto? Feche a outra janela ou mude httpPort no config.json` : `HTTP: ${e.message}`); process.exit(1); });
 
-  process.on('SIGINT', async () => { log('encerrando'); await ponte.parar(); if (falso) await falso.parar(); if (falsoModbus) await falsoModbus.parar(); process.exit(0); });
+  const encerrar = async () => { log('encerrando'); vr.fechar(); await ponte.parar(); if (falso) await falso.parar(); if (falsoModbus) await falsoModbus.parar(); process.exit(0); };
+  process.on('SIGINT', encerrar); process.on('SIGTERM', encerrar);
 }
 main().catch(e => { console.error(e); process.exit(1); });

@@ -93,3 +93,5 @@ body { margin: 0; font-family: var(--font); color: var(--ink); background: var(-
 .ladder .lt { font: 600 13px var(--font); fill: #a51e22; }
 .g-actions a + button { margin-left: 0; }
 @media print { .ladder { break-inside: avoid; } }
+.g-body img { display: block; max-width: min(100%, 860px); height: auto; margin: 14px auto 4px; border: 1px solid #c9cdc6; border-radius: 4px; }
+.g-body img + em, .g-body p > img + em { display: block; text-align: center; color: #5d666c; font-size: 13.5px; margin-bottom: 14px; }

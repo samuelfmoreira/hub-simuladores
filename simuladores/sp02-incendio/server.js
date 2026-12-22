@@ -3,6 +3,13 @@
  * Sistema de Incêndio — cliente Modbus TCP (exercício SP02)
  * Servidor web local: serve a interface (pasta public) e a API das sessões.
  * Sem dependências externas: só Node.js.
+ *
+ * Variáveis de ambiente:
+ *   SIM_HTTP_PORT / PORT  porta da tela (padrão 3070)
+ *   SIM_DATA_DIR          pasta dos dados (sessões e certificado da realidade virtual)
+ *   SIM_VR_PORT           porta HTTPS da realidade virtual no celular (padrão: porta da tela + 5000)
+ *   SIM_SEM_VR=1          não abre a porta da realidade virtual
+ *   SIM_SEM_GRAVAR=1      não lê nem grava nada em disco (testes)
  */
 const http = require('http');
 const fs = require('fs');
@@ -12,6 +19,7 @@ const { COILS, DISCRETE_INPUTS, KP } = require('./src/process-sim');
 const { sswMeta } = require('./src/ssw05');
 const pkg = require('./package.json');
 const testPlc = require('./tools/clp-teste');
+const { criarVR } = require('./src/vr-servidor');
 const os = require('os');
 
 // Rodando como .exe (empacotado)? Então os dados vão para %LOCALAPPDATA%, que sempre aceita gravação.
@@ -29,6 +37,8 @@ const DATA_DIR = process.env.SIM_DATA_DIR
     : path.join(__dirname, 'config'));
 process.title = 'Sistema de Incendio (Modbus TCP)';
 const plcTests = new Map(); // sessionId -> CLP virtual próprio da sessão (nunca compartilhado)
+let vr = null;              // realidade virtual no celular: porta HTTPS, certificado e poses (criado quando a porta da tela abre)
+const telasSSE = new Set(); // todas as correntes de eventos abertas (recebem o evento "v" com as poses dos óculos)
 
 /** Na primeira execução do .exe no Windows, cria o atalho na área de trabalho. */
 function firstRunShortcut() {
@@ -73,7 +83,7 @@ function allowFirewall() {
     `$n = '${FW_NAME}'`,
     `netsh advfirewall firewall delete rule name="$n" | Out-Null`,
     `netsh advfirewall firewall add rule name="$n" dir=in action=allow program='${exe}' enable=yes profile=any | Out-Null`,
-    `netsh advfirewall firewall add rule name="$n" dir=in action=allow protocol=TCP localport=3070-3099,502,5020-5099 enable=yes profile=private,domain | Out-Null`,
+    `netsh advfirewall firewall add rule name="$n" dir=in action=allow protocol=TCP localport=3070-3099,8070-8099,502,5020-5099 enable=yes profile=private,domain | Out-Null`,
   ].join('\r\n'), 'utf8');
   const cmd = `Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','${script.replace(/'/g, "''")}'`;
   return new Promise((resolve, reject) => {
@@ -92,7 +102,7 @@ let manager = null; // criado só depois que a porta abrir (evita 2 instâncias 
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.pdf': 'application/pdf', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.pdf': 'application/pdf', '.json': 'application/json; charset=utf-8',
 };
 
 function json(res, code, obj) {
@@ -132,7 +142,7 @@ async function api(req, res, parts) {
   // /api/system — informações deste PC e liberação do firewall (Windows)
   if (parts[0] === 'system') {
     if (parts[1] === 'info' && m === 'GET') {
-      return json(res, 200, { version: pkg.version, platform: process.platform, port: PORT, lan: lanUrls(), firewall: await firewallOk() });
+      return json(res, 200, { version: pkg.version, platform: process.platform, port: PORT, vrPort: vr ? vr.porta : null, lan: lanUrls(), firewall: await firewallOk() });
     }
     if (parts[1] === 'firewall' && m === 'POST') {
       if (process.platform !== 'win32') return json(res, 200, { ok: true, firewall: null, msg: 'Não é Windows: não precisa liberar.' });
@@ -175,8 +185,10 @@ async function api(req, res, parts) {
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write('retry: 2000\n\n');
       s.attach(res);
+      if (vr) { res.write(vr.linhaPoses()); vr.assinante(req); }       // espelho do óculos: poses de agora; ?vr=1 conta o celular
+      telasSSE.add(res);
       const ka = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) { /* */ } }, 15000);
-      req.on('close', () => { clearInterval(ka); s.detach(res); });
+      req.on('close', () => { clearInterval(ka); s.detach(res); telasSSE.delete(res); });
       return undefined;
     }
     case 'config': { const b = await body(req); s.setConfig(b); return json(res, 200, s.config); }
@@ -234,8 +246,55 @@ async function api(req, res, parts) {
   }
 }
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+// ---------------------------------------------------------------- realidade virtual: comandos do óculos
+// A página do celular NUNCA chama a rota de ações da tela do PC. Ela tem esta rota própria, com LISTA FECHADA:
+// só as chaves e botoeiras do painel de operação e o volante do hidrante, e só enquanto a caixa
+// "O que o óculos pode fazer" estiver marcada na tela do PC (config.vrInterage da sessão).
+// A botoeira é solta pelo próprio servidor: se o celular perder o Wi-Fi com o botão apertado, ele não fica preso.
+const VR_CHAVES = { B_SEL: { B1: 'B01', 0: '0', B2: 'B02' }, B1_MA: { A: 'Auto', 0: '0', M: 'Man' }, B2_MA: { A: 'Auto', 0: '0', M: 'Man' }, BJ_MA: { A: 'Auto', 0: '0', M: 'Man' } };
+const VR_BOTOES = { B1_L: 'Liga bomba 01', B1_D: 'Desliga bomba 01', B2_L: 'Liga bomba 02', B2_D: 'Desliga bomba 02', BJ_L: 'Liga jockey', BJ_D: 'Desliga jockey' };
+const pulsosVR = {};
+function comandoVR(d) {
+  const s = manager && typeof d.sessao === 'string' ? manager.get(d.sessao) : null;
+  if (!s) return { ok: false, erro: 'Sessão não encontrada.' };
+  if (s.config.vrInterage === false) return { ok: false, erro: 'A interação pelo óculos está desligada na tela do PC.' };
+  if (d.tipo === 'chave' && Object.prototype.hasOwnProperty.call(VR_CHAVES, d.nome) && typeof d.valor === 'string' && Object.prototype.hasOwnProperty.call(VR_CHAVES[d.nome], d.valor)) {
+    const antes = s.sim.panel[d.nome];
+    s.sim.action({ type: 'selector', name: d.nome, value: d.valor });
+    if (antes !== d.valor) s.log('info', `Óculos: chave ${d.nome} em ${VR_CHAVES[d.nome][d.valor]}.`);
+    return { ok: true };
+  }
+  if (d.tipo === 'botao' && Object.prototype.hasOwnProperty.call(VR_BOTOES, d.nome)) {
+    const k = `${s.id}:${d.nome}`;
+    s.sim.action({ type: 'button', name: d.nome, value: true });
+    clearTimeout(pulsosVR[k]);
+    pulsosVR[k] = setTimeout(() => { delete pulsosVR[k]; const at = manager && manager.get(s.id); if (at) at.sim.action({ type: 'button', name: d.nome, value: false }); }, 600);
+    s.log('info', `Óculos: botoeira ${d.nome} (${VR_BOTOES[d.nome]}).`);
+    return { ok: true };
+  }
+  if (d.tipo === 'hidrante' && (d.valor === 0 || d.valor === 100)) {
+    const antes = s.sim.process.hydrant;
+    s.sim.action({ type: 'process', name: 'hydrant', value: d.valor });
+    if ((antes > 0) !== (d.valor > 0)) s.log('info', d.valor ? 'Óculos: hidrante aberto.' : 'Óculos: hidrante fechado.');
+    return { ok: true };
+  }
+  return { ok: false, erro: 'Comando não aceito pelo óculos.' };
+}
+
+/** Tratador HTTP: o mesmo para a porta da tela (HTTP) e para a porta da realidade virtual (HTTPS). */
+async function atender(req, res) {
+  let url, caminho;
+  try { url = new URL(req.url, 'http://localhost'); caminho = decodeURIComponent(url.pathname); } catch (_) { res.writeHead(400); res.end(); return; }
+  if (vr && vr.tratar(req, res, caminho)) return;                    // /api/vr e /api/vr/pose
+  if (req.method === 'POST' && caminho === '/api/vr/comando') {
+    let corpo = '';
+    req.on('data', (c) => { corpo += c; if (corpo.length > 500) req.destroy(); });
+    req.on('end', () => {
+      let resp; try { resp = comandoVR(JSON.parse(corpo || '{}')) || { ok: true }; } catch (_) { resp = { ok: false, erro: 'Pedido inválido.' }; }
+      json(res, resp.ok ? 200 : 403, resp);
+    });
+    return;
+  }
   const parts = url.pathname.split('/').filter(Boolean);
   try {
     if (parts[0] === 'api') {
@@ -247,14 +306,19 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     if (!res.headersSent) json(res, 400, { error: e.message });
   }
-});
+}
+const server = http.createServer(atender);
+// espelho do óculos: as poses das cabeças vão para as telas só quando mudam
+setInterval(() => { if (!vr || !telasSSE.size) return; const v = vr.eventoPoses(); if (v) for (const r of telasSSE) { try { r.write(v); } catch (_) { /* cliente saiu */ } } }, 66).unref();
 
 // Tenta a porta preferida; se estiver ocupada, passa para a próxima automaticamente.
 // [HUB] dentro do HUB a porta é escolhida pelo HUB (a janela do HUB abre nela): não troca sozinha
 const PORT_TRIES = process.env.HUB === '1' ? [WANTED_PORT] : [WANTED_PORT, ...Array.from({ length: 29 }, (_, i) => 3071 + i)].filter((p, i, a) => a.indexOf(p) === i);
 function listenWithFallback(idx) {
   if (idx >= PORT_TRIES.length) {
-    console.error('\n  Não encontrei nenhuma porta livre (tentei de 3000 a 3040).');
+    console.error(PORT_TRIES.length === 1
+      ? `\n  A porta ${PORT_TRIES[0]} já está em uso por outro programa.`
+      : `\n  Não encontrei nenhuma porta livre (tentei de ${PORT_TRIES[0]} a ${PORT_TRIES[PORT_TRIES.length - 1]}).`);
     console.error('  Feche outros programas que usem essas portas e abra o simulador de novo.\n');
     setTimeout(() => process.exit(1), 8000);
     return;
@@ -265,7 +329,7 @@ function listenWithFallback(idx) {
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE' || e.code === 'EACCES') {
     const i = PORT_TRIES.indexOf(PORT);
-    if (i === 0) console.log(`  A porta ${PORT} já estava em uso. Trocando de porta automaticamente…`);
+    if (i === 0 && PORT_TRIES.length > 1) console.log(`  A porta ${PORT} já estava em uso. Trocando de porta automaticamente…`);
     listenWithFallback(i + 1);
     return;
   }
@@ -285,12 +349,20 @@ server.on('listening', () => {
   console.log('  Mantenha esta janela aberta enquanto usar o simulador.');
   console.log('  Para encerrar, feche esta janela.');
   console.log('');
+  vr = criarVR({
+    atender, portaTela: PORT, pastaDados: DATA_DIR, log: (t) => console.log(`  ${t}`), ipSim: process.env.SIM_IP,
+    nome: 'Sistema de Incendio (HUB de Simuladores)',
+    porta: Number(process.env.SIM_VR_PORT) || undefined,
+    semGravar: process.env.SIM_SEM_GRAVAR === '1',
+    desligada: process.env.SIM_SEM_VR === '1',
+  });
   openBrowser();
   firstRunShortcut();
 });
 listenWithFallback(0);
 
 function shutdown() {
+  if (vr) vr.fechar();
   if (manager) manager.shutdown();
   process.exit(0);
 }

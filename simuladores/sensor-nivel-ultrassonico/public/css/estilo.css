@@ -307,3 +307,23 @@ table.tags.sem-retorno tr.do-clp{display:none}
 .teclas button{border:0;border-radius:50px;padding:8px 0;background:linear-gradient(#f2f4f1,#cfd4ce);color:#141c18;font-family:var(--font-display);font-weight:700;font-size:15.5px;cursor:pointer;box-shadow:0 2px 0 #11161b;touch-action:manipulation;user-select:none}
 .teclas button:active,.teclas button.apertada{transform:translateY(2px);box-shadow:none;background:#c3c9c2}
 @media (prefers-reduced-motion:reduce){ .lcd-l u,.lcd-l.pisca{animation:none} }
+
+/* ---- realidade virtual (v1.4.0): botões, janela do QR Code e espelho do óculos ---- */
+.cams .bt-vr { background: #5a3fc0; border-color: #5a3fc0; color: #fff; font-weight: 600; } .cams .bt-vr:hover { background: #6b50d6; border-color: #6b50d6; }
+.vr-fundo { position: fixed; inset: 0; z-index: 40; background: rgba(16, 20, 24, .55); display: grid; place-items: center; padding: 16px; } .vr-fundo[hidden] { display: none; }
+.vr-janela { position: relative; background: #fff; color: #1b1f23; border-radius: 10px; padding: 20px 22px 14px; width: min(860px, 100%); max-height: 100%; overflow: auto; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+.vr-janela h2 { margin: 0 34px 14px 0; font-size: 20px; } .vr-x { position: absolute; right: 10px; top: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: #55606b; border-radius: 6px; } .vr-x:hover { background: #eef1f3; }
+.vr-cols { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; } .vr-qr { flex: 0 0 248px; display: grid; gap: 8px; } .vr-passos { flex: 1 1 320px; margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.45; } .vr-passos li { margin-bottom: 8px; }
+#vrQr { width: 248px; height: 248px; background: #fff; border: 1px solid #d5dade; border-radius: 6px; display: grid; place-items: center; } #vrQr svg { width: 100%; height: 100%; display: block; }
+.vr-url { font: 600 13px ui-monospace, Consolas, monospace; word-break: break-all; text-align: center; color: #10233b; } .vr-qr label { font-size: 13px; color: #55606b; display: grid; gap: 3px; } .vr-qr select { font: inherit; padding: 5px 6px; border: 1px solid #b9c1c8; border-radius: 6px; }
+.vr-comando { border: 1px solid #d5dade; border-radius: 6px; padding: 6px 10px 8px; margin: 0; display: grid; gap: 4px; font-size: 14px; } .vr-comando legend { font-size: 13px; color: #55606b; padding: 0 4px; } .vr-comando label { display: flex !important; grid-template-columns: none; gap: 7px; align-items: center; color: #1b1f23 !important; font-size: 14px !important; cursor: pointer; }
+#vrEspelho { width: 100%; } #vrEspelho:disabled { opacity: .5; cursor: default; }
+/* espelho do óculos: faixa no alto da cena e filtro verde quando a pessoa está de máscara abaixada */
+.esp-barra { position: absolute; left: 50%; transform: translateX(-50%); top: 10px; z-index: 3; display: flex; align-items: center; gap: 10px; background: rgba(30,35,39,.95); color: #fff; border-left: 4px solid #8a6cf0; border-radius: 6px; padding: 7px 10px 7px 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: min(540px, 56%); } .esp-barra b { white-space: nowrap; } .esp-barra[hidden], .esp-mascara[hidden] { display: none; }
+.esp-barra i { width: 10px; height: 10px; border-radius: 50%; background: #8a6cf0; box-shadow: 0 0 6px #8a6cf0; flex: none; } .esp-barra.sem i { background: #c98a00; box-shadow: none; } .esp-barra span { color: #cfd5d2; } .esp-barra .btn { min-height: 30px; padding: 4px 10px; font-size: 13.5px; } .esp-barra select { font: inherit; font-size: 13px; }
+.esp-mascara { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(3, 28, 10, .42); transition: background .08s; } .esp-mascara.arco { background: rgba(3, 28, 10, .9); }
+.vr-ligados { font-size: 14px; padding: 6px 10px; border-radius: 6px; background: #eef1f3; color: #55606b; text-align: center; } .vr-ligados.on { background: #dff3e4; color: #14602a; font-weight: 600; }
+.vr-erro { background: #fde8e6; color: #8f1d14; padding: 8px 12px; border-radius: 6px; font-size: 14.5px; } .vr-janela .quieto { font-size: 13.5px; color: #55606b; margin: 12px 0 0; }
+
+.esp-barra .btn { color: var(--ink); background: #fff; }   /* botão claro com texto escuro dentro da faixa escura */
+.keys{bottom:58px}   /* v1.4.0: a barra de câmeras ficou mais larga (botão Realidade virtual); a legenda sobe para não ficar embaixo dela */

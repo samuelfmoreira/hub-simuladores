@@ -1,5 +1,5 @@
 <!-- simuladores: cfw500, estacao-bombeamento-tq01 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de cfw500 1.0.16 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de cfw500 1.1.0 -->
 # Parâmetros do CFW500 em rede EtherNet/IP e Modbus TCP
 
 Parâmetros do CFW500 com módulo Ethernet (firmware V1.8X, modelo CFW500A04P3T4, 380-480 V / 4,3 A). Todo parâmetro trafega na rede como inteiro de 16 bits SEM casas decimais: P0100 = 10,0 s é lido/escrito como 100 (Modbus TCP, EtherNet/IP explícito classe A2h atributo 5 e palavras de I/O).

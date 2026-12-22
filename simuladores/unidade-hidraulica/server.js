@@ -12,6 +12,15 @@
  * Contrato do HUB (modelo-simulador/CONTRATO.md):
  *   SIM_HTTP_PORT  porta da tela (sozinho: PORT ou 3430)
  *   HUB=1          iniciado pelo HUB (sozinho, OPEN_BROWSER=1 abre o navegador)
+ *   SIM_VR_PORT    porta HTTPS da realidade virtual no celular (padrão: porta da tela + 5000, ou seja, 8430)
+ *   SIM_SEM_VR=1   desliga a realidade virtual
+ *   SIM_SEM_GRAVAR=1  não lê nem grava nada em data/ (testes)
+ *
+ * Realidade virtual: o celular abre vr.html pela porta HTTPS (o giroscópio só funciona em página segura) e mostra,
+ * ao vivo, a unidade que está na tela do PC. Como a simulação roda na página do PC, é ela que publica o retrato
+ * (POST /api/vr/estado, só deste computador) e o servidor repassa aos celulares (GET /api/vr/eventos).
+ * Pelo óculos só se acionam os comandos da porta do painel, por uma lista fechada (POST /api/vr/comando), e só
+ * enquanto a caixa "O que o óculos pode fazer" estiver marcada na tela do PC.
  * Como cliente, a unidade não ocupa IP nem porta de protocolo: o endereço do CLP é escolhido na aba CLP da tela
  * (padrão 192.168.100.10:502) e fica em data/config.json, que o "Restaurar original" do HUB apaga.
  */
@@ -21,10 +30,12 @@ const path = require('path');
 const { ClienteModbus } = require('./src/modbus-cliente');
 const { criarEnderecosOpcionais } = require('./src/modbus-opcional');
 const { criarClpDemo } = require('./src/clp-demo');
+const { criarVR } = require('./src/vr-servidor');
 
 const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3430);
 const NO_HUB = process.env.HUB === '1';
-const TELA = path.join(__dirname, 'unidade-hidraulica.html');
+const TELA = path.join(__dirname, 'unidade-hidraulica.html'), TELA_VR = path.join(__dirname, 'vr.html');
+const SEM_GRAVAR = process.env.SIM_SEM_GRAVAR === '1';
 const DIR_DADOS = path.join(__dirname, 'data'), ARQ_CONFIG = path.join(DIR_DADOS, 'config.json');
 const TIPOS = { '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.md': 'text/markdown; charset=utf-8', '.st': 'text/plain; charset=utf-8' };
 const N_ENT = 22, N_SAI = 16, N_REG = 8, BIT_SIM_ATIVO = 21, ALVO_PADRAO = { host: '192.168.100.10', port: 502, unitId: 1 };
@@ -33,9 +44,9 @@ function log(msg) { console.log(`[${new Date().toLocaleTimeString('pt-BR')}] ${m
 if (!fs.existsSync(TELA)) { log('falta o arquivo unidade-hidraulica.html nesta pasta: baixe o pacote de novo'); process.exit(1); }
 
 /* ---------- configuração guardada ---------- */
-let cfg = { alvo: { ...ALVO_PADRAO }, ligado: false };
-try { const j = JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8')); if (j && j.alvo) cfg = { alvo: validarAlvo(j.alvo), ligado: !!j.ligado }; } catch (_) { /* primeira vez */ }
-function salvar() { try { fs.mkdirSync(DIR_DADOS, { recursive: true }); fs.writeFileSync(ARQ_CONFIG, JSON.stringify(cfg, null, 2)); } catch (e) { log(`não consegui gravar a configuração: ${e.message}`); } }
+let cfg = { alvo: { ...ALVO_PADRAO }, ligado: false, vrInterage: true };
+if (!SEM_GRAVAR) try { const j = JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8')); if (j && j.alvo) cfg = { alvo: validarAlvo(j.alvo), ligado: !!j.ligado, vrInterage: j.vrInterage !== false }; } catch (_) { /* primeira vez */ }
+function salvar() { if (SEM_GRAVAR) return; try { fs.mkdirSync(DIR_DADOS, { recursive: true }); fs.writeFileSync(ARQ_CONFIG, JSON.stringify(cfg, null, 2)); } catch (e) { log(`não consegui gravar a configuração: ${e.message}`); } }
 function validarAlvo(a) {
   const host = String((a && a.host) || '').trim(), port = Number(a && a.port), unitId = Number(a && a.unitId);
   if (!/^[A-Za-z0-9.\-]{1,64}$/.test(host)) throw new Error('IP do CLP inválido (exemplo: 192.168.100.10)');
@@ -105,16 +116,53 @@ function corpoJson(req, res, fn) {
     catch (e) { res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ erro: e.message })); }
   });
 }
-const srv = http.createServer((req, res) => {
+/* ---------- realidade virtual: comandos do óculos (lista fechada) ---------- */
+// A simulação roda na página do PC: o comando aceito entra numa fila e a página o recebe na próxima troca (a cada 50 ms).
+const filaVR = [], ultVR = {};
+// a tela do simulador é a página aberta NESTE computador, pela porta da tela (a porta HTTPS é a dos celulares)
+const local = (req) => { const a = (req.socket && req.socket.remoteAddress) || ''; return !req.socket.encrypted && (a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1'); };
+const NOME_VR = { S1: 'DESLIGA', S2: 'LIGA', S3: 'AVANÇA', S4: 'RECUA', S5: 'Manual/Automático', S6: 'Descarga' };
+function comandoVR(d) {
+  if (cfg.vrInterage === false) return { ok: false, erro: 'A interação pelo óculos está desligada na tela do PC.' };
+  if (Date.now() - ultimaTela > 3000) return { ok: false, erro: 'A tela do simulador não está aberta no PC.' };
+  let c = null, txt = '';
+  if (d.tipo === 'botao' && ['S1', 'S2'].includes(d.nome)) { c = { tipo: 'botao', nome: d.nome }; txt = `botão ${NOME_VR[d.nome]} da porta do painel`; }
+  // botão de manter: "de" e "n" servem para a tela descartar um "continua apertado" que a rede entregue depois do "soltou"
+  else if (d.tipo === 'manter' && ['S3', 'S4'].includes(d.nome) && typeof d.valor === 'boolean') { c = { tipo: 'manter', nome: d.nome, valor: d.valor, de: /^[a-z0-9]{1,16}$/.test(d.de || '') ? d.de : '', n: Number.isSafeInteger(d.n) && d.n > 0 ? d.n : 0 }; const agora = Date.now(); if (d.valor && agora - (ultVR[d.nome] || 0) > 1500) txt = `botão ${NOME_VR[d.nome]} apertado enquanto a pessoa olha`; if (d.valor) ultVR[d.nome] = agora; }
+  else if (d.tipo === 'chave' && ['S5', 'S6'].includes(d.nome) && typeof d.valor === 'boolean') { c = { tipo: 'chave', nome: d.nome, valor: d.valor }; txt = `seletora ${NOME_VR[d.nome]} em ${d.nome === 'S5' ? (d.valor ? 'AUTOMÁTICO' : 'MANUAL') : (d.valor ? '1' : '0')}`; }
+  else if (d.tipo === 'emergencia' && typeof d.valor === 'boolean') { c = { tipo: 'emergencia', valor: d.valor }; txt = d.valor ? 'emergência S0 acionada' : 'emergência S0 solta'; }
+  if (!c) return { ok: false, erro: 'comando não aceito pelo óculos' };
+  if (filaVR.length < 40) filaVR.push(c);
+  if (txt) log('Óculos: ' + txt + '.');
+  return { ok: true };
+}
+function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (vr.tratar(req, res, url)) return;               // /api/vr, /api/vr/pose, /api/vr/estado e /api/vr/eventos
+  if (url === '/api/vr/comando' && req.method === 'POST') {
+    let corpo = '';
+    req.on('data', (d) => { corpo += d; if (corpo.length > 500) req.destroy(); });
+    req.on('end', () => {
+      let r; try { r = comandoVR(JSON.parse(corpo || '{}')); } catch (_) { r = { ok: false, erro: 'pedido inválido' }; }
+      res.writeHead(r.ok ? 200 : 403, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(r));
+    });
+    return;
+  }
+  if (url === '/api/vr/interage' && req.method === 'POST') {
+    if (!local(req)) { res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"erro":"só a tela aberta neste computador muda isto"}'); }
+    return corpoJson(req, res, (j) => { cfg.vrInterage = !!j.interage; if (!cfg.vrInterage) filaVR.length = 0; salvar(); log(`interação pelo óculos ${cfg.vrInterage ? 'ligada' : 'desligada'} na tela do PC`); return { ok: true, interage: cfg.vrInterage }; });
+  }
+  if ((url === '/vr.html' || url === '/vr') && fs.existsSync(TELA_VR)) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); return fs.createReadStream(TELA_VR).pipe(res); }
   if (url === '/api/clp' && req.method === 'POST') return corpoJson(req, res, (j) => {
+    if (!local(req)) return Object.assign(estado(), { vr: { n: 0, interage: cfg.vrInterage !== false, cmds: [], fora: true } });     // tela aberta de outro aparelho: só lê
+    const v = vr.estado(), r = Object.assign(estado(), { vr: { n: v.conectados || 0, interage: cfg.vrInterage !== false, cmds: filaVR.splice(0) } });
     if (Number.isFinite(j.di)) entradas = ((j.di >>> 0) | (1 << BIT_SIM_ATIVO)) >>> 0;
     if (Array.isArray(j.ir)) for (let i = 0; i < N_REG; i++) medidas[i] = Math.max(0, Math.min(65535, Math.round(Number(j.ir[i]) || 0)));
     if (j.modo !== modo && [0, 1, 2].includes(j.modo)) { modo = j.modo; log(`seletora S7 em ${['PAINEL (o CLP só lê)', 'PARALELO (painel e CLP comandam)', 'CLP (o CLP comanda as saídas)'][modo]}`); }
-    ultimaTela = Date.now();
+    ultimaTela = Date.now(); return r;
   });
   if (url === '/api/clp/conectar' && req.method === 'POST') return corpoJson(req, res, (j) => {
-    const a = validarAlvo(j); desconectar(); alvo = a; cfg = { alvo: a, ligado: true }; salvar(); desejado = true; proximaTentativa = 0;
+    const a = validarAlvo(j); desconectar(); alvo = a; cfg.alvo = a; cfg.ligado = true; salvar(); desejado = true; proximaTentativa = 0;
   });
   if (url === '/api/clp/desconectar' && req.method === 'POST') return corpoJson(req, res, () => { desconectar(); alvo = { ...cfg.alvo }; cfg.ligado = false; salvar(); });
   if (url === '/api/clp/demo' && req.method === 'POST') return corpoJson(req, res, async () => {
@@ -130,6 +178,12 @@ const srv = http.createServer((req, res) => {
     if (fs.existsSync(arq)) { res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); return fs.createReadStream(arq).pipe(res); }
   }
   res.writeHead(404); res.end('não encontrado');
+}
+const srv = http.createServer(atender);
+const vr = criarVR({
+  atender, portaTela: PORTA_WEB, pastaDados: DIR_DADOS, log, ipSim: process.env.SIM_IP,
+  nome: 'Unidade hidráulica (HUB de Simuladores)',
+  porta: Number(process.env.SIM_VR_PORT) || undefined, semGravar: SEM_GRAVAR, desligada: process.env.SIM_SEM_VR === '1',
 });
 srv.on('error', (e) => { log(e.code === 'EADDRINUSE' ? `a porta ${PORTA_WEB} da tela já está em uso` : `erro na tela: ${e.message}`); process.exit(1); });
 srv.listen(PORTA_WEB, '0.0.0.0', () => {
@@ -138,5 +192,5 @@ srv.listen(PORTA_WEB, '0.0.0.0', () => {
   ciclo();
   if (!NO_HUB && process.env.OPEN_BROWSER === '1') require('child_process').exec(`start "" http://localhost:${PORTA_WEB}`, { shell: 'cmd.exe' });   // só no Windows
 });
-function encerrar() { log('encerrando'); try { if (cli) cli.fechar(); demo.parar(); } catch (_) { /* */ } process.exit(0); }
+function encerrar() { log('encerrando'); try { if (cli) cli.fechar(); demo.parar(); vr.fechar(); } catch (_) { /* */ } process.exit(0); }
 process.on('SIGINT', encerrar); process.on('SIGTERM', encerrar);

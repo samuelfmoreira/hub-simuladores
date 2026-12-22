@@ -2,7 +2,7 @@
 // Os segmentos "apagados" ficam levemente visíveis, como num LCD real.
 
 const NS = 'http://www.w3.org/2000/svg';
-const MAPA = {
+export const MAPA = {
   0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
   A: 'abcefg', B: 'cdefg', b: 'cdefg', C: 'adef', c: 'deg', d: 'bcdeg', D: 'bcdeg', E: 'adefg', F: 'aefg', H: 'bcefg', h: 'cefg',
   L: 'def', n: 'ceg', N: 'abcef', o: 'cdeg', O: 'abcdef', P: 'abefg', r: 'eg', R: 'eg', t: 'defg', T: 'defg', U: 'bcdef', u: 'cde',

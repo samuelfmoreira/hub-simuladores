@@ -2,6 +2,16 @@
  * Simulador de Processo com Sistema de Visão 3D — cliente Modbus TCP
  * Navegador ⇄ Socket.IO ⇄ server.js (cliente Modbus) ⇄ Modbus TCP ⇄ CLP (servidor, ID 1, porta 502, timeout 1000 ms)
  * O cliente é a MÁQUINA: escreve botões/sensores (10 coils, FC5) e lê os atuadores (10 endereços, FC2 ou FC1).
+ *
+ * Realidade virtual no celular (src/vr-servidor.js): uma segunda porta, HTTPS, atende a mesma tela para o celular no óculos.
+ *   O celular recebe o estado por /api/eventos (SSE) e só manda a pose da cabeça (para o espelho na tela do PC): não comanda nada.
+ *
+ * Variáveis de ambiente:
+ *   SIM_HTTP_PORT    porta da tela (padrão 3000; o HUB define)
+ *   SIM_VR_PORT      porta HTTPS da realidade virtual (padrão: porta da tela + 5000)
+ *   SIM_SEM_VR=1     não abre a porta da realidade virtual
+ *   SIM_SEM_GRAVAR=1 não lê nem grava config.json nem o certificado (para os testes)
+ *   SIM_IP           IP do simulador na rede virtual do HUB (só para ordenar os endereços mostrados no QR Code)
  */
 'use strict';
 const fs = require('fs');
@@ -10,6 +20,7 @@ const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
 const ModbusRTU = require('modbus-serial');
+const { criarVR } = require('./src/vr-servidor');
 
 const PORTA_HTTP = Number(process.env.SIM_HTTP_PORT) || 3000;   // [HUB] porta definida pelo HUB
 const UNIT_ID = 1;
@@ -18,6 +29,8 @@ const POLLING_PADRAO = 200;
 const POLLING_MIN = 50;
 const ATRASO_MIN = 20;
 const ARQ_CONFIG = path.join(__dirname, 'config.json');
+const PASTA_DADOS = path.join(__dirname, 'data');            // certificado da realidade virtual (cada PC gera o seu; não vai no pacote)
+const SEM_GRAVAR = process.env.SIM_SEM_GRAVAR === '1';         // testes: não lê nem grava nada em disco
 
 // ============================================================ SINAIS
 // A posição no vetor é o índice usado em write_coil {index} e io_status[index].
@@ -27,15 +40,15 @@ const ESCRITAS = [
   { nome: 'BT_EMERGENCIA', rotulo: 'Emergência' },
   { nome: 'S1_ENTRADA', rotulo: 'S1 · Sensor de entrada' },
   { nome: 'S2_INSPECAO', rotulo: 'S2 · Sensor de inspeção' },
-  { nome: 'VISAO_OK', rotulo: 'Visão · Peça OK' },
-  { nome: 'VISAO_NG', rotulo: 'Visão · Peça NG' },
+  { nome: 'VISAO_OK', rotulo: 'Sistema de Visão · Peça OK' },
+  { nome: 'VISAO_NG', rotulo: 'Sistema de Visão · Peça NG' },
   { nome: 'CIL_AVANCADO', rotulo: 'Cilindro avançado' },
   { nome: 'S3_SAIDA', rotulo: 'S3 · Sensor de saída' },
   { nome: 'ROBO_FIM', rotulo: 'Robô · Ciclo concluído' },
 ];
 const LEITURAS = [
   { nome: 'MOTOR_ESTEIRA', rotulo: 'Motor da esteira' },
-  { nome: 'VISAO_TRIGGER', rotulo: 'Visão · Trigger / Flash' },
+  { nome: 'VISAO_TRIGGER', rotulo: 'Sistema de Visão · Trigger / Flash' },
   { nome: 'CILINDRO_REJEITO', rotulo: 'Cilindro de rejeito' },
   { nome: 'ROBO_PICK', rotulo: 'Robô · Iniciar pick' },
   { nome: 'LAMP_VERDE', rotulo: 'Sinaleiro verde (OK)' },
@@ -73,6 +86,7 @@ function carregarConfig() {
     port: 502, pollingRate: POLLING_PADRAO, simulacao: true,
     writeAddresses: [...PADRAO_ESCRITA], readAddresses: PADRAO_LEITURA.map(r => ({ ...r })),
   };
+  if (SEM_GRAVAR) return padrao;
   try {
     const c = { ...padrao, ...JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8')) };
     if (c.ip === '192.168.0.10') c.ip = padrao.ip;   // config antiga com o IP de exemplo → IP local
@@ -86,6 +100,7 @@ function carregarConfig() {
   }
 }
 function salvarConfig() {
+  if (SEM_GRAVAR) return;
   try { fs.writeFileSync(ARQ_CONFIG, JSON.stringify(cfg, null, 2)); } catch { /* segue em memória */ }
 }
 let cfg = carregarConfig();
@@ -95,7 +110,26 @@ const app = express();
 const semCache = { setHeaders: res => res.setHeader('Cache-Control', 'no-store') };
 app.use(express.static(path.join(__dirname, 'public'), semCache));
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules', 'three'), semCache));
-const servidor = http.createServer(app);
+
+// O tratador HTTP tem nome porque atende as duas portas: a da tela (HTTP) e a da realidade virtual (HTTPS).
+const assinantesVR = new Set();                                 // celulares (e testes) ligados em /api/eventos
+const evento = (nome, dado) => `event: ${nome}\ndata: ${JSON.stringify(dado)}\n\n`;
+function atender(req, res) {
+  const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (vr.tratar(req, res, url)) return;                         // /api/vr e /api/vr/pose
+  if (url === '/api/geometria') { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(G)); return; }
+  if (url === '/api/eventos') {                                 // corrente de eventos do celular: a mesma informação que a tela do PC recebe pelo Socket.IO
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.write('retry: 2000\n\n');
+    res.write(evento('c', { geometria: G }));
+    res.write(evento('e', retratoEstado()));
+    res.write(vr.linhaPoses()); vr.assinante(req);
+    assinantesVR.add(res); req.on('close', () => assinantesVR.delete(res));
+    return;
+  }
+  app(req, res);
+}
+const servidor = http.createServer(atender);
 const io = new Server(servidor);
 
 const historico = [];
@@ -555,6 +589,7 @@ function resetarSimulador() {
   }
   historico.length = 0;
   io.emit('simulador_resetado');
+  for (const r of assinantesVR) r.write(evento('reset', {}));
   log(simulando()
     ? 'Simulador resetado: esteira vazia, contadores zerados, CLP virtual desligado. Pressione LIGA.'
     : 'Simulador resetado: esteira vazia e contadores zerados. A lógica do CLP real não é resetada por aqui.');
@@ -650,8 +685,14 @@ setInterval(() => {
   passoPlanta(dt, imagem);
 }, 20);
 
+const retratoEstado = () => ({ ...instantaneo(), io: imagem, simulando: simulando(), conectado: connected, clp: simulando() ? clp.diagnostico() : null });
 setInterval(() => {
-  io.volatile.emit('estado', { ...instantaneo(), io: imagem, simulando: simulando(), clp: simulando() ? clp.diagnostico() : null });
+  const est = retratoEstado();
+  io.volatile.emit('estado', est);
+  if (assinantesVR.size) { const l = evento('e', est); for (const r of assinantesVR) r.write(l); }
+  // poses dos óculos (para o espelho na tela do PC): só quando mudam
+  const v = vr.eventoPoses();
+  if (v) { io.emit('vr_poses', vr.posesVivas()); for (const r of assinantesVR) r.write(v); }
 }, 33);
 
 setInterval(() => {
@@ -676,6 +717,7 @@ io.on('connection', sock => {
   sock.emit('io_status', valoresLeitura());
   sock.emit('alimentacao', planta.alimentacao);
   historico.forEach(l => sock.emit('log', l));
+  sock.emit('vr_poses', vr.posesVivas());
 
   sock.on('connect_plc', async ({ ip, port } = {}) => {
     ip = String(ip || '').trim();
@@ -748,5 +790,17 @@ io.on('connection', sock => {
 
 process.on('unhandledRejection', e => log(`ERRO interno: ${e?.message || e}`));
 process.on('uncaughtException', e => log(`ERRO interno: ${e?.message || e}`));
+
+// ============================================================ REALIDADE VIRTUAL NO CELULAR (HTTPS na porta da tela + 5000)
+const vr = criarVR({
+  atender, portaTela: PORTA_HTTP, pastaDados: PASTA_DADOS, log, ipSim: process.env.SIM_IP || '',
+  nome: 'Processo com Sistema de Visao 3D (HUB de Simuladores)',
+  porta: Number(process.env.SIM_VR_PORT) || undefined,
+  semGravar: SEM_GRAVAR,
+  desligada: process.env.SIM_SEM_VR === '1',
+});
+function encerrar() { try { vr.fechar(); } catch { /* já fechou */ } process.exit(0); }
+process.on('SIGINT', encerrar);
+process.on('SIGTERM', encerrar);
 
 servidor.listen(PORTA_HTTP, () => log(`Simulador no ar: http://localhost:${PORTA_HTTP}${cfg.simulacao ? ' · simulação ativa' : ''}`));

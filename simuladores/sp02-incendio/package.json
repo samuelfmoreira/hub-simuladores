@@ -1,12 +1,12 @@
 {
   "name": "simulador-incendio-modbus",
-  "version": "2.0.3.6",
-  "description": "Sistema de Incêndio — cliente Modbus TCP com fila priorizada, soft-starters WEG SSW-05 Plus e pressostatos KP",
+  "version": "2.1.1.1",
+  "description": "Sistema de Incêndio — cliente Modbus TCP com fila priorizada, soft-starters WEG SSW-05 Plus, pressostatos KP, casa de bombas em 3D e realidade virtual no celular",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "clp-teste": "node tools/clp-teste.js",
-    "build": "pkg . --compress Brotli"
+    "build": "pkg . --public --compress Brotli"
   },
   "engines": {
     "node": ">=18"

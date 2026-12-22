@@ -28,6 +28,7 @@ const DEFAULT_CONN = {
   addrMode: 'base',     // 'base' = contíguo a partir da 1ª coil/entrada; 'table' = endereço individual por ponto
   coilMap: null,        // [16] endereços das coils no modo 'table'
   diMap: null,          // [11] endereços das discrete inputs no modo 'table'
+  vrInterage: true,     // realidade virtual: o óculos pode operar o painel e o hidrante (caixa na janela do QR Code)
 };
 
 /** Agrupa pontos em faixas de endereços consecutivos: [{ start, idxs: [índices na ordem do endereço] }] */
@@ -107,7 +108,7 @@ class Session {
   setConfig(cfg) {
     const c = this.config;
     const num = (v, lo, hi, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : def; };
-    const live = ['showFrames', 'verify'];
+    const live = ['showFrames', 'verify', 'vrInterage'];
     if (this.client && Object.keys(cfg).some((k) => !live.includes(k))) {
       throw new Error('Desconecte antes de alterar a configuração da conexão.');
     }
@@ -140,6 +141,10 @@ class Session {
     if (cfg.diMap !== undefined) c.diMap = mapOf(cfg.diMap, DISCRETE_INPUTS.length, 'discrete inputs');
     if (cfg.autoReconnect !== undefined) c.autoReconnect = !!cfg.autoReconnect;
     if (cfg.showFrames !== undefined) c.showFrames = !!cfg.showFrames;
+    if (cfg.vrInterage !== undefined && !!cfg.vrInterage !== (c.vrInterage !== false)) {
+      c.vrInterage = !!cfg.vrInterage;
+      this.log('info', c.vrInterage ? 'Realidade virtual: o óculos pode operar o painel e o hidrante.' : 'Realidade virtual: o óculos só observa (interação desligada).');
+    }
     if (cfg.verify !== undefined) {
       c.verify = !!cfg.verify;
       if (this.client?.connected) this._startPolling();
@@ -273,7 +278,8 @@ class Session {
           if (this.client.isQueued(key)) continue;
           this.client.request({ key, priority: PRIORITY.DIAG, fc: 1, address: r.start, quantity: r.idxs.length })
             .then((bits) => {
-              const diff = r.idxs.filter((idx, k) => bits[k] !== this.coils[idx]).map((idx) => COILS[idx].xp || COILS[idx].addr);
+              // [HUB] coils que o CLP não tem leem sempre falso: não contam como divergência
+              const diff = r.idxs.filter((idx, k) => bits[k] !== this.coils[idx] && !this.client?.semTroca?.(1, r.start, r.start + k)).map((idx) => COILS[idx].xp || COILS[idx].addr);
               if (diff.length) {
                 this.verifyMismatch++;
                 this.log('warn', `Verificação FC01: CLP diferente do simulador em ${diff.join(', ')} (será corrigido no próximo sincronismo).`);
@@ -419,7 +425,8 @@ class SessionManager {
     this.sessions = new Map();
     this.saveTimer = null;
     let data = null;
-    try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { /* primeira execução */ }
+    this.semGravar = process.env.SIM_SEM_GRAVAR === '1';   // testes: não lê nem grava nada em disco
+    if (!this.semGravar) try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { /* primeira execução */ }
     const list = data?.sessions?.length ? data.sessions : [{ id: 's1', name: 'Bancada 01' }];
     for (const d of list) this.sessions.set(d.id, new Session(d, this));
     this.scheduleSave();
@@ -486,6 +493,7 @@ class SessionManager {
   }
 
   saveNow() {
+    if (this.semGravar) return;
     const data = { savedAt: new Date().toISOString(), sessions: [...this.sessions.values()].map((s) => s.serialize()) };
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });

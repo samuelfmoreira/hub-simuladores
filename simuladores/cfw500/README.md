@@ -42,6 +42,7 @@ Abra **http://localhost:8080**.
 
 Portas usadas pelo inversor simulado: **TCP 44818** (mensagens explícitas), **UDP 44818** (ListIdentity/descoberta),
 **UDP 2222** (I/O cíclico) e **TCP 502** (Modbus TCP, até 2 clientes, igual ao módulo real).
+A realidade virtual no celular usa mais uma: **TCP 13080** (HTTPS, a porta da tela + 5000). O `2-criar-rede-virtual.bat` libera as duas no firewall.
 No Windows, autorize o Node.js no firewall quando ele perguntar (rede privada).
 
 ### Trocar o IP pelo próprio simulador

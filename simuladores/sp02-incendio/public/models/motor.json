@@ -1,0 +1,99 @@
+{
+ "formato": "motor-malha-1",
+ "origem": "motor_inducao_gaiola_montado_reconstruido.step",
+ "unidade": "m",
+ "eixos": "Z = eixo do motor (ponta de eixo em +Z), Y = para cima (caixa de ligacao)",
+ "min": [
+  -0.1000024414807,
+  -0.1000024414807,
+  -0.1979973754081
+ ],
+ "passo": 6.103515622156405e-06,
+ "caixaMm": {
+  "min": [
+   -197.9973754081,
+   -100.0024414807,
+   -100.0024414807
+  ],
+  "max": [
+   201.99652088992,
+   100.00244148075,
+   152.9990539262
+  ]
+ },
+ "grupos": [
+  {
+   "nome": "pintura",
+   "gira": false,
+   "verts": 10422,
+   "tris": 10416,
+   "pos": 0,
+   "nor": 62532,
+   "idx": 93800
+  },
+  {
+   "nome": "eixo",
+   "gira": true,
+   "verts": 1270,
+   "tris": 1262,
+   "pos": 218792,
+   "nor": 226412,
+   "idx": 230224
+  },
+  {
+   "nome": "ventilador",
+   "gira": true,
+   "verts": 798,
+   "tris": 684,
+   "pos": 245368,
+   "nor": 250156,
+   "idx": 252552
+  },
+  {
+   "nome": "parafuso",
+   "gira": false,
+   "verts": 4072,
+   "tris": 4712,
+   "pos": 260760,
+   "nor": 285192,
+   "idx": 297408
+  },
+  {
+   "nome": "defletora",
+   "gira": false,
+   "verts": 15328,
+   "tris": 15848,
+   "pos": 353952,
+   "nor": 445920,
+   "idx": 491904
+  },
+  {
+   "nome": "borracha",
+   "gira": false,
+   "verts": 1060,
+   "tris": 1088,
+   "pos": 682080,
+   "nor": 688440,
+   "idx": 691620
+  },
+  {
+   "nome": "prensa",
+   "gira": false,
+   "verts": 442,
+   "tris": 444,
+   "pos": 704676,
+   "nor": 707328,
+   "idx": 708656
+  },
+  {
+   "nome": "placa",
+   "gira": false,
+   "verts": 472,
+   "tris": 476,
+   "pos": 713984,
+   "nor": 716816,
+   "idx": 718232
+  }
+ ],
+ "triangulos": 34930
+}

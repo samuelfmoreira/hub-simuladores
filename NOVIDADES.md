@@ -2,6 +2,68 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.77.0
+- **CFW500 em rede EtherNet/IP 1.1.0: realidade virtual no celular e motor novo.** Na cena 3D, o botão **Realidade virtual** abre um QR Code. Com o celular num óculos tipo VR Box, o aluno entra no galpão da esteira e vê o motor, as caixas e o painel QC-01 ao vivo.
+  - **O óculos comanda pelo olhar:** diante do painel aparecem dois visores ampliados, a **HMI do inversor** (as nove teclas; a tecla fica apertada enquanto a pessoa olha, como as setas do aparelho) e a **IHM do painel** (liga, sentido, reset e set point, quando a IHM está comunicando com o CLP). Na alimentação, o botão **Colocar caixa**. Só isso: energia, falhas de teste, inclinação e as abas continuam na tela do PC. A caixa **O que o óculos pode fazer**, na janela do QR Code, desliga a interação.
+  - **Motor novo, do modelo 3D do professor:** o motor de indução de gaiola veio do arquivo STEP, em tamanho real, com suporte, eletroduto flexível e caixa de passagem no piso. Vale também para a tela do PC.
+  - **Motor aberto:** um botão do menu deixa a carcaça translúcida e mostra o estator, as bobinas, os rolamentos e a gaiola girando.
+  - **HMI do inversor na porta do painel QC-01**, com o visor ao vivo (também na tela do PC).
+  - **Seis pontos de observação**, pelo olhar ou por um controle Bluetooth: entrada do galpão, painel QC-01, alimentação, motor, descarga e do alto.
+  - **Espelho do óculos** na tela do PC, para a turma acompanhar pelo projetor. O galpão fechado (paredes, teto e luminárias) só aparece para quem está de óculos e no espelho.
+- O card do CFW500 em rede EtherNet/IP ganhou o **mini óculos**. Agora são dezoito simuladores com realidade virtual.
+- **HUB:** *Configurar a rede* agora libera também a **13080** no firewall (a tela deste simulador é a 8080, e a realidade virtual usa a porta da tela + 5000). Quem já tinha a rede criada precisa clicar de novo uma vez.
+
+## 1.76.0
+- **Sensor ultrassônico VEGA 1.4.0.1: realidade virtual no celular.** Na barra de câmeras, o botão **Realidade virtual** abre um QR Code. Com o celular num óculos tipo VR Box, o aluno anda pelo galpão, sobe na plataforma do teto do tanque e vê o transmissor de perto, com o feixe, o pulso e o eco ao vivo.
+  - **Sete pontos de observação**, pelo olhar ou por um controle Bluetooth: visão geral do tanque, painel do CLP, válvula de entrada, válvula de saída, no teto junto ao transmissor, do alto da plataforma e ao lado do tanque, olhando o feixe.
+  - **O óculos mexe pelo olhar:** abre e fecha as válvulas de entrada e de saída, aperta as teclas do módulo do transmissor (ESC, +, -> e OK, com o visor ampliado) e solta ou religa o cabo do laço 4–20 mA. A caixa **O que o óculos pode fazer**, na janela do QR Code, desliga a interação.
+  - **Som visível ou invisível:** um botão do menu esconde o feixe, o pulso, o eco e as cotas, para ver o tanque como ele é na fábrica.
+  - **Espelho do óculos** na tela do PC. Cada QR Code leva à sessão (bancada) da tela que o mostrou.
+- O card do Sensor ultrassônico VEGA ganhou o **mini óculos**. Agora são dezessete simuladores com realidade virtual.
+- Ajustes do HUB: a página do celular vai sem o gancho de teste; os três `.bat` foram gravados no formato do Windows (vieram com fim de linha de Linux); e o guia diz que, no HUB, o firewall é pelo botão **Configurar a rede**. Os ajustes antigos do HUB já vieram dentro desta versão.
+- **HUB:** *Configurar a rede* agora libera também a **8320** no firewall. Quem já tinha a rede criada precisa clicar de novo uma vez.
+
+## 1.75.0
+- **Estação de bombeamento 0.13.0.1: 3D em escala real e realidade virtual no celular.**
+  - **3D refeito em escala real:** a motobomba B-01 agora usa o motor de indução do modelo 3D do professor, em tamanho 1:1, e a bomba e a tubulação (DN80/DN65) ficaram proporcionadas. O tanque ganhou régua, visor, escada com gaiola e guarda-corpo. A vista *Visão geral* passou para dentro do galpão.
+  - **Realidade virtual:** na barra da vista 3D, o botão **Realidade virtual** abre um QR Code. Com o celular num óculos tipo VR Box, o aluno anda pela estação e vê o nível, a bomba e as vazões ao vivo. São **sete pontos de observação**: entrada do galpão, painel de operação, motobomba B-01, válvula HV-01, visor do tanque, reservatório visto de cima e o teto do tanque, junto ao LT-01.
+  - **O óculos opera pelo olhar:** LIGA, DESLIGA e RESET, a emergência, o seletor S4, o disjuntor Q1, a velocidade e o setpoint da IHM (de 10 em 10) e a válvula HV-01 (de 20 em 20 %). A caixa **O que o óculos pode fazer**, na janela do QR Code, desliga a interação.
+  - **Espelho do óculos** na tela do PC, para a turma acompanhar pelo projetor.
+- O card da Estação de bombeamento ganhou o **mini óculos**. Agora são dezesseis simuladores com realidade virtual.
+- Ajustes do HUB: a página do celular vai sem o gancho de teste, e a seção **No HUB** do guia ganhou a linha da realidade virtual. Os ajustes antigos do HUB já vieram dentro desta versão.
+- **HUB:** *Configurar a rede* agora libera também a **8050** no firewall. Quem já tinha a rede criada precisa clicar de novo uma vez.
+
+## 1.74.0
+- **Sistema de Incêndio 2.1.1.1: realidade virtual no celular.** Na vista **3D**, o botão **Realidade virtual** abre um QR Code. Com o celular num óculos tipo VR Box, o aluno entra na casa de bombas e vê tudo ao vivo, em tamanho real: as bombas girando, o manômetro, as lâmpadas do painel e o jato do hidrante.
+  - **Oito pontos de observação**, pelo olhar ou por um controle Bluetooth: entrada da casa de bombas, painel de operação, bombas principais, bomba jockey, instrumentos (do alto), hidrante, reservatório e o pátio.
+  - **O óculos opera o painel e o hidrante pelo olhar:** as quatro chaves e as seis botoeiras do painel de operação e o volante do hidrante. Só isso: disjuntores, soft-starters, pressostatos, vazamento e a conexão com o CLP continuam na tela do PC. A caixa **O que o óculos pode fazer**, na janela do QR Code, desliga a interação.
+  - **Espelho do óculos** na tela do PC. Com várias bancadas, cada QR Code leva à bancada da tela que o mostrou.
+  - A casa de bombas do 3D agora é um compartimento fechado, com porta corta-fogo, e o reservatório e o hidrante ficam no pátio.
+- O card do Sistema de Incêndio ganhou o **mini óculos**. Agora são quinze simuladores com realidade virtual.
+- Ajustes do HUB: a página do celular vai sem o gancho de teste, e a seção **No HUB** do guia ganhou a linha da realidade virtual. Os ajustes antigos do HUB já vieram dentro desta versão.
+- **HUB:** *Configurar a rede* agora libera também a **8070** no firewall. Quem já tinha a rede criada precisa clicar de novo uma vez.
+
+## 1.73.0
+- **Unidade hidráulica 1.4.0.1: realidade virtual no celular.** O botão **Realidade virtual** da tela abre um QR Code. Com o celular num óculos tipo VR Box, o aluno entra numa oficina fechada e vê a unidade ao vivo, em tamanho real: motor, bomba, blocos, válvulas, cilindro e painel.
+  - **Sete pontos de observação**, pelo olhar ou por um controle Bluetooth: vista geral, porta do painel, motor e bomba, blocos e válvulas, cilindro, de lado e do alto.
+  - **O óculos aciona a porta do painel pelo olhar:** LIGA, DESLIGA, AVANÇA e RECUA (valem enquanto a pessoa olha), as seletoras Manual/Automático e Descarga e a emergência. Só isso: S7, chave geral, cabos, mangueiras e falhas continuam na tela do PC. A caixa **O que o óculos pode fazer**, na janela do QR Code, desliga a interação.
+  - **Raio-X dentro do óculos:** carcaças transparentes, óleo colorido pela pressão e a direcional em corte.
+  - **Espelho do óculos** na tela do PC, para a turma acompanhar pelo projetor.
+  - A tela do simulador precisa ficar aberta no PC: é ela que simula, o óculos mostra.
+- O card da unidade hidráulica ganhou o **mini óculos**. Agora são catorze simuladores com realidade virtual.
+- Ajustes do HUB reaplicados: ícone do HUB e a página do celular sem o gancho de teste. No `LIBERAR_FIREWALL_VR.bat`, corrigi uma frase que dizia que o HUB libera "de 8401 a 8999" (o HUB libera a porta de cada simulador). Na tela, os avisos da cena (como "Alívio aberto") ficam agora abaixo da barra de botões: com os botões novos a barra ocupa duas linhas e o aviso caía em cima de **Realidade virtual**.
+- **HUB:** *Configurar a rede* agora libera também a **8430** no firewall. Quem já tinha a rede criada precisa clicar de novo uma vez.
+
+## 1.72.0
+- **Processo com visão 3D 1.2.0: realidade virtual no celular.** O botão **Realidade virtual**, na barra de vistas, abre um QR Code. Com o celular num óculos tipo VR Box, o aluno entra no galpão e vê a linha trabalhando ao vivo, em tamanho real: as peças na esteira, o disparo da câmera, o cilindro de rejeito e o robô. O celular só observa: não comanda a máquina nem o CLP.
+  - **Oito pontos de observação**, pelo olhar ou por um controle Bluetooth: frente da linha, entrada, inspeção, painel PN-01, refugo, célula do robô, do alto e a **carona numa peça** (o aluno vai pela esteira atrás de uma flange e passa por baixo da câmera).
+  - **Campo do Sistema de Visão**, um recurso que só o óculos mostra: a pirâmide do que a câmera enxerga, da lente até a esteira, e um telão com a imagem. Fica verde na peça aprovada e vermelha na reprovada.
+  - **Espelho do óculos:** o botão **Ver o que o óculos vê** mostra na tela do PC, para a turma, o que o colega está vendo.
+  - Para quem está de óculos o galpão é fechado (teto, paredes, portão, luminárias). A tela do PC continua igual.
+- O simulador ganhou o **guia** que faltava (o que tem, primeiros passos, mapa Modbus TCP, a sequência do CLP virtual e a realidade virtual) e o card ganhou o **mini óculos**. Agora são treze simuladores com realidade virtual.
+- Na tela e nos sinais, onde estava só "visão" agora está **Sistema de Visão**.
+- **HUB:** *Configurar a rede* agora libera também a **8000** no firewall. Quem já tinha a rede criada precisa clicar de novo uma vez.
+
 ## 1.71.0
 - **Tela Dispositivos sem as seções.** Saíram os títulos de categoria e os botões de filtro da 1.68.0. Os cartões voltam a ficar numa grade só, mas continuam em sequência por área: processos em 3D, robôs, acionamentos, Sistema de Visão e segurança, instrumentação e comandos, pneumática e hidráulica.
 

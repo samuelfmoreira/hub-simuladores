@@ -3,7 +3,7 @@
   "nome": "Processo com visão 3D",
   "fabricante": "Didático",
   "tipo": "Máquina / processo",
-  "descricao": "Esteira com inspeção por visão, cilindro de rejeito e robô. A máquina escreve sensores e lê atuadores no CLP por Modbus TCP.",
+  "descricao": "Esteira com inspeção por Sistema de Visão, cilindro de rejeito e robô. A máquina escreve sensores e lê atuadores no CLP por Modbus TCP. Com realidade virtual: o celular num óculos tipo VR Box entra na linha, pega carona numa peça e vê o que a câmera enxerga.",
   "protocolos": [
     "Modbus TCP"
   ],
@@ -20,19 +20,26 @@
   },
   "rede": {
     "precisaIp": false,
-    "portas": []
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": 8000,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
+      }
+    ]
   },
   "arquivos": {
-    "guia": null
+    "guia": "GUIA.md"
   },
   "preservarAoAtualizar": [
-    "config.json"
+    "config.json",
+    "data/"
   ],
   "aprender": [
     "modbus-tcp"
   ],
   "cor": "#2F8A57",
   "icone": "icone.svg",
-  "versao": "1.1.1",
+  "versao": "1.2.0",
   "pacote": "simulador-processo-visao-3d"
 }

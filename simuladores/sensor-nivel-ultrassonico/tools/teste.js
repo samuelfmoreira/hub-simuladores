@@ -1,6 +1,7 @@
 'use strict';
 // Testes automáticos (rode com: node tools/teste.js). Termina com "0 falha(s)" quando está tudo certo.
 // 1) núcleo do sensor   2) programa de referência contra o núcleo, ciclo a ciclo   3) fila   4) Modbus pela rede, com sessões   5) missões
+// 7) realidade virtual pela rede: o server.js de verdade, porta HTTPS, poses e celulares por sessão, canal de comandos do óculos (lista fechada e trava)
 const net = require('net');
 const os = require('os');
 const path = require('path');
@@ -286,11 +287,79 @@ async function missoes() {
   ok(MISSOES.filter((m) => m.precisaClp).every((m) => !r2[m.id]), 'sem CLP conectado, as missões de CLP não fecham sozinhas');
 }
 
+// ------------------------------------------------------------------ 7. realidade virtual pela rede (sobe o server.js num processo à parte, sem gravar nada)
+async function realidadeVirtual() {
+  console.log('\n7. Realidade virtual pela rede (porta HTTPS, sessões, comandos do óculos)');
+  const { spawn } = require('child_process'), https = require('https'), http = require('http');
+  const PT = 3970 + Math.floor(Math.random() * 20), PV = PT + 5000, raiz = path.join(__dirname, '..');
+  const srv = spawn(process.execPath, ['server.js'], { cwd: raiz, env: Object.assign({}, process.env, { SIM_HTTP_PORT: String(PT), SIM_IP: '127.0.0.1', HUB: '1', SIM_SEM_GRAVAR: '1' }), stdio: 'ignore' });
+  const pedir = (met, url, corpo) => new Promise((res, rej) => { const u = new URL(url), mod = u.protocol === 'https:' ? https : http;
+    const r = mod.request(u, { method: met, rejectUnauthorized: false, headers: corpo ? { 'Content-Type': 'application/json' } : {} }, (s) => { let t = ''; const cert = s.socket.getPeerCertificate ? s.socket.getPeerCertificate() : null;
+      s.on('data', (d) => { t += d; }); s.on('end', () => { let j = null; try { j = JSON.parse(t); } catch (_) { /* não é JSON */ } res({ st: s.statusCode, t, j, cert }); }); });
+    r.on('error', rej); if (corpo) r.write(typeof corpo === 'string' ? corpo : JSON.stringify(corpo)); r.end(); });
+  const H = `http://127.0.0.1:${PT}`, S = `https://127.0.0.1:${PV}`;
+  try {
+    for (let i = 0; i < 60; i++) { try { await pedir('GET', H + '/api/info'); break; } catch (_) { await espera(150); } }
+    const a = (await pedir('POST', H + '/api/sessoes', { nome: 'Ana' })).j.id, b = (await pedir('POST', H + '/api/sessoes', { nome: 'Bruno' })).j.id;
+    let v = (await pedir('GET', `${H}/api/vr?s=${a}`)).j;
+    ok(v.ok && v.porta === PV && v.portaTela === PT && Array.isArray(v.ips) && v.conectados === 0, `/api/vr informa a porta HTTPS ${PV} (a da tela + 5000), os endereços do PC e nenhum celular`);
+    const pag = await pedir('GET', `${S}/vr.html?s=${a}`);
+    ok(pag.st === 200 && /Entrar com o óculos/.test(pag.t) && pag.cert && /127\.0\.0\.1/.test(pag.cert.subjectaltname || ''), 'vr.html sai por HTTPS com o certificado próprio (127.0.0.1 no certificado)');
+    // o celular assina a corrente de eventos da sessão Ana com &vr=1
+    const sse = await new Promise((res) => { const r = https.get(`${S}/api/eventos?s=${a}&vr=1`, { rejectUnauthorized: false }, (s) => { let t = ''; s.on('data', (d) => { t += d; if (/^data: \{/m.test(t) && !r.ok) { r.ok = true; res({ r, s, t: () => t }); } }); }); });
+    await espera(300);
+    ok((await pedir('GET', `${H}/api/vr?s=${a}`)).j.conectados === 1 && (await pedir('GET', `${H}/api/vr?s=${b}`)).j.conectados === 0, 'o celular recebe o estado da sessão por HTTPS e só a janela dessa sessão conta 1 celular');
+    // pose do espelho: chega à tela da mesma sessão (evento v), não à outra
+    const tela = (sid) => new Promise((res) => { const r = http.get(`${H}/api/eventos?s=${sid}`, (s) => { let t = ''; s.on('data', (d) => { t += d; }); res({ r, t: () => t }); }); });
+    const ta = await tela(a), tb = await tela(b);
+    const pose = { id: a + 'cel1', p: [3.3, 1.65, 4.5], q: [0, 0, 0, 1], fov: 70, modo: 'vr', ponto: 'Visão geral do tanque TQ-01', comando: 'olhar' };
+    const rp = await pedir('POST', `${S}/api/vr/pose`, pose), rm = await pedir('POST', `${S}/api/vr/pose`, { id: 'x', p: [1] });
+    await espera(400);
+    ok(rp.st === 200 && /event: v\ndata: \[\{[^\n]*"Visão geral/.test(ta.t()) && !/Visão geral/.test(tb.t()) && rm.st === 400, 'a pose chega à tela do PC da mesma sessão no evento "v", não à outra; pose malformada é recusada');
+    const e0 = (await pedir('GET', `${H}/api/estado?s=${a}`)).j;
+    for (let i = 0; i < 5; i++) await pedir('POST', `${S}/api/vr/pose`, Object.assign({}, pose, { p: [i, 1.6, 2] }));
+    const e1 = (await pedir('GET', `${H}/api/estado?s=${a}`)).j;
+    ok(e1.proc.vazao === e0.proc.vazao && e1.proc.cabo === e0.proc.cabo && JSON.stringify(e1.par) === JSON.stringify(e0.par), 'mandar pose não mexe em nada do tanque nem do transmissor');
+    await pedir('POST', `${S}/api/vr/pose`, { id: pose.id, fim: true }); await espera(300);
+    ok(/event: v\ndata: \[\]/.test(ta.t()), 'quem sai do óculos some do espelho na hora');
+    sse.r.destroy(); await espera(300);
+    ok((await pedir('GET', `${H}/api/vr?s=${a}`)).j.conectados === 0, 'fechar a página do celular: a janela volta a "nenhum celular"');
+    // canal de comandos do óculos: lista fechada, trava, sessão certa
+    const vc = (sid, c) => pedir('POST', `${S}/api/vr/comando?s=${sid}`, c);
+    let r = await vc(a, { tipo: 'valvula', qual: 'entrada', abrir: true }); let e = (await pedir('GET', `${H}/api/estado?s=${a}`)).j;
+    ok(r.st === 200 && e.proc.vazao === 1 && (await pedir('GET', `${H}/api/estado?s=${b}`)).j.proc.vazao === 0, 'válvula de entrada aberta pelo óculos: a sessão Ana enche e a do Bruno não muda');
+    r = await vc(a, { tipo: 'valvula', qual: 'saida', abrir: true }); e = (await pedir('GET', `${H}/api/estado?s=${a}`)).j;
+    ok(r.st === 200 && e.proc.vazao === -1, 'válvula de saída aberta: esvazia (e a de entrada fecha)');
+    await vc(a, { tipo: 'valvula', qual: 'saida', abrir: false }); e = (await pedir('GET', `${H}/api/estado?s=${a}`)).j;
+    ok(e.proc.vazao === 0, 'válvula de saída fechada: parado');
+    await vc(a, { tipo: 'cabo', rompido: true }); await espera(200); e = (await pedir('GET', `${H}/api/estado?s=${a}`)).j;
+    ok(e.proc.cabo === 1 && e.med.status === 'desligado', 'cabo do laço solto pelo óculos: o transmissor apaga');
+    await vc(a, { tipo: 'cabo', rompido: false });
+    r = await vc(a, { tipo: 'modulo', c: { tipo: 'param', id: 'atenuacao', v: 5 } }); e = (await pedir('GET', `${H}/api/estado?s=${a}`)).j;
+    ok(r.st === 200 && e.par.atenuacao === 5, 'tecla do módulo pelo óculos salva parâmetro (atenuação = 5 s)');
+    let recusados = 0;
+    for (const c of [{ tipo: 'proc', campo: 'nivel', v: 2 }, { tipo: 'conectar', host: '10.0.0.1', port: 502 }, { tipo: 'demo', ligado: true }, { tipo: 'valvula', qual: 'dreno', abrir: true }, { tipo: 'valvula', qual: 'entrada', abrir: 'sim' },
+      { tipo: 'modulo', c: { tipo: 'param', id: 'naoexiste', v: 1 } }, { tipo: 'modulo', c: { tipo: 'cenario' } }, { tipo: 'modulo', c: { tipo: 'proc', campo: 'nivel', v: 0 } }]) if ((await vc(a, c)).st === 403) recusados++;
+    ok(recusados === 8, `fora da lista fechada: ${recusados} de 8 pedidos recusados com 403`);
+    ok((await pedir('POST', `${S}/api/vr/comando?s=${a}`, 'x'.repeat(900)).catch(() => ({ st: 0 }))).st !== 200, 'pedido grande demais é recusado');
+    await pedir('POST', `${H}/api/comando?s=${a}`, { tipo: 'vr', interage: false });
+    const travados = [await vc(a, { tipo: 'valvula', qual: 'entrada', abrir: true }), await vc(a, { tipo: 'cabo', rompido: true }), await vc(a, { tipo: 'modulo', c: { tipo: 'param', id: 'atenuacao', v: 9 } })];
+    e = (await pedir('GET', `${H}/api/estado?s=${a}`)).j;
+    ok(travados.every((x) => x.st === 403) && e.proc.vazao === 0 && e.proc.cabo === 0 && e.par.atenuacao === 5 && e.vrInterage === false, 'com a caixa da tela do PC desmarcada, tudo do óculos responde 403 e nada muda');
+    await pedir('POST', `${H}/api/comando?s=${a}`, { tipo: 'vr', interage: true });
+    ok((await vc(a, { tipo: 'valvula', qual: 'entrada', abrir: true })).st === 200, 'marcada de novo, volta a valer');
+    ok(e.mensagens.some((m) => /^Óculos: válvula de entrada aberta/.test(m.msg)), 'o que o óculos faz aparece nas mensagens da sessão com "Óculos:"');
+    ta.r.destroy(); tb.r.destroy();
+  } catch (err) { ok(false, 'realidade virtual pela rede: ' + err.message); }
+  finally { srv.kill(); await espera(400); }
+}
+
 (async () => {
   const alvo = process.argv[2] || 'tudo';
   if (alvo === 'tudo' || alvo === 'nucleo') { nucleoBasico(); nucleoParametros(); programaContraNucleo(); await moduloTeclas(); }
   if (alvo === 'tudo' || alvo === 'nucleo') await missoes();
   if (alvo === 'tudo' || alvo === 'rede') { await fila(); await redeComSessoes(); }
+  if (alvo === 'tudo' || alvo === 'rede' || alvo === 'vr') await realidadeVirtual();
   console.log(`\n${falhas} falha(s)`);
   process.exit(falhas ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

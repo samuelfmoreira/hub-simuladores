@@ -3,12 +3,14 @@ import { el, fmt } from './util.js';
 import { createSSW05 } from './ssw05-view.js';
 import { createKP } from './kp-view.js';
 import { createPID, createGauge, createTrend } from './process-view.js';
+import { ligarVR } from './tela-vr.js';
 
 const $ = (id) => document.getElementById(id);
 let meta = null;
 let mineId = null; // sessão deste PC
 let myIp = '127.0.0.1'; // IP deste PC na rede (preenchido por system/info)
 let sessionId = null;
+let vrTela = null;            // realidade virtual: janela do QR Code e espelho do óculos
 let es = null;
 let state = null;
 const views = {};
@@ -96,6 +98,10 @@ function selectSession(id) {
   es.addEventListener('logs', (e) => { $('diagBox').value = ''; JSON.parse(e.data).forEach(addLog); });
   es.addEventListener('log', (e) => addLog(JSON.parse(e.data)));
   es.addEventListener('deleted', () => refreshTabs());
+  // espelho do óculos: só os óculos desta sessão (o id de cada um começa com a sessão)
+  es.addEventListener('v', (e) => { if (vrTela) vrTela.poses(JSON.parse(e.data).filter((p) => String(p.id).startsWith(`${id}Q`))); });
+  vrTela?.sairDoEspelho(); vrTela?.poses([]);
+  $('vrPrev').href = `vr.html?sessao=${encodeURIComponent(id)}`;
   refreshTabs();
 }
 
@@ -438,7 +444,7 @@ function setView(v) {
 }
 async function setupProcessViews() {
   document.querySelectorAll('.view-bar [data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view === '3d' ? 'p3d' : 'pid')));
-  document.querySelectorAll('#camBtns [data-cam]').forEach((b) => b.addEventListener('click', () => views.p3d?.goView(b.dataset.cam)));
+  document.querySelectorAll('#camBtns [data-cam]').forEach((b) => b.addEventListener('click', () => { vrTela?.sairDoEspelho(); views.p3d?.goView(b.dataset.cam); }));
   $('btnLabels').addEventListener('click', () => {
     const on = $('btnLabels').getAttribute('aria-pressed') !== 'true';
     $('btnLabels').setAttribute('aria-pressed', String(on));
@@ -450,14 +456,20 @@ async function setupProcessViews() {
     const probe = document.createElement('canvas');
     if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('sem WebGL');
     const mod = await import('./process3d.js');
-    views.p3d = window.__p3d = mod.createProcess3D($('p3dHost'), {
+    views.p3d = mod.createProcess3D($('p3dHost'), {
       onHydrantToggle: () => send({ type: 'process', name: 'hydrant', value: state && state.sim.process.hydrant > 0 ? 0 : 100 }),
       onAction: (a) => send(a),
     });
+    // gancho só para captura de vídeo e testes: existe com window.__capture (posto antes de a página carregar) ou com ?gancho no endereço
+    if (window.__capture || new URLSearchParams(location.search).has('gancho')) window.__p3d = views.p3d;
   } catch (e) {
     $('p3dHost').innerHTML = `<p class="p3d-fallback">A vista 3D não está disponível neste computador (${e.message}). Usando o P&amp;ID.</p>`;
     pref = 'pid';
   }
+  // realidade virtual: o QR Code leva o celular à sessão desta tela; o espelho mostra aqui o que o óculos vê
+  vrTela = ligarVR({ cena: views.p3d || { espelho() {} }, chave: 'incendio', extra: () => `&sessao=${encodeURIComponent(sessionId || '')}`, aoEspelhar: (on) => { if (on) { setView('p3d'); $('espBarra').classList.remove('mini'); } } });
+  $('vrInterage').addEventListener('change', (e) => api(`sessions/${sessionId}/config`, 'POST', { vrInterage: e.target.checked }).catch((er) => toast(er.message)));
+  $('espOcultar').addEventListener('click', () => { const mini = $('espBarra').classList.toggle('mini'); $('espOcultar').textContent = mini ? 'Espelho ▸' : '–'; $('espOcultar').title = mini ? 'Mostrar a faixa do espelho' : 'Ocultar esta faixa (o espelho continua)'; });
   setView(pref);
 }
 
@@ -562,6 +574,7 @@ function onState(s) {
   if (c.verifyMismatch) items.push(['Divergências FC01', String(c.verifyMismatch)]);
   kv.innerHTML = items.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 
+  if ($('vrInterage') && document.activeElement !== $('vrInterage')) $('vrInterage').checked = s.config.vrInterage !== false;
   const sim = s.sim;
   views.pid(sim); views.gauge(sim); if (views.p3d) views.p3d.update(sim); views.trend.push(sim); views.proc(sim);
   views.door(sim); views.elec(sim); views.io(s);

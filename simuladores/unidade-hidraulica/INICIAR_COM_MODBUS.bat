@@ -11,6 +11,7 @@ set OPEN_BROWSER=1
 echo.
 echo  Tela:    http://localhost:3430
 echo  Modbus:  a unidade e o mestre. Informe o IP e a porta do CLP na aba CLP da tela.
+echo  Oculos:  botao Realidade virtual na tela. O celular usa a porta 8430 (HTTPS).
 echo  Deixe esta janela aberta. Feche para encerrar.
 echo.
 node server.js

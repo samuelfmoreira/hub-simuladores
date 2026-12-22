@@ -16,11 +16,18 @@
  *
  *  IHM do painel (cliente Modbus TCP): conecta no servidor Modbus do CLP
  *  (IP/porta configurados na aba "IHM Modbus"; salvo em data/ihm-modbus.json)
+ *
+ *  Realidade virtual no celular (óculos tipo VR Box): uma segunda porta, HTTPS, atende a mesma tela
+ *  (o giroscópio do celular só funciona em página segura). Porta = a da tela + 5000 (8080 -> 13080).
+ *    SIM_VR_PORT       outra porta para a realidade virtual
+ *    SIM_SEM_VR=1      não abre a porta da realidade virtual
+ *    SIM_SEM_GRAVAR=1  testes: a realidade virtual não lê nem grava nada em data/ (certificado e trava)
  * =====================================================================
  */
 'use strict';
 
 const http = require('http');
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const { Server } = require('socket.io');
@@ -34,6 +41,7 @@ const { AdapterEIP } = require('./src/eip/adapter');
 const { ServidorModbus } = require('./src/modbus/server');
 const { ScannerEIP } = require('./src/scanner/scanner');
 const { IHMModbus } = require('./src/ihm/ihm-modbus');
+const { criarVR } = require('./src/vr-servidor');
 
 // ------------------------- argumentos -------------------------------
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : (process.env[n.toUpperCase()] || d); };
@@ -54,8 +62,77 @@ const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules', 'three')));
 app.use('/eds', express.static(path.join(__dirname, 'eds')));
-const srv = http.createServer(app);
+const srv = http.createServer(atender);   // atender(): primeiro as rotas da realidade virtual, depois a tela de sempre (express)
 const io = new Server(srv);
+
+// ------------------------- realidade virtual ------------------------
+// O celular não usa o Socket.IO da tela: recebe o estado por uma corrente de eventos (/api/eventos), que passa pela porta HTTPS,
+// e só manda duas coisas: a pose da cabeça (para o espelho) e os comandos da LISTA FECHADA abaixo (/api/vr/comando).
+const PASTA_DADOS = path.join(__dirname, 'data');
+const SEM_GRAVAR = process.env.SIM_SEM_GRAVAR === '1';
+const ARQ_VR = path.join(PASTA_DADOS, 'vr.json');
+let vrInterage = true;                    // o óculos pode mexer (pedido do professor); a caixa da janela do QR Code desliga
+if (!SEM_GRAVAR) { try { vrInterage = JSON.parse(fs.readFileSync(ARQ_VR, 'utf8')).interage !== false; } catch { /* primeira vez */ } }
+function definirVrInterage(v) {
+  vrInterage = !!v;
+  if (!SEM_GRAVAR) { try { fs.mkdirSync(PASTA_DADOS, { recursive: true }); fs.writeFileSync(ARQ_VR, JSON.stringify({ interage: vrInterage })); } catch { /* ok */ } }
+  for (const k of Object.keys(teclasVR)) soltarTeclaVR(k);
+  evento('vr', vrInterage ? 'Realidade virtual: o óculos pode usar a HMI do inversor, a IHM do painel e pôr caixas na esteira' : 'Realidade virtual: o óculos só observa');
+}
+const assinantesVR = new Set();
+const sse = (nome, dado) => `event: ${nome}\ndata: ${JSON.stringify(dado)}\n\n`;
+const estadoVR = () => ({ drive: drive.estado(), hmi: hmi.display(), ihm: ihm.estado(), teclas: Object.keys(teclasVR), vrInterage });
+// teclas da HMI do inversor apertadas pelo óculos: valem enquanto a pessoa olha (o celular repete o pedido); sem repetição, soltam sozinhas
+const TECLAS_HMI = { start: 'I (gira)', stop: 'O (para)', up: 'seta para cima', down: 'seta para baixo', enter: 'MENU/ENTER', back: 'BACK/ESC', giro: 'sentido de giro', locrem: 'LOC/REM', jog: 'JOG' };
+const teclasVR = {};
+function soltarTeclaVR(k) { if (!teclasVR[k]) return; clearTimeout(teclasVR[k]); delete teclasVR[k]; hmi.tecla(k, false); }
+let tCaixaVR = 0;
+async function comandoVR(d) {
+  if (!vrInterage) return { ok: false, erro: 'A interação pelo óculos está desligada na tela do PC.' };
+  if (!d || typeof d !== 'object') return { ok: false, erro: 'pedido inválido' };
+  if (d.tipo === 'tecla' && Object.prototype.hasOwnProperty.call(TECLAS_HMI, d.tecla) && typeof d.on === 'boolean') {
+    const k = d.tecla;
+    if (!d.on) { soltarTeclaVR(k); return { ok: true }; }
+    // "manter" só segura a tecla que já está apertada: se ela já soltou (o pedido atrasou mais de 0,7 s), não aperta de novo sozinha
+    if (d.manter === true && !teclasVR[k]) return { ok: true, solta: true };
+    if (!teclasVR[k]) { hmi.tecla(k, true); evento('vr', `Óculos: tecla ${TECLAS_HMI[k]} da HMI do inversor`); } else clearTimeout(teclasVR[k]);
+    teclasVR[k] = setTimeout(() => soltarTeclaVR(k), 700);
+    return { ok: true };
+  }
+  if (d.tipo === 'caixa') {
+    if (Date.now() - tCaixaVR < 800) return { ok: true, repetido: true };
+    tCaixaVR = Date.now();
+    const pos = planta.adicionarCaixa();
+    evento('vr', pos ? 'Óculos: caixa colocada na entrada da esteira' : 'Óculos: a entrada da esteira está ocupada, a caixa não coube');
+    return { ok: true, colocada: !!pos };
+  }
+  if (d.tipo === 'ihm' && typeof d.id === 'string' && d.id.length <= 24 && (d.valor === undefined || typeof d.valor === 'number' || typeof d.valor === 'boolean')) {
+    const r = await ihm.comando(d.id, d.valor);                 // a própria IHM confere a tag, a faixa e se há comunicação com o CLP
+    if (r && r.ok) evento('vr', `Óculos: IHM do painel, ${d.id}${d.valor === undefined ? '' : ' = ' + d.valor}`);
+    return r && r.ok ? { ok: true } : { ok: true, recusado: (r && r.erro) || 'a IHM não aceitou' };
+  }
+  return { ok: false, erro: 'comando não aceito pelo óculos' };
+}
+function atender(req, res) {
+  const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (vr.tratar(req, res, url)) return;                         // /api/vr e /api/vr/pose
+  if (url === '/api/eventos') {                                 // estado ao vivo para a página do celular (?vr=1 conta o celular na janela do QR Code)
+    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.write('retry: 2000\n\n'); res.write(sse('c', { ihm: ihm.info() })); res.write(sse('e', estadoVR())); res.write(vr.linhaPoses());
+    vr.assinante(req); assinantesVR.add(res); req.on('close', () => assinantesVR.delete(res));
+    return;
+  }
+  if (url === '/api/vr/comando' && req.method === 'POST') {     // LISTA FECHADA: só o que o óculos pode fazer
+    let c = '';
+    req.on('data', (x) => { c += x; if (c.length > 500) req.destroy(); });
+    req.on('end', async () => {
+      let r; try { r = await comandoVR(JSON.parse(c || '{}')); } catch { r = { ok: false, erro: 'pedido inválido' }; }
+      res.writeHead(r.ok === false ? 403 : 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(r));
+    });
+    return;
+  }
+  app(req, res);
+}
 
 // ------------------------- log de eventos ---------------------------
 const eventos = [];
@@ -161,6 +238,8 @@ io.on('connection', (sock) => {
   sock.on('ihmCom', (lig, cb) => { if (lig) ihm.iniciar(); else ihm.parar(); io.emit('ihmInfo', ihm.info()); if (typeof cb === 'function') cb({ ok: true, ativo: !!lig, alvo: `${ihm.cfg.ip}:${ihm.cfg.porta}` }); });
   sock.on('ihmLog', (on) => { if (on) sock.join('ihmlog'); else sock.leave('ihmlog'); });
 
+  sock.emit('vr_poses', vr.posesVivas());
+  sock.on('vrInterage', (v, cb) => { definirVrInterage(v); if (typeof cb === 'function') cb({ ok: true, interage: vrInterage }); });   // a caixa "O que o óculos pode fazer" (só a tela do PC tem)
   sock.on('tecla', ({ tecla, pressionada }) => hmi.tecla(tecla, pressionada));
   sock.on('di', ({ i, v }) => { if (i >= 0 && i < 4) drive.di[i] = !!v; });   // DI5/DI6 = sensores da esteira
   sock.on('ai1', (v) => { drive.ai1Volts = Math.max(0, Math.min(10, +v || 0)); });
@@ -238,7 +317,10 @@ io.on('connection', (sock) => {
 function difundir(volatil) {
   const vals = {};
   for (const p of LIST) vals[p.n] = drive.get(p.n);
-  (volatil ? io.volatile : io).emit('estado', { drive: drive.estado(), hmi: hmi.display(), eip: eip.estado(), vals, scanner: scnEstado(), ihm: ihm.estado(), modbus: { porta: modbus.porta, clientes: modbus.clientes.size, telegramas: modbus.telegramas } });
+  (volatil ? io.volatile : io).emit('estado', { drive: drive.estado(), hmi: hmi.display(), eip: eip.estado(), vals, scanner: scnEstado(), ihm: ihm.estado(), modbus: { porta: modbus.porta, clientes: modbus.clientes.size, telegramas: modbus.telegramas } , vrInterage, teclasVR: Object.keys(teclasVR) });
+  // realidade virtual: o mesmo instante para os celulares (sem a lista de parâmetros, que eles não usam) e as poses para o espelho
+  if (assinantesVR.size) { const l = sse('e', estadoVR()); for (const r of assinantesVR) r.write(l); }
+  const v = vr.eventoPoses(); if (v) { io.emit('vr_poses', vr.posesVivas()); for (const r of assinantesVR) r.write(v); }
 }
 if (!MANUAL) setInterval(() => difundir(true), 40);
 else app.get('/__passo', (req, res) => {
@@ -248,6 +330,9 @@ else app.get('/__passo', (req, res) => {
   res.send('ok');
 });
 
+// realidade virtual: a configuração da IHM do painel (tags, faixas) vai aos celulares a cada 2 s, para acompanharem o que mudar na aba IHM Modbus
+setInterval(() => { if (!assinantesVR.size) return; const l = sse('c', { ihm: ihm.info() }); for (const r of assinantesVR) r.write(l); }, 2000);
+
 // telegramas do cliente Modbus da IHM (só para quem está com a aba aberta)
 let tQuadros = 0;
 setInterval(() => {
@@ -256,6 +341,10 @@ setInterval(() => {
 }, 300);
 
 // ------------------------- inicialização ----------------------------
+const vr = criarVR({
+  atender, portaTela: HTTP_PORT, pastaDados: PASTA_DADOS, log: (m) => console.log('  ' + m), ipSim: BIND_IP === '0.0.0.0' ? '' : BIND_IP,
+  nome: 'CFW500 em rede EtherNet/IP (HUB de Simuladores)', porta: Number(process.env.SIM_VR_PORT) || undefined, semGravar: SEM_GRAVAR, desligada: process.env.SIM_SEM_VR === '1',
+});
 eip.iniciar();
 modbus.bindIp = eip.bindIp;   // o Modbus do módulo responde no mesmo IP do EtherNet/IP
 modbus.iniciar();
@@ -272,4 +361,4 @@ srv.listen(HTTP_PORT, () => {
   console.log('==============================================================');
 });
 
-process.on('SIGINT', () => { drive.salvarEEPROM(); process.exit(0); });
+process.on('SIGINT', () => { drive.salvarEEPROM(); try { vr.fechar(); } catch { /* ok */ } process.exit(0); });

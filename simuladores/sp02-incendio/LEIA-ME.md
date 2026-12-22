@@ -13,6 +13,17 @@ O simulador é o **cliente** Modbus TCP e o CLP é o **servidor**.
 
 ---
 
+## Novidades da versão 2.1.1
+
+- **Entorno da casa de bombas**: a fábrica agora aparece de perto, com fachada de empresa (chapa nervurada, faixa de janelas, platibanda azul com letreiro, portões de docas, entrada com marquise), ala lateral, muro de divisa e rua interna. Antes ela ficava longe e sumia na neblina.
+
+## Novidades da versão 2.1.0
+
+- **Casa de bombas em 3D refeita**: materiais, luz e sombras mais realistas; flanges com parafusos, suportes, válvulas, eletrodutos e eletrocalha (nenhum cabo solto). A casa de bombas agora é um **compartimento exclusivo** (paredes, laje, porta corta-fogo, ventilação, dreno), com o reservatório e o hidrante no pátio cercado, do lado de fora, e a fábrica ao fundo.
+- **Motor novo**: as três bombas usam o desenho CAD do motor de indução (gaiola de esquilo), com eixo e ventilador girando. O desenho vai no pacote em `public/models/` (malha leve, carregada sem internet).
+- **Realidade virtual no celular** (óculos tipo VR Box): botão **Realidade virtual** na vista 3D, QR Code, menu do olhar, **operação do painel e do hidrante pelo olhar** e espelho do óculos na tela do PC. Ver o Passo 14 do guia.
+- Porta nova: **8070** (HTTPS), a da tela + 5000. O `INSTALAR.bat` libera as duas no firewall.
+
 ## 1. Abrir
 
 Há duas formas. Use a do `.exe`; se o antivírus bloquear, use a dos `.bat`.

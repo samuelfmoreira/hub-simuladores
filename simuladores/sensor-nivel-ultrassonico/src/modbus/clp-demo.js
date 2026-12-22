@@ -1,7 +1,8 @@
 'use strict';
 // CLP de demonstração: um servidor Modbus TCP mínimo rodando o programa de referência (programa-demo.js).
-// Serve para usar o simulador sem CODESYS e para os testes. Escuta SÓ em 127.0.0.1 e procura uma porta livre,
-// para nunca disputar a 502 com um CLP de verdade nem com os equipamentos da rede SIM-HUB.
+// Serve para usar o simulador sem CODESYS e para os testes. Escuta SÓ em endereços deste PC (127.x): cada sessão usa a
+// porta 502 num endereço próprio (127.0.0.150, .151…; ver sessoes.js), ou 127.0.0.1 numa porta livre a partir de 1520 se o
+// Windows recusar esses endereços. Assim nunca disputa a 502 de um CLP de verdade nem a dos equipamentos da rede SIM-HUB.
 // Tabelas: holding registers (%IW, o simulador escreve), discrete inputs (%QX) e input registers (%QW), o CLP escreve.
 const net = require('net');
 const TG = require('../tags');

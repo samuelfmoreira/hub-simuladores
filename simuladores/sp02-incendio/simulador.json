@@ -3,7 +3,7 @@
   "nome": "Sistema de Incêndio + Soft SSW-05",
   "fabricante": "Didático · WEG SSW-05 Plus",
   "tipo": "Casa de bombas de incêndio",
-  "descricao": "Sistema de Incêndio (exercício SP02): a casa de bombas de um sistema de prevenção e combate a incêndio, que mantém a rede pressurizada e responde sozinho a emergências. Bomba jockey, principal e reserva, duas soft-starters WEG SSW-05 Plus, pressostatos KP, painel de operação, quadro elétrico, enunciado da SP02 e casa de bombas em 3D. O CLP comanda tudo pela rede Modbus TCP.",
+  "descricao": "Sistema de Incêndio (exercício SP02): a casa de bombas de um sistema de prevenção e combate a incêndio, que mantém a rede pressurizada e responde sozinho a emergências. Bomba jockey, principal e reserva, duas soft-starters WEG SSW-05 Plus, pressostatos KP, painel de operação, quadro elétrico, enunciado da SP02 e casa de bombas em 3D. O CLP comanda tudo pela rede Modbus TCP. Realidade virtual no celular (óculos tipo VR Box): o aluno entra na casa de bombas, vê tudo em tempo real e opera o painel e o hidrante pelo olhar.",
   "protocolos": [
     "Modbus TCP"
   ],
@@ -20,7 +20,13 @@
   },
   "rede": {
     "precisaIp": false,
-    "portas": []
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": 8070,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
+      }
+    ]
   },
   "variaveis": {},
   "arquivos": {
@@ -36,7 +42,7 @@
   ],
   "cor": "#C0392B",
   "icone": "icone.svg",
-  "versao": "2.0.3.6",
+  "versao": "2.1.1.1",
   "pacote": "simulador-incendio-modbus",
   "ordem": 900
 }
