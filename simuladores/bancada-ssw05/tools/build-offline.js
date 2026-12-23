@@ -17,6 +17,8 @@ const safe = js => js.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\
   fs.unlinkSync(tmp);
   const view3d = out.outputFiles[0].text;
   html = html.replace(/<script type="importmap">[\s\S]*?<\/script>\n?/, '');
+  // realidade virtual: só existe com o servidor (o celular precisa da porta HTTPS). No arquivo único saem o gerador de QR Code e a ponte, e o botão some
+  html = html.replace(/<script src="\/vendor\/qrcode-generator\/qrcode\.js"><\/script>\n?/, '').replace(/<script type="module" src="\/js\/tela-vr-ssw\.js"><\/script>\n?/, '').replace(/(<\/head>)/, '<style>.bt-vr{display:none!important}</style>\n$1');
   html = html.replace(/<script type="module" src="\/js\/view3d\.js"><\/script>/, () => `<script>\n${safe(view3d)}\n</script>`);
   // 3) demais scripts embutidos
   html = html.replace(/<script src="\/js\/([\w-]+\.js)"><\/script>/g, (m, f) => `<script>\n/* ${f} */\n${safe(read('js/' + f))}\n</script>`);

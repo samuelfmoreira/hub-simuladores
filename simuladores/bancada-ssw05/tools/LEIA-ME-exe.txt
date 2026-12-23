@@ -1,4 +1,5 @@
 SIMULADOR SSW-05 (kit didatico) - versao 3.3.1 - porta 3400
+(este .exe e da 3.3.1: nao tem a vista 3D nova nem a realidade virtual da 3.4.0, que so existem pelo HUB ou pelo INICIAR_SIMULADOR.bat)
 ==========================================================
 
 COMO USAR

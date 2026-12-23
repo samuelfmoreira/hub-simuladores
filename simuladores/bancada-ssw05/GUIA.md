@@ -240,7 +240,7 @@ Ligações erradas também causam dano, como na bancada real: sinaleiro ou bobin
 
 ## 11. Vista 3D
 
-O botão **3D**, no topo do painel, mostra a mesma bancada em três dimensões: arraste para girar, botão direito para mover, roda para zoom, roda sobre um trimpot para ajustar. Cabos, multímetro e fichas funcionam igual. "Frontal" volta à vista de frente.
+O botão **3D**, no topo do painel, mostra a mesma bancada em três dimensões, como ela fica no laboratório: o quadro de alumínio sobre a mesa, os bornes de segurança, as botoeiras e os sinaleiros com aro cromado, o disjuntor tripolar com o DR, a chave geral rotativa, a SSW-05 com os cabos de potência e os plugues dos cabos, com sombra e reflexo. Os comandos são os mesmos: arraste para girar, botão direito para mover, roda para zoom, roda sobre um trimpot para ajustar. Cabos, multímetro e fichas funcionam igual. "Frontal" volta à vista de frente.
 
 ![A bancada em 3D com o exercício 2 montado e o motor girando](guia/vista-3d.png)
 
@@ -255,7 +255,139 @@ O botão **Motor por dentro** (só na vista 3D) deixa a carcaça transparente e 
 
 No painel 2D o motor aparece na mesma posição, visto de frente, com a placa de identificação logo abaixo.
 
-## 12. Painel do instrutor
+## 12. Realidade virtual no celular
+
+Com um celular e um óculos de encaixar (tipo VR Box), o aluno entra no laboratório e fica diante do quadro: vê os cabos que estão montados, os sinaleiros, os contatores e o motor girando ao vivo, igual à tela do PC. De perto, ele aciona **pelo olhar** as botoeiras, as seletoras, as emergências, a chave geral, o disjuntor e o RESET da SSW-05.
+
+A montagem continua na tela do PC: cabos, trimpots, dip-switches, multímetro e exercícios. A realidade virtual é mais um jeito de ver e de operar a bancada que já foi montada.
+
+**A bancada que aparece no óculos é a da tela aberta no computador do simulador.** Essa tela precisa ficar visível enquanto alguém estiver de óculos (se a aba for para o fundo, o óculos congela). Quem abre a bancada de outro PC não vê o botão.
+
+### O que precisa
+
+- Celular com giroscópio (Android ou iPhone) no **mesmo Wi-Fi** do PC.
+- Óculos de encaixar o celular (VR Box, Cardboard e parecidos).
+- Controle Bluetooth é opcional. Sem ele, tudo se faz pelo olhar.
+- O simulador iniciado pelo HUB ou pelo `INICIAR_SIMULADOR.bat`. No arquivo único (`dist/simulador-ssw05.html`) e no `.exe` antigo não há realidade virtual.
+
+### Como entrar
+
+1. Monte o circuito na tela do PC (ou use **Ver gabarito** e **Montar**).
+2. No topo do painel, clique em **Realidade virtual**. Abre uma janela com um QR Code.
+3. Escolha como a pessoa vai comandar: **Pelo olhar** (sem controle) ou **Pelo controle**.
+4. Aponte a câmera do celular para o QR Code e abra o endereço.
+5. O celular avisa que "a conexão não é particular". É esperado. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e depois **visitar este site**.
+6. Toque em **Entrar com o óculos**, deite o celular e encaixe no óculos. No iPhone, permita "Movimento e orientação" quando ele perguntar.
+
+![Janela do QR Code na tela do PC](guia/vr-janela-qr.webp)
+
+![Tela de preparo no celular](guia/vr-preparo.webp)
+
+![A bancada em dois olhos, pronta para o óculos](guia/vr-dois-olhos.webp)
+
+### Menu do olhar (sem controle)
+
+Olhe para os seus pés: aparece um menu com seis botões. Fique olhando um botão por 1 segundo para escolher. Levante a cabeça e o menu some.
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | leva ao próximo ponto de observação |
+| Painel | liga e oculta o painel de informações (estado da SSW-05, rotação, corrente e tensão do motor, bancada e rede) |
+| Andar / Parar | o corpo anda para onde você olha, até escolher Parar |
+| Recentrar | põe o quadro de novo à sua frente |
+| Etiquetas | liga e oculta as etiquetas sobre a SSW-05, o motor e a bancada |
+| Motor | deixa a carcaça do motor transparente e corta o estator: aparecem o rotor de gaiola girando, o enrolamento e os rolamentos |
+
+![Menu do olhar](guia/vr-menu.webp)
+
+### Comando pelo controle Bluetooth
+
+| No controle | O que faz |
+|---|---|
+| Joystick para frente e para trás | anda na direção do olhar |
+| Joystick para os lados | gira o corpo 30° por toque |
+| Gatilho | corre |
+| Botão A | próximo ponto |
+| Botão B | painel de informações |
+| Botão C | aciona na hora o que está na mira |
+| Botão D | recentrar |
+
+Se o controle manda letras em vez de botões, marque **Meu controle manda letras** nos ajustes da tela de preparo.
+
+### Operar a bancada de óculos
+
+1. Vá a um dos pontos perto do quadro (do 2 ao 6 da tabela abaixo).
+2. Olhe para a peça de verdade: um **aro verde** marca a peça e uma etiqueta diz o que vai acontecer ("Chave geral · ligar", "Seletora SEL1 · 0 → 1").
+3. Fique olhando por **1 segundo**: a peça aciona e você vê o efeito no quadro (a manopla gira, o sinaleiro acende, o motor parte).
+4. **Botoeira e RESET** ficam apertados enquanto você olha para eles (o aro fica amarelo). Tire o olhar e eles soltam.
+5. Para soltar uma emergência, meio segundo de olhar basta.
+
+| De óculos dá para | O que acontece no simulador |
+|---|---|
+| Botoeiras S0, S1, S2... | apertar e segurar |
+| Seletoras | girar entre 0 e 1 |
+| Emergência do módulo | acionar e soltar |
+| Chave geral da bancada | ligar e desligar |
+| Emergência da bancada | acionar e soltar |
+| Disjuntor e DR | rearmar, quando estiverem desarmados |
+| RESET da SSW-05 | apertar e segurar (rearme de falha) |
+
+Todo o resto fica só na tela do PC: ligar e tirar cabos, trimpots, dip-switches, rede de 380 ou 220 V, freio virtual, falhas de teste e exercícios.
+
+**Para desligar a interação:** na janela do QR Code, desmarque a caixa em **O que o óculos pode fazer**. A tela de preparo do celular passa a dizer "Você só observa". Marcar de novo devolve o comando.
+
+![A chave geral na mira: o aro verde e a etiqueta com o que vai acontecer](guia/vr-chave.webp)
+
+![Botoeira apertada pelo olhar: o aro fica amarelo enquanto a pessoa olha](guia/vr-botoeira.webp)
+
+### Pontos de observação
+
+| Nº | Ponto | O que se vê |
+|---|---|---|
+| 1 | Entrada da sala, vista geral | o quadro inteiro sobre a mesa, a 2,3 m |
+| 2 | Comando da bancada: chave geral, disjuntor e emergência | a fileira de cima do quadro, de perto |
+| 3 | Soft-starter SSW-05 e motor | a SSW-05 com os LEDs e os trimpots, e o motor ao lado |
+| 4 | Contatores auxiliares, emergência e sinaleiros | KA1 a KA6, o botão de emergência e os sinaleiros de 24 Vcc |
+| 5 | Botoeiras, seletoras e contator KM1 | a fileira de baixo, com os olhos mais baixos (como sentado no banco) |
+| 6 | Motor e disco, de perto | o motor de frente; bom lugar para usar o botão Motor do menu |
+| 7 | De lado, vendo o quadro de perfil | os cassetes de lado, os cabos saindo dos bornes e o suporte de cabos |
+| 8 | Do fundo da sala | a sala inteira, com o quadro branco |
+
+### Espelho do óculos na tela do PC
+
+Com alguém de óculos, aparece no topo do painel o botão **Ver o que o óculos vê**. A tela do PC vai para a vista 3D e passa a mostrar o que a pessoa está vendo, em tempo real, para a turma acompanhar pelo projetor. Se ela abrir o motor, ele abre no espelho também. **Sair do espelho** devolve a câmera para onde estava.
+
+![Espelho do óculos na tela do PC](guia/vr-espelho.webp)
+
+### Problemas comuns da realidade virtual
+
+| O que acontece | O que fazer |
+|---|---|
+| O celular não abre o endereço | confira se está no mesmo Wi-Fi do PC; escolha outro endereço na lista da janela; libere a porta **8400** no firewall (no HUB, pelo botão **Configurar a rede**, que precisa ser clicado de novo uma vez depois desta versão; fora dele, pelo `INSTALAR.bat`). Possível causa: a rede da escola isola os aparelhos entre si. Nesse caso, use um roteador próprio |
+| O celular fica em "Abra a tela do simulador no PC" | a bancada do óculos é a da tela do PC: abra o simulador no navegador do computador onde ele roda |
+| A imagem do óculos congela | a aba do simulador no PC foi para o fundo ou a janela foi minimizada. Deixe a tela visível |
+| Aparece "A bancada foi remontada no PC" | um módulo mudou de lugar no modo Montagem. Saia da realidade virtual e entre de novo |
+| Abre, mas a imagem não acompanha a cabeça | a página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação" |
+| Aparece "a conexão não é particular" | é esperado. Avançado e Continuar (iPhone: Mostrar detalhes e visitar este site) |
+| Vejo duas imagens que não fecham | na tela de preparo, Ajustes: distância entre as lentes |
+| Olho a peça e nada acontece | confira na janela do QR Code se a caixa **O que o óculos pode fazer** está marcada; chegue perto do quadro; tire o olhar e volte, porque a peça que já estava na mira ao chegar não conta |
+| Aperto a botoeira e o motor não parte | de óculos só se opera o que está montado: confira os cabos na tela do PC |
+| Não vejo o botão Realidade virtual | a tela foi aberta de outro computador, ou pelo arquivo único. Abra no PC onde o simulador roda |
+| A janela diz que a realidade virtual não iniciou | a porta 8400 está em uso por outro programa. A janela mostra o motivo |
+
+### O que é aproximação na realidade virtual
+
+- O **aro verde** e a etiqueta sobre a peça não existem numa bancada real. São o jeito de mostrar o que o olhar vai acionar.
+- O retrato da bancada sai da tela do PC 20 vezes por segundo. Um movimento muito rápido pode parecer menos liso no óculos do que na tela.
+- **Motor por dentro** é recurso de aula: carcaça transparente e estator em corte.
+- A **sala** (paredes, teto, quadro branco, porta) só aparece para quem está de óculos e no espelho. Na tela do PC a bancada fica sobre a mesa, sem paredes.
+- A **mesa**, o **suporte de cabos**, o **multímetro** sobre o tampo e a etiqueta lateral da SSW-05 são ilustrativos: mostram como a bancada fica no laboratório, sem copiar um produto.
+- O multímetro e o gráfico da partida não aparecem no óculos.
+- Sem correção da distorção das lentes; o campo de visão é estimado pelo tamanho da tela.
+- A cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera.
+- Os tempos do olhar (1 segundo para acionar e meio segundo para soltar a emergência) saíram de teste automático, não de gente usando.
+
+## 13. Painel do instrutor
 
 No PC onde o simulador roda, abra `http://localhost:3400/instrutor.html?token=professor`. A lista mostra cada bancada: aluno, turma, exercício atual, progresso por exercício (✓ concluído; número = verificações feitas), quantidade de cabos e a última atividade. "Apagar" remove a bancada daquele aluno.
 
@@ -263,7 +395,7 @@ No PC onde o simulador roda, abra `http://localhost:3400/instrutor.html?token=pr
 
 A senha (`professor`) e a rede inicial ficam no arquivo `config.json`, na pasta do simulador.
 
-## 13. O que é simulado e o que não é
+## 14. O que é simulado e o que não é
 
 | É simulado | Não é simulado |
 |---|---|
@@ -273,14 +405,14 @@ A senha (`professor`) e a rede inicial ficam no arquivo `config.json`, na pasta 
 | Motor: estrela ou triângulo pelas ligações, sentido pela sequência de fases, falta de fase, carga no eixo | Aquecimento dos cabos e queda de tensão na fiação |
 | Danos por ligação errada | |
 
-## 14. Usar fora do HUB
+## 15. Usar fora do HUB
 
 1. Copie a pasta `bancada-ssw05` para o PC.
 2. Dê dois cliques em **INSTALAR.bat**: ele confere o Node.js, baixa as dependências (precisa de internet) e cria o atalho.
 3. Dê dois cliques em **INICIAR_SIMULADOR.bat**. O navegador abre em `http://localhost:3400`. Deixe a janela preta aberta.
 4. **TESTAR.bat** monta o gabarito dos 8 exercícios nas duas redes e confere.
 
-## 15. Problemas comuns
+## 16. Problemas comuns
 
 | O que acontece | O que fazer |
 |---|---|

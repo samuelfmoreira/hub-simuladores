@@ -56,8 +56,8 @@ echo  [3/4] Criando atalho "Bancada Soft-Starter SSW05" na area de trabalho...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\criar-atalho.ps1" -Pasta "%~dp0."
 
 echo  [4/4] Acesso por outros PCs da rede
-echo        Necessario so se alunos/outros PCs forem abrir o simulador pelo navegador.
-choice /c SN /n /m "        Liberar a porta 3400 no firewall do Windows? [S/N] "
+echo        Necessario se alunos/outros PCs forem abrir o simulador, ou para a realidade virtual no celular.
+choice /c SN /n /m "        Liberar as portas 3400 e 8400 no firewall do Windows? [S/N] "
 if errorlevel 2 goto done
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\liberar-firewall.ps1"
 

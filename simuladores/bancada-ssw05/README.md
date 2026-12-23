@@ -4,7 +4,8 @@
 > O guia de uso está em `GUIA.md` (botão *Guia* do cartão). Os ajustes feitos para o HUB estão marcados com `[HUB]` no código:
 > porta da tela vinda de `SIM_HTTP_PORT`, o HUB abre a tela (`HUB=1`), trecho do "Restaurar original" no `index.html`,
 > nome no topo e na aba do navegador, porta padrão 3400 (a 3001 é da Keyence CV-X400) e os arquivos `INICIAR_SIMULADOR.bat`, `INSTALAR.bat` e `TESTAR.bat`.
-> Versão no HUB: 3.3.1.1 (a 3.3.1 original com esses ajustes).
+> Versão no HUB: 3.4.0 (a 3.3.1 original com esses ajustes, a vista 3D refeita e a realidade virtual no celular, feitas na cópia do HUB).
+> **Realidade virtual:** o botão *Realidade virtual* abre um QR Code para o celular (óculos tipo VR Box). A página do celular sai por HTTPS na porta da tela + 5000 (**8400**), com certificado próprio gravado em `data/`. A simulação roda na tela do PC, que publica o estado para o celular e executa o que o óculos pede (lista fechada em `server.js`, `validarVR`). Variáveis: `SIM_VR_PORT`, `SIM_SEM_VR=1`, `SIM_SEM_GRAVAR=1` (testes). Testes: `npm run teste-rede` e `node tools/teste-vr-navegador.js <pasta>` (este precisa do Playwright, que não vai no pacote). O `.exe` não foi regerado com esta versão.
 
 Simulador web (Node.js) do kit didático Labtronix/Auttom com a soft-starter **WEG SSW-05 Plus (3 A)**,
 motor Eberle 3/4 cv, relés auxiliares KA1–KA6, botoeiras, seletoras, lâmpadas 24 Vcc, emergência e fonte.
@@ -44,7 +45,7 @@ Cada aluno tem a sua sessão (cookie): cabos, ajustes e progresso ficam salvos n
 4. Para parar, feche a janela ou tecle `Ctrl+C`.
 
 > **Firewall do Windows:** na primeira execução o Windows pergunta se libera o Node.js na rede — clique em *Permitir acesso*.
-> Se os alunos não conseguirem abrir, libere a porta 3400 no firewall.
+> Se os alunos não conseguirem abrir, libere a porta 3400 no firewall (e a 8400, para a realidade virtual no celular).
 
 ---
 

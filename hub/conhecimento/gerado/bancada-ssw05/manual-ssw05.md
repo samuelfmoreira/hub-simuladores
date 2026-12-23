@@ -1,5 +1,5 @@
 <!-- simuladores: bancada-ssw05, sp02-incendio -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-ssw05 3.3.1.1 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-ssw05 3.4.0 -->
 # Manual de instalação e operação da SSW-05 Plus (texto do PDF)
 
 MANUAL DE INSTALAÇÃO E OPERAÇÃO Série: SSW-05 Plus Software: versão 1.XX 0899.4502 /2 Notas! 1) A Chave de partida estática SSW-05 foi projetada para o acionamento de motores elétricos trifásicos utilizados em cargas consideradas leves (exemplo: bombas centrífugas, ventiladores de pequeno porte e compressores a parafuso). Caso haja necessidade de aplicar em outras cargas consideradas pesadas (Heavy Duty) consultar a WEG Indústrias S.A - Divisão Automação. 2) Nesta versão de software V1.xx não está disponível comunicação serial

@@ -3,8 +3,8 @@
   "nome": "Bancada didática Soft-Starter SSW05",
   "fabricante": "Didático · WEG SSW-05 Plus",
   "tipo": "Bancada 2D/3D: cabos e instrumentos",
-  "versao": "3.3.1.1",
-  "descricao": "Bancada didática com a soft-starter WEG SSW-05 Plus de 3 A, como o kit real da sala de aula: o aluno liga os cabos de borne a borne (painel 2D ou 3D), ajusta os trimpots e os dip-switches da SSW-05, energiza a bancada e vê o motor partir. Motor de 6 pontas em estrela ou triângulo, rede de 380 ou 220 V, botoeiras, seletoras, sinaleiros 24 Vcc, relés auxiliares KA1 a KA6, emergência e contator KM1. Oito exercícios com verificação automática da montagem, diagrama interativo, multímetro (tensão, resistência, corrente em série e alicate), gráfico da partida ao vivo e as proteções e falhas da SSW-05 com os códigos de piscada. Funciona com mouse ou tela de toque. Cada aluno (cada navegador) tem a sua bancada. Não usa CLP nem rede.",
+  "versao": "3.4.0",
+  "descricao": "Bancada didática com a soft-starter WEG SSW-05 Plus de 3 A, como o kit real da sala de aula: o aluno liga os cabos de borne a borne (painel 2D ou 3D), ajusta os trimpots e os dip-switches da SSW-05, energiza a bancada e vê o motor partir. Motor de 6 pontas em estrela ou triângulo, rede de 380 ou 220 V, botoeiras, seletoras, sinaleiros 24 Vcc, relés auxiliares KA1 a KA6, emergência e contator KM1. Oito exercícios com verificação automática da montagem, diagrama interativo, multímetro (tensão, resistência, corrente em série e alicate), gráfico da partida ao vivo e as proteções e falhas da SSW-05 com os códigos de piscada. Funciona com mouse ou tela de toque. Cada aluno (cada navegador) tem a sua bancada. Vista 3D como no laboratório e realidade virtual no celular, com as botoeiras, as seletoras, a emergência e a chave geral acionadas pelo olhar. Não usa CLP nem rede.",
   "protocolos": [],
   "papel": "Bancada de ligação (sem CLP e sem rede)",
   "iniciar": {
@@ -19,7 +19,13 @@
   },
   "rede": {
     "precisaIp": false,
-    "portas": [],
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": 8400,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
+      }
+    ],
     "descricaoIp": "sem rede, sem CLP"
   },
   "variaveis": {},

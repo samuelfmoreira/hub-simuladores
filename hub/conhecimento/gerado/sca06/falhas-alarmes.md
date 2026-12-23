@@ -1,5 +1,5 @@
 <!-- simuladores: sca06 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sca06 1.3.3 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sca06 1.4.0 -->
 # Falhas e alarmes do servo SCA06
 
 Códigos de alarme (A) e falha (F) do SCA06 usados no simulador. O número aparece na HMI como A00xxx ou F00xxx.

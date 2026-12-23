@@ -3,7 +3,7 @@
   "nome": "Servomotor WEG SCA06",
   "fabricante": "WEG",
   "tipo": "Servomotor",
-  "descricao": "SCA06 com acessório ECO5 (firmware V2.1X) numa bancada 3D com servomotor, disco graduado e fins de curso. Tudo pela rede EtherNet/IP: velocidade e torque (P0202 = 6) e posição pela Função Posicionador (P0202 = 3), sem ladder.",
+  "descricao": "SCA06 com acessório ECO5 (firmware V2.1X) numa bancada 3D com servomotor, disco graduado e fins de curso, e realidade virtual no celular com comando pelo olhar. Tudo pela rede EtherNet/IP: velocidade e torque (P0202 = 6) e posição pela Função Posicionador (P0202 = 3), sem ladder.",
   "protocolos": [
     "EtherNet/IP",
     "Modbus TCP"
@@ -42,6 +42,11 @@
         "proto": "tcp",
         "porta": "{modbus}",
         "uso": "Modbus TCP"
+      },
+      {
+        "proto": "tcp",
+        "porta": 8060,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
       }
     ],
     "seSemIp": {
@@ -70,6 +75,6 @@
   ],
   "cor": "#5B4FA8",
   "icone": "icone.png",
-  "versao": "1.3.3",
+  "versao": "1.4.0",
   "pacote": "sca06-ethernetip-sim"
 }

@@ -2,6 +2,40 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.80.0
+- **Bancada didática Soft-Starter SSW05 3.4.0: vista 3D como no laboratório e realidade virtual no celular.** O painel 2D, os exercícios, o multímetro e o núcleo da simulação continuam iguais.
+  - **3D mais realista, com os componentes do kit:** bornes de segurança de 4 mm com colar e contato de latão, botoeiras e sinaleiros com aro cromado (o sinaleiro aceso ganha brilho em volta), seletoras com manopla, botão de emergência com a etiqueta amarela "EMERGÊNCIA / DESLIGA", chave geral rotativa com espelho 0 / I, disjuntor tripolar com DR, parafusos nos bornes dos contatores, e a SSW-05 com os cabos de potência entrando na placa, a etiqueta lateral e a advertência. Os cabos têm plugue banana de segurança. Tudo com sombra e reflexo.
+  - **O quadro agora fica sobre a mesa**, com pés, suporte de cabos na lateral e um multímetro no tampo.
+  - **Realidade virtual:** o botão **Realidade virtual**, no topo do painel, abre um QR Code. Com o celular num óculos tipo VR Box, o aluno fica diante do quadro e vê ao vivo a bancada que está montada na tela do PC: cabos, sinaleiros, contatores e o motor girando. São **oito pontos de observação**.
+  - **O óculos opera a bancada pelo olhar**, direto nas peças: botoeiras (ficam apertadas enquanto a pessoa olha), seletoras, emergências, chave geral, rearme do disjuntor/DR e o RESET da SSW-05. Cabos, trimpots e dip-switches continuam só na tela do PC. A caixa **O que o óculos pode fazer**, na janela do QR Code, desliga a interação.
+  - **Motor por dentro** pelo menu do óculos, e **espelho do óculos** na tela do PC para a turma acompanhar pelo projetor.
+  - A bancada do óculos é a da tela aberta no computador do simulador, que precisa ficar visível. Quem abre a bancada de outro PC não vê o botão.
+- **Correção na vista 3D:** clicar na placa ou no fundo, ou mover o mouse com um cabo começado, dava erro na página (o plano de clique não era criado). Agora o cabo "elástico" e o toque perto de um borne funcionam no 3D.
+- O card da Bancada didática Soft-Starter SSW05 ganhou o **mini óculos**. Agora são vinte e um simuladores com realidade virtual.
+- **HUB:** *Configurar a rede* agora libera também a **8400** no firewall (tela 3400 + 5000). Quem já tinha a rede criada precisa clicar de novo uma vez.
+
+## 1.79.0
+- **Servomotor WEG SCA06 1.4.0: bancada 3D nova e realidade virtual no celular.** As abas, os assistentes, a rede e a tela continuam iguais: mudou só o 3D.
+  - **Drive com mais cara de SCA06:** corpo com relevo, aletas de ventilação nas laterais, grades em cima e embaixo, ventilador que gira, dissipador, tampas dos slots em relevo, moldura e lente do visor, conector X1 e etiqueta de identificação com a advertência dos capacitores.
+  - **Bancada mais completa:** estrutura de perfil de alumínio com pés niveladores, manta antiestática, placa de montagem perfurada, placa de identificação, régua de LED, **fonte 24 Vcc** em trilho com os fios até o drive, quadro de entrada embaixo do tampo com chave geral, e switch e CLP redesenhados.
+  - **Realidade virtual:** o botão **Realidade virtual**, na barra da bancada, abre um QR Code. Com o celular num óculos tipo VR Box, o aluno entra no laboratório e vê a bancada ao vivo. São **sete pontos de observação**: frente da bancada, drive, disco graduado, servomotor de lado, rede (switch e CLP), do alto e do fundo da sala.
+  - **O óculos comanda pelo olhar:** diante do drive aparece um painel com o visor ampliado e as teclas da **HMI do SCA06** (as setas repetem enquanto a pessoa olha), a **emergência (STO)**, a botoeira **STOP**, o **disjuntor** e o **cabo de rede**. Só isso: parâmetros, mestre, IHM, missões, peso e cames continuam na tela do PC. A caixa **O que o óculos pode fazer**, na janela do QR Code, desliga a interação.
+  - **Motor aberto:** um botão do menu deixa a carcaça do servomotor translúcida e mostra os ímãs do rotor, as bobinas do estator, os rolamentos e o resolver, girando junto com o disco.
+  - **Espelho do óculos** na tela do PC, para a turma acompanhar pelo projetor. Girar ou mover o motor na mesa pela tela do PC muda no óculos também. A sala (paredes, teto, quadro branco) só aparece para quem está de óculos e no espelho.
+- O card do Servomotor WEG SCA06 ganhou o **mini óculos**. Agora são vinte simuladores com realidade virtual.
+- **HUB:** *Configurar a rede* agora libera também a **8060** no firewall (tela 3060 + 5000). Quem já tinha a rede criada precisa clicar de novo uma vez.
+
+## 1.78.0
+- **Remoto IO-Link TBEN-L 0.4.0.1: célula 3D nova e realidade virtual no celular.**
+  - **Célula 3D mais realista, com a mesma estrutura:** galpão com piso pintado, fechadora de caixas na entrada, esteira de rolos motorizados, empurrador pneumático com guias e terminal de válvulas, elevador com motorredutor (o motor de indução do modelo 3D do professor) e inversor com visor, painel de operação, painel elétrico com o cabo de rede até o TBEN-L, e o TBEN-L com as medidas do datasheet.
+  - **Sinais IO-Link:** os oito cabos das portas acendem na cor do estado de cada porta.
+  - **Realidade virtual:** o botão **Realidade virtual** abre um QR Code. Com o celular num óculos tipo VR Box, o aluno anda pela célula e vê tudo ao vivo. São **oito pontos de observação**: visão geral, painel de operação, TBEN-L e hub K1, fim da esteira e empurrador, elevador e saída de pallets, fechadora, painel elétrico e do alto.
+  - **O óculos mexe pelo olhar:** Partir, Parar, Rearmar e Emergência no painel de operação, a chave de produção da fechadora e os cabos das portas X0 a X7 do TBEN-L (tirar e recolocar, para ver o mestre IO-Link perder o device). A caixa **O que o óculos pode fazer**, na janela do QR Code, desliga a interação.
+  - **Espelho do óculos** na tela do PC, para a turma acompanhar pelo projetor.
+- O card do Remoto IO-Link TBEN-L ganhou o **mini óculos**. Agora são dezenove simuladores com realidade virtual.
+- Ajustes do HUB: a tela continua na porta **8081** (o pacote veio com 8080, que é do CFW500 em rede), a página do celular vai sem o gancho de teste, e o guia diz que, no HUB, o firewall é pelo botão **Configurar a rede**.
+- **HUB:** *Configurar a rede* agora libera também a **13081** no firewall (tela 8081 + 5000). Quem já tinha a rede criada precisa clicar de novo uma vez.
+
 ## 1.77.0
 - **CFW500 em rede EtherNet/IP 1.1.0: realidade virtual no celular e motor novo.** Na cena 3D, o botão **Realidade virtual** abre um QR Code. Com o celular num óculos tipo VR Box, o aluno entra no galpão da esteira e vê o motor, as caixas e o painel QC-01 ao vivo.
   - **O óculos comanda pelo olhar:** diante do painel aparecem dois visores ampliados, a **HMI do inversor** (as nove teclas; a tecla fica apertada enquanto a pessoa olha, como as setas do aparelho) e a **IHM do painel** (liga, sentido, reset e set point, quando a IHM está comunicando com o CLP). Na alimentação, o botão **Colocar caixa**. Só isso: energia, falhas de teste, inclinação e as abas continuam na tela do PC. A caixa **O que o óculos pode fazer**, na janela do QR Code, desliga a interação.

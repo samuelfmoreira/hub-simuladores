@@ -44,9 +44,12 @@ Requisito: **Node.js 18 ou superior**.
 1. **`instalar.bat`** — rode uma vez (ele pede permissão de administrador). Instala o Node.js LTS
    (pelo winget ou, sem winget, baixando o instalador oficial de nodejs.org com conferência do SHA-256
    via `tools/instalar-node.ps1`), faz o `npm install`, libera no Firewall do Windows TCP 44818,
-   UDP 44818/2222, TCP 502/5020 e TCP 3060, e cria o atalho **Simulador SCA06** na Área de Trabalho.
+   UDP 44818/2222, TCP 502/5020, TCP 3060 e TCP 8060 (realidade virtual no celular), e cria o atalho **Simulador SCA06** na Área de Trabalho.
 2. **`iniciar.bat`** (ou o atalho) — sobe o simulador, mostra os IPs do PC para configurar o CLP e
    abre a página no navegador. Para encerrar, feche a janela ou tecle Ctrl+C.
+
+### Realidade virtual no celular (desde a 1.4.0)
+O botão **Realidade virtual**, na barra da bancada 3D, abre um QR Code para o celular (óculos tipo VR Box). A página do celular sai por HTTPS na porta da tela + 5000 (**8060**), com certificado próprio gravado em `data/`. Pelo óculos só se comandam as teclas da HMI, a emergência, o STOP, o disjuntor e o cabo de rede (lista fechada em `server.js`, `comandoVR`), e a caixa da janela do QR Code desliga. Variáveis: `SIM_VR_PORT` (outra porta), `SIM_SEM_VR=1` (desliga) e `SIM_SEM_GRAVAR=1` (não grava nada em `data/`, para testes). Passo a passo no `GUIA.md`. Testes: `npm run teste-rede` e `node tools/teste-vr-navegador.js <pasta>` (este precisa do Playwright, que não vai no pacote).
 
 ### Linux / macOS / terminal
 
@@ -59,7 +62,7 @@ Abra **http://localhost:3060**. Na primeira execução o drive vem com os padrõ
 ligação da bancada (DI1 = STOP, DI2/DI3 = fins de curso). Os parâmetros alterados ficam salvos em
 `data/eeprom.json` (apague o arquivo para voltar ao padrão, ou use P0204 = 5).
 
-**Firewall do Windows:** o `instalar.bat` já libera as portas; sem ele, libere TCP 44818, UDP 44818, UDP 2222, TCP 502/5020 e TCP 3060.
+**Firewall do Windows:** o `instalar.bat` já libera as portas; sem ele, libere TCP 44818, UDP 44818, UDP 2222, TCP 502/5020, TCP 3060 e TCP 8060 (realidade virtual no celular, HTTPS).
 **Conflitos de porta:** feche o RSLinx (ou outro simulador) se ele já ocupa a 44818/2222.
 **Porta 502:** no Linux/macOS exige administrador; sem isso o simulador usa 5020 automaticamente.
 

@@ -1,5 +1,5 @@
 <!-- simuladores: bancada-ssw05 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-ssw05 3.3.1.1 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-ssw05 3.4.0 -->
 # Exercícios da bancada SSW-05
 
 Exercícios da bancada SSW-05: cada um tem objetivo, teoria, passos de montagem, testes automáticos e perguntas.

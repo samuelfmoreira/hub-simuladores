@@ -150,16 +150,16 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Célula robótica 3D guiada por Sistema de Visão | 3062 | — (CLP virtual dentro do processo; o `TESTAR.bat` abre um CLP de teste na 502). **8062**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Robô colaborativo UR5e | 3010 | — (CLP virtual dentro do processo, por EtherNet/IP; Modbus próprio na 502 do IP .26; sem a rede virtual, 5020). **8010**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Estação de bombeamento | 3050 | 127.0.0.50 (OPC UA de demonstração: 127.0.0.1:4841–4850; a 4840 é do CODESYS). **8050**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
-| Servomotor SCA06 | 3060 | IHM: 127.0.0.60 |
+| Servomotor SCA06 | 3060 | IHM: 127.0.0.60. **8060**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Sistema de Incêndio | 3070 (fora do HUB, alternativas 3071–3099) | 127.0.0.100 a .149 (um por sessão). **8070**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Scanner de segurança Keyence SZ-V | 3240 | — (Modbus próprio na 502 do IP .24; sem a rede virtual, 5020). **8240**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Sensor ultrassônico VEGA | 3320 | 127.0.0.150 a .199 (um por sessão). **8320**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Bancada didática WEG CFW500 | 3053 | **8053**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
-| Bancada didática Soft-Starter SSW05 | 3400 | — |
+| Bancada didática Soft-Starter SSW05 | 3400 | — (sem CLP e sem rede industrial). **8400**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Bancada de sensores industriais | 3360 | **8360**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Sensor de temperatura PT100 TR66 | 3410 | 127.0.0.200 (CLP virtual do Ajuste rápido; reserva: 127.0.0.1:5502). **8410**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Inversor CFW500 | 8080 | — (CLP de teste à parte: `tools/clp-modbus-teste.js`). **13080**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
-| Remoto TBEN-L | 8081 | — |
+| Remoto TBEN-L | 8081 | — (CLP demo dentro do processo). **13081**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Bancada didática de eletropneumática | 3420 | **8420**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Unidade hidráulica com painel de comando | 3430 | 127.0.0.201 (CLP de demonstração; reserva 127.0.0.1:5503 a 5512). **8430**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Instrumentação 4–20 mA Smar | 3470 | 127.0.0.2 (CLP de teste interno; reserva 127.0.0.1:5020). **8470**: realidade virtual no celular (HTTPS, porta da tela + 5000) |

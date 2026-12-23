@@ -1,5 +1,5 @@
 <!-- simuladores: tben-l-sim -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de tben-l-sim 0.3.2 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de tben-l-sim 0.4.0.1 -->
 # Dispositivos, portas e eventos IO-Link do TBEN-L
 
 Dispositivos IO-Link, portas e eventos do remoto Turck TBEN-L simulado.

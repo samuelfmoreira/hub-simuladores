@@ -313,6 +313,26 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
 .ihms-botoes .ihms-bt { flex: 1 1 auto; }
 .ihms-device .ihms-moldura { padding: 10px; }
 
+/* ---------- realidade virtual: botão, janela do QR Code e faixa do espelho do óculos ---------- */
+.views .bt-vr[hidden] { display: none; }
+.vr-janela .botao, .esp-barra .botao { font: inherit; border: 1px solid #b9c1c8; background: #fff; color: #1b1f23; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+.vr-janela .botao.destaque { background: #5a3fc0; border-color: #5a3fc0; color: #fff; font-weight: 600; } .vr-janela a { color: #2a53c7; }
+.views .bt-vr { background: #5a3fc0; border-color: #5a3fc0; color: #fff; font-weight: 600; } .views .bt-vr:hover { background: #6b50d6; border-color: #6b50d6; }
+.vr-fundo { position: fixed; inset: 0; z-index: 40; background: rgba(16, 20, 24, .55); display: grid; place-items: center; padding: 16px; } .vr-fundo[hidden] { display: none; }
+.vr-janela { position: relative; background: #fff; color: #1b1f23; border-radius: 10px; padding: 20px 22px 14px; width: min(860px, 100%); max-height: 100%; overflow: auto; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+.vr-janela h2 { margin: 0 34px 14px 0; font-size: 20px; } .vr-x { position: absolute; right: 10px; top: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: #55606b; border-radius: 6px; } .vr-x:hover { background: #eef1f3; }
+.vr-cols { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; } .vr-qr { flex: 0 0 248px; display: grid; gap: 8px; } .vr-passos { flex: 1 1 320px; margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.45; } .vr-passos li { margin-bottom: 8px; }
+#vrQr { width: 248px; height: 248px; background: #fff; border: 1px solid #d5dade; border-radius: 6px; display: grid; place-items: center; } #vrQr svg { width: 100%; height: 100%; display: block; }
+.vr-url { font: 600 13px ui-monospace, Consolas, monospace; word-break: break-all; text-align: center; color: #10233b; } .vr-qr label { font-size: 13px; color: #55606b; display: grid; gap: 3px; } .vr-qr select { font: inherit; padding: 5px 6px; border: 1px solid #b9c1c8; border-radius: 6px; }
+.vr-comando { border: 1px solid #d5dade; border-radius: 6px; padding: 6px 10px 8px; margin: 0; display: grid; gap: 4px; font-size: 14px; } .vr-comando legend { font-size: 13px; color: #55606b; padding: 0 4px; } .vr-comando label { display: flex !important; grid-template-columns: none; gap: 7px; align-items: center; color: #1b1f23 !important; font-size: 14px !important; cursor: pointer; }
+#vrEspelho { width: 100%; } #vrEspelho:disabled { opacity: .5; cursor: default; }
+/* espelho do óculos: faixa no alto da cena, abaixo dos mostradores (embaixo ela taparia os controles da esteira) */
+.esp-barra { position: absolute; left: .7rem; top: 5.5rem; z-index: 3; max-width: calc(100% - 1.4rem); display: flex; align-items: center; gap: 10px; background: rgba(30,35,39,.95); color: #fff; border-left: 4px solid #8a6cf0; border-radius: 6px; padding: 7px 10px 7px 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: min(620px, calc(100% - 20px)); } .esp-barra b { white-space: nowrap; } .esp-barra[hidden], .esp-mascara[hidden] { display: none; }
+.esp-barra i { width: 10px; height: 10px; border-radius: 50%; background: #8a6cf0; box-shadow: 0 0 6px #8a6cf0; flex: none; } .esp-barra.sem i { background: #c98a00; box-shadow: none; } .esp-barra span { color: #cfd5d2; } .esp-barra .botao { min-height: 30px; padding: 4px 10px; font-size: 13.5px; } .esp-barra select { font: inherit; font-size: 13px; }
+.esp-mascara { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(3, 28, 10, .42); transition: background .08s; } .esp-mascara.arco { background: rgba(3, 28, 10, .9); }
+.vr-ligados { font-size: 14px; padding: 6px 10px; border-radius: 6px; background: #eef1f3; color: #55606b; text-align: center; } .vr-ligados.on { background: #dff3e4; color: #14602a; font-weight: 600; }
+.vr-erro { background: #fde8e6; color: #8f1d14; padding: 8px 12px; border-radius: 6px; font-size: 14.5px; } .vr-janela .quieto { font-size: 13.5px; color: #55606b; margin: 12px 0 0; }
+
 </style>
 </head>
 <body>
@@ -335,7 +355,11 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
     <div class="views" role="toolbar" aria-label="Câmera">
       <button data-view="geral">Bancada</button><button data-view="drive">Drive e HMI</button><button data-view="disco">Disco</button><button data-view="motor">Motor</button><button data-view="rede">Rede</button>
       <span class="rigtools" title="Arraste o motor ou a base para mover a bancada sobre a mesa"><button data-rot="15" aria-label="Girar bancada do motor 15° anti-horário">⟲ 15°</button><button data-rot="-15" aria-label="Girar bancada do motor 15° horário">⟳ 15°</button><button data-rig="reset">Posição original</button></span>
+      <button id="btVR" class="bt-vr" title="Ver a bancada em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real.">Realidade virtual</button><button id="btEspelho" class="bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
     </div>
+    <!-- espelho do óculos: a faixa aparece quando esta tela está mostrando o que a pessoa de óculos vê -->
+    <div class="esp-mascara" id="espMascara" hidden></div>
+    <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button class="botao" id="espSair">Sair do espelho</button></div>
     <div class="legend">Arraste para girar · pinça/roda para zoom · arraste o motor para movê-lo na mesa · clique nas peças: teclas da HMI, cabo XA171, ECO5, emergência, STOP, disjuntor, peso, chaves de fim de curso</div>
   </section>
 
@@ -489,6 +513,36 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
     </div>
   </aside>
 </main>
+
+<!-- realidade virtual: janela do QR Code (o gerador de QR Code vai junto no pacote, funciona sem internet) -->
+<div class="vr-fundo" id="vrFundo" hidden>
+  <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">
+    <button class="vr-x" id="vrFechar" title="Fechar" aria-label="Fechar">×</button>
+    <h2>Realidade virtual no celular</h2>
+    <div class="vr-cols">
+      <div class="vr-qr">
+        <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
+        <div class="vr-url" id="vrUrl"></div>
+        <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+        <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Pelo controle Bluetooth</label></fieldset>
+        <fieldset class="vr-comando"><legend>O que o óculos pode fazer</legend><label><input type="checkbox" id="vrInterage" checked> Usar a HMI do drive, a emergência, o STOP, o disjuntor e o cabo de rede</label></fieldset>
+        <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+        <button class="botao destaque" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
+      </div>
+      <ol class="vr-passos">
+        <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
+        <li>Escolha ao lado <b>como a pessoa vai comandar</b> (olhar ou controle). Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+        <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
+        <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
+        <li>Olhe em volta. <b>Sem controle:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Com controle:</b> o joystick anda e os botões trocam de ponto, mostram o painel e abrem o motor.</li>
+      </ol>
+    </div>
+    <p class="vr-erro" id="vrErro" hidden></p>
+    <p class="quieto">Pelo óculos só se comandam as teclas da HMI do SCA06, a emergência (STO), a botoeira STOP, o disjuntor de potência e o cabo de rede, e só com a caixa acima marcada. Parâmetros, mestre, missões e o resto da bancada ficam nesta tela. Sem óculos também funciona (botão "Ver sem óculos"). <a id="vrPrev" href="vr.html" target="_blank" rel="noopener">Abrir a prévia neste computador</a></p>
+  </div>
+</div>
+
+<!-- QR Code: a biblioteca vai junto no pacote (a escola pode estar sem internet) -->
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.FORCE_DEMO = true;</script>
@@ -1398,7 +1452,7 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
 <script>
 /* =============================================================================
  *  BANCADA DIDÁTICA 3D — SCA06 + ECO5 + servomotor + disco graduado
- *  Three.js r128 (global THREE). Unidades em metros.
+ *  Three.js r128 (global THREE). Unidades em metros. O tampo da bancada é o plano y = 0; o piso da sala fica em y = -0,86.
  *
  *  Leiaute da bancada (vista frontal):
  *    painel traseiro (placa de montagem RAL 7035) com: disjuntor, SCA06 + ECO5,
@@ -1448,24 +1502,26 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
   class Bench3D {
     constructor(container, opts = {}) {
       this.el = container; this.onAction = opts.onAction || (() => { });
+      this.vr = opts.vr || null;                       // { leve, pixelRatio, quadro(dt, agora) }: quem desenha é a página do celular, um olho de cada vez
       this.clickables = []; this.hover = null; this.angleShown = 0;
-      this.renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
-      this.renderer.setPixelRatio(Math.min(2, global.devicePixelRatio || 1));
+      this.renderer = new T.WebGLRenderer({ antialias: !(this.vr && this.vr.leve), alpha: false });
+      this.renderer.setPixelRatio(this.vr ? this.vr.pixelRatio : Math.min(2, global.devicePixelRatio || 1));
       this.renderer.outputEncoding = T.sRGBEncoding;
-      this.renderer.shadowMap.enabled = !opts.lowPower;
+      this.renderer.shadowMap.enabled = !opts.lowPower && !(this.vr && this.vr.leve);
       this.renderer.shadowMap.type = T.PCFSoftShadowMap;
       container.appendChild(this.renderer.domElement);
       this.scene = new T.Scene();
       this.scene.background = new T.Color(0x2b3238);
       this.scene.fog = new T.Fog(0x2b3238, 2.2, 5);
       this.camera = new T.PerspectiveCamera(38, 1, 0.01, 20);
-      this.orbit = { target: new T.Vector3(0, 0.30, -0.05), r: 1.75, th: 0.18, ph: 1.28 };
+      this.orbit = { target: new T.Vector3(0, 0.37, -0.05), r: 2.05, th: 0.18, ph: 1.30 };
       this.lights(); this.build();
       // reflexos do ambiente só nos metais (plásticos e pintura ficam com a iluminação direta)
       if (this.envMap) this.scene.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m && m.isMeshStandardMaterial && m.metalness >= 0.4 && !m.envMap) { m.envMap = this.envMap; m.envMapIntensity = 0.9; m.needsUpdate = true; } }); });
-      this.bindInput(); this.resize();
-      global.addEventListener('resize', () => this.resize());
-      this.tooltip = document.createElement('div'); this.tooltip.className = 'tip3d'; container.appendChild(this.tooltip);
+      this.tooltip = document.createElement('div'); this.tooltip.className = 'tip3d';
+      this.resize(); global.addEventListener('resize', () => this.resize());
+      if (this.vr) this.showRoom(true);                // de óculos a pessoa está dentro da sala; quem move a câmera é a página do celular
+      else { this.bindInput(); container.appendChild(this.tooltip); }
       this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
     }
 
@@ -1481,9 +1537,9 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
         panel(8, 8, [0, -2, 0], [-Math.PI / 2, 0, 0], new T.Color(0.18, 0.19, 0.2));
         this.envMap = pm.fromScene(env, 0.04).texture; pm.dispose();
       } catch (e) { }
-      this.scene.add(new T.HemisphereLight(0xdfe8ef, 0x3a3f44, 0.5));
-      const k = new T.DirectionalLight(0xffffff, 0.85); k.position.set(1.2, 2.2, 1.6); k.castShadow = true;
-      k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -1, right: 1, top: 1, bottom: -0.3, near: 0.5, far: 5 });
+      this.scene.add(new T.HemisphereLight(0xdfe8ef, 0x4a4f54, 0.6));
+      const k = new T.DirectionalLight(0xffffff, 0.8); k.position.set(1.2, 2.2, 1.6); k.castShadow = true;
+      k.shadow.mapSize.set(2048, 2048); Object.assign(k.shadow.camera, { left: -1.5, right: 1.5, top: 1.2, bottom: -1.5, near: 0.5, far: 6 }); k.shadow.bias = -0.0006;
       this.scene.add(k);
       const f = new T.DirectionalLight(0xbcd2ff, 0.35); f.position.set(-1.5, 0.8, 1.2); this.scene.add(f);
     }
@@ -1493,7 +1549,7 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
     rigXf() {
       if (!this._rig) {
         let q = { x: 0.21, z: -0.02, th: 0.45 };
-        try { const sv = JSON.parse(localStorage.getItem('sca06-rig') || 'null'); if (sv && isFinite(sv.x) && isFinite(sv.z) && isFinite(sv.th)) q = sv; } catch (_) { }
+        try { const sv = this.vr ? null : JSON.parse(localStorage.getItem('sca06-rig') || 'null'); if (sv && isFinite(sv.x) && isFinite(sv.z) && isFinite(sv.th)) q = sv; } catch (_) { }
         this._rig = this.rigFrom(q);
       }
       return this._rig;
@@ -1508,10 +1564,10 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
       this._rig = this.rigFrom(q);
       if (this.rig) { this.rig.rotation.y = q.th; this.rig.position.copy(this._rig.pos); }
       this.updateMotorCables();
-      if (save) { try { localStorage.setItem('sca06-rig', JSON.stringify(q)); } catch (_) { } }
+      if (save) { try { localStorage.setItem('sca06-rig', JSON.stringify(q)); } catch (_) { } if (this.onRig) this.onRig(q); }
     }
     rotateRig(deg) { const q = this.rigXf().q; this.setRig({ x: q.x, z: q.z, th: q.th + deg * Math.PI / 180 }); }
-    resetRig() { try { localStorage.removeItem('sca06-rig'); } catch (_) { } this.setRig({ x: 0.21, z: -0.02, th: 0.45 }, false); }
+    resetRig() { try { localStorage.removeItem('sca06-rig'); } catch (_) { } this.setRig({ x: 0.21, z: -0.02, th: 0.45 }, false); if (this.onRig) this.onRig(this.rigXf().q); }
     updateMotorCables() {
       (this.motorCables || []).forEach((c) => {
         const A = c.fixed[c.fixed.length - 1], loc = c.local.map(([x, y, z]) => this.rigPt(x, y, z));
@@ -1531,7 +1587,7 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
       const alu = mat(0xb8bec4, { metalness: 0.65, roughness: 0.35 });
       const darkAlu = mat(0x6d747b, { metalness: 0.5, roughness: 0.45 });
       // mesa
-      const top = box(1.5, 0.03, 0.7, mat(0x4d5359, { roughness: 0.8 })); top.position.set(0, -0.015, 0.05); top.receiveShadow = true; S.add(top);
+      const top = box(1.5, 0.03, 0.7, mat(0x4d5359, { roughness: 0.8 })); top.position.set(0, -0.015, 0.05); top.receiveShadow = true; top.castShadow = true; S.add(top);
       const edge = box(1.5, 0.012, 0.012, alu); edge.position.set(0, -0.006, 0.4); S.add(edge);
       // placa de montagem
       const plate = box(1.4, 0.72, 0.02, mat(0xd5d8d3, { roughness: 0.7 })); plate.position.set(0, 0.36, -0.27); plate.receiveShadow = true; S.add(plate);
@@ -1541,6 +1597,7 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
 
       this.buildDrive(); this.buildBreaker(); this.buildStack(); this.buildSwitchAndPlc(); this.buildCables();
       this.buildMotorAndDisc(); this.buildButtons();
+      this.buildStructure(top, plate); this.buildPsu(); this.buildRoom();
     }
 
     // ------------------------------------------------------------------ canaleta e trilhos DIN
@@ -1670,7 +1727,8 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
         key.traverse(o => { if (o.isMesh) { o.userData.isKey = true; o.userData.keyGroup = key; } });
       });
 
-      g.position.set(-0.43, 0.38, -0.26 + D / 2 + 0.002); g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      this.detailDrive(g, S, W, H, D, FZ, P2, svgTex, body);
+      g.position.set(-0.43, 0.38, -0.26 + D / 2 + 0.002); g.traverse(o => { if (o.isMesh) o.castShadow = !o.material.transparent; });
       this.scene.add(g);
       g.updateMatrixWorld(true);
       this.cablePlugPos = this.ports[0].getWorldPosition(new T.Vector3());
@@ -1706,26 +1764,45 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
     }
 
     buildSwitchAndPlc() {
-      // switch industrial genérico 5 portas
-      const sw = new T.Group();
-      sw.add(box(0.05, 0.12, 0.09, mat(0x30353a)));
+      // switch industrial não gerenciável de 5 portas: caixa metálica com aletas, borne de 24 Vcc em cima e presilha de trilho
+      const sw = new T.Group(), met = mat(0x3a4046, { metalness: 0.6, roughness: 0.42 });
+      sw.add(box(0.05, 0.12, 0.09, met));
+      for (let i = 0; i < 9; i++) for (const sx of [-1, 1]) { const f = box(0.003, 0.104, 0.005, met); f.position.set(sx * 0.0262, 0, -0.036 + i * 0.009); sw.add(f); }
+      const faceSw = new T.Mesh(new T.PlaneGeometry(0.05, 0.12), new T.MeshStandardMaterial({ map: (() => { const t = canvasTex(200, 480, (c, w, h) => {
+        c.fillStyle = '#2f3439'; c.fillRect(0, 0, w, h); c.strokeStyle = '#596068'; c.lineWidth = 3; c.strokeRect(5, 5, w - 10, h - 10);
+        c.fillStyle = '#e8eaec'; c.font = 'bold 19px Arial'; c.textAlign = 'center'; c.fillText('SWITCH', w / 2, 30); c.font = '13px Arial'; c.fillText('5 × 10/100 Mbit/s', w / 2, 48);
+        c.textAlign = 'left'; c.font = 'bold 15px Arial'; for (let i = 0; i < 5; i++) c.fillText('P' + (i + 1), 22, 86 + i * 80);
+        c.font = '13px Arial'; c.fillText('24 Vcc', 20, h - 16); c.fillStyle = '#3ddc6a'; c.beginPath(); c.arc(150, h - 20, 7, 0, 7); c.fill(); c.fillStyle = '#e8eaec'; c.fillText('PWR', 164, h - 15); }); t.encoding = T.sRGBEncoding; return t; })(), roughness: 0.55, metalness: 0.3 }));
+      faceSw.position.z = 0.0452; sw.add(faceSw);
       this.swPortLeds = [];
       for (let i = 0; i < 5; i++) {
-        const p = box(0.018, 0.014, 0.004, mat(0x111111)); p.position.set(0.0, 0.04 - i * 0.02, 0.046); sw.add(p);
+        const fr = box(0.021, 0.017, 0.003, mat(0xb4b9bf, { metalness: 0.85, roughness: 0.3 })); fr.position.set(0.0, 0.04 - i * 0.02, 0.0462); sw.add(fr);
+        const p = box(0.018, 0.014, 0.004, mat(0x0c0d0f)); p.position.set(0.0, 0.04 - i * 0.02, 0.0466); sw.add(p);
         const l = box(0.004, 0.003, 0.002, new T.MeshBasicMaterial({ color: 0x0c2a10 })); l.position.set(0.014, 0.046 - i * 0.02, 0.047); sw.add(l); this.swPortLeds.push(l);
       }
-      sw.position.set(0.12, 0.47, -0.21); this.scene.add(sw); this.switchPos = sw.position;
-      // CLP genérico (scanner EtherNet/IP)
+      const borne = box(0.024, 0.012, 0.018, mat(0x2f7d3a, { roughness: 0.5 })); borne.position.set(0, 0.066, 0.024); sw.add(borne);
+      const clip = box(0.02, 0.012, 0.006, mat(0xc8281e, { roughness: 0.5 })); clip.position.set(0, -0.063, -0.04); sw.add(clip);
+      sw.position.set(0.12, 0.47, -0.21); sw.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.scene.add(sw); this.switchPos = sw.position;
+      // 24 Vcc do switch: par vermelho/azul subindo do borne para a canaleta
+      [[-0.006, 0xc8281e], [0.006, 0x1c3f8f]].forEach(([dx, col]) => { const pts = [[0.12 + dx, 0.542, -0.186], [0.12 + dx, 0.57, -0.18], [0.122 + dx, 0.63, -0.215], [0.123 + dx, 0.668, -0.236], [0.123 + dx, 0.69, -0.242]].map(q => new T.Vector3(...q));
+        this.scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'centripetal'), 30, 0.0014, 8), mat(col, { roughness: 0.5 }))); });
+      // CLP compacto genérico (scanner EtherNet/IP): CPU à esquerda, bornes em cima e embaixo, LEDs de estado
       const plc = new T.Group();
-      plc.add(box(0.16, 0.11, 0.09, mat(0xc9ccd0)));
-      const face = new T.Mesh(new T.PlaneGeometry(0.15, 0.1), new T.MeshBasicMaterial({ map: canvasTex(480, 320, (c, w, h) => {
-        c.fillStyle = '#c9ccd0'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f3438'; c.fillRect(0, 0, 150, h);
-        c.fillStyle = '#e8eaec'; c.font = 'bold 30px Arial'; c.fillText('CLP', 30, 60); c.font = '20px Arial'; c.fillText('Scanner', 22, 96); c.fillText('EtherNet/IP', 14, 124);
-        c.fillStyle = '#111'; c.font = '22px Arial'; for (let i = 0; i < 8; i++) { c.fillStyle = '#7a8086'; c.fillRect(180 + (i % 4) * 70, 40 + Math.floor(i / 4) * 120, 54, 90); }
-      }) }));
+      plc.add(box(0.16, 0.11, 0.09, mat(0xc9ccd0, { roughness: 0.55 })));
+      for (const sy of [-1, 1]) { const tb = box(0.15, 0.016, 0.03, mat(0x2a2d31, { roughness: 0.55 })); tb.position.set(0, sy * 0.047, 0.036); plc.add(tb);
+        for (let i = 0; i < 14; i++) { const sc = cyl(0.0022, 0.0022, 0.002, mat(0x9ea3a8, { metalness: 0.8 }), 8); sc.rotation.x = Math.PI / 2; sc.position.set(-0.066 + i * 0.0102, sy * 0.047, 0.0515); plc.add(sc); } }
+      const face = new T.Mesh(new T.PlaneGeometry(0.15, 0.076), new T.MeshStandardMaterial({ map: (() => { const t = canvasTex(600, 304, (c, w, h) => {
+        c.fillStyle = '#d3d6d9'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f3438'; c.fillRect(0, 0, 190, h);
+        c.fillStyle = '#e8eaec'; c.font = 'bold 44px Arial'; c.fillText('CLP', 22, 58); c.font = '24px Arial'; c.fillText('Scanner', 22, 96); c.fillText('EtherNet/IP', 22, 126);
+        c.font = '17px Arial'; ['PWR', 'RUN', 'ERR'].forEach((s2, i) => { c.fillStyle = ['#3ddc6a', '#3ddc6a', '#5a2420'][i]; c.beginPath(); c.arc(34, 170 + i * 30, 8, 0, 7); c.fill(); c.fillStyle = '#e8eaec'; c.fillText(s2, 52, 176 + i * 30); });
+        c.fillStyle = '#111'; c.font = 'bold 20px Arial'; c.fillText('ENTRADAS', 214, 34); c.fillText('SAÍDAS', 214, 172);
+        for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) { c.fillStyle = '#7a8086'; c.fillRect(214 + i * 31, 50 + r * 138, 24, 62); c.fillStyle = (i * 7 + r * 3) % 5 === 0 ? '#3ddc6a' : '#2c3a30'; c.fillRect(219 + i * 31, 56 + r * 138, 14, 9); c.fillStyle = '#111'; c.font = '13px Arial'; c.fillText(String(i), 221 + i * 31, 102 + r * 138); }
+        c.strokeStyle = '#8d9298'; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, h - 2); }); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; })(), roughness: 0.55 }));
       face.position.z = 0.0455; plc.add(face);
-      this.plcLed = new T.Mesh(new T.CircleGeometry(0.004, 12), new T.MeshBasicMaterial({ color: 0x222222 })); this.plcLed.position.set(-0.058, -0.03, 0.046); plc.add(this.plcLed);
-      plc.position.set(0.40, 0.47, -0.21); this.scene.add(plc);
+      const rj = box(0.02, 0.016, 0.004, mat(0xb4b9bf, { metalness: 0.85, roughness: 0.3 })); rj.position.set(-0.06, -0.03, 0.0462); plc.add(rj);
+      this.plcLed = new T.Mesh(new T.CircleGeometry(0.0034, 12), new T.MeshBasicMaterial({ color: 0x222222 })); this.plcLed.position.set(-0.0665, -0.012, 0.0462); plc.add(this.plcLed);
+      const clipP = box(0.03, 0.012, 0.006, mat(0xc8281e, { roughness: 0.5 })); clipP.position.set(0, -0.058, -0.04); plc.add(clipP);
+      plc.position.set(0.40, 0.47, -0.21); plc.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.scene.add(plc);
       this.addClick(plc, 'tab:scanner', 'CLP / scanner (abre o painel do mestre)');
     }
 
@@ -1865,6 +1942,7 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
       const shaft = cyl(0.007, 0.007, 0.034, new T.MeshStandardMaterial({ color: 0xdfe3e7, metalness: 0.95, roughness: 0.16 })); shaft.rotation.x = Math.PI / 2; shaft.position.z = 0.012; m.add(shaft);
       m.position.set(CX, AXIS_Y, BZ - 0.012); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.scene.add(m);
       this.addClick(m, 'tab:params', 'Servomotor do SCA06 (P0401 8,5 A · P0402 3000 rpm · P0417 kt 0,718)');
+      this.buildMotorInside(m);
       // apoio traseiro do motor (berço)
       const cradle = box(0.09, AXIS_Y - 0.05 - 0.016, 0.03, alu(0xb9bdc2, 0.45)); cradle.position.set(CX, 0.016 + (AXIS_Y - 0.066) / 2, -0.16); cradle.castShadow = true; this.scene.add(cradle);
       const strap = new T.Mesh(new T.TorusGeometry(0.0525, 0.003, 6, 40, Math.PI), darkSteel); strap.position.set(CX, AXIS_Y, -0.16); this.scene.add(strap);
@@ -2004,6 +2082,248 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
       this.addClick(plug, 'tab:params', 'X1 — I/Os: STO e DI1 (P0300 = 2 STOP) vindos da botoeira');
     }
 
+
+    // =========================================================================================
+    //  v1.4.0 — acabamento do 3D: relevo do SCA06, estrutura da bancada, fonte 24 Vcc, sala do
+    //  laboratório e o servomotor por dentro. Nada aqui muda o comportamento do simulador.
+    // =========================================================================================
+
+    // ------------------------------------------------------------------ SCA06: relevo e carcaça
+    // O frontal continua sendo o desenho da vista 2D; aqui entram as peças que dão volume: tampas dos
+    // slots 1 e 3 (encaixadas, como o ECO5 do slot 2), moldura do visor, aro do frontal, laterais com
+    // venezianas e etiqueta de identificação, grades de ventilação em cima e embaixo e o ventilador.
+    detailDrive(g, S, W, H, D, FZ, P2, svgTex, body) {
+      const navyHex = '#1f3a6e';
+      const sideTex = (right) => { const t = canvasTex(512, 1024, (c, w, h) => {
+        c.fillStyle = navyHex; c.fillRect(0, 0, w, h);
+        const gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,.07)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.16)'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#0c1830';                                    // venezianas: duas fileiras no alto e duas embaixo
+        for (const y0 of [46, 846]) for (let r = 0; r < 9; r++) for (let k = 0; k < 2; k++) { c.beginPath(); c.roundRect(70 + k * 200, y0 + r * 15, 170, 7, 3.5); c.fill(); }
+        c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 2; c.strokeRect(10, 10, w - 20, h - 20);
+        for (const [x, y] of [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]]) { c.fillStyle = '#9aa1a8'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.strokeStyle = '#3c4148'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 5, y); c.lineTo(x + 5, y); c.moveTo(x, y - 5); c.lineTo(x, y + 5); c.stroke(); }
+        if (right) {                                                // etiqueta de identificação (dados do simulador, não de um drive de série)
+          c.fillStyle = '#f2f3f1'; c.fillRect(96, 330, 320, 300); c.strokeStyle = '#555'; c.lineWidth = 2; c.strokeRect(96, 330, 320, 300);
+          c.fillStyle = '#111'; c.textAlign = 'left'; c.font = 'bold 30px Arial'; c.fillText('SERVOCONVERSOR', 112, 372); c.font = 'bold 34px Arial'; c.fillText('SCA06', 112, 412);
+          c.font = '20px Arial'; const L = ['Alimentação: 220-230 V 3~', 'Controle: 24 Vcc (X5)', 'Saída p/ o motor: 0…400 Hz', 'Acessório slot 2: ECO5', 'Firmware: V2.1X', 'Grau de proteção: IP20'];
+          L.forEach((s, i) => c.fillText(s, 112, 452 + i * 27));
+          c.fillStyle = '#111'; for (let i = 0; i < 44; i++) { const bw = 1 + ((i * 7) % 4); c.fillRect(112 + i * 6.6, 606 - 22, bw, 20); }
+          c.fillStyle = '#f4d000'; c.fillRect(96, 660, 320, 96); c.strokeStyle = '#111'; c.strokeRect(96, 660, 320, 96);
+          c.fillStyle = '#111'; c.beginPath(); c.moveTo(140, 678); c.lineTo(176, 740); c.lineTo(104, 740); c.closePath(); c.fill(); c.fillStyle = '#f4d000'; c.font = 'bold 44px Arial'; c.textAlign = 'center'; c.fillText('!', 140, 734);
+          c.fillStyle = '#111'; c.textAlign = 'left'; c.font = 'bold 19px Arial'; c.fillText('Aguarde 10 minutos após', 190, 700); c.fillText('desligar: capacitores', 190, 722); c.fillText('carregados (Link CC).', 190, 744);
+        }
+      }); t.encoding = T.sRGBEncoding; return t; };
+      const grille = canvasTex(256, 512, (c, w, h) => { c.fillStyle = navyHex; c.fillRect(0, 0, w, h); c.fillStyle = '#0a1326'; for (let r = 0; r < 22; r++) for (let k = 0; k < 3; k++) { c.beginPath(); c.roundRect(22 + k * 74, 34 + r * 20, 62, 9, 4.5); c.fill(); } }); grille.encoding = T.sRGBEncoding;
+      const sm = (map) => new T.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0.2 });
+      const navy = body.material;
+      body.material = [sm(sideTex(true)), sm(sideTex(false)), sm(grille), sm(grille), navy, navy];
+      // aro moldado do frontal (4 filetes) e chanfro escuro entre o corpo e o frontal
+      const rimM = mat(0xc7c9d6, { roughness: 0.55 }), e = 0.0016;
+      for (const [w, h, x, y] of [[W, e, 0, H / 2 - e / 2], [W, e, 0, -H / 2 + e / 2], [e, H, -W / 2 + e / 2, 0], [e, H, W / 2 - e / 2, 0]]) { const r = box(w, h, 0.0022, rimM); r.position.set(x, y, FZ + 0.0011); g.add(r); }
+      // tampas cegas dos slots 1 e 3: peças encaixadas, 3 mm à frente do corpo, com a aba de extração embaixo
+      const cover = (vy, vh) => { const c = P2(87, vy + vh / 2), grp = new T.Group();
+        const side = mat(0xd6d8e4, { roughness: 0.6 });
+        const pc = new T.Mesh(new T.BoxGeometry(106 * S, vh * S, 0.003), [side, side, side, side, new T.MeshStandardMaterial({ map: svgTex(`34 ${vy} 106 ${vh}`, 424, Math.round(vh * 4)), roughness: 0.6 }), side]); grp.add(pc);
+        const tab = box(20 * S, 3 * S, 0.0022, mat(0xb9bccb, { roughness: 0.6 })); tab.position.set(-34 * S, -vh * S / 2 + 4 * S, 0.0026); grp.add(tab);
+        grp.position.set(c[0], c[1], FZ + 0.0015); g.add(grp); };
+      cover(56, 92); cover(254, 94);
+      // moldura do visor (o display fica 1 mm rebaixado, atrás de uma lente fumê) e do cartão de memória (CMF)
+      const dk = mat(0x15161a, { roughness: 0.4 }), dc = P2(87, 390);
+      for (const [w, h, dx, dy] of [[110 * S, 2 * S, 0, 17 * S], [110 * S, 2 * S, 0, -17 * S], [2 * S, 36 * S, -54 * S, 0], [2 * S, 36 * S, 54 * S, 0]]) { const f = box(w, h, 0.0026, dk); f.position.set(dc[0] + dx, dc[1] + dy, FZ + 0.0013); g.add(f); }
+      const lens = new T.Mesh(new T.PlaneGeometry(106 * S, 32 * S), new T.MeshStandardMaterial({ color: 0x501010, transparent: true, opacity: 0.16, roughness: 0.08, metalness: 0.0, depthWrite: false }));
+      lens.position.set(dc[0], dc[1], FZ + 0.0024); lens.renderOrder = 2; g.add(lens);
+      const cm = P2(49, 361), cmf = box(30 * S, 18 * S, 0.0018, mat(0xb4b7c4, { roughness: 0.5 })); cmf.position.set(cm[0], cm[1], FZ + 0.0002); g.add(cmf);
+      // X3 (USB): rasgo com a moldura metálica;  X1: base do borne plugável
+      const u = P2(158, 236.5), usb = box(14 * S, 5 * S, 0.003, mat(0x0d0e10, { roughness: 0.3, metalness: 0.4 })); usb.position.set(u[0], u[1], FZ + 0.0006); g.add(usb);
+      const usbRim = box(16.5 * S, 7.5 * S, 0.0012, mat(0xa9aeb6, { metalness: 0.85, roughness: 0.3 })); usbRim.position.set(u[0], u[1], FZ + 0.0007); g.add(usbRim);
+      const x1 = P2(153.5, 105), x1b = box(17 * S, 64 * S, 0.006, mat(0x1d1f23, { roughness: 0.55 })); x1b.position.set(x1[0], x1[1], FZ + 0.002); g.add(x1b);
+      // ventilador embaixo, atrás dos conectores (grade + hélice que gira com o drive energizado)
+      const fan = new T.Group(), fr = box(0.062, 0.012, 0.062, mat(0x141518, { roughness: 0.5 })); fan.add(fr);
+      const ring = new T.Mesh(new T.TorusGeometry(0.026, 0.0022, 8, 36), mat(0x26282c, { roughness: 0.5 })); ring.rotation.x = Math.PI / 2; ring.position.y = -0.0062; fan.add(ring);
+      this.fanRotor = new T.Group(); const hub = cyl(0.009, 0.009, 0.006, mat(0x1b1c1f), 20); this.fanRotor.add(hub);
+      for (let i = 0; i < 7; i++) { const bl = box(0.017, 0.0012, 0.0085, mat(0x2a2c30, { roughness: 0.6 })); bl.position.set(0.016, 0, 0); bl.rotation.x = 0.5; const arm = new T.Group(); arm.add(bl); arm.rotation.y = i * 2 * Math.PI / 7; this.fanRotor.add(arm); }
+      this.fanRotor.position.y = -0.0045; fan.add(this.fanRotor);
+      for (const a of [0, Math.PI / 2]) { const sp = box(0.056, 0.0012, 0.0022, mat(0x26282c)); sp.rotation.y = a + Math.PI / 4; sp.position.y = -0.0066; fan.add(sp); }
+      fan.position.set(0.004, -H / 2 - 0.006, -0.052); g.add(fan);
+      // dissipador: bloco de alumínio atrás das aletas e parafusos de fixação na placa (em cima)
+      const hs = box(0.012, H * 0.92, D * 0.8, mat(0x8f979f, { metalness: 0.7, roughness: 0.38 })); hs.position.set(-W / 2 - 0.0005, 0, -D * 0.06); g.add(hs);
+      for (const dx of [36, 170]) { const q = P2(dx, 38), sc = cyl(0.0042, 0.0042, 0.003, mat(0xbfc4ca, { metalness: 0.85, roughness: 0.3 }), 14); sc.rotation.x = Math.PI / 2; sc.position.set(q[0], q[1], -D / 2 + 0.0012); g.add(sc); }
+    }
+
+    // ------------------------------------------------------------------ estrutura da bancada
+    // Perfis de alumínio 45 × 45 com pés niveladores, tampo de laminado com manta antiestática, placa de
+    // montagem perfurada emoldurada, travessa com a identificação e o quadro de entrada embaixo do tampo.
+    buildStructure(oldTop, oldPlate) {
+      const S = this.scene, PISO = Bench3D.PISO;
+      const perfil = () => new T.MeshStandardMaterial({ color: 0xc2c7cc, metalness: 0.75, roughness: 0.38, map: this._perfilTex || (this._perfilTex = (() => { const t = canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#c2c7cc'; c.fillRect(0, 0, w, h); c.fillStyle = '#7d848b'; c.fillRect(26, 0, 12, h); c.fillStyle = '#a9afb5'; c.fillRect(29, 0, 6, h); }); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })()) });
+      const pm = perfil(), cap = mat(0x1c1d20, { roughness: 0.6 });
+      const post = (x, z, y0, y1) => { const p = box(0.045, y1 - y0, 0.045, pm); p.position.set(x, (y0 + y1) / 2, z); p.castShadow = p.receiveShadow = true; S.add(p); const c = box(0.047, 0.004, 0.047, cap); c.position.set(x, y1 + 0.002, z); S.add(c); return p; };
+      const beam = (x0, x1, y, z) => { const b = box(x1 - x0, 0.045, 0.045, pm); b.position.set((x0 + x1) / 2, y, z); b.castShadow = true; S.add(b); };
+      const beamZ = (x, y, z0, z1) => { const b = box(0.045, 0.045, z1 - z0, pm); b.position.set(x, y, (z0 + z1) / 2); b.castShadow = true; S.add(b); };
+      const XL = 0.7275, ZB = -0.3125, ZF = 0.3775;
+      // tampo: laminado cinza-claro com fita de borda, e manta de borracha antiestática na área de trabalho
+      oldTop.material = [mat(0x3a3d41, { roughness: 0.7 }), mat(0x3a3d41, { roughness: 0.7 }), new T.MeshStandardMaterial({ map: (() => { const t = canvasTex(1024, 512, (c, w, h) => { c.fillStyle = '#c9ccc7'; c.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '70,75,80'},${(Math.random() * .07).toFixed(3)})`; c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1); } }); t.encoding = T.sRGBEncoding; return t; })(), roughness: 0.62, metalness: 0.0 }), mat(0x8b8e89, { roughness: 0.8 }), mat(0x3a3d41, { roughness: 0.7 }), mat(0x3a3d41, { roughness: 0.7 })];
+      const mantaTex = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#2f3a36'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(255,255,255,${(Math.random() * .035).toFixed(3)})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); } c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 3; c.strokeRect(8, 8, w - 16, h - 16); }); mantaTex.encoding = T.sRGBEncoding;
+      const manta = box(1.36, 0.002, 0.56, new T.MeshStandardMaterial({ map: mantaTex, roughness: 0.92 })); manta.position.set(0, 0.001, 0.085); manta.receiveShadow = true; S.add(manta);
+      // placa de montagem perfurada (furos Ø4 em malha de 12,5 mm), moldura de perfil e travessa superior
+      const furos = canvasTex(2048, 1024, (c, w, h) => { c.fillStyle = '#d6d9d4'; c.fillRect(0, 0, w, h); c.fillStyle = '#a9aeab'; const px = w / 1.4, p = 0.0125 * px; for (let y = p / 2; y < h; y += p) for (let x = p / 2; x < w; x += p) { c.beginPath(); c.arc(x, y, 0.0013 * px, 0, 7); c.fill(); } }); furos.encoding = T.sRGBEncoding; furos.anisotropy = 8;
+      const pl = mat(0xd5d8d3, { roughness: 0.7 }); oldPlate.material = [pl, pl, pl, pl, new T.MeshStandardMaterial({ map: furos, roughness: 0.68, metalness: 0.15 }), mat(0xb9bcb7, { roughness: 0.8 })];
+      // pernas (as de trás sobem e viram os montantes da placa), travessas e pés niveladores
+      for (const x of [-XL, XL]) { post(x, ZB, PISO + 0.03, 0.905); post(x, ZF, PISO + 0.03, -0.03);
+        beamZ(x, -0.0525, ZB + 0.0225, ZF - 0.0225); beamZ(x, PISO + 0.18, ZB + 0.0225, ZF - 0.0225);
+        for (const z of [ZB, ZF]) { const haste = cyl(0.006, 0.006, 0.03, mat(0x8e949a, { metalness: 0.9, roughness: 0.3 }), 12); haste.position.set(x, PISO + 0.02, z); S.add(haste); const pe = cyl(0.026, 0.03, 0.012, mat(0x111214, { roughness: 0.8 }), 24); pe.position.set(x, PISO + 0.006, z); S.add(pe); } }
+      beam(-XL + 0.0225, XL - 0.0225, -0.0525, ZB); beam(-XL + 0.0225, XL - 0.0225, -0.0525, ZF); beam(-XL + 0.0225, XL - 0.0225, PISO + 0.18, ZB);
+      beam(-XL + 0.0225, XL - 0.0225, 0.8825, ZB);
+      // placa de identificação na travessa; embaixo dela, uma aba com a régua de LED que ilumina a placa de montagem
+      const sign = new T.Mesh(new T.PlaneGeometry(0.80, 0.07), new T.MeshStandardMaterial({ map: (() => { const t = canvasTex(1600, 140, (c, w, h) => { c.fillStyle = '#1f3a6e'; c.fillRect(0, 0, w, h); c.fillStyle = '#f4d000'; c.fillRect(0, h - 10, w, 10); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.font = 'bold 60px Arial'; c.fillText('BANCADA DIDÁTICA', 36, 62); const livre = w - 72 - c.measureText('BANCADA DIDÁTICA').width - 50; let f = 44; c.font = '600 44px Arial'; while (c.measureText('Servoacionamento SCA06 + ECO5 · EtherNet/IP').width > livre && f > 20) { f -= 2; c.font = `600 ${f}px Arial`; } c.textAlign = 'right'; c.fillText('Servoacionamento SCA06 + ECO5 · EtherNet/IP', w - 36, 64); }); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; })(), roughness: 0.5 }));
+      const signB = box(0.81, 0.078, 0.004, mat(0x2a2d31, { roughness: 0.6 })); signB.position.set(-0.10, 0.8825, ZB + 0.0245); S.add(signB); sign.position.set(-0.10, 0.8825, ZB + 0.027); S.add(sign);
+      const led = box(1.20, 0.008, 0.018, new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dc, emissiveIntensity: 1.6, roughness: 0.4 })); led.position.set(0, 0.8515, -0.215); S.add(led); this.ledBar = led.material;
+      const aba = box(1.41, 0.004, 0.115, mat(0xb9bec4, { metalness: 0.7, roughness: 0.4 })); aba.position.set(0, 0.858, -0.2325); aba.castShadow = true; S.add(aba);
+      const abaF = box(1.41, 0.022, 0.004, mat(0xb9bec4, { metalness: 0.7, roughness: 0.4 })); abaF.position.set(0, 0.849, -0.177); S.add(abaF);
+      const barLight = new T.PointLight(0xfff1d6, 0.35, 1.6, 2); barLight.position.set(0, 0.80, -0.14); S.add(barLight);
+      // quadro de entrada embaixo do tampo: caixa cinza RAL 7035 com porta, fecho, chave geral e advertência
+      const qd = new T.Group(), ral = mat(0xd0d2cd, { roughness: 0.6 });
+      const cx = box(0.46, 0.40, 0.20, ral); cx.castShadow = cx.receiveShadow = true; qd.add(cx);
+      const porta = box(0.44, 0.38, 0.006, mat(0xd9dbd6, { roughness: 0.55 })); porta.position.z = 0.103; qd.add(porta);
+      const fecho = cyl(0.011, 0.011, 0.008, mat(0x2a2c30, { metalness: 0.6, roughness: 0.4 }), 20); fecho.rotation.x = Math.PI / 2; fecho.position.set(0.185, 0, 0.110); qd.add(fecho);
+      const chB = box(0.07, 0.07, 0.004, mat(0xf2d300, { roughness: 0.5 })); chB.position.set(-0.11, 0.09, 0.108); qd.add(chB);
+      const chK = box(0.016, 0.052, 0.022, mat(0xc8281e, { roughness: 0.45 })); chK.position.set(-0.11, 0.09, 0.121); chK.rotation.z = -0.5; qd.add(chK);
+      const adv = new T.Mesh(new T.PlaneGeometry(0.16, 0.085), new T.MeshStandardMaterial({ map: (() => { const t = canvasTex(480, 256, (c, w, h) => { c.fillStyle = '#f4d000'; c.fillRect(0, 0, w, h); c.strokeStyle = '#111'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#111'; c.beginPath(); c.moveTo(90, 40); c.lineTo(160, 170); c.lineTo(20, 170); c.closePath(); c.fill(); c.strokeStyle = '#f4d000'; c.lineWidth = 9; c.beginPath(); c.moveTo(98, 66); c.lineTo(80, 112); c.lineTo(102, 112); c.lineTo(84, 156); c.stroke(); c.font = 'bold 40px Arial'; c.fillText('QUADRO DE', 190, 86); c.fillText('ENTRADA', 190, 132); c.font = '600 30px Arial'; c.fillText('220 V 3~ · 24 Vcc', 190, 186); c.font = '600 24px Arial'; c.fillText('Só abra com a chave geral desligada', 30, 228); }); t.encoding = T.sRGBEncoding; return t; })(), roughness: 0.6 }));
+      adv.position.set(0.07, 0.085, 0.1065); qd.add(adv);
+      const tag = new T.Mesh(new T.PlaneGeometry(0.10, 0.022), new T.MeshStandardMaterial({ map: canvasTex(400, 88, (c, w, h) => { c.fillStyle = '#1a1b1d'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 44px Arial'; c.textAlign = 'center'; c.fillText('CHAVE GERAL', w / 2, 60); }), roughness: 0.6 })); tag.position.set(-0.11, 0.035, 0.1065); qd.add(tag);
+      for (const sx of [-1, 1]) { const dob = cyl(0.006, 0.006, 0.05, mat(0x8e949a, { metalness: 0.8, roughness: 0.35 }), 12); dob.position.set(sx * 0.225, 0.11, 0.098); qd.add(dob); }
+      qd.position.set(-0.44, -0.28, ZB + 0.125); S.add(qd);
+      // prensa-cabo no fundo do quadro e eletroduto flexível subindo por trás até a canaleta (alimentação do drive e da fonte)
+      const tubo = (pts, r, m, seg = 60) => { const t = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)), false, 'centripetal'), seg, r, 10), m); t.castShadow = true; S.add(t); return t; };
+      tubo([[-0.655, -0.10, -0.235], [-0.672, -0.04, -0.235], [-0.685, 0.0, -0.235]], 0.0085, mat(0x3a3c40, { roughness: 0.75 }), 12);
+      const passa = cyl(0.016, 0.016, 0.006, mat(0x15161a, { roughness: 0.8 }), 24); passa.position.set(-0.685, 0.003, -0.235); S.add(passa);
+      tubo([[-0.685, 0.0, -0.235], [-0.688, 0.08, -0.246], [-0.688, 0.40, -0.248], [-0.688, 0.62, -0.248], [-0.682, 0.668, -0.246], [-0.664, 0.686, -0.243], [-0.648, 0.688, -0.242]], 0.0085, mat(0x3a3c40, { roughness: 0.75 }), 60);
+      // prateleira de baixo (apoiada nas travessas laterais), com os manuais do drive
+      const shelf = box(1.5, 0.018, 0.60, mat(0xc9ccc7, { roughness: 0.65 })); shelf.position.set(0, PISO + 0.2115, 0.0325); shelf.castShadow = shelf.receiveShadow = true; S.add(shelf);
+      const man = (x, z, w, d, h, y0, col, ry) => { const b = box(w, h, d, mat(col, { roughness: 0.75 })); b.position.set(x, PISO + 0.2205 + y0 + h / 2, z); b.rotation.y = ry; b.castShadow = true; S.add(b); const pg = box(w * 0.99, h * 0.78, d * 0.99, mat(0xf3f1ea, { roughness: 0.9 })); pg.position.copy(b.position); pg.rotation.y = ry; pg.translateX(0.003); S.add(pg); };
+      man(0.36, 0.05, 0.215, 0.30, 0.024, 0, 0x1f3a6e, 0.12); man(0.365, 0.055, 0.21, 0.297, 0.012, 0.024, 0x8a8f95, -0.06);
+    }
+
+    // ------------------------------------------------------------------ fonte 24 Vcc do controle (X5)
+    // O SCA06 precisa de 24 Vcc no conector X5 para a eletrônica de controle [guia de instalação].
+    buildPsu() {
+      const S = this.scene, ZB = -0.26, V = (x, y, z) => new T.Vector3(x, y, z);
+      const zinc = new T.MeshStandardMaterial({ color: 0xc7ccd0, metalness: 0.8, roughness: 0.35 });
+      const rail = box(0.20, 0.035, 0.0075, zinc); rail.position.set(-0.20, 0.47, ZB + 0.004); S.add(rail);
+      const g = new T.Group();
+      const corpo = box(0.045, 0.10, 0.105, mat(0xbfc3c7, { metalness: 0.55, roughness: 0.45 })); corpo.castShadow = true; g.add(corpo);
+      const face = new T.Mesh(new T.PlaneGeometry(0.045, 0.10), new T.MeshStandardMaterial({ map: (() => { const t = canvasTex(180, 400, (c, w, h) => {
+        c.fillStyle = '#e4e6e3'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a2d31'; c.fillRect(0, 0, w, 62); c.fillRect(0, h - 62, w, 62);
+        for (const y of [31, h - 31]) for (let i = 0; i < 3; i++) { c.fillStyle = '#9aa1a8'; c.beginPath(); c.arc(34 + i * 56, y, 13, 0, 7); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 3; c.beginPath(); c.moveTo(24 + i * 56, y); c.lineTo(44 + i * 56, y); c.stroke(); }
+        c.fillStyle = '#111'; c.font = 'bold 26px Arial'; c.textAlign = 'center'; c.fillText('FONTE', w / 2, 118); c.font = 'bold 34px Arial'; c.fillText('24 Vcc', w / 2, 158); c.font = '22px Arial'; c.fillText('2,5 A · 60 W', w / 2, 190);
+        c.font = '18px Arial'; c.fillText('L   N   PE', w / 2, 82); c.fillText('+    −    −', w / 2, h - 72);
+        c.fillStyle = '#555'; for (let i = 0; i < 6; i++) c.fillRect(30, 222 + i * 16, w - 60, 6);
+        c.fillStyle = '#111'; c.font = '18px Arial'; c.fillText('DC OK', w / 2 + 14, 330); }); t.encoding = T.sRGBEncoding; return t; })(), roughness: 0.6 })); face.position.z = 0.0528; g.add(face);
+      this.psuLed = new T.Mesh(new T.CircleGeometry(0.0026, 14), new T.MeshBasicMaterial({ color: 0x22ff44 })); this.psuLed.position.set(-0.008, -0.0312, 0.0532); g.add(this.psuLed);
+      g.position.set(-0.235, 0.47, ZB + 0.0075 + 0.0525); S.add(g);
+      this.addClick(g, 'tab:bench', 'Fonte 24 Vcc do controle (conector X5 do SCA06)');
+      for (const x of [-0.297, -0.142]) { const e = box(0.009, 0.045, 0.036, mat(0x7c8085, { roughness: 0.6 })); e.position.set(x, 0.47, ZB + 0.0075 + 0.018); S.add(e); }
+      for (let i = 0; i < 4; i++) { const f = box(0.008, 0.062, 0.05, mat(i < 2 ? 0x8f9599 : 0x3b6fc4, { roughness: 0.55 })); f.position.set(-0.196 + i * 0.0085, 0.47, ZB + 0.0075 + 0.025); S.add(f); const sc = cyl(0.0019, 0.0019, 0.002, mat(0x9ea3a8, { metalness: 0.8 }), 8); sc.rotation.x = Math.PI / 2; sc.position.set(-0.196 + i * 0.0085, 0.49, ZB + 0.0585); S.add(sc); }
+      const fio = (pts, col, r = 0.0016) => { const t = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'centripetal'), 48, r, 8), mat(col, { roughness: 0.5 })); S.add(t); return t; };
+      // entrada (L, N, PE) descendo da canaleta para os bornes de cima
+      [[-0.2475, 0x1a1a1a], [-0.235, 0x2f6fd0], [-0.2225, 0x3aa14a]].forEach(([x, col], i) => fio([V(x, 0.512, ZB + 0.112), V(x, 0.535, ZB + 0.118), V(x + 0.001, 0.60, ZB + 0.07), V(x + 0.002, 0.648, ZB + 0.036), V(x + 0.002, 0.668, ZB + 0.024), V(x + 0.002, 0.69, ZB + 0.018)], col));
+      // saída +24 V / 0 V: desce pela placa, passa por baixo do drive e sobe até o plugue do X5
+      const Sd = 0.1 / 146, DX = -0.43, DY = 0.38, FZ = -0.058, x5 = V(DX + (75 - 103) * Sd, DY + (249 - 455.5) * Sd, FZ);
+      const plug = box(0.014, 0.011, 0.016, mat(0x2f7d3a, { roughness: 0.5 })); plug.position.set(x5.x, x5.y - 0.002, FZ + 0.006); S.add(plug);
+      for (const sx of [-1, 1]) { const sc = cyl(0.0015, 0.0015, 0.002, mat(0x9ea3a8, { metalness: 0.8 }), 8); sc.rotation.x = Math.PI / 2; sc.position.set(x5.x + sx * 0.0035, x5.y - 0.002, FZ + 0.0142); S.add(sc); }
+      [[-0.2475, 0xc8281e, -0.003], [-0.235, 0x1c3f8f, 0.003]].forEach(([x, col, dx]) => fio([V(x, 0.428, ZB + 0.112), V(x, 0.405, ZB + 0.118), V(x - 0.004, 0.33, ZB + 0.05), V(x - 0.02, 0.20, ZB + 0.012), V(-0.33, 0.176 + dx, ZB + 0.008), V(-0.42, 0.172 + dx, ZB + 0.02), V(x5.x + dx, 0.19, FZ - 0.03), V(x5.x + dx, 0.214, FZ + 0.0), V(x5.x + dx, x5.y - 0.008, FZ + 0.006)], col));
+      for (const x of [-0.30, -0.37]) { const ab = box(0.012, 0.008, 0.006, mat(0x111214, { roughness: 0.7 })); ab.position.set(x, 0.176, ZB + 0.008); S.add(ab); }
+    }
+
+    // ------------------------------------------------------------------ sala do laboratório
+    // O piso aparece sempre. Paredes, teto e o resto da sala só existem para quem está dentro (óculos) e no espelho.
+    buildRoom() {
+      const S = this.scene, PISO = Bench3D.PISO;
+      const pisoTex = canvasTex(1024, 1024, (c, w, h) => { c.fillStyle = '#7e8a8c'; c.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '20,30,35'},${(Math.random() * .05).toFixed(3)})`; c.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2); } c.strokeStyle = 'rgba(40,50,54,.35)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); });
+      pisoTex.encoding = T.sRGBEncoding; pisoTex.wrapS = pisoTex.wrapT = T.RepeatWrapping; pisoTex.repeat.set(5, 5); pisoTex.anisotropy = 8;
+      const piso = new T.Mesh(new T.PlaneGeometry(10, 10), new T.MeshStandardMaterial({ map: pisoTex, roughness: 0.5, metalness: 0.05 })); piso.rotation.x = -Math.PI / 2; piso.position.set(0, PISO, 1.2); piso.receiveShadow = true; S.add(piso);
+      // faixa amarela de segurança no piso, em volta da bancada
+      const fx = mat(0xe8c21a, { roughness: 0.6 }); for (const [w, d, x, z] of [[2.3, 0.05, 0, 1.15], [0.05, 1.75, -1.125, 0.30], [0.05, 1.75, 1.125, 0.30]]) { const f = box(w, 0.002, d, fx); f.position.set(x, PISO + 0.001, z); S.add(f); }
+      const sala = new T.Group(); sala.visible = false; this.sala = sala; S.add(sala);
+      const X0 = -3.2, X1 = 3.2, Z0 = -0.78, Z1 = 4.4, H = 2.95, YC = PISO + H;
+      const parede = new T.MeshStandardMaterial({ color: 0xb4b5ae, roughness: 0.95, side: T.FrontSide });   // a luz da cena é forte (é a da bancada): parede mais escura para não estourar
+      const wall = (w, x, z, ry) => { const p = new T.Mesh(new T.PlaneGeometry(w, H), parede); p.position.set(x, PISO + H / 2, z); p.rotation.y = ry; p.receiveShadow = true; sala.add(p);
+        const rod = box(w, 0.09, 0.014, mat(0x4a4e52, { roughness: 0.7 })); rod.position.set(x, PISO + 0.045, z); rod.rotation.y = ry; rod.translateZ(0.007); sala.add(rod);
+        const fx2 = box(w, 0.9, 0.004, mat(0x8fa0a3, { roughness: 0.9 })); fx2.position.set(x, PISO + 0.54, z); fx2.rotation.y = ry; fx2.translateZ(0.002); sala.add(fx2); };
+      wall(X1 - X0, 0, Z0, 0); wall(X1 - X0, 0, Z1, Math.PI); wall(Z1 - Z0, X0, (Z0 + Z1) / 2, Math.PI / 2); wall(Z1 - Z0, X1, (Z0 + Z1) / 2, -Math.PI / 2);
+      const forro = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#eeeeea'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9cac6'; c.lineWidth = 4; c.strokeRect(0, 0, w, h); for (let i = 0; i < 500; i++) { c.fillStyle = 'rgba(120,120,115,.10)'; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); } });
+      forro.wrapS = forro.wrapT = T.RepeatWrapping; forro.repeat.set((X1 - X0) / 0.625, (Z1 - Z0) / 0.625);
+      const teto = new T.Mesh(new T.PlaneGeometry(X1 - X0, Z1 - Z0), new T.MeshBasicMaterial({ map: forro, color: 0xd9d9d4 }));   // o teto não recebe a luz da bancada (que vem de cima): cor própria teto.rotation.x = Math.PI / 2; teto.position.set(0, YC, (Z0 + Z1) / 2); sala.add(teto);
+      for (const x of [-1.5625, 0.3125, 2.1875]) for (const z of [0.47, 2.345]) { const l = box(0.6, 0.012, 0.6, new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfdfbf2, emissiveIntensity: 1.25, roughness: 0.5 })); l.position.set(x - 0.3125, YC - 0.006, z + 0.15); sala.add(l); const mo = box(0.625, 0.016, 0.625, mat(0xb9bcb8, { metalness: 0.5, roughness: 0.5 })); mo.position.set(x - 0.3125, YC - 0.002, z + 0.15); sala.add(mo); }
+      // porta (parede direita) com batente, puxador e placa de saída
+      const porta = new T.Group(); const bat = mat(0x6d7378, { metalness: 0.4, roughness: 0.5 });
+      const folha = box(0.9, 2.1, 0.04, mat(0xb8b2a4, { roughness: 0.7 })); folha.position.y = 1.05; porta.add(folha);
+      for (const [w, h, x, y] of [[0.06, 2.16, -0.48, 1.08], [0.06, 2.16, 0.48, 1.08], [1.02, 0.06, 0, 2.13]]) { const b = box(w, h, 0.07, bat); b.position.set(x, y, 0); porta.add(b); }
+      const visor = box(0.22, 0.5, 0.045, new T.MeshStandardMaterial({ color: 0x9fb6c4, roughness: 0.15, metalness: 0.3 })); visor.position.set(0.18, 1.5, 0); porta.add(visor);
+      const pux = cyl(0.012, 0.012, 0.14, mat(0xc9cdd1, { metalness: 0.9, roughness: 0.25 }), 12); pux.rotation.z = Math.PI / 2; pux.position.set(-0.33, 1.02, 0.045); porta.add(pux);
+      const saida = new T.Mesh(new T.PlaneGeometry(0.30, 0.11), new T.MeshBasicMaterial({ map: canvasTex(300, 110, (c, w, h) => { c.fillStyle = '#128a3c'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 64px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SAÍDA', w / 2, h / 2 + 4); }) })); saida.position.set(0, 2.30, 0.02); porta.add(saida);
+      porta.position.set(X1 - 0.02, PISO, 3.1); porta.rotation.y = -Math.PI / 2; sala.add(porta);
+      // quadro branco na parede esquerda, com o resumo da aula
+      const qb = new T.Group(); const moldura = box(1.9, 1.15, 0.02, mat(0xb9bec4, { metalness: 0.6, roughness: 0.4 })); qb.add(moldura);
+      const lousa = new T.Mesh(new T.PlaneGeometry(1.84, 1.09), new T.MeshBasicMaterial({ color: 0xe6e6e2, map: (() => { const t = canvasTex(1472, 872, (c, w, h) => { c.fillStyle = '#f7f8f6'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#1b3f8f'; c.font = 'bold 60px Arial'; c.fillText('Servoacionamento em rede EtherNet/IP', 50, 90);
+        c.fillStyle = '#20242a'; c.font = '44px Arial'; const L = ['CLP (scanner)  →  switch  →  SCA06 + ECO5 (adapter)', '', 'Saídas O→T (assembly 150): controle, velocidade,', 'torque e modo de controle', 'Entradas T→O (assembly 100): estado, velocidade,', 'corrente e modo', '', 'Velocidade e torque: P0202 = 6', 'Posição: Função Posicionador, P0202 = 3'];
+        L.forEach((s, i) => c.fillText(s, 60, 180 + i * 62)); c.strokeStyle = '#c8281e'; c.lineWidth = 6; c.strokeRect(46, 596, 880, 150);
+        c.fillStyle = '#128a3c'; c.font = 'bold 44px Arial'; c.fillText('Ângulo positivo = sentido horário (de frente para o eixo)', 60, 820); }); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; })() })); lousa.position.z = 0.011; qb.add(lousa);
+      const calha = box(1.5, 0.02, 0.07, mat(0xb9bec4, { metalness: 0.6, roughness: 0.4 })); calha.position.set(0, -0.59, 0.035); qb.add(calha);
+      qb.position.set(X0 + 0.012, PISO + 1.55, 1.7); qb.rotation.y = Math.PI / 2; sala.add(qb);
+      // tomada industrial na parede do fundo e o cabo do quadro de entrada até ela
+      const tom = box(0.11, 0.14, 0.07, mat(0x2b5fb8, { roughness: 0.5 })); tom.position.set(-1.05, PISO + 1.05, Z0 + 0.035); sala.add(tom);
+      const tomT = cyl(0.04, 0.04, 0.05, mat(0xc8281e, { roughness: 0.5 }), 24); tomT.rotation.x = Math.PI / 2; tomT.position.set(-1.05, PISO + 1.02, Z0 + 0.09); sala.add(tomT);
+      const cabo = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[-1.05, PISO + 1.02, Z0 + 0.12], [-1.05, PISO + 0.90, Z0 + 0.17], [-1.03, PISO + 0.30, Z0 + 0.16], [-0.95, PISO + 0.03, Z0 + 0.20], [-0.72, PISO + 0.016, Z0 + 0.30], [-0.53, PISO + 0.05, -0.30], [-0.50, PISO + 0.30, -0.282], [-0.50, -0.52, -0.278], [-0.50, -0.478, -0.262]].map(p => new T.Vector3(...p)), false, 'centripetal'), 90, 0.008, 10), mat(0x18191b, { roughness: 0.7 })); sala.add(cabo);
+      // extintor ao lado da porta e a marcação dele no piso
+      const ext = new T.Group(); const ec = cyl(0.07, 0.07, 0.42, mat(0xc8281e, { roughness: 0.4, metalness: 0.2 }), 24); ec.position.y = 0.21; ext.add(ec); const et = new T.Mesh(new T.SphereGeometry(0.07, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xc8281e, { roughness: 0.4, metalness: 0.2 })); et.position.y = 0.42; ext.add(et);
+      const ev = cyl(0.016, 0.02, 0.06, mat(0x2a2c30, { metalness: 0.6 }), 12); ev.position.y = 0.51; ext.add(ev); const em = box(0.02, 0.012, 0.11, mat(0x1a1b1d)); em.position.set(0, 0.545, 0.03); ext.add(em);
+      ext.position.set(X1 - 0.16, PISO, 2.3); sala.add(ext);
+      const marc = box(0.36, 0.002, 0.36, mat(0xc8281e, { roughness: 0.6 })); marc.position.set(X1 - 0.19, PISO + 0.001, 2.3); sala.add(marc);
+    }
+    // a sala só aparece para quem está dentro; a névoa da tela do PC esconderia as paredes
+    showRoom(on) { if (this.sala) this.sala.visible = !!on; if (this.scene.fog) { this.scene.fog.near = on ? 6 : 2.2; this.scene.fog.far = on ? 16 : 5; } this.scene.background.setHex(on ? 0xb4b5ae : 0x2b3238); if (this.scene.fog) this.scene.fog.color.setHex(on ? 0xb4b5ae : 0x2b3238); }
+
+    // ------------------------------------------------------------------ servomotor por dentro
+    // Recurso de aula: a carcaça fica translúcida e aparecem o estator com as bobinas, o rotor com os ímãs
+    // permanentes (8 polos, alternando N e S), os rolamentos e o resolver na traseira. O rotor acompanha o disco.
+    buildMotorInside(m) {
+      this.motorShell = []; m.traverse(o => { if (o.isMesh) this.motorShell.push(o); });
+      const inn = new T.Group(); inn.visible = false; this.motorInside = inn; m.add(inn);
+      const rx = (o) => { o.rotation.x = Math.PI / 2; return o; };
+      const lam = canvasTex(64, 256, (c, w, h) => { for (let y = 0; y < h; y += 4) { c.fillStyle = y % 8 ? '#6d747b' : '#8a9199'; c.fillRect(0, y, w, 4); } }); lam.wrapS = lam.wrapT = T.RepeatWrapping; lam.repeat.set(1, 6);
+      const est = rx(new T.Mesh(new T.CylinderGeometry(0.0475, 0.0475, 0.096, 48, 1, true), new T.MeshStandardMaterial({ map: lam, metalness: 0.7, roughness: 0.45, side: T.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false }))); est.position.z = -0.098; inn.add(est);
+      // dentes e bobinas do estator: 12 ranhuras, cobre esmaltado nas cabeças de bobina
+      const cobre = new T.MeshStandardMaterial({ color: 0xc66a2c, metalness: 0.75, roughness: 0.35 });
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = 0.0385;
+        const d = box(0.011, 0.017, 0.094, new T.MeshStandardMaterial({ color: 0x8a9199, metalness: 0.7, roughness: 0.45 })); d.position.set(Math.cos(a) * r, Math.sin(a) * r, -0.098); d.rotation.z = a + Math.PI / 2; inn.add(d); }
+      for (const z of [-0.043, -0.153]) { const cab = new T.Mesh(new T.TorusGeometry(0.0385, 0.0085, 12, 48), cobre); cab.position.z = z; inn.add(cab); }
+      // rotor: eixo, pacote de aço e 8 ímãs colados (N vermelho, S azul)
+      const rot = new T.Group(); this.motorRotor = rot; inn.add(rot);
+      const aco = new T.MeshStandardMaterial({ color: 0xdfe3e7, metalness: 0.95, roughness: 0.2 });
+      const eixo = rx(cyl(0.007, 0.007, 0.215, aco, 24)); eixo.position.z = -0.0905; rot.add(eixo);
+      const pac = rx(cyl(0.0215, 0.0215, 0.09, new T.MeshStandardMaterial({ color: 0x70777e, metalness: 0.8, roughness: 0.4 }), 32)); pac.position.z = -0.098; rot.add(pac);
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, n = i % 2 === 0;
+        const im = new T.Mesh(new T.CylinderGeometry(0.0268, 0.0268, 0.088, 10, 1, false, a + 0.04, Math.PI / 4 - 0.08), new T.MeshStandardMaterial({ color: n ? 0xc8281e : 0x1f5fc0, metalness: 0.5, roughness: 0.35 })); rx(im); im.position.z = -0.098; rot.add(im); }
+      // marca no rotor (para ver a posição) e pista dos rolamentos
+      const marca = box(0.004, 0.003, 0.09, mat(0xffffff)); marca.position.set(0, 0.0272, -0.098); rot.add(marca);
+      for (const z of [-0.032, -0.166]) { const ext = rx(new T.Mesh(new T.CylinderGeometry(0.019, 0.019, 0.012, 32, 1, true), new T.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.95, roughness: 0.2, side: T.DoubleSide }))); ext.position.z = z; inn.add(ext);
+        const inte = rx(cyl(0.0105, 0.0105, 0.012, aco, 24)); inte.position.z = z; rot.add(inte);
+        for (let k = 0; k < 8; k++) { const e = new T.Mesh(new T.SphereGeometry(0.0036, 10, 8), aco); e.position.set(Math.cos(k * Math.PI / 4) * 0.0148, Math.sin(k * Math.PI / 4) * 0.0148, z); rot.add(e); } }
+      // resolver na traseira: estator bobinado fixo e rotor de perfil elíptico preso ao eixo
+      const resE = rx(new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.014, 36, 1, true), new T.MeshStandardMaterial({ color: 0x3a3d41, metalness: 0.6, roughness: 0.5, side: T.DoubleSide }))); resE.position.z = -0.192; inn.add(resE);
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; const b = box(0.008, 0.006, 0.016, cobre); b.position.set(Math.cos(a) * 0.0245, Math.sin(a) * 0.0245, -0.192); b.rotation.z = a + Math.PI / 2; inn.add(b); }
+      const resR = rx(cyl(0.0185, 0.0185, 0.012, new T.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.8, roughness: 0.35 }), 36)); resR.scale.x = 0.78; resR.position.z = -0.192; rot.add(resR);
+      inn.traverse(o => { if (o.isMesh) { o.userData.inside = true; } });
+    }
+    setMotorOpen(on) {
+      on = !!on; if (!this.motorInside || this.motorOpen === on) return; this.motorOpen = on; this.motorInside.visible = on;
+      this.motorShell.forEach((o) => { (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => {
+        if (mt.userData.op0 === undefined) { mt.userData.op0 = mt.opacity; mt.userData.tr0 = mt.transparent; mt.userData.dw0 = mt.depthWrite; }
+        mt.transparent = on ? true : mt.userData.tr0; mt.opacity = on ? 0.13 : mt.userData.op0; mt.depthWrite = on ? false : mt.userData.dw0; mt.needsUpdate = true; });
+        o.castShadow = !on; o.renderOrder = on ? 4 : 0; });
+    }
+
     // ------------------------------------------------------------------ atualização
     update(v) {
       this.v = v;
@@ -2064,11 +2384,11 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
     // ------------------------------------------------------------------ câmera / entrada
     view(name) {
       const V = {
-        geral: { target: [0, 0.30, -0.05], r: 1.75, th: 0.18, ph: 1.28 },
+        geral: { target: [0, 0.37, -0.05], r: 2.05, th: 0.18, ph: 1.30 },
         drive: { target: [-0.43, 0.37, -0.06], r: 0.55, th: 0.08, ph: 1.50 },
         disco: { target: this.rigPt(0.10, 0.20, 0.03).toArray(), r: 0.62, th: this.rigXf().th, ph: 1.45 },
         motor: { target: this.rigPt(0.10, 0.19, -0.09).toArray(), r: 0.72, th: this.rigXf().th + 1.05, ph: 1.22 },
-        rede: { target: [-0.1, 0.52, -0.12], r: 0.95, th: 0.05, ph: 1.35 },
+        rede: { target: [0.24, 0.43, -0.12], r: 0.80, th: 0.05, ph: 1.42 },
       }[name]; if (!V) return;
       this.anim = { from: { ...this.orbit, target: this.orbit.target.clone() }, to: { target: new T.Vector3(...V.target), r: V.r, th: V.th, ph: V.ph }, t0: performance.now() };
     }
@@ -2127,32 +2447,72 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
       this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     }
     loop() {
+      if (this.parado) return;
       requestAnimationFrame(this.loop);
-      if (this.anim) {
-        const k = Math.min(1, (performance.now() - this.anim.t0) / 700), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, A = this.anim.from, B = this.anim.to;
-        this.orbit.target.lerpVectors(A.target, B.target, e); this.orbit.r = A.r + (B.r - A.r) * e; this.orbit.th = A.th + (B.th - A.th) * e; this.orbit.ph = A.ph + (B.ph - A.ph) * e;
-        if (k >= 1) this.anim = null;
+      const now = performance.now(); this.step(Math.min(0.1, (now - (this.tLoop || now)) / 1000), now); this.tLoop = now;
+    }
+    step(dt, now) {
+      if (this.esp) {                                   // espelho: a câmera do PC persegue a cabeça de quem está de óculos
+        const k = Math.min(1, dt * 14); this.camera.position.lerp(this.esp.p, k); this.camera.quaternion.slerp(this.esp.q, k);
+        if (Math.abs(this.camera.fov - this.esp.fov) > 0.5) { this.camera.fov = this.esp.fov; this.camera.updateProjectionMatrix(); }
+      } else if (!this.vr) {
+        if (this.anim) {
+          const k = Math.min(1, (now - this.anim.t0) / 700), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, A = this.anim.from, B = this.anim.to;
+          this.orbit.target.lerpVectors(A.target, B.target, e); this.orbit.r = A.r + (B.r - A.r) * e; this.orbit.th = A.th + (B.th - A.th) * e; this.orbit.ph = A.ph + (B.ph - A.ph) * e;
+          if (k >= 1) this.anim = null;
+        }
+        const o = this.orbit;
+        this.camera.position.set(o.target.x + o.r * Math.sin(o.ph) * Math.sin(o.th), o.target.y + o.r * Math.cos(o.ph), o.target.z + o.r * Math.sin(o.ph) * Math.cos(o.th));
+        this.camera.lookAt(o.target);
       }
-      const o = this.orbit;
-      this.camera.position.set(o.target.x + o.r * Math.sin(o.ph) * Math.sin(o.th), o.target.y + o.r * Math.cos(o.ph), o.target.z + o.r * Math.sin(o.ph) * Math.cos(o.th));
-      this.camera.lookAt(o.target);
       if (this.targetAngle != null) {
         // dados chegam a ~30 Hz: extrapola com a velocidade física e corrige suavemente
-        const now = performance.now(), dtF = Math.min(0.1, (now - (this.tFrame || now)) / 1000); this.tFrame = now;
+        const dtF = Math.min(0.1, dt);
         const w = (this.targetRpm || 0) * 6;                                   // °/s
-        const goal = this.targetAngle + w * (now - this.tUpdate) / 1000;
+        const goal = this.targetAngle + w * (performance.now() - this.tUpdate) / 1000;
         this.angleShown += w * dtF;
         let d = goal - this.angleShown; d = ((d % 360) + 540) % 360 - 180;
         this.angleShown += Math.abs(d) > 90 ? d : d * 0.25;
         this.disc.rotation.z = -this.angleShown * Math.PI / 180;
+        if (this.motorRotor) this.motorRotor.rotation.z = this.disc.rotation.z;
         // borrão de movimento proporcional à velocidade (o olho/câmera não acompanha acima de ~60 rpm)
         const k = Math.min(1, Math.max(0, (Math.abs(this.targetRpm || 0) - 45) / 160));
         this.blurMat.opacity = k; this.weightMat.opacity = this.nutMat.opacity = 1 - k; this.weightMat.depthWrite = this.nutMat.depthWrite = k < 0.5;
       }
-      this.renderer.render(this.scene, this.camera);
+      if (this.fanRotor && this.v && this.v.bench.power) this.fanRotor.rotation.y += dt * 38;        // ventilador do drive (gira com a potência ligada)
+      if (this.vr) this.vr.quadro(dt, now); else this.renderer.render(this.scene, this.camera);
+    }
+
+    // ------------------------------------------------------------------ realidade virtual e espelho do óculos
+    // O que a página do celular (vr.js) e a janela do espelho (tela-vr.js) usam desta cena.
+    cenaVR() {
+      const self = this, PISO = Bench3D.PISO;
+      return {
+        pronto: () => true,
+        parar(sim) { self.parado = !!sim; if (!sim) { self.tLoop = 0; requestAnimationFrame(self.loop); } },   // só os testes param o laço
+        desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) self.step(ms / 1000, performance.now()); },
+        camPose() { self.camera.updateMatrixWorld(); return { p: self.camera.position.toArray(), q: self.camera.quaternion.toArray(), fov: self.camera.fov }; },
+        // planta da sala: [x, z, altura acima do piso] em metros  →  ponto da cena
+        get tres() { return { THREE: T, cena: self.scene, renderer: self.renderer, mundo: self.scene, paraThree: (a) => new T.Vector3(a[0], PISO + (a[2] || 0), a[1]), deThree: (v) => [v.x, v.z, v.y - PISO] }; },
+        espelho(pose) {
+          if (!pose) { if (self.esp) { self.esp = null; self.camera.fov = 38; self.showRoom(false); self.resize(); } return; }
+          const novo = !self.esp;
+          self.esp = { p: new T.Vector3().fromArray(pose.p), q: new T.Quaternion().fromArray(pose.q).normalize(), fov: Math.min(80, pose.fov || 70) };
+          if (novo) { self.showRoom(true); self.anim = null; self.camera.position.copy(self.esp.p); self.camera.quaternion.copy(self.esp.q); }
+        },
+        motorAberto(on) { self.setMotorOpen(on); }, get aberto() { return !!self.motorOpen; },
+        bancada(q) { if (q && isFinite(q.x) && isFinite(q.z) && isFinite(q.th)) self.setRig(q, false); }, get rig() { return self.rigXf().q; },
+        // onde ficam as coisas (metros da cena), para os pontos de observação, as etiquetas e os alvos do olhar
+        geo() {
+          const w = (o) => o.getWorldPosition(new T.Vector3()).toArray();
+          return { PISO, drive: w(self.drive), hmi: [-0.43 + (87 - 103) * 0.1 / 146, 0.38 + (249 - 390) * 0.1 / 146, -0.056], motor: w(self.motor), disco: w(self.disc), botoeira: w(self.estop), stop: w(self.stopBtn),
+            disjuntor: [-0.60, 0.55, -0.18], cabo: self.cablePlugPos.toArray(), sinaleiro: [0.56, 0.78, -0.26], clp: [0.40, 0.47, -0.165], switch: [0.12, 0.47, -0.165], fonte: [-0.235, 0.47, -0.15], dispTex: self.dispTex };
+        },
+      };
     }
   }
 
+  Bench3D.PISO = -0.86;                        // altura do piso da sala: o tampo da bancada (y = 0) fica a 86 cm do chão
   global.Bench3D = Bench3D; global.drawSeven = drawSeven;
 })(typeof window !== 'undefined' ? window : this);
 
@@ -2503,7 +2863,9 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
       $('#indSrc').textContent = m.info.backend ? 'servidor Node · rede real' : 'demonstração no navegador';
       return;
     }
+    if (m.t === 'v') { vrTela.poses(m.poses); return; }          // poses de quem está de óculos (espelho)
     if (m.t === 'view') {
+      vrTela.interage(m.vrInterage);
       Object.assign(S.P, m.params); S.v = m.v; S.sc = m.scanner; S.conns = m.conns; S.deviceIp = m.deviceIp; S.stats = m.stats;
       if (m.logs && m.logs.length) addLogs(m.logs);
       bench && bench.update(m.v);
@@ -2525,7 +2887,7 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
     });
   } catch (e) { $('#stage').insertAdjacentHTML('beforeend', `<p style="color:#fff;padding:60px 20px">WebGL indisponível: ${e.message}</p>`); }
   window.__bench = bench;   // acesso pelo console (F12) para aulas e gravação de vídeo
-  $$('.views button[data-view]').forEach(b => b.onclick = () => bench && bench.view(b.dataset.view));
+  $$('.views button[data-view]').forEach(b => b.onclick = () => { vrTela.sairDoEspelho(); bench && bench.view(b.dataset.view); });
   $$('.views button[data-rot]').forEach(b => b.onclick = () => bench && bench.rotateRig(+b.dataset.rot));
   $$('.views button[data-rig]').forEach(b => b.onclick = () => bench && bench.resetRig());
 
@@ -2961,6 +3323,35 @@ body.arrastando canvas, body.arrastando iframe { pointer-events: none; }
     if (S.tab === 'bench') renderBench(v);
     runMissions();
   }
+
+  // ------------------------------------------------------------------ realidade virtual
+  // Janela do QR Code, espelho do óculos e a caixa "O que o óculos pode fazer". Só existe com o servidor
+  // (na demonstração de arquivo único o botão some). O espelho repete o que a pessoa ligou lá dentro:
+  // "motor aberto" vai no nome do ponto, que o servidor guarda junto com a pose.
+  const vrTela = { poses() { }, interage() { }, sairDoEspelho() { } };
+  (function ligarRealidadeVirtual() {
+    const semServidor = location.protocol === 'file:' || window.FORCE_DEMO;
+    if (semServidor || !bench) { for (const id of ['#btVR', '#btEspelho']) { const e = $(id); if (e) e.hidden = true; } return; }
+    const cena = bench.cenaVR(), MOTOR = / · motor aberto$/; let lista = [], vr = null;
+    const acompanhar = () => { if (!vr || !vr.espelhando() || !lista.length) return; const p = lista.find((x) => x.id === $('#espQual').value) || lista[0]; cena.motorAberto(MOTOR.test(p.ponto)); };
+    import('./tela-vr.js').then(({ ligarVR }) => {
+      vr = ligarVR({
+        cena: { espelho(p) { cena.espelho(p ? Object.assign({}, p, { ponto: String(p.ponto || '').replace(MOTOR, '') }) : null); } },
+        chave: 'sca06', aoEspelhar: (on) => { if (on) setTimeout(acompanhar, 0); else cena.motorAberto(false); },
+      });
+      vrTela.poses = (l) => { lista = Array.isArray(l) ? l : []; vr.poses(lista); acompanhar(); };
+      vrTela.sairDoEspelho = () => vr.sairDoEspelho();
+      vrTela.poses(lista);
+    }).catch((e) => { $('#btVR').hidden = true; console.warn('Realidade virtual indisponível:', e.message); });
+    vrTela.poses = (l) => { lista = Array.isArray(l) ? l : []; };
+    const caixa = $('#vrInterage');
+    caixa.addEventListener('change', () => req({ t: 'vr', interage: caixa.checked }).catch(() => { }));
+    vrTela.interage = (v) => { if (v !== undefined && document.activeElement !== caixa) caixa.checked = v !== false; };
+    // onde o motor está na mesa (cada navegador guarda o seu): o óculos mostra igual ao desta tela
+    const mandaBancada = () => req({ t: 'rig', q: bench.rigXf().q }).catch(() => { });
+    bench.onRig = mandaBancada;
+    try { if (localStorage.getItem('sca06-rig')) setTimeout(mandaBancada, 1500); } catch (_) { /* sem armazenamento */ }
+  })();
 
   S.tab = 'scanner';
   backendPronto = connectBackend().then(b => { backend = b; return b; });

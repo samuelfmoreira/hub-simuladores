@@ -59,7 +59,9 @@
       $('#indSrc').textContent = m.info.backend ? 'servidor Node · rede real' : 'demonstração no navegador';
       return;
     }
+    if (m.t === 'v') { vrTela.poses(m.poses); return; }          // poses de quem está de óculos (espelho)
     if (m.t === 'view') {
+      vrTela.interage(m.vrInterage);
       Object.assign(S.P, m.params); S.v = m.v; S.sc = m.scanner; S.conns = m.conns; S.deviceIp = m.deviceIp; S.stats = m.stats;
       if (m.logs && m.logs.length) addLogs(m.logs);
       bench && bench.update(m.v);
@@ -81,7 +83,7 @@
     });
   } catch (e) { $('#stage').insertAdjacentHTML('beforeend', `<p style="color:#fff;padding:60px 20px">WebGL indisponível: ${e.message}</p>`); }
   window.__bench = bench;   // acesso pelo console (F12) para aulas e gravação de vídeo
-  $$('.views button[data-view]').forEach(b => b.onclick = () => bench && bench.view(b.dataset.view));
+  $$('.views button[data-view]').forEach(b => b.onclick = () => { vrTela.sairDoEspelho(); bench && bench.view(b.dataset.view); });
   $$('.views button[data-rot]').forEach(b => b.onclick = () => bench && bench.rotateRig(+b.dataset.rot));
   $$('.views button[data-rig]').forEach(b => b.onclick = () => bench && bench.resetRig());
 
@@ -517,6 +519,35 @@
     if (S.tab === 'bench') renderBench(v);
     runMissions();
   }
+
+  // ------------------------------------------------------------------ realidade virtual
+  // Janela do QR Code, espelho do óculos e a caixa "O que o óculos pode fazer". Só existe com o servidor
+  // (na demonstração de arquivo único o botão some). O espelho repete o que a pessoa ligou lá dentro:
+  // "motor aberto" vai no nome do ponto, que o servidor guarda junto com a pose.
+  const vrTela = { poses() { }, interage() { }, sairDoEspelho() { } };
+  (function ligarRealidadeVirtual() {
+    const semServidor = location.protocol === 'file:' || window.FORCE_DEMO;
+    if (semServidor || !bench) { for (const id of ['#btVR', '#btEspelho']) { const e = $(id); if (e) e.hidden = true; } return; }
+    const cena = bench.cenaVR(), MOTOR = / · motor aberto$/; let lista = [], vr = null;
+    const acompanhar = () => { if (!vr || !vr.espelhando() || !lista.length) return; const p = lista.find((x) => x.id === $('#espQual').value) || lista[0]; cena.motorAberto(MOTOR.test(p.ponto)); };
+    import('./tela-vr.js').then(({ ligarVR }) => {
+      vr = ligarVR({
+        cena: { espelho(p) { cena.espelho(p ? Object.assign({}, p, { ponto: String(p.ponto || '').replace(MOTOR, '') }) : null); } },
+        chave: 'sca06', aoEspelhar: (on) => { if (on) setTimeout(acompanhar, 0); else cena.motorAberto(false); },
+      });
+      vrTela.poses = (l) => { lista = Array.isArray(l) ? l : []; vr.poses(lista); acompanhar(); };
+      vrTela.sairDoEspelho = () => vr.sairDoEspelho();
+      vrTela.poses(lista);
+    }).catch((e) => { $('#btVR').hidden = true; console.warn('Realidade virtual indisponível:', e.message); });
+    vrTela.poses = (l) => { lista = Array.isArray(l) ? l : []; };
+    const caixa = $('#vrInterage');
+    caixa.addEventListener('change', () => req({ t: 'vr', interage: caixa.checked }).catch(() => { }));
+    vrTela.interage = (v) => { if (v !== undefined && document.activeElement !== caixa) caixa.checked = v !== false; };
+    // onde o motor está na mesa (cada navegador guarda o seu): o óculos mostra igual ao desta tela
+    const mandaBancada = () => req({ t: 'rig', q: bench.rigXf().q }).catch(() => { });
+    bench.onRig = mandaBancada;
+    try { if (localStorage.getItem('sca06-rig')) setTimeout(mandaBancada, 1500); } catch (_) { /* sem armazenamento */ }
+  })();
 
   S.tab = 'scanner';
   backendPronto = connectBackend().then(b => { backend = b; return b; });

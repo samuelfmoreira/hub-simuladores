@@ -1064,6 +1064,7 @@
     if (n === 40) S.acc = 0;
     renderDynamic(dtReal);
     if (S.view3d && window.View3D) window.View3D.update(S.lastSnap || E.snapshot(), E, dtReal);
+    if (window.TelaVR) window.TelaVR.quadro(now);          // realidade virtual: publica o retrato para o celular (20 por segundo)
     if (window.LiveChart) window.LiveChart.draw();
     if (window.Meter) window.Meter.frame();
     requestAnimationFrame(tick);
@@ -1124,7 +1125,9 @@
     if (window.Guide && S.tab === 'guia') window.Guide.render();
     toast(`Bancada alimentada em ${window.SimEngine.REDES[r].nome}. ${r === '220/127' ? 'Feche o motor em triângulo e ajuste Motor Current em 90 %.' : 'Feche o motor em estrela e ajuste Motor Current em 52 %.'}`, 'ok');
   }
-  window.APP_API = { wireMid: id => { const w = S.engine.wires.find(x => x.id === id); return w ? wireGeom(w).mid : null; }, nearestJack: (p, r) => nearestJack(p, r), info: () => ({ aluno: $('#aluno').textContent, ex: S.ex ? S.ex.titulo : '', rede: window.SimEngine.REDES[rede()].nome, t: S.engine.t }), showPainel: () => { if (S.tab !== 'painel') showTab('painel'); }, rede, tk, jackPos: id => jackPos(id), clientToScene: (x, y) => clientToScene(x, y), engine: () => S.engine, toast: (m, k) => toast(m, k), openInfo: (id, ev) => openInfo(id, ev), is3D: () => !!S.view3d, svg: () => S.svg };
+  window.APP_API = { wireMid: id => { const w = S.engine.wires.find(x => x.id === id); return w ? wireGeom(w).mid : null; }, nearestJack: (p, r) => nearestJack(p, r), info: () => ({ aluno: $('#aluno').textContent, ex: S.ex ? S.ex.titulo : '', rede: window.SimEngine.REDES[rede()].nome, t: S.engine.t }), showPainel: () => { if (S.tab !== 'painel') showTab('painel'); }, rede, tk, jackPos: id => jackPos(id), clientToScene: (x, y) => clientToScene(x, y), engine: () => S.engine, toast: (m, k) => toast(m, k), openInfo: (id, ev) => openInfo(id, ev), is3D: () => !!S.view3d, svg: () => S.svg,
+    /* realidade virtual (js/tela-vr-ssw.js): o retrato da simulação, a posição dos módulos e a troca para a vista 3D */
+    snap: () => S.lastSnap || S.engine.snapshot(), ver3D: on => { if (!!on !== !!S.view3d) setView3D(!!on); }, layout: id => modLayout(MOD[id]), kit: K, exercicio: () => (S.ex ? S.ex.titulo : '') };
 
   /* ================================================================
      Exercícios / sidebar
@@ -1512,7 +1515,7 @@
   /* ================================================================
      Boot
      ================================================================ */
-  const APP_VERSION = '3.3.1.1';
+  const APP_VERSION = '3.4.0';
   async function checkVersion() {
     $('#app-ver').textContent = 'v' + APP_VERSION + (OFFLINE ? ' · offline' : '');
     if (OFFLINE) {

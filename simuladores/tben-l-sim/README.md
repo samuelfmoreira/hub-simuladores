@@ -4,6 +4,14 @@ Simulador de um remoto IO-Link de 8 portas no estilo Turck TBEN-L, que fala **PR
 
 Não é um produto Turck nem usa o GSDML da Turck: o device tem identidade própria (TBEN-L-SIM), com o mesmo tipo de organização por portas.
 
+## Novidades da versão 0.4.0
+
+- **Célula 3D nova, mais realista, com a mesma estrutura:** galpão com piso pintado, fechadora de caixas na entrada, esteira de rolos motorizados com os rolos girando, empurrador pneumático com guias e terminal de válvulas, elevador com motorredutor (o motor de indução do professor, convertido do STEP) e inversor com visor, painel de operação com Partir, Parar, Rearmar e Emergência, painel elétrico com o cabo de rede até o TBEN-L, e o TBEN-L com as medidas do datasheet (60,4 x 230,5 x 38,8 mm). As posições e alturas continuam as do núcleo.
+- **Sinais IO-Link:** os oito cabos das portas acendem na cor do estado de cada porta.
+- **Realidade virtual no celular** (óculos tipo VR Box): botão **Realidade virtual** com QR Code, espelho do óculos na tela do PC e, pelo olhar, o painel de operação, a chave da fechadora e os cabos das portas do TBEN-L. A página do celular sai por HTTPS na porta da tela + 5000 (`SIM_VR_PORT`; `SIM_SEM_VR=1` desliga). Veja a seção "Realidade virtual no celular" do `GUIA.md`.
+- **Tela em módulos:** `public/js/cena3d.js` (a cena, usada pelo PC e pelo celular), `public/js/app.js` (painel e comandos), `public/js/vr.js` (celular). O three.js agora vai junto em `public/vendor/three` (versão 0.188), sem depender do `npm install`.
+- Testes novos: `npm run test:vr` (rede da realidade virtual) e `python3 -u tools/teste-vr.py <pasta>` (navegador: PC + celular emulado).
+
 ## Arquitetura
 
 ```

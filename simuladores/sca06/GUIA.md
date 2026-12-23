@@ -1091,6 +1091,133 @@ Valores conferidos no simulador, com o CLP de demonstração (o mesmo programa):
 | Comportamento estranho, valores "brigando" | outro programa na MainTask escrevendo nas mesmas palavras | deixe só o PRG_IHM_Servo na MainTask |
 | "Já existe outra conexão de I/O" no CLP de demonstração | a aba Mestre ou o CODESYS está conectado | feche a outra conexão |
 
+## Realidade virtual no celular
+
+Com um celular e um óculos de encaixar (tipo VR Box), o aluno entra no laboratório e fica diante da bancada: vê o drive, o servomotor e o disco girando ao vivo, igual à tela do PC. Diante do drive, ele usa **pelo olhar** a HMI do SCA06, a emergência, a botoeira STOP, o disjuntor e o cabo de rede.
+
+O treino continua o mesmo: parametrizar pelo assistente, ligar o CODESYS e programar se fazem na tela do PC. A realidade virtual é mais um jeito de ver e de operar a bancada.
+
+### O que precisa
+
+- Celular com giroscópio (Android ou iPhone) no **mesmo Wi-Fi** do PC.
+- Óculos de encaixar o celular (VR Box, Cardboard e parecidos).
+- Controle Bluetooth é opcional. Sem ele, tudo se faz pelo olhar.
+
+### Como entrar
+
+1. Na barra de cima da bancada 3D, clique em **Realidade virtual**. Abre uma janela com um QR Code.
+2. Escolha como a pessoa vai comandar: **Pelo olhar** (sem controle) ou **Pelo controle**.
+3. Aponte a câmera do celular para o QR Code e abra o endereço.
+4. O celular avisa que "a conexão não é particular". É esperado. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e depois **visitar este site**.
+5. Toque em **Entrar com o óculos**, deite o celular e encaixe no óculos. No iPhone, permita "Movimento e orientação" quando ele perguntar.
+
+![Janela do QR Code na tela do PC](guia/vr-janela-qr.webp)
+
+![Tela de preparo no celular](guia/vr-preparo.webp)
+
+![A bancada em dois olhos, pronta para o óculos](guia/vr-dois-olhos.webp)
+
+### Menu do olhar (sem controle)
+
+Olhe para os seus pés: aparece um menu com seis botões. Fique olhando um botão por 1 segundo para escolher. Levante a cabeça e o menu some.
+
+| Botão | O que faz |
+|---|---|
+| Próximo ponto | leva ao próximo ponto de observação |
+| Painel | liga e oculta o painel de informações (estado do drive, velocidade, ângulo do disco, corrente, modo e rede) |
+| Andar / Parar | o corpo anda para onde você olha, até escolher Parar |
+| Recentrar | põe a bancada de novo à sua frente |
+| Etiquetas | liga e oculta as etiquetas sobre o drive, o motor, o disco e a rede |
+| Motor | abre o servomotor: a carcaça fica translúcida e aparecem os ímãs do rotor, as bobinas do estator, os rolamentos e o resolver |
+
+![Menu do olhar](guia/vr-menu.webp)
+
+![Servomotor aberto: ímãs do rotor, bobinas e resolver](guia/vr-motor-aberto.webp)
+
+### Comando pelo controle Bluetooth
+
+| No controle | O que faz |
+|---|---|
+| Joystick para frente e para trás | anda na direção do olhar |
+| Joystick para os lados | gira o corpo 30° por toque |
+| Gatilho | corre |
+| Botão A | próximo ponto |
+| Botão B | painel de informações |
+| Botão C | aciona na hora o que está na mira (uma tecla da HMI ou uma chave da bancada) |
+| Botão D | recentrar |
+
+Se o controle manda letras em vez de botões, marque **Meu controle manda letras** nos ajustes da tela de preparo.
+
+### Operar a bancada de óculos
+
+1. Vá ao ponto **Drive SCA06: HMI e comandos**. À esquerda aparece o **painel de comando do óculos**. Em frente fica o drive de verdade, que não aciona nada.
+2. Vire a cabeça para o painel e ponha a mira (o anel branco) sobre um botão. Ele fica verde e um anel começa a fechar.
+3. Fique olhando por **1 segundo**: o botão aciona. Você vê o efeito na bancada à sua frente (o cogumelo afunda, a alavanca do disjuntor desce, o cabo sai da porta).
+4. As teclas **▲** e **▼** continuam valendo enquanto você olha, como segurar a tecla no drive.
+5. Para voltar uma chave ao normal (soltar a emergência, religar o disjuntor, recolocar o cabo), meio segundo de olhar basta.
+
+| No painel de comando | O que faz no simulador |
+|---|---|
+| Visor de 6 dígitos e LEDs | o mesmo visor da HMI do SCA06, ampliado |
+| ▲ ▼ P ◄ | as quatro teclas da HMI: navegar, entrar no parâmetro, gravar e escolher o dígito |
+| RESET | reinicializa o controle do drive, como a tecla Reset |
+| Emergência (STO) | aciona e solta o botão de emergência |
+| STOP (DI1) | aciona e solta a botoeira STOP |
+| Disjuntor | desliga e liga a potência do drive |
+| Cabo de rede | tira e recoloca o cabo Ethernet da porta XA171 |
+
+Todo o resto fica só na tela do PC: aba Parâmetros, assistente, Mestre, IHM, Missões, peso, cames e o acessório ECO5.
+
+**Para desligar a interação:** na janela do QR Code, desmarque a caixa em **O que o óculos pode fazer**. O painel continua aparecendo, só para leitura, e a tela de preparo do celular passa a dizer "Você só observa". Marcar de novo devolve o comando.
+
+![No ponto do drive: o painel de comando à esquerda e o SCA06 em frente](guia/vr-drive.webp)
+
+![Emergência acionada pelo olhar: o botão fica marcado e o drive entra em STO](guia/vr-emergencia.webp)
+
+### Pontos de observação
+
+| Nº | Ponto | O que se vê |
+|---|---|---|
+| 1 | Frente da bancada, vista geral | a bancada inteira, a 1,7 m |
+| 2 | Drive SCA06: HMI e comandos | o SCA06 de perto, a fonte 24 Vcc, o disjuntor e o painel de comando do óculos |
+| 3 | Disco graduado e ponteiro | o disco de frente, para ler o ângulo no ponteiro vermelho |
+| 4 | Servomotor, de lado | o corpo do servomotor, os dois conectores e os cabos |
+| 5 | Rede: switch e CLP | o switch, o CLP e os cabos de rede até a canaleta |
+| 6 | Do alto, sobre a bancada | a bancada vista de cima |
+| 7 | Do fundo da sala | a sala inteira, com o quadro branco |
+
+Perto da bancada os olhos ficam mais baixos (1,3 a 1,5 m do chão), como quem se debruça para olhar: os equipamentos estão entre 1,0 e 1,4 m.
+
+### Espelho do óculos na tela do PC
+
+Com alguém de óculos, aparece na barra da bancada o botão **Ver o que o óculos vê**. A tela do PC passa a mostrar o que a pessoa está vendo, em tempo real, para a turma acompanhar pelo projetor. Se ela abrir o servomotor, ele abre no espelho também. **Sair do espelho** devolve a câmera para onde estava.
+
+Se você mover ou girar o motor na mesa pela tela do PC, ele muda de lugar no óculos também.
+
+![Espelho do óculos na tela do PC](guia/vr-espelho.webp)
+
+### Problemas comuns
+
+| O que acontece | O que fazer |
+|---|---|
+| O celular não abre o endereço | confira se está no mesmo Wi-Fi do PC; escolha outro endereço na lista da janela; libere a porta **8060** no firewall (no HUB, pelo botão **Configurar a rede**, que precisa ser clicado de novo uma vez depois desta versão; fora dele, pelo `instalar.bat`). Possível causa: a rede da escola isola os aparelhos entre si. Nesse caso, use um roteador próprio |
+| Abre, mas a imagem não acompanha a cabeça | a página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita "Movimento e orientação" |
+| Aparece "a conexão não é particular" | é esperado. Avançado e Continuar (iPhone: Mostrar detalhes e visitar este site) |
+| Vejo duas imagens que não fecham | na tela de preparo, Ajustes: distância entre as lentes |
+| Olho o botão e nada acontece | confira na janela do QR Code se a caixa **O que o óculos pode fazer** está marcada; chegue perto do drive (o painel some de longe); tire o olhar e volte, porque o botão que já estava na mira ao chegar não conta |
+| As teclas ▲▼ não mudam o valor do parâmetro | como no drive, antes é preciso a senha: P00000 = 5 |
+| A janela diz que a realidade virtual não iniciou | a porta 8060 está em uso por outro programa. A janela mostra o motivo |
+
+### O que é aproximação
+
+- O **painel de comando do óculos** flutuando ao lado do drive não existe numa bancada real. É o jeito de acertar teclas pequenas com o olhar.
+- **Motor aberto** é recurso de aula. Os oito ímãs, as doze ranhuras e o resolver são um desenho didático de um servomotor de ímãs permanentes, não o corte de um modelo de catálogo. O rotor acompanha o disco na velocidade real.
+- A **sala** (paredes, teto, quadro branco, porta) só aparece para quem está de óculos e no espelho. Na tela do PC a bancada continua sozinha.
+- A **etiqueta de identificação** na lateral do drive, a **fonte 24 Vcc**, o **quadro de entrada** e a placa da bancada são ilustrativos: mostram como a bancada é montada, sem copiar um produto.
+- Sem correção da distorção das lentes; o campo de visão é estimado pelo tamanho da tela.
+- A cabeça só gira: inclinar o corpo ou dar um passo de verdade não move a câmera.
+- Os tempos do olhar (1 segundo para acionar e meio segundo para voltar) saíram de teste automático, não de gente usando.
+
 ## Extra: As missões da bancada
 
 A aba **Missões** do simulador traz **16 desafios** em sequência, do básico ao avançado. Cada um confere sozinho quando é cumprido:

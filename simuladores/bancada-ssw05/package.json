@@ -1,11 +1,12 @@
 {
   "name": "ssw05-simulador",
-  "version": "3.3.1.1",
-  "description": "Bancada didática Soft-Starter SSW05: kit didático com a soft-starter WEG SSW-05 Plus (painel 2D/3D, diagrama interativo, exercícios com verificação automática)",
+  "version": "3.4.0",
+  "description": "Bancada didática Soft-Starter SSW05: kit didático com a soft-starter WEG SSW-05 Plus (painel 2D/3D, diagrama interativo, exercícios com verificação automática, realidade virtual no celular)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "test": "node tests/run.js",
+    "teste-rede": "node tools/teste-rede.js",
     "build-offline": "node tools/build-offline.js",
     "build-exe": "pkg . --targets node18-win-x64 --output dist/SimuladorSSW05.exe --compress GZip"
   },
@@ -29,7 +30,8 @@
     "assets": [
       "public/**/*",
       "node_modules/three/build/three.module.js",
-      "node_modules/three/examples/jsm/controls/OrbitControls.js"
+      "node_modules/three/examples/jsm/controls/OrbitControls.js",
+      "node_modules/three/examples/jsm/environments/RoomEnvironment.js"
     ],
     "outputPath": "dist"
   }

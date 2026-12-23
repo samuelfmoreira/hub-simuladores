@@ -1,5 +1,5 @@
 <!-- simuladores: bancada-ssw05, sp02-incendio -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-ssw05 3.3.1.1 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-ssw05 3.4.0 -->
 # Falhas e proteções da soft-starter SSW-05 Plus
 
 Proteções da soft-starter WEG SSW-05 Plus. A falha aparece nos LEDs do frontal; algumas falhas internas piscam o LED Fault um número de vezes.
