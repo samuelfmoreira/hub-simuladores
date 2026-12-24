@@ -14,6 +14,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+import { criarIndustria } from './industria3d.js';     // bomba ISO 2858, flanges ASME B16.5, válvulas, suportes
+import { criarMedicao } from './clpv/medir.js';      // multímetro no próprio instrumento
+import { criarMotor } from './motor3d.js';             // motor de indução (desenho do Samuel)
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const CIMA = V(0, 1, 0);
@@ -22,6 +25,7 @@ const n1 = (v, d = 1) => (v == null || !isFinite(v) ? '—' : v.toFixed(d).repla
 let renderer, cena, camera, controles, relogio, alvo;
 let E = null;                 // último estado recebido do servidor
 let mostrarCorte = false, mostrarRotulos = true;
+let I = null;                 // peças industriais com medidas de norma
 const dyn = {};               // objetos animados
 const rotulos = [];
 let grupoSaida = null, chaveSaida = '';
@@ -87,14 +91,15 @@ function texFumaca() {
 // ---------------------------------------------------------------------------
 const M = {};
 function criarMateriais() {
+  I = criarIndustria(THREE, { aniso: 8 });
   const S = (o) => new THREE.MeshStandardMaterial(o);
   M.inox = S({ color: 0xc8cfd4, metalness: 1, roughness: 0.26 });
   M.inoxFosco = S({ color: 0xb4bcc2, metalness: 1, roughness: 0.42 });
   M.aco = S({ color: 0xc4cbd0, metalness: 0.55, roughness: 0.5, map: texRuido([205, 208, 210], 22, 256, [2, 2]) });
   M.acoEscuro = S({ color: 0x3b4247, metalness: 0.7, roughness: 0.5 });
   M.isol = S({ color: 0xdfe3e6, metalness: 0.95, roughness: 0.33, bumpMap: texListras('#888', '#222', 1, 0.04), bumpScale: 0.6 });   // chapa de alumínio do isolamento
-  M.gas = S({ color: 0xe2b21c, metalness: 0.25, roughness: 0.45 });                    // amarelo: gás (NBR 6493)
-  M.carga = S({ color: 0x6f5a45, metalness: 0.35, roughness: 0.5 });                   // marrom: óleo
+  M.gas = I.tinta(0xe0ae10, { bumpScale: 0.12 });                    // amarelo: gás (NBR 6493)
+  M.carga = I.tinta(0x6a4f38, { bumpScale: 0.12 });                   // marrom: óleo
   M.concreto = S({ color: 0xb9b9b2, roughness: 0.95, metalness: 0, map: texRuido([175, 175, 168], 30, 256, [1, 1]) });
   M.forno = S({ color: 0xaeb4b8, metalness: 0.55, roughness: 0.55, map: texRuido([178, 182, 184], 22, 512, [3, 2], 40) });
   M.refrat = S({ color: 0x8a6a55, roughness: 1, metalness: 0, emissive: 0xff5a1a, emissiveIntensity: 0, side: THREE.DoubleSide, map: texRuido([150, 120, 100], 40, 256, [6, 4]) });
@@ -105,7 +110,7 @@ function criarMateriais() {
   M.preto = S({ color: 0x15181a, metalness: 0.1, roughness: 0.7 });
   M.borracha = S({ color: 0x1b1d1f, roughness: 0.9 });
   M.motor = S({ color: 0x1d5f9e, metalness: 0.45, roughness: 0.45, bumpMap: texListras('#fff', '#000', 28, 0.4), bumpScale: 2 });
-  M.bomba = S({ color: 0x2c6b4c, metalness: 0.5, roughness: 0.45 });
+  M.bomba = I.tinta(0x2c6b4c);
   M.amarelo = S({ color: 0xf0c000, metalness: 0.3, roughness: 0.5 });
   M.vermelho = S({ color: 0xc62a20, metalness: 0.3, roughness: 0.45 });
   M.atuador = S({ color: 0x2e7d5b, metalness: 0.4, roughness: 0.45 });
@@ -113,6 +118,8 @@ function criarMateriais() {
   M.fluido = new THREE.MeshStandardMaterial({ color: 0xf0803c, emissive: 0xf0803c, emissiveIntensity: 0.45, transparent: true, opacity: 0.5, roughness: 0.2, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
   M.vidro = S({ color: 0x111418, metalness: 0.2, roughness: 0.1, emissive: 0xff7a22, emissiveIntensity: 0 });
   M.lampada = S({ color: 0x551511, emissive: 0xff2a1a, emissiveIntensity: 0, roughness: 0.3 });
+  M.galv = S({ color: 0xa9b0b4, metalness: 0.6, roughness: 0.5, map: texRuido([226, 229, 231], 16, 256, [1, 1]) });   // aço galvanizado a fogo
+  M.estrutura = I.tinta(0x55636b, { bumpScale: 0.1 }); M.longe = S({ color: 0xc9d0d3, metalness: 0.3, roughness: 0.6 }); M.longe2 = S({ color: 0x9aa7ae, metalness: 0.35, roughness: 0.6 });
   M.indicador = S({ color: 0x55626c, emissive: 0x3ecf8e, emissiveIntensity: 0, roughness: 0.4 });
 }
 
@@ -132,37 +139,13 @@ function entre(a, b, r, mat, seg = 20) {
 function eixo(m, dir, p) { if (dir === 'x') m.rotation.z = -Math.PI / 2; else if (dir === 'z') m.rotation.x = Math.PI / 2; if (p) m.position.copy(p); return m; }
 // tubulação com curvas de raio longo passando pelos pontos
 function tubulacao(pontos, r, mat, raioCurva = r * 3) {
-  const caminho = new THREE.CurvePath(); let ant = pontos[0].clone(), comp = 0;
-  for (let i = 1; i < pontos.length; i++) {
-    const p = pontos[i];
-    if (i < pontos.length - 1) {
-      const d1 = p.clone().sub(pontos[i - 1]).normalize(), d2 = pontos[i + 1].clone().sub(p).normalize();
-      const a = p.clone().addScaledVector(d1, -raioCurva), b = p.clone().addScaledVector(d2, raioCurva);
-      caminho.add(new THREE.LineCurve3(ant, a)); caminho.add(new THREE.QuadraticBezierCurve3(a, p.clone(), b));
-      comp += ant.distanceTo(a) + raioCurva * 1.6; ant = b;
-    } else { caminho.add(new THREE.LineCurve3(ant, p.clone())); comp += ant.distanceTo(p); }
-  }
-  const g = new THREE.TubeGeometry(caminho, Math.max(24, Math.round(comp * 14)), r, 20, false);
-  const m = malha(g, mat); m.userData.comp = comp; return m;
+  return I.tubo(pontos, r, mat, { raio: Math.max(raioCurva, r * 1.6), solda: mat === M.isol || r < 0.02 ? false : mat, lados: r < 0.02 ? 12 : 28 });
 }
 // par de flanges com prisioneiros; eixo = direção do tubo
-function flanges(p, dir, rTubo, grupo, mat = M.aco) {
-  const rf = rTubo * 1.75, e = rTubo * 0.42, g = new THREE.Group();
-  for (const s of [-1, 1]) { const f = cil(rf, e, mat, 28); f.position.y = s * (e / 2 + 0.002); g.add(f); }
-  const nb = 8;
-  for (let i = 0; i < nb; i++) {
-    const a = (i / nb) * Math.PI * 2, b = cil(rTubo * 0.11, e * 2 + rTubo * 0.5, M.acoEscuro, 6);
-    b.position.set(Math.cos(a) * rf * 0.8, 0, Math.sin(a) * rf * 0.8); g.add(b);
-  }
-  g.position.copy(p); g.quaternion.setFromUnitVectors(CIMA, dir.clone().normalize()); grupo.add(g); return g;
-}
+function flanges(p, dir, rTubo, grupo, mat = M.aco) { const g = I.flangeEm(p, dir, rTubo, mat); grupo.add(g); return g; }
 // suporte de tubulação: sapata de concreto + coluna + berço
 function luva(x, z, r, grupo) { grupo.add(cil(r * 1.9, 0.07, M.concreto, 18).translateX(x).translateY(0.035).translateZ(z)); }   // passagem do tubo pelo piso
-function suporte(x, z, yTubo, rTubo, grupo) {
-  const b = caixa(0.36, 0.14, 0.36, M.concreto); b.position.set(x, 0.07, z); grupo.add(b);
-  const h = yTubo - rTubo - 0.14; if (h > 0.05) { const c = caixa(0.09, h, 0.09, M.aco); c.position.set(x, 0.14 + h / 2, z); grupo.add(c); }
-  const t = caixa(0.1, 0.03, rTubo * 2.6, M.aco); t.position.set(x, yTubo - rTubo - 0.015, z); grupo.add(t);
-}
+function suporte(x, z, yTubo, rTubo, grupo, dir = 'x') { const s = I.suporte(yTubo, rTubo, { mat: M.galv }); s.position.set(x, 0, z); if (dir === 'z') s.rotation.y = Math.PI / 2; grupo.add(s); }
 
 // ---------------------------------------------------------------------------
 //  Rótulos (sprites de tamanho fixo na tela, com valor vivo)
@@ -196,7 +179,26 @@ function construirTerreno() {
   brita.rotation.x = -Math.PI / 2; brita.position.y = -0.03; cena.add(brita);
   // canaleta de drenagem e faixa de segurança
   const canal = caixa(36, 0.02, 0.35, M.acoEscuro); canal.position.set(0.5, 0.005, 5.6); cena.add(canal);
+  const grelha = malha(new THREE.PlaneGeometry(36, 0.34), M.grade.clone(), false); grelha.material.map = grelha.material.map.clone(); grelha.material.map.repeat.set(90, 1); grelha.rotation.x = -Math.PI / 2; grelha.position.set(0.5, 0.018, 5.6); cena.add(grelha);
   const faixa = caixa(36, 0.004, 0.12, M.amarelo); faixa.position.set(0.5, 0.004, 6.4); cena.add(faixa);
+  construirEntorno();
+}
+// Refinaria ao fundo: tanques, colunas com plataformas, esfera de GLP, tubovia e rua. Só cenário, juntado em poucas malhas.
+function construirEntorno() {
+  const g = new THREE.Group(); cena.add(g); const cor = (c, m = 0.2) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: 0.65 }), brancoT = cor(0xdfe3e2), cinzaT = cor(0xa9b3b8, 0.4), asf = cor(0x4a4d4f, 0), sarj = cor(0xb9b8b0, 0), am = cor(0xd9a917), pilar = cor(0x7d8a91, 0.4);
+  const rua = caixa(130, 0.02, 7, asf); rua.position.set(0, -0.012, 14.5); g.add(rua); for (const z of [10.9, 18.1]) g.add(caixa(130, 0.14, 0.16, sarj).translateY(0.05).translateZ(z)); for (let x = -60; x < 60; x += 5) g.add(caixa(2.2, 0.004, 0.13, brancoT).translateX(x).translateZ(14.5));
+  const tanque = (x, z, R, H) => { g.add(cil(R, H, brancoT, 56).translateX(x).translateY(H / 2).translateZ(z)); g.add(cil(R, R * 0.14, cinzaT, 56, 0.4).translateX(x).translateY(H + R * 0.07).translateZ(z)); for (let y = H / 5; y < H; y += H / 5) { const a = malha(new THREE.TorusGeometry(R + 0.02, 0.06, 5, 56), cinzaT, false); a.rotation.x = Math.PI / 2; a.position.set(x, y, z); g.add(a); } for (const dy of [0.5, 1.0]) { const a = malha(new THREE.TorusGeometry(R, 0.035, 5, 48), am, false); a.rotation.x = Math.PI / 2; a.position.set(x, H + dy, z); g.add(a); }
+    for (let i = 0; i < 34; i++) { const t = i / 34, an = 0.9 + t * 1.7, d = caixa(0.9, 0.05, 0.3, cinzaT); d.position.set(x + Math.sin(an) * (R + 0.5), t * H + 0.2, z + Math.cos(an) * (R + 0.5)); d.rotation.y = an + Math.PI / 2; g.add(d); } const dq = malha(new THREE.TorusGeometry(R * 1.6, 0.35, 5, 48), sarj, false); dq.rotation.x = Math.PI / 2; dq.position.set(x, 0.1, z); g.add(dq); };
+  tanque(-30, -38, 8, 9.5); tanque(-10, -46, 8, 9.5); tanque(-52, -30, 9.5, 11); tanque(46, -42, 10, 11);
+  const coluna = (x, z, R, H, n) => { g.add(cil(R, H, cinzaT, 36).translateX(x).translateY(H / 2 + 1.5).translateZ(z), cil(R * 1.12, 1.6, sarj, 28).translateX(x).translateY(0.8).translateZ(z)); const t = malha(new THREE.SphereGeometry(R, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), cinzaT); t.scale.y = 0.55; t.position.set(x, H + 1.5, z); g.add(t); for (let i = 1; i <= n; i++) { const y = 1.5 + H * i / n - 0.4, a = malha(new THREE.RingGeometry(R, R + 0.95, 36, 1, i * 1.1, 3.9), pilar, false); a.material.side = THREE.DoubleSide; a.rotation.x = -Math.PI / 2; a.position.set(x, y, z); g.add(a); for (const dy of [0.55, 1.1]) { const c = malha(new THREE.TorusGeometry(R + 0.93, 0.03, 5, 36, 3.9), am, false); c.rotation.set(-Math.PI / 2, 0, i * 1.1); c.position.set(x, y + dy, z); g.add(c); } } g.add(tubulacao([V(x + R * 0.4, H + 1.5, z), V(x + R * 0.4, H + 3.2, z), V(x + R + 0.7, H + 3.2, z), V(x + R + 0.7, 4.6, z)], 0.24, cinzaT, 0.5)); for (const dx of [-0.25, 0.25]) g.add(entre(V(x + dx, 0, z + R + 0.25), V(x + dx, H, z + R + 0.25), 0.03, am, 5)); };
+  coluna(18, -26, 1.5, 24, 5); coluna(24, -29, 1.1, 18, 4); coluna(12.5, -31, 0.9, 15, 3); coluna(31, -25, 1.9, 13, 3);
+  { const R = 5, x = 2, z = -40; const e = malha(new THREE.SphereGeometry(R, 44, 26), brancoT); e.position.set(x, 7.6, z); g.add(e); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832; g.add(cil(0.28, 7.6, pilar, 14).translateX(x + Math.cos(a) * R * 0.98).translateY(3.8).translateZ(z + Math.sin(a) * R * 0.98)); } }
+  // tubovia longa atrás da unidade
+  for (let x = -44; x <= 44; x += 8) { for (const z of [-15.5, -18.5]) g.add(caixa(0.25, 5.6, 0.25, pilar).translateX(x).translateY(2.8).translateZ(z)); for (const y of [4.3, 5.5]) g.add(caixa(0.22, 0.25, 3.4, pilar).translateX(x).translateY(y).translateZ(-17)); } for (const z of [-15.4, -18.6]) for (const y of [4.3, 5.5]) g.add(caixa(88, 0.2, 0.16, pilar).translateY(y).translateZ(z)); [[4.55, -15.9, 0.13, brancoT], [4.6, -16.5, 0.18, cinzaT], [4.52, -17.1, 0.09, am], [4.62, -17.8, 0.2, brancoT], [5.76, -16, 0.13, cinzaT], [5.8, -16.8, 0.17, brancoT], [5.72, -17.6, 0.1, cor(0x2f7f4a)], [5.71, -18.1, 0.09, cor(0x2f6fb0)]].forEach(([y, z, r, m]) => g.add(eixo(cil(r, 88, m, 14), 'x', V(0, y, z))));
+  // postes de luz, extintores e hidrante junto da unidade
+  for (const x of [-15, 17]) { g.add(cil(0.07, 8, pilar, 14, 0.05).translateX(x).translateY(4).translateZ(9.6), caixa(0.5, 0.09, 0.22, pilar).translateX(x).translateY(8).translateZ(9.4)); }
+  g.traverse((o) => { if (o.isMesh && o.position.z < -14) o.castShadow = false; }); I.fundir(g);
+  const h = new THREE.Group(); h.position.set(-13.2, 0, 7.6); cena.add(h); h.add(I.torno([[0, 0], [0.13, 0], [0.13, 0.03], [0.075, 0.04], [0.075, 0.62], [0.1, 0.64], [0.1, 0.68], [0.085, 0.7], [0.07, 0.78], [0, 0.82]], M.vermelho, 28)); for (const s of [-1, 1]) h.add(eixo(I.torno([[0, 0], [0.045, 0], [0.045, 0.06], [0.055, 0.06], [0.055, 0.1], [0, 0.1]], M.vermelho, 20), 'x', V(s * 0.07, 0.5, 0)).rotateZ(s < 0 ? Math.PI : 0)); I.fundir(h);
 }
 
 // ---------------------------------------------------------------------------
@@ -230,9 +232,26 @@ function construirForno() {
   // piso da câmara (com a pedra do queimador) e teto
   const piso = malha(new THREE.RingGeometry(0.38, R, 48), M.refrat, false); piso.rotation.x = -Math.PI / 2; piso.position.y = y0 + 0.01; g.add(piso);
   const fundo = cil(R, 0.1, M.forno, 48); fundo.position.y = y0 - 0.05; g.add(fundo);
+  // nervuras verticais com emendas parafusadas, porta de visita, visores e bocais: o que fica no setor do corte some junto com o costado
+  { const naFrente = (gr) => { const d = ((gr % 360) + 360) % 360; return d > 346 || d < 104; }, fix = new THREE.Group(), some = new THREE.Group(); g.add(fix, some); dyn.soInteiro = dyn.soInteiro || []; dyn.soInteiro.push(some);
+    const no = (gr, y, r = R) => { const q = new THREE.Group(), a = THREE.MathUtils.degToRad(gr); q.position.set(Math.sin(a) * r, y, Math.cos(a) * r); q.rotation.y = a; (naFrente(gr) ? some : fix).add(q); return q; };
+    for (let i = 0; i < 12; i++) { const gr = i * 30 + 15; if (gr === 75 || gr === 285) { /* bocais do óleo */ } for (let k = 0; k < 3; k++) { const q = no(gr, y0 + 1 + k * 2); q.add(caixa(0.012, 1.86, 0.085, M.forno).translateZ(0.042), caixa(0.075, 1.86, 0.01, M.forno).translateZ(0.088)); } }
+    for (const y of [y0 + 2, y0 + 4]) for (let i = 0; i < 48; i++) { const q = no(i * 7.5 + 2, y, R + 0.05); for (const s of [-1, 1]) q.add(cil(0.012, 0.012, M.acoEscuro, 6).translateY(s * 0.05)); }
+    const porta = (gr, y, w, h) => { const q = no(gr, y); q.add(caixa(w + 0.12, h + 0.12, 0.05, M.aco).translateZ(0.02), caixa(w, h, 0.035, M.forno).translateZ(0.06)); for (const sx of [-1, 1]) for (let j = 0; j < 4; j++) q.add(eixo(cil(0.014, 0.03, M.acoEscuro, 6), 'z', V(sx * (w / 2 + 0.03), (j / 3 - 0.5) * h * 0.92, 0.055))); for (const sy of [-1, 1]) q.add(cil(0.02, 0.12, M.acoEscuro, 14).translateX(-w / 2 - 0.02).translateY(sy * h * 0.3).translateZ(0.085)); for (const sx of [-0.09, 0.09]) q.add(eixo(cil(0.009, 0.05, M.inoxFosco, 10), 'z', V(w * 0.28 + sx * 0, sx, 0.1))); q.add(cil(0.009, 0.19, M.inoxFosco, 10).translateX(w * 0.28).translateZ(0.125)); return q; };
+    porta(330, y0 + 0.75, 0.5, 0.62); porta(205, y0 + 0.75, 0.5, 0.62);
+    for (const gr of [300, 250, 160]) { const q = no(gr, y0 + 3.05, R - 0.01); q.add(eixo(I.torno([[0, 0], [0.13, 0], [0.13, 0.02], [0.075, 0.03], [0.075, 0.11], [0.1, 0.115], [0.1, 0.135], [0, 0.135]], M.aco, 32), 'z')); const t = eixo(cil(0.09, 0.016, M.acoEscuro, 28), 'z', V(0.02, -0.03, 0.15)); q.add(t, caixa(0.02, 0.15, 0.012, M.acoEscuro).translateX(0.0).translateY(0.07).translateZ(0.155)); }                 // visores com tampa basculante
+    // termopar de pele e tomada de tiragem, com cabeçotes, e a caixa de passagem dos instrumentos
+    for (const [gr, y] of [[310, y0 + 4.9], [318, y0 + 4.9], [290, y0 + 1.2]]) { const q = no(gr, y); q.add(eixo(cil(0.022, 0.16, M.aco, 20), 'z', V(0, 0, 0.08)), eixo(I.torno([[0, 0], [0.03, 0], [0.042, 0.02], [0.042, 0.055], [0.046, 0.057], [0.046, 0.08], [0.036, 0.086], [0, 0.086]], M.cinzaClaro, 28), 'z', V(0, 0, 0.16)), cil(0.007, 0.05, M.preto, 12).translateY(-0.06).translateZ(0.19)); }
+    { const q = no(345, y0 + 1.75); q.add(caixa(0.36, 0.44, 0.02, M.galv).translateZ(0.13), caixa(0.3, 0.38, 0.14, M.cinzaClaro).translateZ(0.21), caixa(0.28, 0.36, 0.008, M.cinzaClaro).translateZ(0.284)); for (const sy of [-0.12, 0.12]) q.add(eixo(cil(0.01, 0.012, M.inox, 16), 'z', V(0.12, sy, 0.29))); for (const sx of [-0.09, 0, 0.09]) q.add(I.torno([[0, 0], [0.012, 0], [0.012, 0.012], [0.017, 0.012], [0.017, 0.026], [0, 0.026]], M.preto, 18).translateX(sx).translateY(-0.216).translateZ(0.21)); for (const sx of [-0.09, 0.09]) q.add(tubulacao([V(sx, -0.216, 0.21), V(sx, -1.75 - y0 + 0.0, 0.21)], 0.012, M.galv)); }
+    I.fundir(fix); I.fundir(some); }
+  // queimador: registro de ar com venezianas, flange aparafusado e o tubo do gás chegando
+  { const q = new THREE.Group(); g.add(q); q.add(I.torno([[0.44, y0 - 0.1], [0.56, y0 - 0.1], [0.56, y0 - 0.13], [0.47, y0 - 0.135]], M.aco, 48)); I.parafusos(q, 16, 0.525, 0.018, 0.06, y0 - 0.115, [y0 - 0.14]); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832, v = caixa(0.09, 0.2, 0.006, M.acoEscuro); v.position.set(Math.sin(a) * 0.475, y0 - 0.4, Math.cos(a) * 0.475); v.rotation.y = a + 0.6; q.add(v); } for (const y of [y0 - 0.29, y0 - 0.51]) { const t = malha(new THREE.TorusGeometry(0.475, 0.014, 8, 48), M.aco); t.rotation.x = Math.PI / 2; t.position.y = y; q.add(t); } const al = caixa(0.03, 0.012, 0.3, M.amarelo); al.position.set(0.2, y0 - 0.51, 0.6); q.add(al); I.fundir(q); }
+  // bocais do óleo com flange de 6"
+  g.add(I.flangeEm(V(1.9, y0 + H - 0.8, 0), V(1, 0, 0), 0.084, M.aco));
   // seção de convecção (cone) e chaminé com damper
   const cone = malha(new THREE.CylinderGeometry(0.6, R, 1.3, 48, 1, true), M.forno); cone.position.y = yT + 0.65; g.add(cone);
   const cham = malha(new THREE.CylinderGeometry(0.55, 0.6, 6.2, 40, 1, true), M.forno); cham.position.y = yT + 1.3 + 3.1; g.add(cham);
+  { const q = new THREE.Group(); g.add(q); for (const y of [yT + 1.3, yT + 3.4, yT + 5.5]) { q.add(I.torno([[0.55, y - 0.03], [0.7, y - 0.03], [0.7, y + 0.03], [0.55, y + 0.03]], M.aco, 48)); I.parafusos(q, 20, 0.66, 0.02, 0.1, y, [y + 0.04, y - 0.04]); } for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, v = caixa(0.012, 1.55, 0.07, M.forno); v.position.set(Math.sin(a) * 1.13, yT + 0.66, Math.cos(a) * 1.13); v.rotation.set(0, a, 0); v.rotateX(-0.655); q.add(v); } for (const o of [0, 2.094, 4.189]) for (let k = 0; k < 14; k++) { const t = k / 14, a = o + t * 2.6, v = caixa(0.3, 0.012, 0.09, M.forno); v.position.set(Math.sin(a) * 0.6, yT + 5.65 + t * 1.75, Math.cos(a) * 0.6); v.rotation.set(0, a, 0.35); q.add(v); } I.fundir(q); }                                  // flanges, nervuras e o quebra-vento helicoidal da chaminé
   const boca = malha(new THREE.TorusGeometry(0.56, 0.05, 8, 40), M.aco); boca.rotation.x = Math.PI / 2; boca.position.y = yT + 7.5; g.add(boca);
   const eixoD = eixo(cil(0.03, 1.5, M.acoEscuro, 10), 'z', V(0, yT + 2.2, 0)); g.add(eixoD);
   const alav = caixa(0.04, 0.4, 0.04, M.amarelo); alav.position.set(0, yT + 2.05, 0.74); alav.rotation.x = 0.5; g.add(alav);
@@ -284,7 +303,7 @@ function construirForno() {
   x.fillStyle = '#e9ecee'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#16191b'; x.font = '700 60px system-ui'; x.textAlign = 'center'; x.fillText('H-101', 128, 72); x.font = '22px system-ui'; x.fillText('FORNO DE CARGA', 128, 108);
   const tp = new THREE.CanvasTexture(cv); tp.colorSpace = THREE.SRGBColorSpace;
   const placa = malha(new THREE.PlaneGeometry(0.7, 0.35), new THREE.MeshStandardMaterial({ map: tp, roughness: 0.5 }), false);
-  const ap = THREE.MathUtils.degToRad(-35); placa.position.set(Math.sin(ap) * (R + 0.012), y0 + 2.2, Math.cos(ap) * (R + 0.012)); placa.rotation.y = ap; g.add(placa);
+  const ap = THREE.MathUtils.degToRad(-30); placa.position.set(Math.sin(ap) * (R + 0.012), y0 + 2.42, Math.cos(ap) * (R + 0.012)); placa.rotation.y = ap; g.add(placa);
 
   // fumaça / ar quente na chaminé
   dyn.fumaca = [];
@@ -299,63 +318,44 @@ function construirForno() {
 //  Bomba de carga P-101 (centrífuga, sucção axial) + motor
 // ---------------------------------------------------------------------------
 function construirBomba() {
-  const g = new THREE.Group(); g.position.set(-8, 0, 0); cena.add(g);
-  const base = caixa(1.1, 0.16, 2.3, M.concreto); base.position.set(0, 0.08, 0.55); g.add(base);
-  const skid = caixa(0.9, 0.08, 2.1, M.acoEscuro); skid.position.set(0, 0.2, 0.55); g.add(skid);
-  const yE = 0.6;
-  // carcaça (voluta), tampa e bocal de sucção axial (lado -z)
-  g.add(eixo(cil(0.3, 0.2, M.bomba, 36), 'z', V(0, yE, 0)));
-  const vol = malha(new THREE.TorusGeometry(0.26, 0.085, 14, 36), M.bomba); vol.position.set(0, yE, 0); g.add(vol);
-  g.add(eixo(cil(0.2, 0.12, M.bomba, 28), 'z', V(0, yE, 0.15)));
-  g.add(eixo(cil(0.1, 0.3, M.bomba, 24), 'z', V(0, yE, -0.22)));
-  g.add(eixo(cil(0.12, 0.26, M.bomba, 20), 'y', V(0, yE + 0.36, 0)));                 // bocal de descarga (para cima)
-  const pe = caixa(0.5, 0.24, 0.12, M.bomba); pe.position.set(0, 0.36, 0.0); g.add(pe);
-  // caixa de mancais, acoplamento com proteção e eixo girando
-  g.add(eixo(cil(0.11, 0.34, M.bomba, 24), 'z', V(0, yE, 0.38)));
-  dyn.eixoBomba = eixo(cil(0.045, 0.26, M.inox, 6), 'z', V(0, yE, 0.66)); g.add(dyn.eixoBomba);       // sextavado: dá para ver girar
-  const prot = malha(new THREE.CylinderGeometry(0.14, 0.14, 0.24, 24, 1, true, -Math.PI / 2, Math.PI), M.amarelo); prot.rotation.x = Math.PI / 2; prot.rotation.y = Math.PI / 2; prot.position.set(0, yE, 0.66); prot.material.side = THREE.DoubleSide; g.add(prot);
-  // motor elétrico aletado, tampa do ventilador e caixa de ligação
-  const m = eixo(cil(0.25, 0.75, M.motor, 40), 'z', V(0, yE, 1.18)); g.add(m);
-  g.add(eixo(cil(0.255, 0.05, M.motor, 40), 'z', V(0, yE, 0.8)));
-  g.add(eixo(cil(0.26, 0.2, M.acoEscuro, 40), 'z', V(0, yE, 1.64)));
-  dyn.ventilador = new THREE.Group(); dyn.ventilador.position.set(0, yE, 1.745);
-  for (let i = 0; i < 6; i++) { const p = caixa(0.04, 0.2, 0.004, M.inoxFosco); p.position.y = 0.11; const h = new THREE.Group(); h.add(p); h.rotation.z = (i / 6) * Math.PI * 2; dyn.ventilador.add(h); }
-  g.add(dyn.ventilador);
-  const cx = caixa(0.2, 0.14, 0.24, M.motor); cx.position.set(0, yE + 0.3, 1.15); g.add(cx);
-  for (const dz of [0.95, 1.4]) { const p2 = caixa(0.5, 0.1, 0.08, M.motor); p2.position.set(0, 0.29, dz); g.add(p2); }
-  const plaq = caixa(0.3, 0.1, 0.005, M.cinzaClaro); plaq.position.set(0, 0.36, 0.063); g.add(plaq);
+  const g = new THREE.Group(); g.position.set(-8, 0, 0); cena.add(g); const yE = 0.6, hC = 0.22, kM = 1.6;   // motor do desenho na carcaça 160 (altura de eixo 160 mm)
+  const b = I.bomba({ tamanho: '100-65-200', cor: 0x2c6b4c, tag: 'P-101', placa: ['P-101  CARGA DO FORNO', 'ISO 2858  100-65-200', '120 m³/h   Ø 209 mm', '3500 rpm'], hBase: yE - hC - 0.18, motor: { comp: 0.64, larg: 0.32, altura: 0.16, pes: [0.3, 0.56] } });
+  const r = new THREE.Group(); r.rotation.y = -Math.PI / 2; r.position.y = hC; r.add(b.g); g.add(r);                                       // eixo da bomba em z: sucção para trás, motor para a frente
+  const c = caixa(0.86, hC, 1.75, M.concreto); c.position.set(0, hC / 2, 0.52); g.add(c); const gr = caixa(0.6, 0.02, 1.52, M.concreto); gr.position.set(0, hC + 0.004, 0.52); g.add(gr);
+  dyn.bomba = b; dyn.angBomba = 0; I.fundir(b.g, b.giram);
+  criarMotor(kM).then((m) => { const q = new THREE.Group(); q.rotation.y = Math.PI; q.add(m.grupo); q.position.set(b.xMotor + 0.2 * kM, b.hEixo, 0); b.g.add(q); dyn.motor = m; }).catch((e) => console.warn('motor', e));
+  // reduções nos bocais: 6" → 4" excêntrica na sucção e 2.1/2" → 6" na descarga
+  const x = new THREE.Group(); g.add(x); x.add(I.flangeEm(V(0, yE, -b.a), V(0, 0, -1), 0.057, M.carga, { solto: true, DN: 100, contra: 0.024 })); x.add(I.reducao(V(0, yE, -0.17), V(0, yE, -0.33), 0.057, 0.084, M.carga));
+  x.add(I.flangeEm(V(0, yE + b.h2, 0), CIMA, 0.0365, M.carga, { solto: true, DN: 65, contra: 0.022 })); x.add(I.reducao(V(0, yE + b.h2 + 0.05, 0), V(0, yE + b.h2 + 0.23, 0), 0.0365, 0.084, M.carga));
+  // eletroduto do motor e botão de emergência local
+  x.add(cil(0.045, 0.02, M.concreto, 20).translateX(0.55).translateY(0.01).translateZ(1.1), tubulacao([V(0.55, 0, 1.1), V(0.55, 0.78, 1.1)], 0.0135, M.galv, 0.06)); const flex = new THREE.CatmullRomCurve3([V(0.55, 0.78, 1.1), V(0.55, 0.86, 1.1), V(0.5, 0.905, 1.06), V(0.34, 0.84, 0.96), V(0.2, 0.79, 0.92), V(0.115, 0.79, 0.92)]); x.add(malha(new THREE.TubeGeometry(flex, 60, 0.0115, 14), M.preto)); for (const t of [0.02, 0.97]) { const q = flex.getPoint(t), c = cil(0.0165, 0.032, M.galv, 6); c.position.copy(q); c.quaternion.setFromUnitVectors(CIMA, flex.getTangent(t)); x.add(c); }
+  I.fundir(x);
 }
 
 // ---------------------------------------------------------------------------
 //  Linhas de carga e de gás, com válvulas e instrumentos
 // ---------------------------------------------------------------------------
 function construirLinhas() {
-  const g = new THREE.Group(); cena.add(g);
+  const g = new THREE.Group(), manter = []; cena.add(g);
   const rC = 0.084;                                   // linha de carga 6"
   // sucção: vem do pipe rack (fundo) até a bomba
-  g.add(tubulacao([V(-8, 0, -11), V(-8, 3.6, -11), V(-8, 3.6, -3.2), V(-8, 0.6, -3.2), V(-8, 0.6, -0.36)], rC, M.carga, 0.3)); luva(-8, -11, rC, g);   // vem da tubovia enterrada, sobe ao rack e desce para a bomba
-  flanges(V(-8, 0.6, -0.4), V(0, 0, 1), 0.1, g); flanges(V(-8, 0.6, -2.4), V(0, 0, 1), rC, g);
-  suporte(-8, -1.6, 0.6, rC, g);
-  // válvula gaveta manual na sucção (volante)
-  g.add(eixo(cil(0.13, 0.22, M.aco, 20), 'z', V(-8, 0.6, -2.0)));
-  g.add(cil(0.025, 0.5, M.inoxFosco, 10).translateX(-8).translateY(0.95).translateZ(-2.0));
-  // volante de 4 raios (gira com a vazão pedida) e haste ascendente: quanto mais aberta, mais a ponta da haste aparece
-  dyn.volante = new THREE.Group(); dyn.volante.position.set(-8, 1.2, -2.0); g.add(dyn.volante);
-  const vol = malha(new THREE.TorusGeometry(0.16, 0.015, 8, 28), M.vermelho); vol.rotation.x = Math.PI / 2; dyn.volante.add(vol);
-  for (const a of [0, Math.PI / 2]) { const raio = caixa(0.31, 0.014, 0.02, M.vermelho); raio.rotation.y = a; dyn.volante.add(raio); }
-  dyn.volante.add(cil(0.036, 0.036, M.vermelho, 16));
-  g.add(cil(0.045, 0.05, M.aco, 16).translateX(-8).translateY(0.74).translateZ(-2.0));                 // castelo
-  dyn.hasteVol = cil(0.011, 0.2, M.inox, 10); dyn.hasteVol.position.set(-8, 1.14, -2.0); g.add(dyn.hasteVol);
+  g.add(tubulacao([V(-8, 0, -11), V(-8, 3.6, -11), V(-8, 3.6, -3.2), V(-8, 0.6, -3.2), V(-8, 0.6, -0.33)], rC, M.carga, 0.3)); luva(-8, -11, rC, g);   // vem da tubovia enterrada, sobe ao rack e desce para a bomba
+  suporte(-8, -1.15, 0.6, rC, g, 'z'); suporte(-8, -2.75, 0.6, rC, g, 'z');
+  // válvula gaveta manual na sucção (volante): haste ascendente, quanto mais aberta mais ela aparece
+  const hv0 = I.valvulaGaveta(150, { flange: M.carga, cor: 0x767f84 }), gHV = new THREE.Group(); gHV.position.set(-8, 0.6, -2.0); g.add(gHV); hv0.g.rotation.y = Math.PI / 2; gHV.add(hv0.g); dyn.hv100 = hv0; dyn.hv100Pos = 1; manter.push(hv0.volante, hv0.haste);
+  dyn.volante = new THREE.Group(); hv0.g.add(dyn.volante); dyn.volante.position.copy(hv0.volante.position); hv0.volante.position.set(0, 0, 0); dyn.volante.add(hv0.volante); manter.push(dyn.volante);
   // descarga: sobe da bomba e segue até o bocal de entrada do forno
-  g.add(tubulacao([V(-8, 1.06, 0), V(-8, 2.0, 0), V(-1.72, 2.0, 0)], rC, M.carga, 0.3));
-  flanges(V(-8, 1.1, 0), CIMA, 0.1, g); flanges(V(-1.9, 2.0, 0), V(1, 0, 0), rC, g);
+  g.add(tubulacao([V(-8, 1.05, 0), V(-8, 2.0, 0), V(-1.72, 2.0, 0)], rC, M.carga, 0.3));
+  flanges(V(-1.9, 2.0, 0), V(1, 0, 0), rC, g, M.carga);
+  // PI-101 na descarga (glicerina)
+  { const pi = I.manometro(0.05, true, { fim: 16 }); pi.g.position.set(-7.2, 2.0 + rC + 0.125, 0); pi.g.scale.setScalar(1.1); g.add(pi.g); g.add(entre(V(-7.2, 2.0 + rC - 0.01, 0), V(-7.2, 2.0 + rC + 0.03, 0), 0.014, M.carga, 14)); dyn.pi101 = pi; manter.push(pi.ponteiro); }
   suporte(-6.4, 0, 2.0, rC, g); suporte(-3.4, 0, 2.0, rC, g);
   // FT-101: placa de orifício entre flanges + transmissor de pressão diferencial
-  flanges(V(-5, 2.0, 0), V(1, 0, 0), rC, g, M.inoxFosco);
-  for (const dx of [-0.06, 0.06]) g.add(entre(V(-5 + dx, 2.0 + rC, 0), V(-5 + dx, 2.42, 0), 0.008, M.inox, 8));
-  g.add(caixa(0.2, 0.05, 0.06, M.inoxFosco).translateX(-5).translateY(2.44));
-  g.add(eixo(cil(0.065, 0.12, M.azul, 24), 'z', V(-5, 2.55, 0)));
-  g.add(eixo(cil(0.068, 0.02, M.cinzaClaro, 24), 'z', V(-5, 2.55, 0.07)));
+  flanges(V(-5, 2.0, 0), V(1, 0, 0), rC, g, M.carga); { const op = eixo(cil(0.112, 0.0045, M.inox, 48), 'x', V(-5, 2.0, 0)), al = caixa(0.0045, 0.11, 0.032, M.inox); al.position.set(-5, 2.15, 0); g.add(op, al); }     // placa com a orelha de identificação
+  for (const dx of [-0.028, 0.028]) { g.add(entre(V(-5 + dx, 2.0, 0), V(-5 + dx, 2.0, 0.2), 0.0085, M.inox, 12)); const vb = I.torno([[0, 0], [0.013, 0], [0.013, 0.05], [0.008, 0.055], [0.008, 0.075], [0, 0.076]], M.inox, 6); vb.rotation.x = Math.PI / 2; vb.position.set(-5 + dx, 2.0, 0.17); g.add(vb); g.add(malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-5 + dx, 2.0, 0.23), V(-5 + dx, 1.96, 0.285), V(-5 + dx, 1.8, 0.29), V(-5 + dx, 1.66, 0.29)]), 24, 0.0062, 10), M.inox)); }
+  { const t = new THREE.Group(); t.position.set(-5, 1.5, 0.29); g.add(t); t.add(caixa(0.13, 0.05, 0.05, M.inoxFosco).translateY(0.135)); for (const s of [-1, 0, 1]) { t.add(eixo(cil(0.007, 0.05, M.inox, 12), 'z', V(s * 0.045, 0.135, 0.045)), caixa(0.036, 0.007, 0.007, M.inox).translateX(s * 0.045).translateY(0.135).translateZ(0.07)); }                    // manifold de 3 válvulas
+    for (const s of [-1, 1]) t.add(eixo(I.torno([[0, 0], [0.043, 0], [0.045, 0.003], [0.045, 0.02], [0.034, 0.026], [0, 0.026]], M.inoxFosco, 36), 'x', V(s * 0.012, 0.07, 0)).rotateZ(s < 0 ? Math.PI : 0)); for (const y of [-1, 1]) for (const z of [-1, 1]) { t.add(eixo(cil(0.0045, 0.1, M.acoEscuro, 8), 'x', V(0, 0.07 + y * 0.029, z * 0.029))); for (const s of [-1, 1]) t.add(eixo(cil(0.0085, 0.008, M.acoEscuro, 6), 'x', V(s * 0.043, 0.07 + y * 0.029, z * 0.029))); }
+    t.add(cil(0.021, 0.05, M.azul, 28).translateY(0.0), eixo(I.torno([[0, -0.06], [0.04, -0.06], [0.043, -0.056], [0.043, -0.03], [0.046, -0.028], [0.046, 0.028], [0.043, 0.03], [0.043, 0.056], [0.04, 0.06], [0, 0.06]], M.azul, 40), 'z', V(0, -0.055, 0))); const mo = malha(new THREE.CircleGeometry(0.031, 32), new THREE.MeshStandardMaterial({ color: 0xb6c4a4, roughness: 0.25 }), false); mo.position.set(0, -0.055, 0.0604); t.add(mo); t.add(caixa(0.16, 0.012, 0.012, M.galv).translateY(0.07).translateZ(-0.07)); t.add(entre(V(0, -1.38, -0.09), V(0, 0.2, -0.09), 0.03, M.galv, 20), cil(0.09, 0.012, M.galv, 24).translateY(-1.494).translateZ(-0.09), entre(V(0, -1.49, -0.09), V(0, -1.36, -0.09), 0.03, M.galv, 20)); t.add(tubulacao([V(0.045, -0.055, 0), V(0.12, -0.055, 0), V(0.12, -1.5, 0)], 0.009, M.galv, 0.05)); }
 
   // ---- gás combustível (amarelo) ----
   const rG = 0.045, zG = 3.2, yG = 0.8;
@@ -363,51 +363,24 @@ function construirLinhas() {
   for (const x of [-11.5, -8.6, -6.0, -3.2, -1.0]) suporte(x, zG, yG, rG, g);
   suporte(0, 1.6, yG, rG, g);
   // PI-102: manômetro
-  g.add(cil(0.012, 0.16, M.inox, 8).translateX(-9.6).translateY(yG + rG + 0.08).translateZ(zG));
-  g.add(eixo(cil(0.07, 0.035, M.inoxFosco, 28), 'z', V(-9.6, yG + rG + 0.22, zG)));
-  dyn.mano = eixo(cil(0.062, 0.004, new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.6 }), 28), 'z', V(-9.6, yG + rG + 0.22, zG + 0.019)); g.add(dyn.mano);
-  dyn.ponteiro = caixa(0.004, 0.05, 0.002, M.vermelho); dyn.ponteiro.geometry.translate(0, 0.02, 0); dyn.ponteiro.position.set(-9.6, yG + rG + 0.22, zG + 0.023); g.add(dyn.ponteiro);
+  const pi2 = I.manometro(0.07, true, { fim: 4 }); pi2.g.position.set(-9.6, yG + rG + 0.24, zG); g.add(pi2.g, entre(V(-9.6, yG, zG), V(-9.6, yG + rG + 0.115, zG), 0.014, M.gas, 14)); dyn.pi102 = pi2; manter.push(pi2.ponteiro);
 
   // HV-102: válvula esfera manual de bloqueio do gás, antes do manômetro (alavanca alinhada com o tubo = aberta)
   const hv = new THREE.Group(); hv.position.set(-10.6, yG, zG); g.add(hv);
-  const corpoHV = malha(new THREE.SphereGeometry(0.075, 24, 16), M.aco); corpoHV.scale.set(1.3, 1, 1); hv.add(corpoHV);
-  flanges(V(-0.14, 0, 0), V(1, 0, 0), rG * 1.1, hv); flanges(V(0.14, 0, 0), V(1, 0, 0), rG * 1.1, hv);
-  hv.add(cil(0.018, 0.08, M.inoxFosco, 12).translateY(0.105));
-  hv.add(caixa(0.06, 0.008, 0.06, M.inoxFosco).translateY(0.143));                                         // placa de batente
-  dyn.hvAlav = new THREE.Group(); dyn.hvAlav.position.y = 0.152; hv.add(dyn.hvAlav);
-  const hasteAl = caixa(0.27, 0.008, 0.028, M.inoxFosco); hasteAl.position.x = 0.115; dyn.hvAlav.add(hasteAl);
-  const punho = caixa(0.14, 0.02, 0.036, M.amarelo); punho.position.x = 0.2; dyn.hvAlav.add(punho);
-  dyn.hvAlav.add(cil(0.013, 0.012, M.acoEscuro, 6).translateY(0.008));
+  const vE = I.valvulaEsfera(80, { flange: M.gas, alavanca: 0.3 }); hv.add(vE.g); dyn.hvAlav = vE.topo; manter.push(vE.topo);
 
   // XV-101: válvula esfera de bloqueio com atuador pneumático e solenoide
   const xv = new THREE.Group(); xv.position.set(-7, yG, zG); g.add(xv);
-  const corpoXV = malha(new THREE.SphereGeometry(0.1, 24, 16), M.aco); corpoXV.scale.set(1.25, 1, 1); xv.add(corpoXV);
-  flanges(V(-0.17, 0, 0), V(1, 0, 0), rG * 1.1, xv); flanges(V(0.17, 0, 0), V(1, 0, 0), rG * 1.1, xv);
-  xv.add(cil(0.03, 0.14, M.inoxFosco, 12).translateY(0.15));
-  xv.add(caixa(0.34, 0.13, 0.13, M.atuador).translateY(0.285));
-  for (const s of [-1, 1]) xv.add(eixo(cil(0.062, 0.03, M.acoEscuro, 20), 'x', V(s * 0.185, 0.285, 0)));
-  xv.add(caixa(0.07, 0.06, 0.05, M.preto).translateX(0.09).translateY(0.285).translateZ(0.09));           // solenoide
-  dyn.xvInd = cil(0.045, 0.035, M.indicador.clone(), 20); dyn.xvInd.position.y = 0.37; xv.add(dyn.xvInd);  // indicador de posição
-  dyn.xvSeta = caixa(0.08, 0.012, 0.016, M.preto); dyn.xvSeta.position.y = 0.392; xv.add(dyn.xvSeta);
+  const vX = I.valvulaEsfera(80, { flange: M.gas, acionada: true, corAtuador: 0x2e7d5b }); xv.add(vX.g);
+  dyn.xvInd = cil(0.026, 0.024, M.indicador.clone(), 28); dyn.xvInd.position.y = vX.yInd + 0.053; xv.add(dyn.xvInd);  // indicador de posição
+  dyn.xvSeta = caixa(0.05, 0.006, 0.01, M.preto); dyn.xvSeta.position.y = vX.yInd + 0.068; xv.add(dyn.xvSeta); manter.push(dyn.xvInd, dyn.xvSeta);
 
   // TV-101: válvula globo de controle com atuador de diafragma e posicionador
   const tv = new THREE.Group(); tv.position.set(-4.6, yG, zG); g.add(tv);
-  const corpoTV = malha(new THREE.SphereGeometry(0.11, 24, 16), M.aco); corpoTV.scale.set(1.3, 1, 1); tv.add(corpoTV);
-  flanges(V(-0.19, 0, 0), V(1, 0, 0), rG * 1.1, tv); flanges(V(0.19, 0, 0), V(1, 0, 0), rG * 1.1, tv);
-  tv.add(cil(0.055, 0.12, M.aco, 16).translateY(0.15));                                                  // castelo
-  for (const s of [-1, 1]) tv.add(caixa(0.022, 0.34, 0.03, M.atuador).translateX(s * 0.07).translateY(0.38));   // jugo
-  tv.add(caixa(0.2, 0.025, 0.06, M.atuador).translateY(0.555));
-  const dia = malha(new THREE.SphereGeometry(0.21, 32, 16), M.atuador); dia.scale.set(1, 0.38, 1); dia.position.y = 0.64; tv.add(dia);
-  const aba = malha(new THREE.TorusGeometry(0.21, 0.014, 8, 36), M.acoEscuro); aba.rotation.x = Math.PI / 2; aba.position.y = 0.64; tv.add(aba);
-  tv.add(cil(0.025, 0.06, M.acoEscuro, 12).translateY(0.74));
-  dyn.tvHaste = new THREE.Group(); tv.add(dyn.tvHaste);
-  dyn.tvHaste.add(cil(0.011, 0.36, M.inox, 10).translateY(0.38));
-  dyn.tvHaste.add(cil(0.035, 0.012, M.vermelho, 16).translateY(0.34));                                   // disco indicador de curso
-  const esc = caixa(0.008, 0.11, 0.03, M.cinzaClaro); esc.position.set(0.06, 0.36, 0.02); tv.add(esc);   // escala de curso
-  tv.add(caixa(0.1, 0.13, 0.09, M.acoEscuro).translateX(-0.13).translateY(0.4));                         // posicionador
-  tv.add(eixo(cil(0.03, 0.012, M.cinzaClaro, 16), 'z', V(-0.13, 0.42, 0.05)));
-  // tubo de ar de instrumento do posicionador ao atuador
-  tv.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.13, 0.47, 0), V(-0.16, 0.6, 0), V(-0.12, 0.7, 0), V(-0.04, 0.72, 0)]), 16, 0.005, 6), M.inox));
+  const vT = I.valvulaControle(80, { flange: M.gas, cor: 0x2e7d5b }); tv.add(vT.g); dyn.tv = vT; dyn.tvHaste = vT.haste; manter.push(vT.haste);
+  // eletroduto e ar de instrumento até o piso
+  tv.add(tubulacao([V(-0.17, vT.yPos - 0.075, 0.012), V(-0.17, vT.yPos - 0.17, 0.012), V(-0.17, vT.yPos - 0.17, -0.16), V(-0.17, -yG, -0.16)], 0.009, M.galv, 0.035)); g.add(tubulacao([V(-6.98, 1.145, zG + 0.1), V(-6.98, 1.145, zG + 0.16), V(-6.98, 0.72, zG + 0.16), V(-6.07, 0.72, zG + 0.16), V(-6.07, 0, zG + 0.16)], 0.005, M.inox, 0.03));
+  I.fundir(g, manter);
 }
 
 // ---------------------------------------------------------------------------
@@ -419,7 +392,7 @@ function construirSaida(e) {
   const geo = e.geo, fl = geo.flange, mm = 0.001;
   const Ri = (geo.tuboD / 2) * mm, Re = Ri + 0.009, Riso = Re + 0.05;       // tubo + 50 mm de isolamento térmico
   const yL = 1.5, xT = 6;                                                   // altura da linha e posição do TT-101
-  dyn.saida = { Ri, yL, xT };
+  dyn.saida = { Ri, yL, xT, Riso };
 
   // trecho antes e depois da tomada (com chapa de alumínio); o miolo tem versão em corte
   const cam = M.isol;
@@ -536,14 +509,16 @@ function construirSaida(e) {
   const cobre = new THREE.MeshStandardMaterial({ color: 0xc87533, roughness: 0.35, metalness: 0.9 });
   const fio = (pts, cor, raio = 0.0009) => malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => V(q[0], q[1], q[2]))), 14, raio, 6), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.6 }), false);
   const borne = (an) => { const bx = Math.cos(an) * 0.0165, bz = Math.sin(an) * 0.0165; mi.add(cil(0.0027, 0.003, M.inox, 8).translateX(bx).translateY(0.0605).translateZ(bz)); return [bx, 0.0615, bz]; };
-  const b3 = borne(0.5), b4 = borne(1.3), b5 = borne(2.1), bMais = borne(3.5), bMenos = borne(4.3); borne(5.4);
-  mi.add(fio([[0, 0.0598, 0], [0.004, 0.066, 0.006], b4], 0xc8281e), fio([[0, 0.0598, 0], [-0.003, 0.066, 0.006], b5], 0xf2f2ee));
-  mi.add(fio([[-0.047, 0.03, 0.004], [-0.04, 0.05, 0.005], [-0.03, 0.064, 0.002], bMais], 0x8a1c14, 0.0011), fio([[-0.047, 0.03, -0.004], [-0.04, 0.05, -0.006], [-0.03, 0.064, -0.008], bMenos], 0x1b1b1b, 0.0011));   // laço 4–20 mA
-  const fioOk = fio([[0, 0.0598, 0], [0.007, 0.066, 0.003], b3], 0xc8281e); mi.add(fioOk);
+  // numeração do TMT182 (mesma do desenho da aba TR66): 1 (+) e 2 (−) do laço; 5 e 6, fios vermelhos; 3 e 4, fios brancos
+  const b6 = borne(1.309), b5 = borne(0.698), b4 = borne(0), b3 = borne(-0.611), bMais = borne(3.0), bMenos = borne(3.98), nf = e.sensorFios || 3;
+  if (nf >= 3) mi.add(fio([[0, 0.0598, 0], [0.007, 0.066, 0.006], b5], 0xc8281e)); mi.add(fio([[0, 0.0598, 0], [0.007, 0.066, -0.006], b3], 0xf2f2ee)); if (nf >= 4) mi.add(fio([[0, 0.0598, 0], [0.009, 0.067, 0], b4], 0xf2f2ee));
+  const mais = fio([[-0.047, 0.03, 0.004], [-0.04, 0.05, 0.005], [-0.03, 0.064, 0.003], bMais], 0x8a1c14, 0.0011); mi.add(mais, fio([[-0.047, 0.03, -0.004], [-0.04, 0.05, -0.008], [-0.028, 0.064, -0.013], bMenos], 0x1b1b1b, 0.0011));   // laço 4–20 mA
+  const alcaMais = new THREE.CatmullRomCurve3([V(-0.047, 0.03, 0.004), V(-0.05, 0.056, 0.012), V(-0.064, 0.085, 0.018), V(-0.052, 0.106, 0.016), V(-0.032, 0.09, 0.006), V(...bMais)]), alca = malha(new THREE.TubeGeometry(alcaMais, 40, 0.0011, 8), new THREE.MeshStandardMaterial({ color: 0x8a1c14, roughness: 0.6 }), false); alca.visible = false; mi.add(alca);   // folga do fio + puxada para fora: é nela que o alicate abraça
+  const fioOk = fio([[0, 0.0598, 0], [0.003, 0.066, 0.008], b6], 0xc8281e); mi.add(fioOk);
   const fioSolto = new THREE.Group(); mi.add(fioSolto);
   fioSolto.add(fio([[0, 0.0598, 0], [0.006, 0.072, 0.002], [0.02, 0.079, 0.006], [0.034, 0.074, 0.012]], 0xc8281e));
   const pontaNua = cil(0.0006, 0.006, cobre, 6); pontaNua.position.set(0.0365, 0.0732, 0.0129); pontaNua.rotation.z = -1.15; fioSolto.add(pontaNua);
-  dyn.tr66 = { hd, tampa, mi, fioOk, fioSolto, aberta: V(xI, yI + 0.18 - (yL + yT + Np) - 0.041, zI + 0.02), solto: null };
+  dyn.tr66 = { hd, mais, alca, alcaMais, bornes: { 1: bMais, 2: bMenos, 3: b3, 4: b4, 5: b5, 6: b6 }, nf, tampa, mi, fioOk, fioSolto, aberta: V(xI, yI + 0.18 - (yL + yT + Np) - 0.041, zI + 0.02), solto: null };
   // cabo do cabeçote ao indicador e eletroduto até o painel
   const yG = yT + Np + 0.0205;
   const cabo = new THREE.CatmullRomCurve3([V(xT - 0.089, yL + yG, 0), V(xT - 0.17, yL + yG - 0.02, -0.02), V(xT - 0.2, yL + yG - 0.18, -0.2), V(xT + 0.2, yI + 0.02, zI - 0.06), V(xT + xI - 0.05, yI + 0.07, zI - 0.03)]);
@@ -631,13 +606,13 @@ function construirBotoeira() {
 }
 function apertar(nome) { const b = dyn.bl && dyn.bl.botoes[nome]; if (b) b.t = 0.3; }
 function construirRack() {
-  const g = new THREE.Group(); cena.add(g);
-  for (const z of [-4, -8]) for (const x0 of [-10, 10.6]) {
-    for (const dx of [0, 4]) { const c = caixa(0.2, 4.6, 0.2, M.aco); c.position.set(x0 + dx, 2.3, z); g.add(c); g.add(caixa(0.5, 0.2, 0.5, M.concreto).translateX(x0 + dx).translateY(0.1).translateZ(z)); }
-    for (const y of [3.4, 4.05, 4.6]) { const v = caixa(4.2, 0.16, 0.16, M.aco); v.position.set(x0 + 2, y, z); g.add(v); }
-  }
+  const g = new THREE.Group(); cena.add(g); const perfil = (w, h, L, dir, x, y, z) => { const q = new THREE.Group(); for (const s of [-1, 1]) q.add(caixa(w, 0.014, L, M.estrutura).translateY(s * (h / 2 - 0.007))); q.add(caixa(0.01, h, L, M.estrutura)); if (dir === 'y') q.rotation.x = Math.PI / 2; else if (dir === 'x') q.rotation.y = Math.PI / 2; q.position.set(x, y, z); g.add(q); };
+  for (const x0 of [-10, 10.6]) { for (const z of [-4, -8]) { for (const dx of [0, 4]) { perfil(0.2, 0.2, 4.62, 'y', x0 + dx, 2.55, z); g.add(caixa(0.55, 0.22, 0.55, M.concreto).translateX(x0 + dx).translateY(0.11).translateZ(z), caixa(0.36, 0.022, 0.36, M.estrutura).translateX(x0 + dx).translateY(0.231).translateZ(z)); const q = new THREE.Group(); I.parafusos(q, 4, 0.19, 0.022, 0.09, 0.27, [0.255], undefined, 0.5); q.position.set(x0 + dx, 0, z); g.add(q); }
+      for (const y of [3.4, 4.05, 4.76]) perfil(0.16, 0.2, 4.0, 'x', x0 + 2, y, z); } for (const dx of [0, 4]) { for (const y of [3.18, 4.76]) perfil(0.12, 0.16, 4, 'z', x0 + dx, y, -6); g.add(entre(V(x0 + dx, 0.35, -4.1), V(x0 + dx, 3.1, -7.9), 0.03, M.estrutura, 8), entre(V(x0 + dx, 0.35, -7.9), V(x0 + dx, 3.1, -4.1), 0.03, M.estrutura, 8)); }
+    { const L = caixa(0.1, 0.05, 4, M.galv); L.position.set(x0 + 3.4, 4.92, -6); g.add(L); for (const s of [-1, 1]) g.add(caixa(0.004, 0.1, 4, M.galv).translateX(x0 + 3.4 + s * 0.15).translateY(4.95).translateZ(-6)); } }                                                         // leito de cabos
   // outras linhas passando no rack (só cenário)
   [[-9.2, 3.62, 0.07, M.inoxFosco], [-6.6, 3.62, 0.11, M.isol], [11.4, 4.27, 0.09, M.inoxFosco], [13.9, 3.62, 0.13, M.isol], [13.2, 4.27, 0.06, M.gas]].forEach(([x, y, r, m]) => { g.add(tubulacao([V(x, 0, -11.5), V(x, y, -11.5), V(x, y, -2.9), V(x, 0, -2.9)], r, m, Math.max(0.25, r * 3))); luva(x, -11.5, r, g); luva(x, -2.9, r, g); });
+  I.fundir(g);
 }
 
 // ---------------------------------------------------------------------------
@@ -732,6 +707,7 @@ function quadro(_t, _f, dtFixo) {
   }
   if (!VR) controles.update();
   if (E) animar(dt);
+  if (medicao) medicao.passo(dt);
   if (VR) { VR.quadro(dt, tAcum); return; }               // a página do celular desenha (uma metade da tela para cada olho)
   renderer.render(cena, camera);
 }
@@ -739,7 +715,8 @@ function quadro(_t, _f, dtFixo) {
 function animar(dt) {
   const p = E.proc, tr = E.tr, fogo = p.chama ? Math.max(0.08, p.valvPos / 100) : 0;
   // bomba
-  if (p.bombaLigada) { dyn.eixoBomba.rotation.y += dt * 30; dyn.ventilador.rotation.z += dt * 30; }
+  dyn.velBomba = (dyn.velBomba || 0) + ((p.bombaLigada ? 30 : 0) - (dyn.velBomba || 0)) * Math.min(1, dt * 1.6); if (dyn.velBomba > 0.05) { dyn.angBomba += dt * dyn.velBomba; dyn.bomba.giraDe(dyn.angBomba); if (dyn.motor) dyn.motor.girar(-dyn.angBomba); }
+  dyn.pi101.valor((dyn.pBomba = (dyn.pBomba || 0) + ((p.bombaLigada ? 9.2 - 2.2 * Math.min(1, p.vazao / 120) ** 2 : 0.8) - (dyn.pBomba || 0)) * Math.min(1, dt * 1.5)) + (p.bombaLigada ? 0.05 * Math.sin(tAcum * 31) : 0));
   // chama
   dyn.chama.visible = p.chama; dyn.piloto.visible = p.piloto || p.chama;
   if (p.chama) {
@@ -763,13 +740,13 @@ function animar(dt) {
     s.scale.setScalar(1.0 + t * 3.2); s.material.opacity = p.chama ? 0.22 * (1 - t) * (0.5 + fogo) : 0;
   });
   // válvulas e manômetro
-  dyn.tvHaste.position.y = 0.05 * (p.valvPos / 100);
+  dyn.tv.curso(p.valvPos / 100);
   dyn.xvInd.material.emissive.set(p.xvAberta ? 0x3ecf8e : 0xff3b30); dyn.xvInd.material.emissiveIntensity = 0.9;
   dyn.xvSeta.rotation.y = p.xvAberta ? 0 : Math.PI / 2;
-  dyn.ponteiro.rotation.z = 2.2 - (p.campo.pGas / 4) * 4.4;
+  dyn.pi102.valor(p.campo.pGas);
   // volante da válvula de carga (3 voltas de fechada a toda aberta), haste ascendente e alavanca da válvula manual do gás
   const fr = Math.min(1, p.campo.vazaoDem / 120), kk = Math.min(1, dt * 4);
-  dyn.volante.rotation.y += (fr * Math.PI * 6 - dyn.volante.rotation.y) * kk; dyn.hasteVol.position.y += (1.14 + 0.1 * fr - dyn.hasteVol.position.y) * kk;
+  dyn.volante.rotation.y += (fr * Math.PI * 6 - dyn.volante.rotation.y) * kk; dyn.hv100Pos += (fr - dyn.hv100Pos) * kk; dyn.hv100.mover(dyn.hv100Pos);
   dyn.hvAlav.rotation.y += ((1 - Math.min(1, p.campo.pGas / 2.5)) * Math.PI / 2 - dyn.hvAlav.rotation.y) * Math.min(1, dt * 6);
   // botoeira local: lâmpadas, botão apertado e mostrador da válvula
   const bl = dyn.bl, man = E.fonte === 'manual', pisc = Math.sin(tAcum * 7) > 0;
@@ -777,8 +754,8 @@ function animar(dt) {
   bl.lamp.CHAMA.emissiveIntensity = p.chama ? 1.9 : (p.bms === 1 || p.bms === 2) && pisc ? 1.2 : 0.03; bl.lamp.TRIP.emissiveIntensity = p.bms === 4 ? (pisc ? 2.3 : 0.35) : 0.03;
   for (const b of Object.values(bl.botoes)) { if (b.t > 0) b.t -= dt; b.cap.position.z = b.z0 - (b.t > 0 ? 0.006 : 0); }
   // cabeçote do TR66: aberto, com um fio do sensor solto, enquanto a falha "sensor aberto" estiver ligada
-  const c66 = dyn.tr66, solto = !!(E.falhas && E.falhas.ruptura);
-  if (c66 && c66.solto !== solto) { c66.solto = solto; c66.mi.visible = solto; c66.fioOk.visible = !solto; c66.fioSolto.visible = solto; if (solto) c66.tampa.position.copy(c66.aberta); else c66.tampa.position.set(0, 0, 0); }
+  const c66 = dyn.tr66, solto = !!(E.falhas && E.falhas.ruptura), aberto = solto || medindo, k66 = `${solto}|${medindo}`;
+  if (c66 && c66.solto !== k66) { c66.solto = k66; c66.mi.visible = aberto; c66.fioOk.visible = !solto; c66.fioSolto.visible = solto; c66.mais.visible = !medindo; c66.alca.visible = medindo; if (aberto) c66.tampa.position.copy(c66.aberta); else c66.tampa.position.set(0, 0, 0); }
   // sinaleiro
   const pisca = p.cmd.sirene && Math.sin(tAcum * 9) > 0;
   M.lampada.emissiveIntensity = pisca ? 3 : 0; dyn.luzSirene.intensity = pisca ? 8 : 0;
@@ -821,8 +798,8 @@ function atualizar(e) {
   E = e;
   // botão apertado pelo óculos: o servidor registra cada comando aceito; o botão afunda aqui e na tela do PC
   { const u = e.vrLog && e.vrLog[e.vrLog.length - 1]; if (u && u.n !== ultVR) { if (ultVR !== null && u.alvo) apertar(u.alvo); ultVR = u.n; } else if (!u && ultVR === null) ultVR = 0; }
-  const chave = JSON.stringify([e.geo, e.cfg.tag, e.tx.p.tag]);
-  if (chave !== chaveSaida) { chaveSaida = chave; construirSaida(e); aplicarCorte(); }
+  const chave = JSON.stringify([e.geo, e.cfg.tag, e.tx.p.tag, e.sensorFios]);
+  if (chave !== chaveSaida) { chaveSaida = chave; construirSaida(e); aplicarCorte(); if (medicao) medicao.refazer(); }
 }
 function aplicarCorte() {
   if (!dyn.costado) return;
@@ -830,12 +807,38 @@ function aplicarCorte() {
   dyn.soInteiro.forEach((o) => { o.visible = !mostrarCorte; });
   if (dyn.miolo) { dyn.miolo.inteiro.visible = !mostrarCorte; dyn.miolo.corte.visible = mostrarCorte; }
 }
+// ---- multímetro no próprio TR66: a tampa do cabeçote sai, os bornes do TMT182 aparecem e as pontas vão onde o aluno mandar
+let medindo = false, medicao = null;
+function montarMedicao(botao) {
+  const W = (q) => dyn.tr66.hd.localToWorld(V(...q)), cabeca = () => dyn.tr66.hd.getWorldPosition(V(0, 0, 0)), num = (v, d) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
+  const NOME = { 1: '1 (+) laço 4–20 mA', 2: '2 (−) laço 4–20 mA', 3: '3 · fio branco do Pt100', 4: '4 · fio branco (4 fios)', 5: '5 · fio vermelho do Pt100', 6: '6 · fio vermelho do Pt100' };
+  medicao = criarMedicao({ titulo: 'Multímetro no TT-101 (TR66)', host: renderer.domElement.parentElement, canvas: renderer.domElement, raiz: cena, camera: () => camera, botao, chao: () => dyn.saida.yL + dyn.saida.Riso,
+    medidor: () => ({ p: V(dyn.saida.xT + 0.15, dyn.saida.yL + dyn.saida.Riso + 0.083, 0.02), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.36, 0.12, 0, 'YXZ')) }),
+    bornes: () => Object.entries(dyn.tr66.bornes).map(([id, q]) => ({ id, curto: id === '1' ? '1 +' : id === '2' ? '2 −' : id, nome: NOME[id], p: W([q[0], q[1] + 0.0006, q[2]]), n: V(0, 1, 0) })),
+    fio: () => ({ p: W(dyn.tr66.alcaMais.getPoint(0.44).toArray()), y: dyn.tr66.alcaMais.getTangent(0.44), z: V(-0.75, 0.35, 0.65) }),
+    funcoes: [['V', 'Tensão'], ['mA', 'Corrente'], ['ohm', 'Ohms (Pt100)']], padrao: { V: ['1', '2'], ohm: ['6', '3'] },
+    abrir(on) { medindo = on; if (on) { mostrarCorte = false; const c = document.getElementById('chkCorte'); if (c) c.checked = false; aplicarCorte(); } },
+    olhar(on) { if (!on) { vista('tr66'); return; } const c = cabeca(), x = V(c.x + 0.05, c.y - 0.035, 0); animCam = { t: 0, p0: camera.position.clone(), p1: V(c.x + 0.045, c.y + 0.25, 0.35), a0: controles.target.clone(), a1: x }; },
+    ler(f, a, b) {
+      if (!E) return {}; const s = E.tx.s, u = s.uBornes || 0, te = E.tr.tElemento, r = E.tr.rSensor == null && E.falhas && E.falhas.ruptura && te != null ? 100 * (1 + 3.9083e-3 * te - 5.775e-7 * te * te) : E.tr.rSensor, rf = E.tr.rFio || 0.1, ru = Math.random() - 0.5, fl = E.falhas || {}, nf = dyn.tr66.nf;
+      if (f === 'mA') return { txt: num(Math.max(0, E.tr.mA + ru * 0.006), 2), un: 'mA', max: 24, nota: 'Alicate de miliampère no fio + do laço: mede sem abrir o circuito.', aviso: E.tr.mA < 0.1 ? 'Sem corrente: laço aberto ou fonte desligada.' : '' };
+      const lado = (q) => ({ 6: fl.ruptura ? null : 'v', 5: nf >= 3 ? 'v' : null, 3: 'b', 4: nf >= 4 ? 'b' : null })[q], laco = (q) => q === '1' || q === '2';
+      if (f === 'V') { let v = 0; if (laco(a) && laco(b) && a !== b) v = a === '1' ? u : -u; else if (!laco(a) && !laco(b) && lado(a) && lado(b) && lado(a) !== lado(b) && r != null && s.ligado) v = (lado(a) === 'v' ? 1 : -1) * r * 0.0002; else v = 0;
+        return { txt: num(v + (v ? ru * 0.008 : 0), 2), un: 'V', max: 30, nota: laco(a) && laco(b) ? `Fonte ${n1(E.laco.ub, 0)} V menos a queda na carga de ${E.laco.r} Ω. O TMT182 precisa de pelo menos 11,5 V aqui.` : 'Entre os fios do Pt100 há só a corrente de medição: alguns centésimos de volt.', aviso: laco(a) !== laco(b) ? 'A entrada do sensor é isolada do laço: entre os dois lados não há leitura.' : a === b ? 'As duas pontas estão no mesmo borne.' : '' }; }
+      if (laco(a) || laco(b)) return { txt: 'OL', un: 'Ω', max: 400, aviso: 'Não se mede ohms em borne energizado: na planta isso queima o fusível ou o aparelho.' };
+      const la = lado(a), lb = lado(b); if (a === b) return { txt: num(0.1 + ru * 0.05, 1), un: 'Ω', max: 400, aviso: 'As duas pontas estão no mesmo borne.' }; if (!la || !lb) return { txt: 'OL', un: 'Ω', max: 400, nota: fl.ruptura && (a === '6' || b === '6') ? 'OL no borne 6: o fio vermelho está solto.' : 'OL: neste borne não chega fio do inserto.' };
+      const ct = (a === '3' || b === '3') && fl.borne ? fl.borneOhm || 0 : 0; if (la === lb) return { txt: num(2 * rf + ct + ru * 0.05, 1), un: 'Ω', max: 400, nota: 'Mesma cor, mesma ponta do Pt100: aparece só a resistência dos dois fios.' };
+      if (r == null) return { txt: 'OL', un: 'Ω', max: 400, nota: 'Elemento aberto.' }; const R = r + 2 * rf + ct, T = (-3.9083e-3 + Math.sqrt(3.9083e-3 ** 2 + 4 * 5.775e-7 * (1 - r / 100))) / (-2 * 5.775e-7);
+      return { txt: num(R + ru * 0.05, 1), un: 'Ω', max: 400, nota: `Pt100: ${n1(r, 1)} Ω do elemento mais ${n1(2 * rf + ct, 1)} Ω dos fios. ${n1(r, 1)} Ω = ${n1(T, 0)} °C.`, aviso: 'Na planta, solte os fios do Pt100 do transmissor antes de medir ohms. Aqui a medida não derruba o sinal.' };
+    } });
+  return medicao;
+}
 function vista(nome) {
   const v = VISTAS[nome]; if (!v) return;
   animCam = { t: 0, p0: camera.position.clone(), p1: v[0].clone(), a0: controles.target.clone(), a1: v[1].clone() };
 }
 window.Cena3D = {
-  iniciar, atualizar, vista,
+  iniciar, atualizar, vista, montarMedicao, medicao: () => medicao,
   corte: (b) => { mostrarCorte = b; aplicarCorte(); },
   rotulos: (b) => { mostrarRotulos = b; rotulos.forEach((r) => { r.sprite.visible = b; }); },
   // ---- realidade virtual e espelho do óculos ----

@@ -9,9 +9,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { Cena3D } from './cena3d.js';
+import { ligarModelo } from './modelo3d.js';
 import { desenharAoVivo, desenharVisao } from './camera.js';
 import { ligarVR } from './tela-vr.js';
+
+// cenário 3D escolhido pelo aluno: realista ou tradicional, o escuro das primeiras aulas (os dois recebem o mesmo estado do processo)
+const { Cena3D } = await import(ligarModelo('processovisao') === 'tradicional' ? './cena3d-tradicional.js' : './cena3d.js');
 
 // =====================================================================
 //  CENA 3D: em cena3d.js (visual repaginado; mesma interface)
@@ -218,7 +221,7 @@ function atualizarChips() {
 // ---------- realidade virtual: janela do QR Code e espelho do óculos (a cena só existe depois do primeiro 'config_update')
 const CAMPO_VR = / · campo à vista$/;                                              // marca que o celular põe no nome do ponto quando o campo da câmera está à vista
 const vr = ligarVR({
-  cena: { espelho(p) { if (!cena) return; cena.espelho(p ? { ...p, ponto: p.ponto.replace(CAMPO_VR, '') } : null); cena.campoVisao(!!p && CAMPO_VR.test(p.ponto)); } },
+  cena: { espelho(p) { if (!cena || !cena.espelho) return; cena.espelho(p ? { ...p, ponto: p.ponto.replace(CAMPO_VR, '') } : null); cena.campoVisao(!!p && CAMPO_VR.test(p.ponto)); } },
   chave: 'procvisao',
 });
 socket.on('vr_poses', lista => vr.poses(lista));

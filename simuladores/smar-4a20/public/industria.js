@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { V, BASE, M, mat, cil, caixa, esfera, entre, tubo, flange } from './pecas.js';
+import { V, BASE, M, I, mat, cil, caixa, esfera, entre, tubo, flange } from './pecas.js';
 
 const YA = 1.1, YV = 2.3;                      // cotas das linhas de água e de vapor
 
@@ -116,35 +116,15 @@ function guardaCorpo(g, a, b, y) {
   const rod = caixa(d.length(), 0.1, 0.008, M.seguranca); rod.position.set((a.x + b.x) / 2, y + 0.05, (a.z + b.z) / 2); rod.rotation.y = -Math.atan2(d.z, d.x); g.add(rod);
 }
 /** Suporte de tubulação: coluna, sela e grampo U. */
-function suporte(g, x, y, z, r, aoLongoX = true) {
-  const topo = y - r - 0.012;
-  const col = caixa(0.07, topo, 0.07, M.estrutura); col.position.set(x, topo / 2, z); g.add(col);
-  const sela = caixa(aoLongoX ? 0.1 : 0.26, 0.012, aoLongoX ? 0.26 : 0.1, M.escuro); sela.position.set(x, topo + 0.006, z); g.add(sela);
-  const grampo = new THREE.Mesh(new THREE.TorusGeometry(r + 0.012, 0.007, 6, 14, Math.PI), M.eletro); grampo.position.set(x, y, z); if (aoLongoX) grampo.rotation.y = Math.PI / 2; g.add(grampo);
-  const chapa = caixa(0.2, 0.012, 0.2, M.escuro); chapa.position.set(x, 0.016, z); g.add(chapa);
-}
+function suporte(g, x, y, z, r, aoLongoX = true) { const s = I.suporte(y, r, { mat: M.estrutura }); s.position.set(x, 0, z); if (!aoLongoX) s.rotation.y = Math.PI / 2; I.fundir(s); g.add(s); }
 /** Válvula gaveta manual com volante; a linha passa no eixo X. */
-function gaveta(g, p, r = 0.05, aoLongoX = true, mCorpo = M.aco) {
-  const v = new THREE.Group(); v.position.copy(p); if (!aoLongoX) v.rotation.y = Math.PI / 2;
-  const corpo = caixa(r * 2.4, r * 2.6, r * 2.4, mCorpo); v.add(corpo);
-  for (const x of [-r * 2.6, r * 2.6]) { const f = cil(r * 2, 0.022, mCorpo, 20); f.rotation.z = Math.PI / 2; f.position.x = x; v.add(f); }
-  const cast = caixa(r * 1.6, r * 3, r * 1.2, mCorpo); cast.position.y = r * 2.6; v.add(cast);
-  const haste = cil(r * 0.18, r * 4, M.inox, 8); haste.position.y = r * 5.5; v.add(haste);
-  const vol = new THREE.Mesh(new THREE.TorusGeometry(r * 2.3, r * 0.22, 8, 22), M.vermelho); vol.rotation.x = Math.PI / 2; vol.position.y = r * 7; v.add(vol);
-  for (let i = 0; i < 3; i++) { const raio = caixa(r * 4.5, r * 0.2, r * 0.3, M.vermelho); raio.position.y = r * 7; raio.rotation.y = i * Math.PI / 3; v.add(raio); }
-  g.add(v);
+function gaveta(g, p, r = 0.05, aoLongoX = true, mTubo = M.tuboAgua) {
+  const v = I.valvulaGaveta(I.dn(r), { flange: mTubo, rTubo: r }); v.g.position.copy(p); if (!aoLongoX) v.g.rotation.y = Math.PI / 2; I.fundir(v.g); g.add(v.g);
 }
 /** Manômetro com mostrador, sifão e válvula de bloqueio. */
 function manometro(g, p, r, texto) {
-  g.add(entre(V(p.x, p.y + r, p.z), V(p.x, p.y + r + 0.16, p.z), 0.008, M.inox));
-  const cx = cil(0.055, 0.035, M.inox, 24); cx.rotation.x = Math.PI / 2; cx.position.set(p.x, p.y + r + 0.215, p.z); g.add(cx);
-  const t = textura(128, 128, (c, l) => {
-    c.fillStyle = '#f5f5f0'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 3;
-    for (let i = 0; i <= 10; i++) { const a = Math.PI * (0.75 + 1.5 * i / 10); c.beginPath(); c.moveTo(64 + Math.cos(a) * 48, 64 + Math.sin(a) * 48); c.lineTo(64 + Math.cos(a) * 58, 64 + Math.sin(a) * 58); c.stroke(); }
-    c.fillStyle = '#111'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center'; c.fillText(texto, 64, 100);
-    c.strokeStyle = '#c0392b'; c.lineWidth = 4; c.beginPath(); c.moveTo(64, 64); c.lineTo(64 + Math.cos(-0.9) * 44, 64 + Math.sin(-0.9) * 44); c.stroke();
-  });
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.05, 24), new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 })); face.position.set(p.x, p.y + r + 0.215, p.z + 0.019); g.add(face);
+  const m = I.manometro(0.05, true, { fim: texto === 'vapor' ? 6 : 10 }); m.valor(texto === 'vapor' ? 3.1 : 4.2); m.g.position.set(p.x, p.y + r + 0.225, p.z); g.add(m.g);
+  g.add(entre(V(p.x, p.y + r - 0.01, p.z), V(p.x, p.y + r + 0.135, p.z), 0.0085, M.inox)); const b = I.torno([[0, 0], [0.015, 0], [0.015, 0.012], [0.02, 0.014], [0.02, 0.036], [0.015, 0.038], [0.015, 0.05], [0, 0.05]], M.inox, 6); b.position.set(p.x, p.y + r + 0.05, p.z); g.add(b); g.add(entre(V(p.x, p.y + r + 0.075, p.z), V(p.x, p.y + r + 0.075, p.z + 0.045), 0.005, M.inox)); const v = cil(0.017, 0.01, M.vermelho, 18); v.rotation.x = Math.PI / 2; v.position.set(p.x, p.y + r + 0.075, p.z + 0.048); g.add(v); I.fundir(m.g);
 }
 /** Faixa de identificação da linha, com o fluido e a seta do sentido. O texto corre ao longo do tubo. */
 function faixa(g, p, r, comp, texto, fundo, cor, eixo = 'x') {
@@ -272,30 +252,27 @@ export function estacoes(g) {
   gaveta(g, V(-3.2, YA, 0)); gaveta(g, V(-2.0, YA, 0));
   const byA = [V(-3.45, YA, 0), V(-3.45, YA, -0.45), V(-1.75, YA, -0.45), V(-1.75, YA, 0)]; tubo(byA, 0.035, M.tuboAgua, g);
   gaveta(g, V(-2.6, YA, -0.45), 0.036);
-  const fy = cil(0.065, 0.22, M.aco, 20); fy.rotation.z = Math.PI / 2; fy.position.set(-4.6, YA, 0); g.add(fy);                  // filtro Y
-  g.add(entre(V(-4.6, YA, 0), V(-4.5, YA - 0.2, 0), 0.045, M.aco)); const tf = cil(0.055, 0.02, M.escuro, 16); tf.position.set(-4.49, YA - 0.21, 0); tf.rotation.z = -0.46; g.add(tf);
-  manometro(g, V(-4.2, YA, 0), 0.05, 'bar'); manometro(g, V(4.2, YA + (YV - YA), 0), 0.07, 'bar'); manometro(g, V(1.62, 0.75, 1.5), 0.045, 'bar');
+  { const f = I.filtroY(80, { flange: M.tuboAgua, rTubo: 0.05 }); f.g.position.set(-4.56, YA, 0); I.fundir(f.g); g.add(f.g); }                                    // filtro Y
+  manometro(g, V(-4.2, YA, 0), 0.05, 'bar'); manometro(g, V(4.2, YA + (YV - YA), 0), 0.07, 'vapor'); manometro(g, V(1.62, 0.75, 1.5), 0.045, 'bar');
   for (const x of [-4.95, -2.3]) suporte(g, x, YA, 0, 0.05);
   g.add(entre(V(-1.5, 2.45, -0.02), V(-1.3, 2.45, -0.55), 0.015, M.estrutura));                                                   // guia do tubo de subida presa à plataforma
   faixa(g, V(-0.85, BASE + 3.2, 0), 0.05, 0.6, 'ÁGUA →', '#0f6b38', '#ffffff');
   faixa(g, V(-3.95, YA, 0), 0.05, 0.34, 'ÁGUA →', '#0f6b38', '#ffffff');
   // ---- vapor: bloqueio — TV-105 — bloqueio, com bypass; linha isolada
-  gaveta(g, V(3.35, YV, 0), 0.055); gaveta(g, V(2.05, YV, 0), 0.055);
-  tubo([V(3.62, YV, 0), V(3.62, YV, -0.45), V(1.8, YV, -0.45), V(1.8, YV, 0)], 0.05, M.aluminio, g);
-  gaveta(g, V(2.7, YV, -0.45), 0.04);
+  gaveta(g, V(3.35, YV, 0), 0.0445, true, M.inox); gaveta(g, V(2.05, YV, 0), 0.0445, true, M.inox);
+  tubo([V(3.62, YV, 0), V(3.62, YV, -0.45), V(2.86, YV, -0.45)], 0.05, M.aluminio, g); tubo([V(2.54, YV, -0.45), V(1.8, YV, -0.45), V(1.8, YV, 0)], 0.05, M.aluminio, g); g.add(entre(V(2.4, YV, -0.45), V(3.0, YV, -0.45), 0.03, M.inox));
+  gaveta(g, V(2.7, YV, -0.45), 0.03, true, M.inox);
   for (const x of [4.45, 1.45]) suporte(g, x, YV, 0, 0.07);
-  for (const x of [4.0, 3.0, 1.55]) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.006, 6, 20), M.eletro); c.rotation.y = Math.PI / 2; c.position.set(x, YV, 0); g.add(c); }   // cintas do isolamento
+  for (const x of [4.0, 1.55]) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.006, 6, 20), M.eletro); c.rotation.y = Math.PI / 2; c.position.set(x, YV, 0); g.add(c); }   // cintas do isolamento
   for (const y of [2.0, 1.6]) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.006, 6, 20), M.eletro); c.rotation.x = Math.PI / 2; c.position.set(1.25, y, 0); g.add(c); }
   faixa(g, V(3.88, YV, 0), 0.07, 0.3, '← VAPOR', '#f2f2f2', '#111111');
   // ---- recalque: manômetro, retenção, bloqueio
-  const ret = cil(0.07, 0.2, M.aco, 20); ret.rotation.z = Math.PI / 2; ret.position.set(2.05, 0.75, 1.5); g.add(ret);
-  const tr = cil(0.06, 0.05, M.aco, 16); tr.position.set(2.05, 0.83, 1.5); g.add(tr);
-  for (const x of [1.93, 2.17]) flange(V(x, 0.75, 1.5), V(1, 0, 0), 0.085, M.aco, g);
+  { const rt = I.valvulaRetencao(80, { flange: M.tuboAgua, rTubo: 0.045 }); rt.g.position.set(2.05, 0.75, 1.5); I.fundir(rt.g); g.add(rt.g); }
   gaveta(g, V(2.65, 0.75, 1.5), 0.045);
   for (const x of [3.2, 4.35]) suporte(g, x, 0.75, 1.5, 0.045);
   faixa(g, V(3.78, 0.75, 1.5), 0.045, 0.46, 'ÁGUA QUENTE →', '#0f6b38', '#ffffff');
   // flanges de emenda ao longo das linhas
-  for (const [x, y, z, r, m] of [[-4.82, YA, 0, 0.09, M.aco], [-1.5, 1.9, 0, 0.09, M.aco], [4.6, YV, 0, 0.11, M.aco], [4.55, 0.75, 1.5, 0.085, M.aco]]) flange(V(x, y, z), y === 1.9 ? V(0, 1, 0) : V(1, 0, 0), r, m, g);
+  for (const [x, y, z, r, m] of [[-4.86, YA, 0, 0.05, M.tuboAgua], [-1.5, 1.9, 0, 0.05, M.tuboAgua], [4.6, YV, 0, 0.05, M.inox], [4.55, 0.75, 1.5, 0.045, M.tuboAgua]]) flange(V(x, y, z), y === 1.9 ? V(0, 1, 0) : V(1, 0, 0), 0.095, m, g, r);
   // purgador: estação com bloqueios e filtro
   for (const y of [0.34, 0.66]) { const v = caixa(0.07, 0.06, 0.07, M.aco); v.position.set(1.7, y, 0.02); g.add(v); const m = cil(0.035, 0.008, M.vermelho, 12); m.rotation.x = Math.PI / 2; m.position.set(1.7, y, 0.07); g.add(m); }
 }
@@ -314,7 +291,7 @@ export function eletrica(g) {
     [V(2.7, 2.783, 0.02), V(2.7, 2.783, -0.2), V(2.35, 2.783, -0.2), V(2.35, 2.783, Z), V(2.35, Y, Z)],        // FY-105
     [V(0.475, 1.703, 0.541), V(0.85, 1.703, 0.541), V(0.85, 1.703, Z), V(0.85, Y, Z)],             // TIT-103
     [V(0, 0.815, 0.555), V(-0.85, 0.815, 0.555), V(-0.85, 0.815, Z), V(-0.85, Y, Z)],             // LIT-101 (sai para trás do visor)
-    [V(1.78, 0.5, 1.5), V(1.78, 0.62, 1.5), V(1.78, 0.62, Z), V(1.78, Y, Z)],                      // motor da bomba
+    [V(1.885, 0.439, 1.42), V(1.885, 0.439, 1.22), V(1.885, 0.62, 1.22), V(1.885, 0.62, Z), V(1.885, Y, Z)],                      // motor da bomba
     [V(0.16, 3.79, 0), V(0.34, 3.79, 0), V(0.34, Y, 0), V(0.34, Y, Z)],                            // motor do agitador
     [V(-4.55, 1.95, -1.55), V(-4.55, Y, -1.55), V(-4.55, Y, Z)],                                   // painel
   ];
@@ -333,24 +310,14 @@ export function eletrica(g) {
 // ============================================================ BOMBA CENTRÍFUGA
 /** Bomba de sucção axial e recalque vertical, com mancal, acoplamento com proteção e base. Origem no centro da voluta. */
 export function bombaCentrifuga() {
-  const b = new THREE.Group();
-  const voluta = cil(0.19, 0.1, M.bomba, 36); voluta.rotation.z = Math.PI / 2; b.add(voluta);
-  const caracol = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.05, 12, 32), M.bomba); caracol.rotation.y = Math.PI / 2; caracol.castShadow = true; b.add(caracol);
-  const tampa = cil(0.14, 0.04, M.bomba, 30); tampa.rotation.z = Math.PI / 2; tampa.position.x = -0.065; b.add(tampa);
-  const suc = cil(0.06, 0.36, M.bomba, 20); suc.rotation.z = Math.PI / 2; suc.position.x = -0.26; b.add(suc);
-  flange(V(-0.44, 0, 0), V(1, 0, 0), 0.1, M.bomba, b);
-  const rec = cil(0.055, 0.16, M.bomba, 20); rec.position.y = 0.24; b.add(rec); flange(V(0, 0.32, 0), V(0, 1, 0), 0.095, M.bomba, b);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, p = cil(0.012, 0.03, M.escuro, 8); p.rotation.z = Math.PI / 2; p.position.set(-0.09, Math.cos(a) * 0.12, Math.sin(a) * 0.12); b.add(p); }
-  const mancal = cil(0.065, 0.2, M.bomba, 20); mancal.rotation.z = Math.PI / 2; mancal.position.x = 0.15; b.add(mancal);
-  const peM = caixa(0.1, 0.1, 0.16, M.bomba); peM.position.set(0.15, -0.05, 0); b.add(peM); const peV = caixa(0.08, 0.1, 0.22, M.bomba); peV.position.set(0, -0.15, 0); b.add(peV);
-  const acoplamento = caixa(0.09, 0.075, 0.075, M.aco); acoplamento.position.x = 0.31; b.add(acoplamento);
-  const prot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.13, 18, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0xf2c200, metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
-  prot.rotation.z = Math.PI / 2; prot.position.x = 0.31; b.add(prot);
-  const motor = new THREE.Group(); motor.rotation.y = Math.PI; motor.position.x = 0.375 + 0.202; b.add(motor);
-  const chassi = caixa(1.3, 0.06, 0.42, M.escuro); chassi.position.set(0.42, -0.13, 0); b.add(chassi);
-  const bloco = caixa(1.45, 0.15, 0.56, M.concreto); bloco.position.set(0.42, -0.235, 0); b.add(bloco);
-  for (const [x, z] of [[-0.15, 0.17], [-0.15, -0.17], [0.98, 0.17], [0.98, -0.17]]) { const ch = cil(0.012, 0.04, M.inox, 8); ch.position.set(x, -0.09, z); b.add(ch); }   // chumbadores
-  b.userData = { motor, acoplamento };
+  // bomba normalizada ISO 2858 65-40-160 (pés, altura de eixo e flanges na medida da norma), base metálica grauteada e motor do desenho
+  const b = new THREE.Group(), p = I.bomba({ tamanho: '65-40-160', cor: 0x1f4f8f, tag: 'B-101', placa: ['B-101  ÁGUA QUENTE', 'ISO 2858  65-40-160', 'Ø 160 mm   T máx 95 °C', '1750 rpm'], hBase: 0.1, motor: { comp: 0.41, larg: 0.2, altura: 0.1, pes: [0.29, 0.6] } });
+  p.g.position.y = -p.hEixo; I.fundir(p.g, p.giram); b.add(p.g); const x = new THREE.Group(); b.add(x);
+  const bloco = caixa(1.12, 0.088, 0.5, M.concreto); bloco.position.set(0.41, -0.32 + 0.044, 0); x.add(bloco);
+  x.add(I.flangeEm(V(-p.a, 0, 0), V(-1, 0, 0), 0, M.tuboAgua, { DN: 65, solto: true, contra: 0.022, pescoco: 0.02 }), I.reducao(V(-p.a - 0.045, 0, 0), V(-p.a - 0.14, 0, 0), 0.0365, 0.05, M.tuboAgua));          // reduções dos bocais
+  x.add(I.flangeEm(V(0, p.h2, 0), V(0, 1, 0), 0, M.tuboAgua, { DN: 40, solto: true, contra: 0.0175, pescoco: 0.016 }), I.reducao(V(0, p.h2 + 0.036, 0), V(0, p.h2 + 0.12, 0), 0.02415, 0.045, M.tuboAgua)); I.fundir(x);
+  const motor = new THREE.Group(); motor.rotation.y = Math.PI; motor.position.x = p.xMotor + 0.2; b.add(motor);
+  b.userData = { motor, acoplamento: p.giram[0] };
   return b;
 }
 

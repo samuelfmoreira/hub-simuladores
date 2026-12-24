@@ -44,6 +44,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       <label class="rotulos-toggle cam-din" title="Segue a peça: entrada (S1), inspeção (S2) e robô (S3)"><input type="checkbox" id="chkCamDin"> Câmera dinâmica</label>
       <label class="rotulos-toggle"><input type="checkbox" id="chkRotulos" checked> Rótulos</label>
       <span class="sep-vistas"></span>
+      <span class="modelo3d" id="modelo3d" role="group" aria-label="Modelo do 3D" title="Escolha o cenário 3D: Realista (atual) ou Tradicional (o das primeiras aulas). Só o desenho muda."><button data-modelo="realista">Realista</button><button data-modelo="tradicional">Tradicional</button></span>
       <button id="btVR" class="bt-vr" title="Ver a linha em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real e não comanda a máquina.">Realidade virtual</button>
       <button id="btEspelho" class="bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
     </div>

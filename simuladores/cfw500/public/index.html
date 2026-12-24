@@ -112,6 +112,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <div class="hud-num"><b id="hudCx">0</b><span>caixas entregues</span></div>
       </div>
       <div class="cena-vistas" role="group" aria-label="Câmera e IHM">
+        <div class="modelo3d" id="modelo3d" role="group" aria-label="Modelo do 3D" title="Escolha o cenário 3D: Realista (atual) ou Tradicional (o das primeiras aulas). Só o desenho muda."><button data-modelo="realista">Realista</button><button data-modelo="tradicional">Tradicional</button></div>
         <button id="btnVerIHM" title="Aproxima a câmera da IHM do painel QC-01">IHM do painel</button>
         <button id="btnAmpliar" class="sec" title="Abre a IHM numa janela que pode ser arrastada e redimensionada">IHM em janela</button>
         <button id="btnVistaGeral" class="sec" title="Volta para a vista geral da esteira">Vista geral</button>

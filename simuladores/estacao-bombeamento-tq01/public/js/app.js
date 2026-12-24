@@ -1,7 +1,11 @@
 // Tela da estação de bombeamento TQ-01 — mesma linguagem visual dos simuladores do HUB.
 import { el, svg, fmt } from './util.js';
-import { createProcess3D } from './process3d.js';
+import { ligarModelo } from './modelo3d.js';
 import { ligarVR } from './tela-vr.js';
+
+// cenário 3D escolhido pelo aluno: realista ou tradicional (os dois recebem o mesmo estado do processo)
+const MODELO = ligarModelo('tq01');
+const { createProcess3D } = await import(MODELO === 'tradicional' ? './process3d-tradicional.js' : './process3d.js');
 import { createSinotico } from './sinotico.js';
 import { createTrend, createLevelGauge, createPressureGauge } from './medidores.js';
 import { createCFW } from './cfw-view.js';
@@ -325,7 +329,7 @@ function bindProcess() {
   document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => setView(b.dataset.view));
   document.querySelectorAll('[data-cam]').forEach((b) => b.onclick = () => { vrTela?.sairDoEspelho(); p3d?.setCamera(b.dataset.cam); });
   // realidade virtual: janela do QR Code, espelho do óculos e a caixa que deixa (ou não) o óculos mexer na estação
-  if (p3d) {
+  if (p3d && p3d.espelho) {
     vrTela = ligarVR({ cena: p3d, chave: 'tq01' });
     $('vrInterage').addEventListener('change', (e) => send({ tipo: 'set_vr', interage: e.target.checked }));
     $('espMini').onclick = () => $('espBarra').classList.toggle('mini');

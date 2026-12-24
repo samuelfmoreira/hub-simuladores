@@ -324,6 +324,9 @@ $('#wsLista').checked = guarda.ler('bs.estLista', true); $('#wsExplica').checked
 $('#wsLista').addEventListener('change', ladosDoEstudio); $('#wsExplica').addEventListener('change', ladosDoEstudio);
 $('#wsOcLista').addEventListener('click', () => { $('#wsLista').checked = !$('#wsLista').checked; ladosDoEstudio(); }); $('#wsOcExplica').addEventListener('click', () => { $('#wsExplica').checked = !$('#wsExplica').checked; ladosDoEstudio(); });
 ladosDoEstudio();
+p3d.aoPorta((v) => { $('#btnPorta').textContent = v ? 'Fechar quadro' : 'Abrir quadro'; $('#btnTampa').hidden = !v; }); p3d.aoJanela((v) => $('#btnTampa').classList.toggle('ativo', v));
+$('#btnTampa').addEventListener('click', () => p3d.janela(!p3d.janelaAberta()));
+$('#btnPorta').addEventListener('click', () => { const v = !p3d.portaAberta(); p3d.porta(v); if (!v && ($('#btnLigar3d').classList.contains('ativo') || $('#btnMedir3d').classList.contains('ativo'))) modo3d(null); p3d.vista('painel'); });
 const TXT_LIGAR = $('#dica-ligar').innerHTML;
 /** Modo da cena no painel: null (normal), 'ligar' (fazer os fios) ou 'medir' (multímetro). */
 function modo3d(m) {
@@ -336,7 +339,7 @@ const ligar3d = (v) => modo3d(v ? 'ligar' : null);
 api.medida = (html) => { if ($('#btnMedir3d').classList.contains('ativo')) $('#dica-ligar').innerHTML = html; };
 $('#btnLigar3d').addEventListener('click', () => modo3d($('#btnLigar3d').classList.contains('ativo') ? null : 'ligar'));
 $('#btnMedir3d').addEventListener('click', () => modo3d($('#btnMedir3d').classList.contains('ativo') ? null : 'medir'));
-$('#vistas').addEventListener('click', (ev) => { if (ev.target.dataset.vista && $('#vistas .ativo')) modo3d(null); }, true);
+$('#vistas').addEventListener('click', (ev) => { if (ev.target.dataset.vista && ($('#btnLigar3d').classList.contains('ativo') || $('#btnMedir3d').classList.contains('ativo'))) modo3d(null); }, true);
 $('#chkCanaleta').checked = guarda.ler('bs.canaleta', true); p3d.canaleta($('#chkCanaleta').checked);
 $('#chkCanaleta').addEventListener('change', (ev) => { p3d.canaleta(ev.target.checked); guarda.por('bs.canaleta', ev.target.checked); });
 $('#vistas').addEventListener('click', (ev) => { if (ev.target.dataset.vista && $('#btnLigar3d').classList.contains('ativo')) ligar3d(false); }, true);

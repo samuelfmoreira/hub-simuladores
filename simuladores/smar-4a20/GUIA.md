@@ -253,6 +253,110 @@ A aba **Malhas** mostra, ao vivo, a corrente e o registro de cada sinal.
 de referência (em `127.0.0.2:502`; se o sistema recusar, em `127.0.0.1:5020`) e já conecta nele.
 O `TESTAR.bat` faz o mesmo em um processo separado, na porta 5020.
 
+## Treino sem CLP externo: S7-1200 virtual e Ladder
+
+É uma opção a mais. A comunicação com o CLP de verdade por Modbus TCP continua igual, com os mesmos endereços e programas.
+O CLP lê os transmissores Smar em 4–20 mA, comanda os dois posicionadores FY301 e liga a bomba e o agitador.
+
+O botão verde **S7-1200 virtual · Ladder** abre um quadro elétrico dentro do simulador, com fonte PM 1207, CPU 1212C, módulo SM 1234 (4 entradas e 2 saídas analógicas), bornes, relés e canaletas. O aluno passa os cabos, mede com o multímetro e faz o programa ali mesmo.
+
+![Quadro aberto, com a janela que mostra o lado de fora da tampa](guia/clpv-tampa.jpg)
+
+### Passo a passo
+
+1. Clique em **S7-1200 virtual · Ladder**. Ele assume o comando do processo.
+2. Na aba **Painel e ligação**, clique num borne (ponto azul). O cabo sai dele e acompanha o mouse. Clique no outro borne: o cabo entra na canaleta e chega com ilhós e anilha escrita.
+3. Não sabe o que ligar? Na lista da direita, **Guiar** mostra um fio de cada vez e o porquê. **Ligar tudo certo** monta tudo.
+4. Para tirar um cabo, clique nele.
+5. Na aba **Programa Ladder**, carregue um programa pronto ou monte o seu. Verde conduz, azul tracejado não conduz.
+6. Aperte os botões na tampa e veja o processo responder.
+7. Para voltar ao CLP de verdade, clique em **CLP externo**, no alto.
+
+### A tampa do painel
+
+As botoeiras e os sinaleiros ficam na tampa, e o fio passa pela dobradiça até os blocos de contato atrás dela.
+
+- **Porta** mostra a tampa fechada, de frente. Os botões se apertam com o mouse.
+- **Fechar porta** e **Abrir porta** mexem nela.
+- **Botões da tampa**, com o quadro aberto, abre uma janela com o lado de fora da tampa, ao vivo. Dá para apertar os botões e ver o CLP ao mesmo tempo. Arraste pelo título; **Fechar** esconde.
+
+![Tampa fechada, com botoeiras e sinaleiros](guia/clpv-porta.jpg)
+
+### Multímetro
+
+1. Clique em **Multímetro**. Ele fica na mão, na frente da câmera, e dá para arrastar.
+2. Clique num borne: vai a ponta vermelha. Clique em outro: vai a preta. O visor mostra a tensão.
+3. Clique num **fio** do laço 4–20 mA para usar o alicate de miliampère, sem abrir o circuito.
+
+![Multímetro medindo a tensão nos bornes do transmissor](guia/clpv-multimetro.jpg)
+
+### Vista 2D
+
+A mesma ligação, de frente. Dá para arrastar de um borne até o outro. O multímetro também funciona aqui.
+
+![A mesma ligação na vista 2D](guia/clpv-2d.jpg)
+
+### Onde liga cada coisa
+
+| Dispositivo | O que é | Tipo | Onde fica | Endereço |
+|---|---|---|---|---|
+| LIT-101 | Transmissor de nível LD301 | entrada 4–20 mA | no campo | %IW96 |
+| FIT-102 | Transmissor de vazão LD301 | entrada 4–20 mA | no campo | %IW98 |
+| TIT-103 | Transmissor de temperatura TT301 | entrada 4–20 mA | no campo | %IW100 |
+| ZT-104 | Posição da LV-104 | entrada 4–20 mA | no campo | %IW102 |
+| ZT-105 | Posição da TV-105 | entrada 4–20 mA | no campo | reserva |
+| FY-104 | Posicionador FY301 da água (LV-104) | saída 4–20 mA | no campo | %QW96 |
+| FY-105 | Posicionador FY301 do vapor (TV-105) | saída 4–20 mA | no campo | %QW98 |
+| B1 | Liga | entrada digital | na tampa | %I0.0 |
+| B2 | Desliga | entrada digital | na tampa | %I0.1 |
+| S0 | Emergência | entrada digital | na tampa | %I0.2 |
+| LSHH | Chave de nível muito alto | entrada digital | no campo | %I0.3 |
+| LSLL | Chave de nível muito baixo | entrada digital | no campo | %I0.4 |
+| K1 | Relé da bomba B-101 | saída digital | no quadro | %Q0.0 |
+| K2 | Relé do agitador M-101 | saída digital | no quadro | %Q0.1 |
+| H1 | Operação | saída digital | na tampa | %Q0.2 |
+| H2 | Alarme | saída digital | na tampa | %Q0.3 |
+| HA | Sirene | saída digital | na tampa | %Q0.4 |
+
+### Entrada e saída analógica
+
+| Corrente | Palavra no CLP |
+|---|---|
+| 4 mA | 0 |
+| 12 mA | 13824 |
+| 20 mA | 27648 |
+| fio partido (abaixo de 1,185 mA) | 32767 |
+
+### Programas prontos
+
+- **1. Partida com selo e emergência** B1 liga, B2 e a emergência desligam. O sinaleiro verde faz o selo.
+- **2. Ler nível e temperatura (entradas analógicas)** NORM_X e SCALE_X: o mesmo par de blocos do TIA Portal.
+- **3. Nível liga e desliga (sem PID)** Abaixo de 50 % a LV-104 abre toda; acima de 60 % fecha. É o controle on-off, com histerese.
+- **4. Skid completo (dois PID e alarmes)** Partida, escalas, falhas NE43, intertravamentos e os PID de nível e temperatura.
+
+![Programa Ladder com a monitoração ligada](guia/clpv-ladder.jpg)
+
+### Exercícios (o simulador confere sozinho)
+
+1. **Ligue o laço do LIT-101.** Transmissor a 2 fios: +24 V no borne +, borne − no AI 0+ e AI 0− no 0 V.
+2. **Ligue os outros transmissores.** FIT-102 e TIT-103, cada um no seu canal.
+3. **Ligue os dois posicionadores.** AQ 0 no FY-104 e AQ 1 no FY-105, com os retornos no 0M e no 1M.
+4. **Ligue o comando e as chaves de nível.** B1, B2, S0, LSHH, LSLL, os relés e os sinaleiros.
+5. **Mostre o nível em %.** NORM_X e SCALE_X em %IW96. O valor tem de bater com o visor do LIT-101.
+6. **Partida com selo.** B1 liga o sinaleiro verde, que continua aceso depois de soltar o botão.
+7. **Feche a malha de nível.** Com o PID, o nível fica a menos de 2 % do set point por 20 s.
+8. **Feche a malha de temperatura.** O segundo PID segura a temperatura a menos de 2 °C do set point por 20 s. Use a velocidade 10× se quiser.
+9. **Alarme de fio partido.** Solte um fio do LIT-101: %IW96 vai a 32767 e o sinaleiro vermelho tem de acender.
+
+### O que é simplificado neste modo
+
+- O editor é parecido com o TIA Portal, mas não é ele.
+- O PID_Compact não tem autoajuste e roda no próprio Main. No TIA ele fica num OB cíclico.
+- SCALE_X e as contas trabalham em Real.
+- No quadro, os bornes do SM 1234 estão em duas fileiras.
+- O quadro foi modelado com as medidas dos manuais, não com o CAD do fabricante. O multímetro é genérico.
+- A realidade virtual do celular não mexe neste quadro.
+
 ## 9. Realidade virtual no celular
 
 Com o celular num óculos tipo VR Box, o aluno fica **dentro do galpão**, ao lado do skid, vendo tudo ao vivo.
@@ -373,6 +477,7 @@ A faixa diz o ponto, o comando e se o Raio-X ou a plaqueta estão abertos lá de
 | **Simplificado** | auto setup do FY301 em ~24 s (o real leva cerca de 4 min); servo do FY301 reduzido a 1ª ordem; senha do TRIM, totalizador, PID interno, tabela de 16 pontos e HART digital não foram feitos |
 | **Visual dos instrumentos** | detalhes tirados das listas de materiais e conexões dos manuais (1/2-14 NPT, 1/4-18 NPT, parafusos 7/16 UNF, manômetros 1/8 NPT, opções de pintura). As **fotos e os desenhos dimensionais não foram lidos**: a forma exata das peças é interpretação |
 | **Escala** | 1 unidade = 1 m. Tanque, tubos e motor em medida real. As carcaças dos instrumentos foram **proporcionadas sem cota** (cerca de Ø 110 mm): os desenhos dimensionais dos manuais são imagens e não foram lidos |
+| **Tubulação, válvulas e bomba** | flanges, furação e prisioneiros pela ASME B16.5 classe 150; cotas principais da bomba pela ISO 2858 (65-40-160); face a face das válvulas pelas normas usuais. Corpos fundidos, castelos e atuadores são modelados por código, sem marca |
 | **Galpão** | cobertura, parede da frente com portão e parede da direita aparecem só para quem está **dentro** do galpão (de fora, tapariam a vista da tela do PC). São cenário: não vêm de projeto |
 | **Painel e multímetro** | botões e sinaleiros de 22 mm em tamanho real, marcas `I` e `O` conforme IEC 60417. O multímetro é genérico (não é um modelo de catálogo). A **disposição dos bornes** `+`, `−` e `TEST` na borneira e as **tomadas de medição** na porta do painel são interpretação didática |
 | **Malha elétrica** | fonte de 24 Vcc e carga de 250 Ω são valores de exemplo; os 12 V mínimos, a proteção contra polaridade reversa e os 550 Ω do FY301 vêm dos manuais |

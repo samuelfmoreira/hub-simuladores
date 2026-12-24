@@ -3,8 +3,8 @@
   "nome": "Sensor de temperatura PT100 TR66",
   "fabricante": "Didático · Omnigrad S TR66",
   "tipo": "Termorresistência com transmissor 4–20 mA",
-  "versao": "1.4.0.1",
-  "descricao": "Termômetro Pt100 com poço de barra usinada na saída de um forno de carga de petróleo, em 3D e em desenho em escala. O transmissor do cabeçote (configurado por comunicador HART) entrega 4–20 mA; o CLP faz a escala, trata a falha do transmissor, parte o forno com intertravamento e controla a temperatura. Atraso do poço, ligação a 2, 3 e 4 fios, laço de corrente e falhas para diagnosticar. Com Ajuste rápido (CLP virtual) para demonstração. Com realidade virtual no celular (óculos tipo VR Box): QR Code na tela, a planta ao vivo, botoeira local e componentes de campo acionados pelo olhar, e espelho do óculos na tela do PC.",
+  "versao": "1.6.0",
+  "descricao": "Termômetro Pt100 com poço de barra usinada na saída de um forno de carga de petróleo, em 3D e em desenho em escala. O transmissor do cabeçote (configurado por comunicador HART) entrega 4–20 mA; o CLP faz a escala, trata a falha do transmissor, parte o forno com intertravamento e controla a temperatura. Atraso do poço, ligação a 2, 3 e 4 fios, laço de corrente e falhas para diagnosticar. Com Ajuste rápido (CLP virtual) para demonstração. Com realidade virtual no celular (óculos tipo VR Box): QR Code na tela, a planta ao vivo, botoeira local e componentes de campo acionados pelo olhar, e espelho do óculos na tela do PC. Traz também um S7-1200 virtual com Ladder, para treinar sem CLP externo: o aluno passa os cabos num quadro elétrico em 3D ou 2D, mede com o multímetro e programa ali mesmo.",
   "protocolos": [
     "Modbus TCP"
   ],

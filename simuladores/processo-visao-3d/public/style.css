@@ -209,3 +209,8 @@ tr.saida .led.on { background: var(--laranja); border-color: #fdba74; box-shadow
 .esp-mascara { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(3, 28, 10, .42); transition: background .08s; } .esp-mascara.arco { background: rgba(3, 28, 10, .9); }
 .vr-ligados { font-size: 14px; padding: 6px 10px; border-radius: 6px; background: #eef1f3; color: #55606b; text-align: center; } .vr-ligados.on { background: #dff3e4; color: #14602a; font-weight: 600; }
 .vr-erro { background: #fde8e6; color: #8f1d14; padding: 8px 12px; border-radius: 6px; font-size: 14.5px; } .vr-janela .quieto { font-size: 13.5px; color: #55606b; margin: 12px 0 0; }
+
+/* escolha do cenário 3D: realista ou tradicional */
+.vistas .modelo3d { display: inline-flex; gap: 0; border: 1px solid var(--borda); border-radius: 6px; overflow: hidden; } .vistas .modelo3d button { border-radius: 0; padding: 4px 7px; } .vistas .modelo3d button.ativo { background: #d96a00; color: #fff; font-weight: 600; }
+body.m3d-tradicional #btVR, body.m3d-tradicional #btEspelho { display: none !important; }
+.vistas .bt-vr { padding: 5px 8px; }

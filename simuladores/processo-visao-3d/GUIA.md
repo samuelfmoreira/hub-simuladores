@@ -2,7 +2,7 @@
 
 Linha de inspeção em 3D: um alimentador solta flanges na esteira, o **Sistema de Visão** fotografa cada peça,
 o **cilindro de rejeito** tira as reprovadas e o **robô** leva as aprovadas para a caixa.
-O simulador é a máquina: ele entrega os sensores ao CLP e obedece aos atuadores por **Modbus TCP**. Versão 1.2.0.
+O simulador é a máquina: ele entrega os sensores ao CLP e obedece aos atuadores por **Modbus TCP**. Versão 1.3.1.
 
 ![Tela do simulador com a linha rodando](guia/01-tela.jpg)
 
@@ -29,6 +29,23 @@ O simulador é a máquina: ele entrega os sensores ao CLP e obedece aos atuadore
 6. Em **Produção**, mude o intervalo entre peças e a porcentagem de peças com defeito, ou solte uma peça boa ou ruim na hora.
 
 O cartão **Câmera de inspeção** mostra a imagem do Sistema de Visão: ao vivo, e a captura com o resultado por 2 segundos depois de cada disparo.
+
+### Cenário 3D: Realista ou Tradicional
+
+O simulador tem dois cenários 3D. Escolha o que preferir nos botões **Realista | Tradicional**, na barra das vistas, ao lado de **Rótulos**.
+
+| Botão | O que mostra |
+|---|---|
+| **Realista** | a linha num galpão claro, com os equipamentos detalhados |
+| **Tradicional** | a linha no **fundo escuro**, como nas primeiras aulas |
+
+![Os dois cenários: tradicional e realista](guia/09-modelos-3d.jpg)
+
+1. Clique em **Tradicional** para ver a tela igual à das primeiras aulas gravadas, ou em **Realista** para o cenário novo.
+2. A tela recarrega em alguns segundos. **O processo não para**: ele roda fora da cena.
+3. O simulador **abre sempre no Realista**. O Tradicional é opcional e vale até você fechar a janela.
+
+**Só o desenho muda.** CLP, endereços, comandos, painel, IHM e exercícios são os mesmos nos dois. A **Realidade virtual** usa sempre o cenário realista; por isso o botão dela só aparece com **Realista** escolhido.
 
 ## 3. Ligar no CLP (Modbus TCP)
 

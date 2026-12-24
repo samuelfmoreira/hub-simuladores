@@ -122,6 +122,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
                 <button data-view="3d" aria-pressed="true">3D</button>
                 <button data-view="2d" aria-pressed="false">Sinótico</button>
               </div>
+              <div class="seg modelo3d" id="modelo3d" role="group" aria-label="Modelo do 3D" title="Escolha o cenário 3D: Realista (atual) ou Tradicional (o das primeiras aulas). Só o desenho muda."><button data-modelo="realista">Realista</button><button data-modelo="tradicional">Tradicional</button></div>
               <div class="seg cams" id="camBtns">
                 <button data-cam="geral">Visão geral</button>
                 <button data-cam="tanque">Tanque</button>
@@ -229,7 +230,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
           <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
           <div class="vr-url" id="vrUrl"></div>
           <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
-          <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Pelo controle Bluetooth</label></fieldset>
+          <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Controle Bluetooth · Android</label><label><input type="radio" name="vrComando" value="icade"> Controle Bluetooth · iPhone (modo iCade)</label></fieldset>
           <fieldset class="vr-comando"><legend>O que o óculos pode fazer</legend><label><input type="checkbox" id="vrInterage" checked> Mexer no painel (S0 a S4 e Q1), na IHM e na válvula HV-01</label></fieldset>
           <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
           <button class="btn go" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>

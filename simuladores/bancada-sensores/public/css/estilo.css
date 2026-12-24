@@ -301,3 +301,7 @@ body.sem-lado .corpo { grid-template-columns: 1fr; } body.sem-lado .corpo > .lad
 .vr-ligados { font-size: 14px; padding: 6px 10px; border-radius: 6px; background: #eef1f3; color: #55606b; text-align: center; } .vr-ligados.on { background: #dff3e4; color: #14602a; font-weight: 600; }
 .vr-erro { background: #fde8e6; color: #8f1d14; padding: 8px 12px; border-radius: 6px; font-size: 14.5px; } .vr-janela .quieto { font-size: 13.5px; color: #55606b; margin: 12px 0 0; }
 .vr-permitir { display: flex !important; gap: 7px; align-items: center; color: #1b1f23 !important; font-size: 14px !important; cursor: pointer; border: 1px solid #d5dade; border-radius: 6px; padding: 7px 10px; } .vr-permitir input { width: 17px; height: 17px; flex: none; } .vr-permitir:has(input:not(:checked)) { background: #fdf3dc; border-color: #e0b64a; }
+
+/* cabos e multímetro da ligação 2D */
+.fio .nova { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: passaCabo .6s cubic-bezier(.3,.7,.4,1) forwards; } @keyframes passaCabo { to { stroke-dashoffset: 0; } } @media (prefers-reduced-motion: reduce) { .fio .nova { animation: none; stroke-dashoffset: 0; } }
+.mm-capa { box-sizing: border-box; width: 100%; height: 100%; padding: 5.5%; border-radius: 13% / 7%; background: linear-gradient(100deg, #f6bb20, #e6a200 45%, #b97f00); box-shadow: inset 0 2px 3px rgba(255,255,255,.5), inset 0 -4px 6px rgba(0,0,0,.28); cursor: move; } .mm-capa canvas { display: block; width: 100%; height: 100%; border-radius: 9% / 5%; }

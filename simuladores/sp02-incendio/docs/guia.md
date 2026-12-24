@@ -66,6 +66,23 @@ A tela mostra o processo em largura total. A comunicação fica num painel à es
 | Quadro elétrico | Abaixo dos pressostatos | Disjuntores DG, D1, D4, D2, D3, DB1, DB2, DBJ e o estado das contatoras. |
 | Endereçamento Modbus | No fim da página | Endereço Modbus de cada ponto (editável no modo Tabela), notação 0x/1x, borne do XP325, variável `GVL_SIM`, estado ao vivo e botões para copiar ou baixar a tabela. |
 
+### Cenário 3D: Realista ou Tradicional
+
+O simulador tem dois cenários 3D. Escolha o que preferir nos botões **Realista | Tradicional**, ao lado de **3D | P&ID**, na casa de bombas.
+
+| Botão | O que mostra |
+|---|---|
+| **Realista** | a casa de bombas no pátio da empresa, com a fachada, a cerca e os equipamentos detalhados |
+| **Tradicional** | a casa de bombas com o desenho simples das primeiras aulas |
+
+![Os dois cenários: tradicional e realista](img/guia/modelos-3d.jpg)
+
+1. Clique em **Tradicional** para ver a tela igual à das primeiras aulas gravadas, ou em **Realista** para o cenário novo.
+2. A tela recarrega em alguns segundos. **O processo não para**: ele roda fora da cena.
+3. O simulador **abre sempre no Realista**. O Tradicional é opcional e vale até você fechar a janela.
+
+**Só o desenho muda.** CLP, endereços, comandos, painel, IHM e exercícios são os mesmos nos dois. A **Realidade virtual** usa sempre o cenário realista; por isso o botão dela só aparece com **Realista** escolhido.
+
 **Cores que se repetem**
 
 - Selo verde **Conectado**: comunicação funcionando.

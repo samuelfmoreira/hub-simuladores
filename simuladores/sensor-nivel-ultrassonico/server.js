@@ -24,6 +24,7 @@ const os = require('os');
 const path = require('path');
 const { Gerente } = require('./src/sessoes');
 const { criarVR } = require('./src/vr-servidor');
+const { criarRotas } = require('./src/clpv');
 const TG = require('./src/tags');
 const { PARAMETROS, SENSOR, GEO, FUNDO_AD } = require('./src/nucleo');
 const { LIMITES } = require('./src/modbus/programa-demo');
@@ -87,6 +88,11 @@ function comandoDoOculos(req, res, s) {
   });
 }
 
+// S7-1200 virtual · Ladder: um por sessão (src/clpv/), treino sem CLP externo
+const rotasClpv = criarRotas({
+  obter: (req) => { const s = gerente.obter(new URL(req.url, 'http://x').searchParams.get('s')); if (s) s.tocar(); return s ? s.clpv : null; },
+  aoComandar: async (c, clpv, req) => { if (c.c === 'ativo') await gerente.obter(new URL(req.url, 'http://x').searchParams.get('s')).comandoClpv(!!c.v); },
+});
 async function atender(req, res) {
   const u = new URL(req.url || '/', 'http://x');
   const rota = decodeURIComponent(u.pathname);
@@ -95,6 +101,7 @@ async function atender(req, res) {
     const sid = u.searchParams.get('s'); return json(res, 200, Object.assign(vr.estado(), { conectados: celulares.get(sid) || 0, emVR: posesDa(sid).length }));
   }
   if (rota === '/api/vr/comando' && req.method === 'POST') { const s = sessao(); return s ? comandoDoOculos(req, res, s) : json(res, 404, { ok: false, erro: 'sessão não encontrada' }); }
+  if (rotasClpv(req, res, rota)) return;                      // S7-1200 virtual: /api/clpv/…?s=sessão
   if (vr.tratar(req, res, rota)) return;                      // /api/vr e /api/vr/pose
   try {
     if (rota === '/api/info') {

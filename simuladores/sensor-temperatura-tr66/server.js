@@ -20,6 +20,7 @@
 //    'manual' -> os botões da própria tela (sem CLP)
 //    'clp'    -> o CLP real, via Modbus TCP          (treinamento)
 //    'demo'   -> o CLP virtual embutido, via Modbus  (ajuste rápido / demonstração)
+//    'ladder' -> o S7-1200 virtual, programado pelo aluno em Ladder aqui mesmo (src/clpv/), sem rede
 // ============================================================================
 
 const http = require('http');
@@ -30,13 +31,14 @@ const { TR66, PESCOCOS, POCOS, CONEXOES, MATERIAIS, CONFIG_PADRAO } = require('.
 const { SENSORES } = require('./src/pt100');
 const { TIPOS } = require('./src/tmt182');
 const { LinkHart } = require('./src/hart-quadros');
-const { Processo, PARAMS } = require('./src/processo');
+const { Processo, PARAMS, BMS_NOME } = require('./src/processo');
 const { ClienteModbus } = require('./src/modbus');
 const { ClpVirtual } = require('./src/clp-virtual');
+const { ClpVirtual: S7Virtual, criarRotas } = require('./src/clpv');   // S7-1200 virtual · Ladder: treino sem CLP externo
 const { MAPA_ENTRADAS_CLP, MAPA_SAIDAS_CLP, montarRegistros, lerComandos } = require('./src/mapa-modbus');
 const { criarVR } = require('./src/vr-servidor');   // realidade virtual no celular (porta HTTPS = porta da tela + 5000)
 
-const VERSAO = '1.4.0.1';   // [HUB] 1.4.0 (1.3.1.2 + realidade virtual no celular, com interação pelo olhar) + ajustes do HUB
+const VERSAO = '1.6.0';   // [HUB] 1.4.0 (1.3.1.2 + realidade virtual no celular, com interação pelo olhar) + ajustes do HUB
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- Argumentos de linha de comando ----------------------------------------
@@ -55,6 +57,7 @@ const config = {
   instrumento: { ...CONFIG_PADRAO },
   transmissor: {},     // parâmetros do TMT182 (vazio = como veio do pedido)
   laco: { ub: 24, r: 250 },
+  clpv: null,          // S7-1200 virtual: ligação, programa e exercícios do aluno
   modbus: {
     host: '192.168.100.10', porta: 502, unidade: 1,   // [HUB] IP do CODESYS na rede virtual do HUB
     baseEscrita: 0,      // 1º holding register que o simulador ESCREVE (FC 16)
@@ -71,11 +74,12 @@ if (!SEM_GRAVAR) try {
   Object.assign(config.laco, salvo.laco || {});
   for (const k of ['lrv', 'urv', 'modoFalha']) delete config.instrumento[k];   // sobras da versão 1.0
   Object.assign(config.modbus, salvo.modbus || {});
+  config.clpv = salvo.clpv || null;
 } catch (e) { /* primeira execução: usa o padrão */ }
 const clpArg = arg('--clp', null);
 if (clpArg) { const [h, p] = clpArg.split(':'); config.modbus.host = h; if (p) config.modbus.porta = parseInt(p, 10); }
 const MODBUS_DEMO = { host: '127.0.0.200', porta: 502,   /* [HUB] o Ajuste rápido atualiza host e porta com o endereço em que o CLP virtual abriu */ unidade: 1, baseEscrita: 0, baseLeitura: 0, fcLeitura: 4, periodoMs: 200 };
-const salvarConfig = () => { if (SEM_GRAVAR) return; try { if (typeof tx !== 'undefined') { config.transmissor = { ...tx.p }; config.laco = { ...tr66.laco }; } fs.mkdirSync(DIR_DADOS, { recursive: true }); fs.writeFileSync(ARQ_CONFIG, JSON.stringify(config, null, 2)); } catch (e) { /* pasta só leitura */ } };
+const salvarConfig = () => { if (SEM_GRAVAR) return; try { if (typeof tx !== 'undefined') { config.transmissor = { ...tx.p }; config.laco = { ...tr66.laco }; config.clpv = clpv.guardar(); } fs.mkdirSync(DIR_DADOS, { recursive: true }); fs.writeFileSync(ARQ_CONFIG, JSON.stringify(config, null, 2)); } catch (e) { /* pasta só leitura */ } };
 
 // ---- Objetos da simulação ---------------------------------------------------
 const proc = new Processo();
@@ -90,10 +94,34 @@ mb._opc = require('./src/modbus-opcional').criarEnderecosOpcionais((m) => { m = 
 const sim = {
   tempo: 0,            // s de processo simulados
   acel: 1,             // aceleração do tempo (1, 2, 5 ou 10)
-  fonte: 'manual',     // 'manual' | 'clp' | 'demo'
+  fonte: 'manual',     // 'manual' | 'clp' | 'demo' | 'ladder'
   manual: { bomba: false, queimador: false, reset: false, valvula: 0 },
 };
 clpVirtual.acel = () => sim.acel;
+
+// ---- S7-1200 virtual · Ladder (src/clpv/) ------------------------------------
+//  Anda junto com o processo, no mesmo tempo acelerado. Só manda na planta com a
+//  fonte 'ladder'; nas outras ele observa. O Modbus TCP não passa por aqui.
+const clpv = new S7Virtual(require('./src/clpv-def'), config.clpv, () => salvarConfig());
+let fonteAntes = 'manual';             // para onde a fonte volta quando o S7-1200 sai
+const mA420 = (v, max) => 4 + 16 * clamp(v / max, 0, 1);
+function passoClpv(dt) {
+  const f = proc.bms === 3, desarmado = proc.bms === 4;
+  clpv.passo(dt, {
+    tx: { 'TT-101': tr66.s.mA || 0, 'FT-101': mA420(proc.vazao, 120), 'ZT-101': mA420(proc.valvPos, 100), 'TT-100': mA420(proc.campo.tEntrada, 250) },
+    contatos: { FSL: proc.vazao < PARAMS.fsl, TSHH: proc.tForno >= PARAMS.tshh, BE: f, XA: desarmado },
+    proc: { temp: tr66.s.tMedida, vazao: proc.vazao, valv: proc.valvPos, bomba: proc.bombaLigada, chama: f, trip: desarmado, bms: BMS_NOME[proc.bms].toLowerCase() },
+  });
+  if (sim.fonte !== 'ladder') return;
+  const s = clpv.saidas, c = s.cargas, sp = clpv.clp.prog.find((d) => d.out.t === 'pid');
+  Object.assign(proc.cmd, { bomba: !!c.K1, queimador: !!c.K2, reset: !!c.K3, sirene: !!c.HA, valvula: clamp(((s.rx['TV-101'] || 0) - 4) / 0.16, 0, 100), sp: s.on && sp && f ? clamp(clpv.clp.num(sp.out.sp), 0, 999) : 0 });
+}
+async function comandoClpv(c) {       // roda depois que o módulo já aceitou o comando
+  if (c.c !== 'ativo') return;
+  if (c.v && sim.fonte !== 'ladder') { fonteAntes = sim.fonte === 'demo' ? 'manual' : sim.fonte; await executar({ tipo: 'fonte', valor: 'ladder' }); }
+  else if (!c.v && sim.fonte === 'ladder') await executar({ tipo: 'fonte', valor: fonteAntes });
+}
+const rotasClpv = criarRotas({ obter: () => clpv, aoComandar: comandoClpv });
 
 const rede = {
   desejada: false,     // o usuário pediu para ficar conectado
@@ -121,7 +149,7 @@ function tick() {
   // Quem comanda?
   if (sim.fonte === 'manual') {
     Object.assign(proc.cmd, sim.manual, { sirene: false, sp: 0 });
-  } else if (!mb.conectado || rede.errosSeguidos >= 3) {
+  } else if (sim.fonte !== 'ladder' && (!mb.conectado || rede.errosSeguidos >= 3)) {
     // Falha segura: sem comunicação com o CLP, todos os comandos vão a zero.
     Object.assign(proc.cmd, { bomba: false, queimador: false, reset: false, sirene: false, valvula: 0, sp: 0 });
   }
@@ -131,6 +159,7 @@ function tick() {
     const dt = Math.min(DT_SUB, resto);
     proc.passo(dt);
     tr66.passo(dt, { tFluido: proc.tNoSensor, vel: proc.velocidade, tAmb: proc.campo.tAmb });
+    passoClpv(dt);
     sim.tempo += dt;
     resto -= dt;
     if (sim.tempo >= proxPonto) {
@@ -199,10 +228,10 @@ async function executar(a) {
     // ---- fonte de comando -------------------------------------------------
     case 'fonte': {
       if (a.valor === 'demo') return executar({ tipo: 'ajusteRapido' });
-      if (!['manual', 'clp'].includes(a.valor)) throw new Error('fonte inválida');
+      if (!['manual', 'clp', 'ladder'].includes(a.valor)) throw new Error('fonte inválida');
       desconectarClp();
       if (clpVirtual.ativo) clpVirtual.parar();
-      sim.fonte = a.valor;
+      sim.fonte = a.valor; clpv.ativo = a.valor === 'ladder';
       sim.manual = { bomba: false, queimador: false, reset: false, valvula: 0 };
       Object.assign(proc.cmd, { bomba: false, queimador: false, reset: false, sirene: false, valvula: 0, sp: 0 });
       break;
@@ -211,7 +240,7 @@ async function executar(a) {
     case 'ajusteRapido': {
       desconectarClp();
       if (clpVirtual.ativo) clpVirtual.parar();
-      sim.fonte = 'demo';
+      sim.fonte = 'demo'; clpv.ativo = false;
       // deixa tudo na condição de projeto e sem falhas, para a demonstração sair limpa
       proc.campoNominal();
       for (const k of ['ruptura', 'curto', 'borne', 'deriva', 'inserto', 'loop']) tr66.falhas[k] = false;
@@ -421,13 +450,14 @@ function estado() {
 // ============================================================================
 //  SERVIDOR HTTP
 // ============================================================================
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const PUBLICO = path.join(__dirname, 'public');
 const clientesSSE = new Set();
 
 function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (vr.tratar(req, res, url)) return;               // /api/vr e /api/vr/pose
+  if (rotasClpv(req, res, url)) return;               // S7-1200 virtual: /api/clpv/…
   if (req.method === 'POST' && url === '/api/vr/comando') {
     let corpo = '';
     req.on('data', (d) => { corpo += d; if (corpo.length > 500) req.destroy(); });

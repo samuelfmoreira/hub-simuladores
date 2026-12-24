@@ -204,7 +204,7 @@ function atualizaPainel(t) {
   if (t - tPainel < 180 || !R) return; tPainel = t;
   const semLig = performance.now() - tUltR > 2500, e = R, p = e.proc, tr = e.tr;
   const estado = semLig ? ['SEM LIGAÇÃO', '#c8281e'] : [p.bms === 1 ? `PURGA ${Math.max(0, Math.ceil(15 - p.bmsTempo))} s` : String(p.bmsNome || '').toUpperCase(), COR_BMS[p.bms] || '#55606b'];
-  const clp = e.fonte === 'manual' ? 'Comando manual' : e.fonte === 'demo' ? 'CLP virtual' : e.rede.conectado ? 'CLP por Modbus TCP' : 'CLP desligado';
+  const clp = e.fonte === 'manual' ? 'Comando manual' : e.fonte === 'demo' ? 'CLP virtual' : e.fonte === 'ladder' ? 'S7-1200 virtual (Ladder)' : e.rede.conectado ? 'CLP por Modbus TCP' : 'CLP desligado';
   let msg = '', corMsg = '#ffd76a';
   if (performance.now() - tToast < 2600) { msg = toast; corMsg = '#9fd0ff'; }
   else if (semLig) { msg = 'O simulador parou de responder. Confira o Wi-Fi e o PC.'; corMsg = '#ff9d94'; }

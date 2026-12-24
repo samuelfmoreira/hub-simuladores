@@ -346,7 +346,7 @@ Na aba **Missões** há ${MISSOES.length} tarefas, da comunicação até a armad
 - Aba **Aula**: oito passos guiados, cada um com um botão que monta a experiência.
 - Aba **CLP** → **Ligar CLP de demonstração**: um CLP interno, só da sua sessão, roda o programa de referência. Serve para ver os sinaleiros e a IHM funcionando antes de programar.
 
-## Realidade virtual no celular
+${fs.readFileSync(path.join(raiz, 'guia', 'treino-ladder.md'), 'utf8')}## Realidade virtual no celular
 
 O mesmo tanque, ao vivo, num celular encaixado num óculos tipo VR Box. A pessoa anda pelo galpão, sobe na plataforma do teto e, pelo olhar, **abre e fecha as válvulas**, **usa o módulo do transmissor** e **solta o cabo do laço**. Tudo o que ela faz aparece na tela do PC, porque é o mesmo tanque da mesma sessão.
 
@@ -458,6 +458,8 @@ Com alguém de óculos, aparece na barra de câmeras o botão **Ver o que o ócu
 
 ## O que é modelo didático
 
+- A bomba B-01, o reservatório TQ-02, a ponte de tubulação e os tanques ao fundo são cenário. As cotas principais da bomba seguem a ISO 2858 (65-40-160), os flanges a ASME B16.5 classe 150 e o motor é o do desenho do Samuel. A bomba gira só quando o tanque está enchendo.
+- O compartimento de bornes do sensor foi modelado por código: a numeração 1 (+) e 2 (−) é a do aparelho, a forma da régua é aproximada.
 - Os dados técnicos (zona morta 0,25 m, 70 kHz, feixe de 11°, faixa de 5 m, modos de falha, E013 e E017), as cotas do sensor em 3D e o plano de menus vêm do manual de operação (28775), da folha de especificação (34584) e do guia rápido em português (51852-PT) do VEGASON 61, versão dois condutores. O acabamento do sensor e do módulo é genérico. Simulador independente, sem vínculo com o fabricante.\n- No módulo, vêm do guia em português os nomes dos menus e das telas mostradas nele. São tradução do simulador, por não aparecerem nesse guia: as opções de sólidos, as formas de reservatório além de \"Tanque de armazenamento\", as curvas de linearização, os valores exibidos além de \"Escalado\", e as opções \"Atualizar\" e \"Apagar\" da supressão.\n- Produto, forma do reservatório, unidade de leitura e unidade de calibração são guardados, mas não mudam a simulação. Zoom da curva, curva de tendência, copiar dados do sensor e PIN aparecem no menu e respondem \"Não simulado\".\n- A segurança de medição em dB é a margem do eco sobre o limiar do modelo, não o cálculo do aparelho.
 - A escolha do eco ("primeiro eco acima do limiar"), as amplitudes da curva e os ${TEMPO_SEM_ECO} s até o E013 são um modelo simplificado. O aparelho real mede a cada 2 s ou mais e usa processamento próprio.
 - A correção de temperatura é fixa no aparelho real; a chave existe só para mostrar o erro.

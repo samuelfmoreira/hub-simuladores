@@ -327,3 +327,13 @@ table.tags.sem-retorno tr.do-clp{display:none}
 
 .esp-barra .btn { color: var(--ink); background: #fff; }   /* botão claro com texto escuro dentro da faixa escura */
 .keys{bottom:58px}   /* v1.4.0: a barra de câmeras ficou mais larga (botão Realidade virtual); a legenda sobe para não ficar embaixo dela */
+
+/* S7-1200 virtual aberto embaixo: a página encolhe para a parte de cima (a altura vem de --clpv-h) */
+body.clpv-aberto{padding-bottom:var(--clpv-h,0px)}
+body.clpv-aberto .bottom{display:none}
+body.clpv-aberto .stage{grid-template-rows:minmax(0,1fr)}
+body.clpv-aberto .view{min-height:220px}
+body.clpv-aberto .keys{display:none}
+
+/* multímetro no sensor: a janela dele ocupa o lugar do detalhe e da legenda */
+.view.medindo .inset,.view.medindo .keys{display:none}

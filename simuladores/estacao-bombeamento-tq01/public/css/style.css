@@ -634,3 +634,9 @@ table.io2 td.nome { font-family: var(--mono); font-weight: 600; } table.io2 td.m
 .esp-barra.mini b, .esp-barra.mini span, .esp-barra.mini select, .esp-barra.mini #espSair { display: none; }
 .esp-barra[hidden], .esp-mascara[hidden] { display: none; }
 .esp-barra .btn { background: #f2f3ef; color: #1b2125; border-color: #c9cdc6; }
+
+/* escolha do cenário 3D: realista ou tradicional */
+/* encostado no botão 3D, para a barra ficar como era */ .view-bar .modelo3d { margin-right: auto; }
+.modelo3d button.ativo { background: #d96a00 !important; color: #fff; font-weight: 600; }
+body.m3d-tradicional #btVR, body.m3d-tradicional #btEspelho { display: none !important; }
+body:not(.m3d-tradicional) .p3d-hint { color: #f3f7fa; text-shadow: 0 1px 3px #000c; }

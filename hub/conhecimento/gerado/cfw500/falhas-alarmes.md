@@ -1,5 +1,5 @@
 <!-- simuladores: cfw500, estacao-bombeamento-tq01 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de cfw500 1.1.0 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de cfw500 1.2.1 -->
 # Falhas e alarmes do CFW500 em rede
 
 Falha bloqueia os IGBTs (motor para por inércia) e exige reset. Alarme só avisa.

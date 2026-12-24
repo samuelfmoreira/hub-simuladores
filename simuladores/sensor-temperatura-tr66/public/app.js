@@ -61,6 +61,7 @@ function iniciar3d() {
     try {
       window.Cena3D.iniciar($('cena3d'));
       $('aviso3d').remove(); cena3dOk = true;
+      const med = window.Cena3D.montarMedicao($('btMedir')); $('btMedir').onclick = () => { if ($('cena3d').hidden) modoProcesso('3d'); med.ligar(!med.ligado()); };
       if (E) window.Cena3D.atualizar(E);
     } catch (e) {
       // sem WebGL (driver de vídeo antigo, acesso remoto...): cai para o sinótico 2D
@@ -230,6 +231,7 @@ function desenhar() {
   $('txtTempo').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   const led = $('ledRede'), txt = $('txtRede');
   if (e.fonte === 'manual') { led.className = 'led'; txt.textContent = 'sem CLP · comando manual'; }
+  else if (e.fonte === 'ladder') { led.className = 'led ok'; txt.textContent = 'S7-1200 virtual (Ladder)'; }
   else if (r.conectado && !r.ultimoErro) { led.className = 'led ok'; txt.textContent = (e.fonte === 'demo' ? 'CLP virtual ' : 'CLP ') + `${r.alvo.host}:${r.alvo.porta}`; }
   else if (r.desejada) { led.className = r.erros ? 'led erro' : 'led aguarda'; txt.textContent = r.ultimoErro ? 'falha: ' + r.ultimoErro : 'conectando…'; }
   else { led.className = 'led'; txt.textContent = 'CLP desconectado'; }
@@ -357,7 +359,7 @@ function desenharComando(e) {
   const p = e.proc;
   $('cmdManual').hidden = e.fonte !== 'manual';
   $('cmdDemo').hidden = e.fonte !== 'demo';
-  $('cmdClp').hidden = e.fonte !== 'clp';
+  $('cmdClp').hidden = e.fonte !== 'clp' && e.fonte !== 'ladder'; $('notaCmdClp').hidden = e.fonte === 'ladder';
   $('bBomba').classList.toggle('on', e.manual.bomba);
   $('bQueim').classList.toggle('on', e.manual.queimador);
   por('rValvMan', e.manual.valvula); $('vValvMan').textContent = n(e.manual.valvula, 0) + ' %';
@@ -399,6 +401,8 @@ function desenharModbus(e) {
   const r = e.rede, m = r.cfg, real = e.fonte === 'clp';
   $('mbResumo').innerHTML = e.fonte === 'manual'
     ? 'Modo manual: nada é trocado por Modbus. Escolha <b>CLP real</b> para conectar no seu CLP, ou <b>Ajuste rápido</b> para a demonstração.'
+    : e.fonte === 'ladder'
+      ? 'O S7-1200 virtual está no comando: nada é trocado por Modbus. Escolha <b>CLP real</b> para conectar no seu CLP.'
     : e.fonte === 'demo'
       ? `Demonstração: o simulador está conectado ao CLP virtual em ${m.host}:${m.porta}, por Modbus TCP de verdade.`   /* [HUB] endereço real */
       : 'O simulador é o <b>cliente</b> (mestre). Configure o CLP como <b>servidor Modbus TCP</b> e informe o IP dele.';

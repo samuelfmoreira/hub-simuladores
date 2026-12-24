@@ -4,6 +4,7 @@ import { createSSW05 } from './ssw05-view.js';
 import { createKP } from './kp-view.js';
 import { createPID, createGauge, createTrend } from './process-view.js';
 import { ligarVR } from './tela-vr.js';
+import { ligarModelo } from './modelo3d.js';
 
 const $ = (id) => document.getElementById(id);
 let meta = null;
@@ -455,7 +456,8 @@ async function setupProcessViews() {
   try {
     const probe = document.createElement('canvas');
     if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('sem WebGL');
-    const mod = await import('./process3d.js');
+    // cenário 3D escolhido pelo aluno: realista ou tradicional (os dois recebem o mesmo estado do processo)
+    const mod = await import(ligarModelo('incendio') === 'tradicional' ? './process3d-tradicional.js' : './process3d.js');
     views.p3d = mod.createProcess3D($('p3dHost'), {
       onHydrantToggle: () => send({ type: 'process', name: 'hydrant', value: state && state.sim.process.hydrant > 0 ? 0 : 100 }),
       onAction: (a) => send(a),
@@ -467,7 +469,7 @@ async function setupProcessViews() {
     pref = 'pid';
   }
   // realidade virtual: o QR Code leva o celular à sessão desta tela; o espelho mostra aqui o que o óculos vê
-  vrTela = ligarVR({ cena: views.p3d || { espelho() {} }, chave: 'incendio', extra: () => `&sessao=${encodeURIComponent(sessionId || '')}`, aoEspelhar: (on) => { if (on) { setView('p3d'); $('espBarra').classList.remove('mini'); } } });
+  vrTela = ligarVR({ cena: views.p3d && views.p3d.espelho ? views.p3d : { espelho() {} }, chave: 'incendio', extra: () => `&sessao=${encodeURIComponent(sessionId || '')}`, aoEspelhar: (on) => { if (on) { setView('p3d'); $('espBarra').classList.remove('mini'); } } });
   $('vrInterage').addEventListener('change', (e) => api(`sessions/${sessionId}/config`, 'POST', { vrInterage: e.target.checked }).catch((er) => toast(er.message)));
   $('espOcultar').addEventListener('click', () => { const mini = $('espBarra').classList.toggle('mini'); $('espOcultar').textContent = mini ? 'Espelho ▸' : '–'; $('espOcultar').title = mini ? 'Mostrar a faixa do espelho' : 'Ocultar esta faixa (o espelho continua)'; });
   setView(pref);

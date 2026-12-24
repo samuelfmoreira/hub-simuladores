@@ -2,6 +2,8 @@
  * INTERFACE — painel lateral, frontal 2D dos instrumentos (com ajuste local Z/S), tendência e rede.
  * A cena 3D fica em cena.js. Toda a lógica (física, 4–20 mA, Modbus) roda no servidor.
  */
+import { ligarClpv } from './clpv/clpv.js';
+let conectadoRede = false;
 import { Cena } from './cena.js';
 import { criarCanal } from './canal.js';
 import { ligarVR } from './tela-vr.js';
@@ -91,6 +93,7 @@ function acompanharOculos() {
   cena.raioX(/· Raio-X/.test(p.ponto));
   if (tag && cena.inst[tag]) { const ab = /plaqueta aberta/.test(p.ponto); if (!!plaquetas[tag] !== ab && !(est?.inst[tag]?.chave)) { plaquetas[tag] = ab; cena.definirPlaqueta(tag, ab); } }
 }
+ligarClpv({ botao: $('#btClpv'), externoLigado: () => conectadoRede });      // S7-1200 virtual · Ladder (public/clpv/)
 const vr = ligarVR({ cena, chave: 'smar4a20', aoEspelhar: on => { if (on) setTimeout(acompanharOculos, 0); else { cena.raioX($('#chkRaioX').checked); $$('.vistas button[data-vista]').forEach(x => x.classList.remove('ativo')); } } });
 socket.on('v', lista => { posesVR = lista; vr.poses(lista); acompanharOculos(); });
 $('#vrInterage').addEventListener('change', e => socket.emit('set_vr', { interage: e.target.checked }));
@@ -475,8 +478,9 @@ socket.on('estado', e => {
 
   // chips
   const cm = $('#chipModo'), cc = $('#chipConexao'), ce = $('#chipEstado');
-  cm.textContent = r.connected ? 'CLP da rede' : r.simulando ? 'CLP virtual (demonstração)' : 'Sem CLP';
-  cm.className = `chip ${r.connected ? 'ok' : r.simulando ? 'alerta' : 'erro'}`;
+  conectadoRede = r.connected;
+  cm.textContent = r.connected ? 'CLP da rede' : e.ladder ? 'S7-1200 virtual (Ladder)' : r.simulando ? 'CLP virtual (demonstração)' : 'Sem CLP';
+  cm.className = `chip ${r.connected || e.ladder ? 'ok' : r.simulando ? 'alerta' : 'erro'}`;
   cc.textContent = r.connected ? `Modbus TCP · ${r.cicloMs} ms` : 'Modbus desconectado'; cc.className = `chip ${r.connected ? 'ok' : ''}`;
   const alarme = e.do.LAMP_ALARME;
   ce.textContent = alarme ? (e.clp?.alarme || 'ALARME') : e.do.LAMP_OPERACAO ? 'Em operação' : 'Parado';

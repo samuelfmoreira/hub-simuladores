@@ -207,3 +207,7 @@ dialog#dlgPassos h2 { margin: 0 0 8px; font-size: 18px; } dialog#dlgPassos li { 
 .bt-limpo:hover { color: var(--texto); border-color: #5a6876; }
 #viewport.limpo .hud, #viewport.limpo .vistas, #viewport.limpo .tendencia, #viewport.limpo .painel-motor, #viewport.limpo .dica-inst, #viewport.limpo .camada-rotulos { display: none !important; }
 #viewport.limpo .bt-limpo { opacity: .55; top: 12px; } #viewport.limpo .bt-limpo:hover { opacity: 1; } #viewport.limpo .esp-barra { top: 46px; }
+
+/* S7-1200 virtual aberto embaixo: a tela encolhe para a parte de cima (a altura vem de --clpv-h) */
+.vistas .bt-clpv { font-weight: 600; border-color: #2a9a5e; }
+body.clpv-aberto #app { height: calc(100vh - var(--clpv-h, 0px)); }

@@ -72,8 +72,8 @@ const difAng = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; 
 // ---------------------------------------------------------------- pontos de observação
 const PONTOS = [
   { nome: 'Visão geral da bancada', pos: [1.3, 2.1], olha: [-0.45, -0.1], baixo: -0.2 },
-  { nome: 'Painel elétrico (botoeiras, disjuntor e S7-1200)', pos: [-1.2, 0.29], olha: [-1.6, -0.39], baixo: -0.25 },
-  { nome: 'Bornes do S7-1200, de perto (para o multímetro)', pos: [-1.406, 0.033], olha: [-1.608, -0.336], alt: 1.56 },
+  { nome: 'Painel elétrico (botoeiras e sinaleiros na tampa)', pos: [-1.2, 0.29], olha: [-1.6, -0.39], baixo: -0.25, tampa: false },
+  { nome: 'Bornes do S7-1200, de perto (para o multímetro)', pos: [-1.406, 0.033], olha: [-1.608, -0.336], alt: 1.56, tampa: true },
   { nome: 'Estações E1 e E2, de perto', pos: [-0.22, 0.95], olha: [-0.22, 0.15], alt: 1.3, baixo: -0.36 },
   { nome: 'Estações E3 e E4, de perto', pos: [0.28, 0.95], olha: [0.28, 0.15], alt: 1.3, baixo: -0.36 },
   { nome: 'Expulsor e caixas', pos: [1.1, 1.05], olha: [0.62, -0.2], baixo: -0.45 },
@@ -91,6 +91,7 @@ function irPonto(i, quieto) {
   pontoAt = (i + PONTOS.length) % PONTOS.length; const p = PONTOS[pontoAt]; veuOp = quieto ? 0 : 1; pontoLivre = false; rig.position.y = 0; andando = false; fecharQuadro(); mao.carencia = 0.6; mao.chave = '?';
   if (p.segue) { const t = cena.tcp(); rig.position.set(caronaX(t.x), t.y + CARONA[1] - cfg.altura, t.z + CARONA[2]); cabeca.position.y = cfg.altura; encarar(t); if (!temGiro) olharPitch = -0.35; }
   else { const v = paraThree([p.pos[0], p.pos[1], 0]); rig.position.set(v.x, 0, v.z); cabeca.position.y = p.alt || cfg.altura; encarar(paraThree([p.olha[0], p.olha[1], 0])); if (!temGiro) olharPitch = p.baixo || 0; }
+  if (p.tampa !== undefined && !(comMedir && !p.tampa)) cena.vr.porta(p.tampa);         // nos bornes a tampa do quadro já está aberta; nas botoeiras, fechada
   gPainel.rotation.y = olhar().yaw + LADO_PAINEL; if (!quieto) aviso(`Ponto ${pontoAt + 1} de ${PONTOS.length}: ${p.nome}`);
 }
 
@@ -265,7 +266,7 @@ function dicaAlvo(a) {
   if (a.tipo === 'borne') return `olhe 1 s: ponta ${cena.vr.proximaPonta()}`;
   if (a.tipo === 'medidor') return comMedir ? 'olhe 1 s para guardar' : 'olhe 1 s para pegar e medir';
   if (a.tipo !== 'sensor' && !comandosOk) return 'o professor desligou os comandos';
-  return `olhe 1 s para ${a.tipo === 'botao' ? 'apertar' : a.tipo === 'fonte' ? (S && S.fonte.ligada ? 'desligar' : 'ligar') : 'ver os ajustes'}`;
+  return `olhe 1 s para ${a.tipo === 'botao' ? 'apertar' : a.tipo === 'fonte' ? (S && S.fonte.ligada ? 'desligar' : 'ligar') : a.tipo === 'porta' ? (cena.vr.portaAberta() ? 'fechar' : 'abrir') : 'ver os ajustes'}`;
 }
 /** A leitura do multímetro, como o aparelho da cena mostra: a ponta vermelha menos a preta. */
 function leitura() {
@@ -277,6 +278,7 @@ function executar(a) {
   if (a.tipo === 'borne') { const k = cena.vr.ponta(a.id); if (!k) return; const m = leitura(); aviso(m ? m.txt : `Ponta ${k === 'a' ? 'vermelha' : 'preta'} em ${a.nome}. Agora olhe o outro ponto.`, true, false, m ? '#c98a00' : k === 'a' ? '#c62828' : '#3a444e'); return; }
   if (a.tipo === 'sensor') { abrirQuadro(a.est, a.p); return; }
   if (a.tipo === 'medidor') { acao('multimetro'); return; }
+  if (a.tipo === 'porta') { const v = !cena.vr.portaAberta(); cena.vr.porta(v); aviso(v ? 'Tampa do quadro aberta: disjuntor, fonte, CLP e bornes' : 'Tampa do quadro fechada'); return; }
   if (a.tipo === 'botao') mandarComando({ cmd: 'botao', b: a.b }, `Você apertou ${a.b === 'b1' ? 'B1 LIGA' : 'B2 DESLIGA'}`, a.b === 'b1' ? '#1c8a3a' : '#c62828');
   else if (a.tipo === 'fonte') { const v = !(S && S.fonte.ligada); mandarComando({ cmd: 'fonte', ligada: v }, v ? 'Disjuntor Q1 ligado: a fonte de 24 V alimenta a bancada' : 'Disjuntor Q1 desligado: a bancada fica sem os 24 V', v ? '#1c8a3a' : '#55606b'); }
 }

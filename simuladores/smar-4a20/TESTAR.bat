@@ -4,6 +4,7 @@ cd /d "%~dp0"
 title Testes do simulador
 echo 1) Nucleo (instrumentos, planta, logica)
 node tools\teste.js
+node tools\teste-clpv.js
 echo.
 echo 2) Rede e realidade virtual (sobe um servidor de teste nas portas 3479 e 8479)
 node tools\teste-rede.js

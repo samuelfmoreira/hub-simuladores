@@ -11,7 +11,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <header class="g-top">
   <div class="g-brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4h20v4H6zM8 8h16v16a8 8 0 0 1-16 0z"/></svg>
-    <div><h1>Guia passo a passo</h1><p>Estação de bombeamento · CODESYS / Altus XP325 · Modbus TCP, OPC UA, OPC DA · versão 0.13.0.1</p></div>
+    <div><h1>Guia passo a passo</h1><p>Estação de bombeamento · CODESYS / Altus XP325 · Modbus TCP, OPC UA, OPC DA · versão 0.14.1</p></div>
   </div>
   <div class="g-actions">
     <a href="diagrama.html">Diagrama de ligação</a>
@@ -641,6 +641,33 @@ GVL_SIMULADOR.IHM_Nivel_SP_Real := INT_TO_REAL(GVL_SIMULADOR.IHM_Setpoint) / 100
 <p><img alt="Painel de operação" src="guia/tela-painel.png" />
 <img alt="Quadro elétrico" src="guia/tela-quadro-eletrico.png" />
 <img alt="Diagrama de ligação ao vivo" src="guia/tela-diagrama.png" /></p>
+<h3 id="cenário-3d-realista-ou-tradicional">Cenário 3D: Realista ou Tradicional</h3>
+<p>O simulador tem dois cenários 3D. Escolha o que preferir nos botões <strong>Realista | Tradicional</strong>, ao lado de <strong>3D | Sinótico</strong>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Botão</th>
+<th>O que mostra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Realista</strong></td>
+<td>a estação num galpão industrial: piso epóxi, contenção do tanque, guarda-corpo, estrutura de aço, tubovia, talha e sinalização</td>
+</tr>
+<tr>
+<td><strong>Tradicional</strong></td>
+<td>a estação com o desenho simples das primeiras aulas</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Os dois cenários: tradicional e realista" src="guia/modelos-3d.jpg" /></p>
+<ol>
+<li>Clique em <strong>Tradicional</strong> para ver a tela igual à das primeiras aulas gravadas, ou em <strong>Realista</strong> para o cenário novo.</li>
+<li>A tela recarrega em alguns segundos. <strong>O processo não para</strong>: ele roda fora da cena.</li>
+<li>O simulador <strong>abre sempre no Realista</strong>. O Tradicional é opcional e vale até você fechar a janela.</li>
+</ol>
+<p><strong>Só o desenho muda.</strong> CLP, endereços, comandos, painel, IHM e exercícios são os mesmos nos dois. A <strong>Realidade virtual</strong> usa sempre o cenário realista; por isso o botão dela só aparece com <strong>Realista</strong> escolhido.</p>
 <h3 id="o-que-é-fiel-e-o-que-foi-proporcionado-no-3d">O que é fiel e o que foi proporcionado no 3D</h3>
 <div class="tw"><table>
 <thead>
@@ -667,8 +694,8 @@ GVL_SIMULADOR.IHM_Nivel_SP_Real := INT_TO_REAL(GVL_SIMULADOR.IHM_Setpoint) / 100
 <td>sucção DN80 e recalque DN65, diâmetros de <strong>exemplo</strong> para a vazão de ~20 m³/h</td>
 </tr>
 <tr>
-<td>Galpão, suportes, eletrodutos, escada com gaiola, guarda-corpo, ralos</td>
-<td>ambientação: não entram na física</td>
+<td>Galpão, contenção, guarda-corpos, tubovia, talha, sinalização, suportes, eletrodutos, escada com gaiola, ralos</td>
+<td>ambientação: não entram na física nem na lógica</td>
 </tr>
 </tbody>
 </table></div>
@@ -705,7 +732,7 @@ GVL_SIMULADOR.IHM_Nivel_SP_Real := INT_TO_REAL(GVL_SIMULADOR.IHM_Setpoint) / 100
 <h3 id="como-entrar">Como entrar</h3>
 <ol>
 <li>Na tela do simulador, na barra da vista 3D, clique em <strong>Realidade virtual</strong>. Abre a janela com o QR Code.</li>
-<li>Escolha <strong>como a pessoa vai comandar</strong>: <em>Pelo olhar, sem controle</em> (padrão) ou <em>Pelo controle Bluetooth</em>.</li>
+<li>Escolha <strong>como a pessoa vai comandar</strong>: <em>Pelo olhar, sem controle</em> (padrão), <em>Controle Bluetooth · Android</em> ou <em>Controle Bluetooth · iPhone (modo iCade)</em>.</li>
 <li>Aponte a câmera do celular para o <strong>QR Code</strong> e abra o endereço (começa com <code>https://</code> e termina na porta <strong>8050</strong>).</li>
 <li>O celular avisa que <strong>a conexão não é particular</strong>. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: <strong>Avançado</strong> → <strong>Continuar</strong>. No iPhone: <strong>Mostrar detalhes</strong> → <strong>visitar este site</strong>. O aviso aparece uma vez.</li>
 <li>Toque em <strong>Entrar com o óculos</strong>. No iPhone, permita <strong>Movimento e orientação</strong> quando perguntar.</li>
@@ -783,6 +810,7 @@ GVL_SIMULADOR.IHM_Nivel_SP_Real := INT_TO_REAL(GVL_SIMULADOR.IHM_Setpoint) / 100
 </tbody>
 </table></div>
 <p>O mapeamento depende do controle: nos <em>Ajustes do óculos e do controle</em> da página do celular há um diagnóstico que mostra o que o seu controle manda.</p>
+<p><strong>Android ou iPhone.</strong> No Android, o controle entra como gamepad: nos controles baratos do tipo VR Box, ligue no modo <strong>@ + B</strong> (se o joystick não responder, <strong>@ + C</strong>). No iPhone esses controles só funcionam como teclado, no modo <strong>iCade</strong> (o do app iCade, citado no manual do controle): escolha <em>Controle Bluetooth · iPhone</em> na janela do QR Code e o celular já entra com a caixa <em>Meu controle manda letras (modo iCade)</em> marcada.</p>
 <h3 id="para-mexer-na-estação">Para mexer na estação</h3>
 <ol>
 <li>Vá ao ponto <strong>Painel de operação</strong> ou <strong>Válvula HV-01</strong> (botão <em>Próximo ponto</em>).</li>

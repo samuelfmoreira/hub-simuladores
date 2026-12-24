@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Válvula de controle em corte: atuador de diafragma com a mola, posicionador com manômetro, haste com régua de curso e o obturador deixando a água passar pela sede">
+  <defs>
+    <linearGradient id="vcAzul" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#123F8C"/><stop offset=".28" stop-color="#5FA3F7"/><stop offset=".55" stop-color="#2468CF"/><stop offset="1" stop-color="#0D2F6B"/></linearGradient>
+    <linearGradient id="vcAzulV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FB0FF"/><stop offset=".5" stop-color="#2468CF"/><stop offset="1" stop-color="#0F3575"/></linearGradient>
+    <linearGradient id="vcInox" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7F8A94"/><stop offset=".35" stop-color="#F7FAFC"/><stop offset="1" stop-color="#77828B"/></linearGradient>
+    <linearGradient id="vcInoxV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7FAFC"/><stop offset=".5" stop-color="#BCC5CC"/><stop offset="1" stop-color="#6E7982"/></linearGradient>
+    <linearGradient id="vcVerde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5BD57D"/><stop offset=".5" stop-color="#1F9A49"/><stop offset="1" stop-color="#0F5F2C"/></linearGradient>
+    <linearGradient id="vcAgua" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1D7FD8"/><stop offset=".5" stop-color="#46B9FF"/><stop offset="1" stop-color="#9BE0FF"/></linearGradient>
+    <linearGradient id="vcCaixa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBFCFD"/><stop offset="1" stop-color="#A4AEB7"/></linearGradient>
+    <linearGradient id="vcAr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FDCFF"/><stop offset="1" stop-color="#2B9BF0"/></linearGradient>
+    <clipPath id="vcDentro"><path d="M120 176h16c6 0 7-12 24-12s18 12 24 12h16v24h-16c-6 0-9 18-24 18s-18-18-24-18h-16z"/></clipPath>
+  </defs>
+
+  <ellipse cx="160" cy="229" rx="140" ry="7" fill="#000" opacity=".22"/>
+
+  <!-- tubulação verde (água) aberta em corte -->
+  <rect x="4" y="172" width="86" height="32" rx="3" fill="url(#vcVerde)"/><rect x="230" y="172" width="86" height="32" rx="3" fill="url(#vcVerde)"/>
+  <rect x="4" y="179" width="90" height="18" fill="url(#vcAgua)"/><rect x="226" y="179" width="90" height="18" fill="#9BE0FF"/>
+  <rect x="226" y="179" width="90" height="18" fill="url(#vcAgua)" opacity=".45"/>
+  <g fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" opacity=".92"><path d="M20 188h22m-7-5 7 5-7 5M56 188h22m-7-5 7 5-7 5M244 188h22m-7-5 7 5-7 5M282 188h22m-7-5 7 5-7 5"/></g>
+
+  <!-- flanges com parafusos -->
+  <g stroke="#0B1728" stroke-width="1"><rect x="90" y="160" width="10" height="56" rx="2.500" fill="url(#vcInoxV)"/><rect x="100" y="158" width="12" height="60" rx="2.500" fill="url(#vcAzulV)"/><rect x="208" y="158" width="12" height="60" rx="2.500" fill="url(#vcAzulV)"/><rect x="220" y="160" width="10" height="56" rx="2.500" fill="url(#vcInoxV)"/></g>
+  <g fill="#DCE3E8" stroke="#4A545C" stroke-width=".8"><rect x="86" y="164" width="30" height="5" rx="1.500"/><rect x="86" y="207" width="30" height="5" rx="1.500"/><rect x="204" y="164" width="30" height="5" rx="1.500"/><rect x="204" y="207" width="30" height="5" rx="1.500"/></g>
+
+  <!-- corpo globo em corte -->
+  <path d="M112 168h20c4-10 14-16 28-16s24 6 28 16h20v40h-20c-6 12-16 19-28 19s-22-7-28-19h-20z" fill="url(#vcAzul)" stroke="#0B2550" stroke-width="1.400"/>
+  <path d="M112 176h22c6 0 9-14 26-14s20 14 26 14h22v24h-22c-6 0-10 19-26 19s-20-19-26-19h-22z" fill="#0C2C63"/>
+  <!-- água: entra por baixo da sede, sobe pela passagem e sai -->
+  <path d="M112 178h23c6 0 9-13 25-13s19 13 25 13h23v20h-23c-6 0-10 18-25 18s-19-18-25-18h-23z" fill="url(#vcAgua)"/>
+  <path d="M133 176l14 11v7h-6l-14-9v-9z" fill="url(#vcAzulV)" stroke="#0B2550" stroke-width="1"/><path d="M173 187h6l14 7v7h-8l-12-7z" fill="url(#vcAzulV)" stroke="#0B2550" stroke-width="1"/>
+  <g fill="#F2C14B" stroke="#8A5D06" stroke-width="1"><path d="M141 186h8v8h-8zM171 186h8v8h-8z"/></g>
+  <g fill="#fff" opacity=".9"><circle cx="150" cy="205" r="2"/><circle cx="167" cy="207" r="1.700"/><circle cx="160" cy="199" r="1.500"/><circle cx="183" cy="179" r="1.900"/><circle cx="196" cy="185" r="1.600"/><circle cx="122" cy="191" r="1.700"/></g>
+  <!-- obturador -->
+  <path d="M150 163h20v8l-6 14h-8l-6-14z" fill="url(#vcInox)" stroke="#4A545C" stroke-width="1.100"/>
+
+  <!-- castelo, gaxeta e arcada -->
+  <rect x="134" y="146" width="52" height="10" rx="2" fill="url(#vcAzul)" stroke="#0B2550" stroke-width="1"/>
+  <rect x="146" y="128" width="28" height="19" rx="2" fill="url(#vcAzul)" stroke="#0B2550" stroke-width="1"/><path d="M151 131h18v13h-18z" fill="#F2C14B"/><path d="M151 135.300h18M151 139.700h18" stroke="#8A5D06" stroke-width="1.200"/>
+  <path d="M132 74h56v9h-7v41h7v7h-14v-48h-28v48h-14v-7h7V83h-7z" fill="url(#vcAzul)" stroke="#0B2550" stroke-width="1"/>
+  <!-- haste -->
+  <rect x="157" y="44" width="6" height="124" fill="url(#vcInox)" stroke="#5E6972" stroke-width=".6"/>
+  <rect x="150" y="99" width="20" height="11" rx="2" fill="url(#vcInoxV)" stroke="#4A545C" stroke-width="1"/>
+
+  <!-- atuador: metade esquerda fechada, direita em corte com mola e ar -->
+  <path d="M84 50C90 18 124 6 160 6s70 12 76 44z" fill="#0C2C63" stroke="#0B2550" stroke-width="1.500"/>
+  <path d="M84 50C90 18 124 6 160 6v44z" fill="url(#vcAzulV)"/><path d="M98 38c8-14 26-23 48-25" fill="none" stroke="#CFE5FF" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+  <path d="M92 58h136l-24 18h-88z" fill="url(#vcAzulV)" stroke="#0B2550" stroke-width="1.300"/><path d="M160 58h60l-20 14h-40z" fill="url(#vcAr)"/>
+  <path d="M204 18l-34 6M208 28l-38 6M210 38l-38 5" fill="none" stroke="#7A4D00" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="#8C5A00" stroke-width="5.600" stroke-linecap="round"><path d="M172 13l32 5M170 24l38 4M170 34l40 4"/></g>
+  <g fill="none" stroke="#FFC04D" stroke-width="3.600" stroke-linecap="round"><path d="M172 13l32 5M170 24l38 4M170 34l40 4"/></g>
+  <rect x="160" y="45" width="60" height="4.500" rx="1.500" fill="url(#vcInoxV)"/>
+  <rect x="80" y="50" width="160" height="8" rx="3" fill="#12161C" stroke="#000" stroke-width=".8"/>
+  <g fill="#DCE3E8" stroke="#4A545C" stroke-width=".8"><rect x="88" y="45" width="7" height="18" rx="1.500"/><rect x="114" y="45" width="7" height="18" rx="1.500"/><rect x="199" y="45" width="7" height="18" rx="1.500"/><rect x="225" y="45" width="7" height="18" rx="1.500"/></g>
+
+  <!-- posicionador, alavanca, manômetro e mangueiras -->
+  <path d="M100 104h52" stroke="#4A545C" stroke-width="6" stroke-linecap="round"/><path d="M100 104h52" stroke="#E8EDF1" stroke-width="3.200" stroke-linecap="round"/>
+  <path d="M92 90C108 84 108 78 108 68" fill="none" stroke="#0E5FA8" stroke-width="7" stroke-linecap="round"/><path d="M92 90C108 84 108 78 108 68" fill="none" stroke="#58C1FF" stroke-width="4.200" stroke-linecap="round"/>
+  <path d="M12 142C8 120 12 112 26 112" fill="none" stroke="#0E5FA8" stroke-width="7" stroke-linecap="round"/><path d="M12 142C8 120 12 112 26 112" fill="none" stroke="#58C1FF" stroke-width="4.200" stroke-linecap="round"/>
+  <rect x="24" y="76" width="82" height="56" rx="8" fill="url(#vcCaixa)" stroke="#5E6972" stroke-width="1.600"/>
+  <rect x="57" y="83" width="43" height="24" rx="3" fill="#FFFFFF" stroke="#2468CF" stroke-width="1.800"/><text x="78.500" y="99" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="800" font-size="9.500" fill="#123F8C">4–20 mA</text>
+  <circle cx="41" cy="96" r="12.500" fill="#14181D" stroke="#F0B400" stroke-width="2"/><path d="M41 88.500v15M33.500 96h15" stroke="#F0B400" stroke-width="3.200" stroke-linecap="round"/>
+  <path d="M60 115h36M60 121h26" stroke="#77828B" stroke-width="2.200" stroke-linecap="round"/><circle cx="33" cy="123" r="2.600" fill="#5E6972"/><circle cx="97" cy="125" r="2.600" fill="#5E6972"/>
+  <rect x="55" y="131" width="8" height="8" fill="#C9973A"/><circle cx="59" cy="153" r="16.500" fill="url(#vcInox)" stroke="#3F4850" stroke-width="1.300"/><circle cx="59" cy="153" r="13" fill="#FBFBF8"/>
+  <path d="M50.500 161.500A12 12 0 1 1 67.500 161.500" fill="none" stroke="#1F9A49" stroke-width="2.600"/><path d="M59 153l5.500-8.500" stroke="#D22626" stroke-width="2.400" stroke-linecap="round"/><circle cx="59" cy="153" r="2.200" fill="#222"/>
+
+  <!-- régua de curso -->
+  <path d="M170 104h36" stroke="#F0B400" stroke-width="3"/><path d="M212 104l-9-5.500v11z" fill="#F0B400"/>
+  <rect x="213" y="82" width="22" height="46" rx="3" fill="#F7F9FA" stroke="#5E6972" stroke-width="1.300"/>
+  <path d="M213 87h9M213 95.500h6M213 104h9M213 112.500h6M213 122h9" stroke="#1B2530" stroke-width="1.800"/>
+  <g font-family="Segoe UI,Arial,sans-serif" font-weight="800" font-size="12" fill="#3F8CEB"><text x="241" y="92">100 %</text><text x="241" y="128">0 %</text></g><text x="241" y="110" font-family="Segoe UI,Arial,sans-serif" font-weight="800" font-size="13" fill="#E09A00">50 %</text>
+</svg>

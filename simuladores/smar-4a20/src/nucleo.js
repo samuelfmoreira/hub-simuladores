@@ -29,6 +29,8 @@ class Nucleo {
     this.emergencia = false;
     this.acel = 1;                // velocidade do processo
     this.clpVirtual = true;       // CLP virtual (demonstração) habilitado
+    this.ladder = false;          // S7-1200 virtual (src/clpv/) no comando
+    this.aoPasso = null;          // chamado a cada passo do processo, com dt (é onde o S7-1200 virtual anda)
     this.clpDaRede = false;       // true quando o server.js está conectado a um CLP
     this.rede = { ciclos: 0, ausentes: 0 };
     this.tempo = 0; this.resto = 0; this.tRegime = 0;
@@ -36,7 +38,7 @@ class Nucleo {
   }
 
   log(m) { this.mensagens.push(m); }
-  get simulando() { return this.clpVirtual && !this.clpDaRede; }
+  get simulando() { return this.clpVirtual && !this.clpDaRede && !this.ladder; }
 
   // ---------------------------------------------------------------- comandos
   comando(c) {
@@ -73,14 +75,14 @@ class Nucleo {
         return { ok: true };
       case 'clp_virtual':
         if (this.clpDaRede && c.ativo) return { ok: false, msg: 'Desconecte do CLP para usar o CLP virtual.' };
-        this.clpVirtual = !!c.ativo; this.clp.reset();
+        this.clpVirtual = !!c.ativo; this.clp.reset(); if (c.ativo) this.ladder = false;
         if (!c.ativo) this.zerarSaidas();
         this.log(this.clpVirtual ? 'CLP virtual ligado (demonstração).' : 'CLP virtual desligado: aguardando o CLP da rede.');
         return { ok: true };
       case 'ajuste_rapido':
         Object.values(this.inst).forEach(x => x.comissionar());
         this.planta.reset(); this.clp.reset(); this.clp.spNivel = 60; this.clp.spTemp = 55; this.acel = 1; this.emergencia = false;
-        if (!this.clpDaRede) { this.clpVirtual = true; this.clp.run = true; }
+        if (!this.clpDaRede && !this.ladder) { this.clpVirtual = true; this.clp.run = true; }
         this.log('Ajuste rápido: instrumentos comissionados' + (this.clpDaRede ? '.' : ' e CLP virtual em operação (demonstração).'));
         return { ok: true };
       case 'padrao_fabrica':
@@ -108,7 +110,7 @@ class Nucleo {
   }
   /** Chamado pelo servidor quando um ciclo de escrita das coils foi entregue ao CLP. */
   pulsoEntregue() { for (const b of Object.values(this.botoes)) if (b.ciclos > 0) b.ciclos--; }
-  conectouClp(sim) { this.clpDaRede = sim; if (sim) { this.clpVirtual = false; this.clp.reset(); } else this.zerarSaidas(); }
+  conectouClp(sim) { this.clpDaRede = sim; if (sim) { this.clpVirtual = false; this.ladder = false; this.clp.reset(); } else this.zerarSaidas(); }
 
   // ---------------------------------------------------------------- tempo
   /** Avança o tempo real informado, sempre em passos fixos. */
@@ -129,6 +131,7 @@ class Nucleo {
     const n = this.acel, dtR = PASSO / n;            // os relógios dos visores e da chave magnética andam em tempo real
     for (let k = 0; k < n; k++) {
       if (this.simulando) { const s = this.clp.passo(PASSO, { di, ai: aiMa }); Object.assign(dout, s.do); aoMa[0] = s.ao[0]; aoMa[1] = s.ao[1]; }
+      if (this.aoPasso) this.aoPasso(PASSO);
       inst['FY-104'].step(PASSO, aoMa[0], dtR);
       inst['FY-105'].step(PASSO, aoMa[1], dtR);
       planta.step(PASSO, { x104: inst['FY-104'].pos / 100, x105: inst['FY-105'].pos / 100, bomba: dout.BOMBA_B101, agitador: dout.AGITADOR_M101 });
@@ -137,7 +140,7 @@ class Nucleo {
       inst['TIT-103'].step(PASSO, planta.Tpoco, dtR);
       aiMa[0] = inst['LIT-101'].mA; aiMa[1] = inst['FIT-102'].mA; aiMa[2] = inst['TIT-103'].mA; aiMa[3] = inst['FY-104'].fb; aiMa[4] = inst['FY-105'].fb;
     }
-    if (this.simulando) this.pulsoEntregue();
+    if (this.simulando || this.ladder) this.pulsoEntregue();
     const regime = dout.LAMP_OPERACAO && !dout.LAMP_ALARME && dout.BOMBA_B101 && planta.h >= 1.0 && planta.h <= 2.0;
     this.tRegime = regime ? Math.min(this.tRegime + PASSO * n, 60) : 0;
   }

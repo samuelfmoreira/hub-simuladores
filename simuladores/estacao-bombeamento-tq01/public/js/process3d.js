@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/CSS2DRenderer.js';
-import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/GLTFLoader.js';
-import { texPiso, texParede, texConcreto, texEscovado, texTelha, texOndas, texBrilho, tubo, flange, suporteDePiso, sextavado, fundir } from './p3d-util.js';
+import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
+import { criarGalpao } from './galpao3d.js';
+import { texConcreto, texEscovado, texOndas, texBrilho, tubo, flange, suporteDePiso, sextavado, fundir } from './p3d-util.js';
 
 const fmt = (v, d = 1) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const MOTOR_GLB = new URL('../assets/motor-inducao.glb', import.meta.url).href;
@@ -31,16 +32,16 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
   if (vr) labels.domElement.style.display = 'none';   // no óculos as etiquetas são feitas pela página do óculos
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xe9ece8);
-  scene.fog = new THREE.Fog(0xe9ece8, 34, 78);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;   // reflexos de galpão iluminado nos metais
+  scene.background = new THREE.Color(0xc9d3da);
+  scene.fog = new THREE.Fog(0xc9d3da, 34, 78);
+  const G = criarGalpao(THREE, { mergeGeometries, aniso: vr ? 4 : 8, simples: !!vr });      // galpão industrial: piso, paredes, estrutura, utilidades e sinalização
+  scene.environment = G.ambiente(renderer);                                   // reflexos de galpão com luminárias LED no inox e no epóxi
   const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 200);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enabled = !vr;
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.5; controls.maxDistance = 30; controls.maxPolarAngle = Math.PI * 0.49;
   const CAMS = {
-    geral: { pos: [1.4, 3.3, 7.6], tgt: [-0.4, 1.95, -1.6] },   // de dentro do galpão, na altura de um mezanino: cabe a estação inteira
+    geral: { pos: [1.7, 2.9, 7.0], tgt: [-0.35, 2.0, -1.6] },   // de dentro do galpão, na altura de um mezanino: cabe a estação inteira
     tanque: { pos: [5.6, 3.8, 3.2], tgt: [2.6, 2.0, -1.6] },
     bomba: { pos: [-0.75, 1.15, 1.25], tgt: [-2.2, 0.42, -0.5] },
     quadro: { pos: [7.2, 1.5, -2.6], tgt: [6.6, 1.25, -4.5] },
@@ -50,9 +51,9 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
   camera.position.set(...CAMS.geral.pos); controls.target.set(...CAMS.geral.tgt);
 
   // ---------------------------------------------------------------- Luzes
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 0.38));
-  const sun = new THREE.DirectionalLight(0xfff4e2, 2.9);
-  sun.position.set(8, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  scene.add(new THREE.HemisphereLight(0xf4f9ff, 0x59636c, 0.55));
+  const sun = new THREE.DirectionalLight(0xfffaf2, 2.5);
+  sun.position.set(6, 15, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -10, near: 1, far: 40 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun);
   const fill = new THREE.DirectionalLight(0xdfe9ff, 0.45); fill.position.set(-10, 6, -4); scene.add(fill);
@@ -66,8 +67,8 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
     parafuso: mat(0xb9bdc0, { roughness: 0.36, metalness: 0.95 }),                   // aço zincado
     junta: mat(0x17191a, { roughness: 0.9, metalness: 0 }),
     pump: mat(0x1f5fa8, { roughness: 0.5, metalness: 0.3 }),                         // ferro fundido pintado
-    inox: mat(0xe4e7e6, { roughness: 0.5, metalness: 0.72, roughnessMap: escovH, envMapIntensity: 1.7 }),  // costado do tanque
-    inoxV: mat(0xe2e5e4, { roughness: 0.46, metalness: 0.72, roughnessMap: escovV, envMapIntensity: 1.7 }),
+    inox: mat(0xd3d8dc, { roughness: 0.58, metalness: 0.95, roughnessMap: escovH, envMapIntensity: 1.15 }),  // costado do tanque
+    inoxV: mat(0xd6dbde, { roughness: 0.5, metalness: 0.95, roughnessMap: escovV, envMapIntensity: 1.15 }),
     steel: mat(0xc3c7c2, { roughness: 0.3, metalness: 0.85 }),
     galv: mat(0xa9aeb0, { roughness: 0.5, metalness: 0.85 }),                        // eletroduto e suportes galvanizados
     aco: mat(0x5b646b, { roughness: 0.6, metalness: 0.45 }),                         // aço carbono pintado de cinza
@@ -81,11 +82,8 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
     vermelho: mat(0xb3261e, { roughness: 0.45, metalness: 0.2 }),
     panel: mat(0xc6c9c4, { roughness: 0.5, metalness: 0.3 }),                      // chapa pintada RAL 7035
     cromo: mat(0xe6e8ea, { roughness: 0.16, metalness: 1 }),
-    piso: mat(0xe6e6e2, { roughness: 0.8, metalness: 0, map: texPiso([11, 7]), envMapIntensity: 0.45 }),
-    parede: mat(0xf2efe6, { roughness: 0.92, metalness: 0, map: texParede([21.25, 4]), envMapIntensity: 0.4 }),
-    rodape: mat(0x8f938c, { roughness: 0.9 }),
-    concreto: mat(0xf0f0ec, { roughness: 0.95, metalness: 0, map: texConcreto([2, 2]), envMapIntensity: 0.5 }),
-    concretoBase: mat(0xf0f0ec, { roughness: 0.95, metalness: 0, map: texConcreto([1, 1], '#b3b5af'), envMapIntensity: 0.5 }),
+    concreto: mat(0xffffff, { roughness: 0.92, metalness: 0, map: texConcreto([1, 1], '#b9bfc2'), envMapIntensity: 0.6 }),
+    concretoBase: mat(0xffffff, { roughness: 0.9, metalness: 0, map: texConcreto([1, 1], '#c3c8ca'), envMapIntensity: 0.6 }),
     faixa: mat(0xf0c419, { roughness: 0.8 }),
     vidro: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0, clearcoat: 1 }),
     water: new THREE.MeshStandardMaterial({ color: 0x2b84d6, transparent: true, opacity: 0.85, roughness: 0.15, emissive: 0x0d47a1, emissiveIntensity: 0.25 }),
@@ -104,12 +102,26 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
   const dyn = (o) => { o.userData.dyn = true; return o; };
 
   // ---------------------------------------------------------------- Piso, parede do fundo, faixas
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(44, 28), M.piso); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const PRED = { x0: -11, x1: 11, z0: -5, z1: 8.5, y1: 6.4 };   // o galpão, para quem olha de dentro
-  const wall = box(34, PRED.y1, 0.25, M.parede); wall.position.set(0, PRED.y1 / 2, -5.125); add(wall);
-  const wallBand = box(34, 0.3, 0.27, M.rodape); wallBand.position.set(0, 0.15, -5.125); add(wallBand);
+  const XB = -2.2;                                                  // eixo da motobomba
   const stripe = (x, z, w, d) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.faixa); s.rotation.x = -Math.PI / 2; s.position.set(x, 0.003, z); s.receiveShadow = true; scene.add(s); };
-  stripe(0, 3.0, 21.6, 0.1); stripe(0, 4.4, 21.6, 0.1);          // corredor de pedestres
+  // o que se vê sempre: piso, parede do fundo com a estrutura e as utilidades, e as pinturas de piso
+  const fixo = new THREE.Group(); fixo.userData.dyn = true; scene.add(fixo);
+  (() => {
+    const { x0, x1, z0, z1, y1 } = PRED, por = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; fixo.add(o); return o; };
+    fixo.add(G.piso(x0, x1, z0, z1, '#626d76'));
+    fixo.add(G.corredor(x0, x1, 3.05, 4.35));                                                                      // corredor de pedestres
+    fixo.add(G.pintura(-8.3, 5.2, -3.45, 1.75, 0x34475a, 0.0015, 0.36), G.moldura(-8.3, 5.2, -3.45, 1.75, 0.07, 0xf2c200, 0.0035));   // área do processo em epóxi azul
+    fixo.add(G.moldura(6.05, 7.15, -4.3, -3.3, 0.08, 'zebra', 0.004));                                              // área livre na frente do quadro
+    const muro = por(G.parede(x0, x1, y1, { base: 1.1, janela: { y0: 5.0, y1: 5.95 }, corBase: 0x4a545c }), 0, 0, z0); void muro;
+    for (const x of [x0 + 0.2, -5.0, 5.4, x1 - 0.2]) por(G.coluna(y1), x, 0, z0 + 0.17);
+    por(G.tubovia(x0 + 0.4, x1 - 0.4, 4.35, 0), 0, 0, z0);
+    por(G.placa('nome', ['ESTAÇÃO DE BOMBEAMENTO', 'TQ-01 · B-01'], 2.5, 0.66), -2.2, 3.1, z0 + 0.01);
+    por(G.placa('obrig', ['USO OBRIGATÓRIO', 'CAPACETE · ÓCULOS', 'BOTA DE SEGURANÇA'], 0.62, 0.42), 8.05, 1.95, z0 + 0.01);
+    por(G.placa('aviso', ['⚡ CUIDADO', 'PARTIDA AUTOMÁTICA'], 0.5, 0.3), -3.1, 1.95, z0 + 0.01);
+    por(G.extintor(), 4.55, 0, z0); por(G.portaSaida(), 9.3, 0, z0);
+    por(G.talha(4.6, { recuo: 1.7, queda: 0.5 }), XB, y1 - 0.42, -2.4);                                             // monovia para tirar a motobomba na manutenção
+  })();
 
   // ---------------------------------------------------------------- Tubulação e fluxo
   function linha(pontos, r, m = M.pipe, opt) { const t = tubo(pontos, r, m, opt); add(t.grupo); return t.caminho; }
@@ -164,6 +176,11 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
   const capAgua = dyn(new THREE.Mesh(new THREE.PlaneGeometry(CW - 2 * T, CD - 2 * T), new THREE.MeshStandardMaterial({ color: 0x2f7bb0, transparent: true, opacity: 0.9, roughness: 0.08, metalness: 0.2, normalMap: ondas, normalScale: new THREE.Vector2(0.22, 0.22) })));
   capAgua.rotation.x = -Math.PI / 2; capAgua.position.y = 2.205; capAgua.receiveShadow = true; cap.add(capAgua);
   add(cap);
+  // guarda-corpo no topo, faixa de identificação e placa
+  { const e = 1.44, gc = G.guardaCorpo([[-e, -e], [-e, e], [e, e], [e, -e]], CH + 0.05, { fechado: true }); gc.position.set(-6.2, 0, -1.6); gc.userData.dyn = true; G.fundir(gc, { sombra: true }); scene.add(gc);
+    const fx = new THREE.Group(); fx.userData.dyn = true; fx.position.set(-6.2, 0, -1.6); const mF = G.std(0x17457f, { roughness: 0.5, metalness: 0.05 });
+    for (const [w, d, x, z] of [[CW + 0.012, 0.01, 0, CD / 2 + 0.002], [0.01, CD + 0.012, CW / 2 + 0.002, 0]]) fx.add(G.cx(w, 0.42, d, mF, x, 2.02, z));
+    const pr = G.placa('nome', ['RESERVATÓRIO', 'SUCÇÃO DA B-01'], 1.5, 0.4); pr.position.set(0, 2.02, CD / 2 + 0.006); fx.add(pr); G.fundir(fx); scene.add(fx); }
   // abastecimento do reservatório: tubo que vem da parede e entra por cima, com registro de boia
   const abast = linha([[-7.2, 3.1, -5.0], [-7.2, 3.1, -2.4], [-7.2, 2.45, -2.4]], 0.03, M.pipe);
   flangeEm(abast, 0.05, 0.03);
@@ -291,6 +308,11 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
   const ladraoJato = dyn(cyl(0.03, 0.12, M.jato, 10)); ladraoJato.position.set(TQ.x + LX * rL, 0.06, TQ.z + LZ * rL); ladraoJato.visible = false; scene.add(ladraoJato);
   const ladraoLabel = label('TRANSBORDANDO', V(TQ.x + LX * 1.5, 1.2, TQ.z + LZ * 1.5), 'small warn on');
 
+  // mureta de contenção em volta do tanque, com a borda amarela
+  { const mu = new THREE.Group(); mu.userData.dyn = true; const X0 = 1.25, X1 = 3.72, Z0 = -2.95, Z1 = -0.28, e = 0.12, h = 0.16;
+    for (const [w, d, x, z] of [[X1 - X0, e, (X0 + X1) / 2, Z0], [X1 - X0, e, (X0 + X1) / 2, Z1], [e, Z1 - Z0 + e, X0, (Z0 + Z1) / 2], [e, Z1 - Z0 + e, X1, (Z0 + Z1) / 2]]) mu.add(G.cx(w, h, d, M.concretoBase, x, h / 2, z), G.cx(w + 0.004, 0.02, d + 0.004, G.M.amarelo, x, h + 0.006, z));
+    mu.add(G.pintura(X0, X1, Z0, Z1, 0x8d99a2, 0.004, 0.4)); G.fundir(mu, { sombra: true }); scene.add(mu); }
+
   // ---------------------------------------------------------------- Motobomba B-01 em escala real (motor de 1,5 kW, carcaça 100)
   // Bomba centrífuga de sucção axial e recalque para cima, sobre base comum com o motor; eixo único em YE.
   const R_SUC = 0.0445, R_DIS = 0.0365;                      // sucção DN80 e recalque DN65 (raio externo do tubo)
@@ -345,7 +367,7 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
   }, undefined, (e) => { console.warn('motor 3D não carregou:', e && e.message ? e.message : e); const c = cyl(0.1, 0.33, M.pump, 32); c.rotation.z = Math.PI / 2; motorG.add(sombrear(c)); carregou = true; });
   setTimeout(() => { carregou = true; }, 8000);
   // faixa amarela de segurança em volta da base
-  stripe(XP, -1.5, 1.5, 0.05); stripe(XP, 0.6, 1.5, 0.05); stripe(XP - 0.725, -0.45, 0.05, 2.1); stripe(XP + 0.725, -0.45, 0.05, 2.1);
+  fixo.add(G.moldura(XP - 0.82, XP + 0.82, -1.5, 0.75, 0.08, 'zebra', 0.005));
   const pumpLabel = label('B-01', V(XP, 1.05, -0.3));
   // sucção: sai afogada do reservatório, corre junto ao piso e entra na bomba pelo eixo
   const sucPath = linha([[-4.72, YE, Z_SUC], [XP, YE, Z_SUC], [XP, YE, ZV - 0.14]], R_SUC);
@@ -535,29 +557,19 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
   // ---------------------------------------------------------------- O galpão por dentro (só aparece para quem está dentro: óculos, espelho ou câmera lá dentro)
   const predio = new THREE.Group(); predio.userData.dyn = true;
   (() => {
-    const luzPropria = (m, k) => { m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = k; m.emissiveMap = m.map || null; return m; };   // por dentro, quem ilumina são as luminárias, não o sol
-    const mPar = luzPropria(mat(0xf2efe6, { roughness: 0.92, map: texParede([8.4, 4]), envMapIntensity: 0.4 }), 0.42), mFrente = luzPropria(mat(0xf2efe6, { roughness: 0.92, map: texParede([13.75, 4]), envMapIntensity: 0.4 }), 0.5);
-    const mViga = mat(0x5b646b, { roughness: 0.6, metalness: 0.45, emissive: 0x5b646b, emissiveIntensity: 0.45 }), mTerca = mat(0xa9aeb0, { roughness: 0.5, metalness: 0.6, emissive: 0xa9aeb0, emissiveIntensity: 0.4 }), mRod = mat(0x8f938c, { roughness: 0.9, emissive: 0x8f938c, emissiveIntensity: 0.4 });
-    const L = PRED.z1 - PRED.z0, W = PRED.x1 - PRED.x0;
-    [PRED.x0 - 0.125, PRED.x1 + 0.125].forEach((x) => { const p = box(0.25, PRED.y1, L + 0.5, mPar); p.position.set(x, PRED.y1 / 2, (PRED.z0 + PRED.z1) / 2); predio.add(p); const r = box(0.27, 0.3, L + 0.5, mRod); r.position.set(x, 0.15, (PRED.z0 + PRED.z1) / 2); predio.add(r); });
-    // frente com portão de enrolar
-    const PW = 4.2, PH = 4.0, xP = -5.5;
-    [[PRED.x0, xP - PW / 2], [xP + PW / 2, PRED.x1]].forEach(([a, b]) => { const p = box(b - a, PRED.y1, 0.25, mFrente); p.position.set((a + b) / 2, PRED.y1 / 2, PRED.z1 + 0.125); predio.add(p); const r = box(b - a, 0.3, 0.27, mRod); r.position.set((a + b) / 2, 0.15, PRED.z1 + 0.125); predio.add(r); });
-    const verga = box(PW, PRED.y1 - PH, 0.25, mFrente); verga.position.set(xP, PH + (PRED.y1 - PH) / 2, PRED.z1 + 0.125); predio.add(verga);
-    const txP = texTelha([1, 22]); txP.rotation = Math.PI / 2; const portao = box(PW, PH, 0.04, luzPropria(mat(0xffffff, { roughness: 0.55, metalness: 0.4, map: txP }), 0.45)); portao.position.set(xP, PH / 2, PRED.z1 + 0.05); predio.add(portao);
-    const cx = box(PW + 0.3, 0.3, 0.3, mViga); cx.position.set(xP, PH + 0.15, PRED.z1 - 0.1); predio.add(cx);
-    [-1, 1].forEach((s) => { const g = box(0.08, PH, 0.1, mViga); g.position.set(xP + s * (PW / 2 + 0.04), PH / 2, PRED.z1 - 0.02); predio.add(g); });
-    // cobertura: telha metálica, vigas e terças
-    const telha = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.5, L + 0.5), luzPropria(mat(0xffffff, { roughness: 0.6, metalness: 0.3, map: texTelha([60, 1]), side: THREE.DoubleSide }), 0.55)); telha.rotation.x = Math.PI / 2; telha.position.set(0, PRED.y1 + 0.3, (PRED.z0 + PRED.z1) / 2); predio.add(telha);
-    for (let z = PRED.z0 + 0.4; z <= PRED.z1; z += 3.15) { const v = box(W, 0.3, 0.15, mViga); v.position.set(0, PRED.y1 + 0.02, z); predio.add(v); const m1 = box(W, 0.02, 0.24, mViga); m1.position.set(0, PRED.y1 - 0.13, z); predio.add(m1); }
-    for (let x = PRED.x0 + 1; x <= PRED.x1; x += 2) { const t = box(0.07, 0.12, L, mTerca); t.position.set(x, PRED.y1 + 0.23, (PRED.z0 + PRED.z1) / 2); predio.add(t); }
-    // luminárias industriais pendentes
-    const mLuz = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 1.6 });
-    for (const x of [-7, 0, 7]) for (const z of [-1.6, 4.5]) { const h = cyl(0.008, 0.5, M.black, 6); h.position.set(x, PRED.y1 - 0.35, z); predio.add(h); const c = cyl(0.26, 0.16, M.dark, 24, 0.1); c.position.set(x, PRED.y1 - 0.66, z); predio.add(c); const l = cyl(0.24, 0.01, mLuz, 24); l.position.set(x, PRED.y1 - 0.745, z); predio.add(l); }
-    // tirantes do abastecimento (do teto até o tubo)
-    [-4.0, -3.0].forEach((z) => { const h = cyl(0.006, PRED.y1 - 3.1, M.galv, 6); h.position.set(-7.2, 3.1 + (PRED.y1 - 3.1) / 2, z); predio.add(h); });
-    predio.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
-    fundir(predio); predio.visible = !!vr; scene.add(predio);
+    const { x0, x1, z0, z1, y1 } = PRED, L = z1 - z0, zm = (z0 + z1) / 2;
+    const por = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; predio.add(o); return o; };
+    por(G.parede(-L / 2, L / 2, y1, { janela: { y0: 5.0, y1: 5.95 }, corBase: 0x4a545c }), x0, 0, zm, Math.PI / 2);
+    por(G.parede(-L / 2, L / 2, y1, { janela: { y0: 5.0, y1: 5.95 }, corBase: 0x4a545c }), x1, 0, zm, -Math.PI / 2);
+    const PW = 4.2, PH = 4.0, xP = -5.5;                                                                             // frente com o portão de enrolar
+    por(G.parede(x0, x1, y1, { corBase: 0x4a545c, vaos: [{ x0: -xP - PW / 2, x1: -xP + PW / 2, h: PH }] }), 0, 0, z1, Math.PI);
+    const mPort = G.std(0xffffff, { roughness: 0.5, metalness: 0.4, map: G.tex(32, 64, (c, W, H) => { const q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#7d8890'); q.addColorStop(0.25, '#c3ccd2'); q.addColorStop(0.8, '#a6b0b7'); q.addColorStop(1, '#6f7a82'); c.fillStyle = q; c.fillRect(0, 0, W, H); }, { rep: [1, 34] }) });
+    predio.add(G.cx(PW, PH, 0.04, mPort, xP, PH / 2, z1 + 0.05), G.cx(PW + 0.3, 0.34, 0.34, G.M.aco, xP, PH + 0.17, z1 - 0.1)); for (const k of [-1, 1]) predio.add(G.cx(0.1, PH, 0.12, G.M.amarelo, xP + k * (PW / 2 + 0.05), PH / 2, z1 - 0.03));
+    for (const x of [x0 + 0.2, 5.4, x1 - 0.2]) por(G.coluna(y1), x, 0, z1 - 0.17, Math.PI);
+    predio.add(G.cobertura(x0, x1, z0, z1, y1, { porticos: [x0 + 0.2, -5.0, 0.2, 5.4, x1 - 0.2], luzes: [-7.8, -2.6, 2.7, 8.1].flatMap((x) => [[x, -1.2], [x, 4.0]]), yLuz: y1 - 0.75 }));
+    [-4.0, -3.0].forEach((z) => predio.add(G.cil(0.006, y1 - 3.1, G.M.galv, -7.2, 3.1 + (y1 - 3.1) / 2, z, 'y', 6)));     // tirantes do abastecimento
+    G.fundir(predio); predio.visible = !!vr; scene.add(predio);
+    G.fundir(fixo);
   })();
 
   // junta as peças fixas de mesmo material: a cena passa de centenas de malhas para poucas dezenas

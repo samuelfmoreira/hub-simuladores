@@ -74,7 +74,7 @@ function criarVR(op) {
     if (!Array.isArray(d.p) || d.p.length !== 3 || !Array.isArray(d.q) || d.q.length !== 4) return false;
     if (poses.size >= 40 && !poses.has(id)) return false;                         // uma sala inteira de óculos, com folga
     poses.set(id, { id, t: Date.now(), p: d.p.map((v) => num(v, -200, 200)), q: d.q.map((v) => num(v, -1, 1)), fov: num(d.fov, 30, 120) || 70, modo: d.modo === 'mono' ? 'mono' : 'vr',
-      ponto: txtCurto(d.ponto, 60), comando: d.comando === 'controle' ? 'controle' : 'olhar', mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando });
+      ponto: txtCurto(d.ponto, 60), comando: d.comando === 'controle' ? 'controle' : 'olhar', icade: !!d.icade, mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando });
     return true;
   }
   function posesVivas() { const agora = Date.now(), l = []; for (const [id, p] of poses) { if (agora - p.t > 3000) poses.delete(id); else { const c = Object.assign({}, p); delete c.t; l.push(c); } } return l; }

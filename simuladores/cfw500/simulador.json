@@ -3,7 +3,7 @@
   "nome": "CFW500 em rede EtherNet/IP",
   "fabricante": "WEG",
   "tipo": "Inversor de frequência",
-  "descricao": "CFW500 com módulo CFW500-CETH-IP acionando uma esteira 3D com carga, sensores e proteções. HMI, parâmetros, falhas e CLP virtual. Realidade virtual no celular, com comando da HMI e da IHM pelo olhar.",
+  "descricao": "CFW500 com módulo CFW500-CETH-IP acionando uma esteira 3D com carga, sensores e proteções. HMI, parâmetros, falhas e CLP virtual. Realidade virtual no celular, com comando da HMI e da IHM pelo olhar. O aluno escolhe o cenário 3D: Realista ou Tradicional (o das primeiras aulas).",
   "protocolos": [
     "EtherNet/IP",
     "Modbus TCP"
@@ -79,6 +79,6 @@
   ],
   "cor": "#2C6CB0",
   "icone": "icone.png",
-  "versao": "1.1.0",
+  "versao": "1.2.1",
   "pacote": "cfw500-ethernetip-sim"
 }

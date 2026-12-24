@@ -387,3 +387,8 @@ button.icone { width: 2.2rem; height: 2.2rem; padding: 0; flex: none; font-size:
 .esp-mascara { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(3, 28, 10, .42); transition: background .08s; } .esp-mascara.arco { background: rgba(3, 28, 10, .9); }
 .vr-ligados { font-size: 14px; padding: 6px 10px; border-radius: 6px; background: #eef1f3; color: #55606b; text-align: center; } .vr-ligados.on { background: #dff3e4; color: #14602a; font-weight: 600; }
 .vr-erro { background: #fde8e6; color: #8f1d14; padding: 8px 12px; border-radius: 6px; font-size: 14.5px; } .vr-janela .quieto { font-size: 13.5px; color: #55606b; margin: 12px 0 0; }
+
+/* escolha do cenário 3D: realista ou tradicional */
+.cena-vistas .modelo3d { display: inline-flex; margin-right: 6px; } .cena-vistas .modelo3d button { background: #f4f5f2; color: #1f2426; } .cena-vistas .modelo3d button:first-child { border-radius: 4px 0 0 4px; } .cena-vistas .modelo3d button:last-child { border-radius: 0 4px 4px 0; } .cena-vistas .modelo3d button.ativo { background: #d96a00; color: #fff; }
+body.m3d-tradicional #btVR, body.m3d-tradicional #btEspelho { display: none !important; }
+@media (min-width: 900px) and (max-width: 1420px) { .cena-vistas { flex-wrap: wrap; justify-content: flex-end; max-width: 400px; } .cena-vistas .modelo3d { order: 9; margin-right: 0; } }   /* telas menores: a escolha desce uma linha, sem encostar nos mostradores */

@@ -1,12 +1,12 @@
 {
   "name": "sim-sensor-nivel-ultrassonico",
-  "version": "1.4.0.1",
+  "version": "1.6.0",
   "description": "Sensor ultrassônico VEGA - simulador do HUB de simuladores",
   "main": "server.js",
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node tools/teste.js"
+    "test": "node tools/teste.js && node tools/teste-clpv.js"
   },
   "dependencies": {}
 }

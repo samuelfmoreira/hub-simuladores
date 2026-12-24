@@ -1,5 +1,5 @@
 <!-- simuladores: sensor-temperatura-tr66 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sensor-temperatura-tr66 1.4.0.1 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sensor-temperatura-tr66 1.6.0 -->
 # Transmissor TMT182 do PT100 TR66: tipos de sensor e configuração
 
 Tipos de sensor aceitos pelo transmissor TMT182 do TR66 e a configuração de fábrica. A configuração é feita por HART (comunicador) ou pela tela do simulador.

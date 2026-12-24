@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { criarKit, CORES_LED } from './kit3d.js';
+import { canaletas, janelaDaTampa } from './pecas.js';
+import { I, motorredutor, mobiliar } from './laboratorio.js';
 import { montarAparelhos } from './painel3d.js';
 import { criarRender } from './render3d.js';
 import { nomeBorne } from './ligacao.js';
@@ -70,7 +72,7 @@ export function criarProcesso3D(host, F, api, vr = null) {
     for (const z of [-0.35, 1.45]) { const v = malha(new THREE.PlaneGeometry(1.5, 1.05), new THREE.MeshBasicMaterial({ map: ceu }), -3.288, 1.95, z, cena, false); v.rotation.y = Math.PI / 2;
       for (const [w, h, dy, dz] of [[1.58, 0.05, 0.55, 0], [1.58, 0.05, -0.55, 0], [0.05, 1.1, 0, -0.77], [0.05, 1.1, 0, 0.77], [0.035, 1.1, 0, 0], [1.58, 0.07, -0.6, 0]]) caixa(0.04 + (dy === -0.6 ? 0.06 : 0), h, w, M(0xeef0ec, { roughness: 0.5 }), -3.27, 1.95 + dy, z + dz).castShadow = false; } }
   // placas de segurança na parede do fundo
-  { const aviso = (txt, x) => plaqueta(textura((g, W, H) => { g.fillStyle = '#f0c800'; g.fillRect(0, 0, W, H); g.strokeStyle = '#16181a'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8); g.fillStyle = '#16181a'; g.beginPath(); g.moveTo(70, 26); g.lineTo(124, 122); g.lineTo(16, 122); g.closePath(); g.fill(); g.fillStyle = '#f0c800'; g.font = '700 70px Arial'; g.textAlign = 'center'; g.fillText('!', 70, 112); g.fillStyle = '#16181a'; g.font = '700 30px Arial'; g.textAlign = 'left'; txt.forEach((t, i) => g.fillText(t, 144, 58 + i * 38)); }, 512, 148), 0.5, 0.145, x, 1.62, -1.414, cena);
+  { const aviso = (txt, x) => plaqueta(textura((g, W, H) => { g.fillStyle = '#f0c800'; g.fillRect(0, 0, W, H); g.strokeStyle = '#16181a'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8); g.fillStyle = '#16181a'; g.beginPath(); g.moveTo(70, 26); g.lineTo(124, 122); g.lineTo(16, 122); g.closePath(); g.fill(); g.fillStyle = '#f0c800'; g.font = '700 70px Arial'; g.textAlign = 'center'; g.fillText('!', 70, 112); g.fillStyle = '#16181a'; g.font = '700 30px Arial'; g.textAlign = 'left'; txt.forEach((t, i) => g.fillText(t, 144, 62 + i * 40, W - 162)); }, 512, 148), 0.5, 0.145, x, 1.62, -1.414, cena);
     aviso(['ATENÇÃO', 'Partes móveis: esteira e expulsor'], 0.2); aviso(['AR COMPRIMIDO', '6 bar: feche o registro antes de mexer'], 1.5); }
 
   // ---------------------------------------------------------------- esteira
@@ -95,15 +97,12 @@ export function criarProcesso3D(host, F, api, vr = null) {
   // guias laterais em barra inox sobre suportes (com janelas nas estações e no expulsor)
   const trechoGuia = (x0, x1, z) => { if (x1 - x0 < 0.02) return; cil(0.004, x1 - x0, mat.inox, (x0 + x1) / 2 - L / 2, Y0 + 0.016, z, 'x', cena, 12); for (const x of [x0 + 0.012, x1 - 0.012]) { cil(0.003, 0.022, mat.zinco, x - L / 2, Y0 + 0.006, z + Math.sign(z) * 0.012, 'y', cena, 8); caixa(0.012, 0.004, 0.016, mat.zinco, x - L / 2, Y0 + 0.016, z + Math.sign(z) * 0.006); } };
   { let a = 0.16; for (const x of F.proc.estacoes.concat([F.proc.expulsor, L - 0.02])) { const j = x > L - 0.05 ? 0 : x === F.proc.expulsor ? 0.07 : 0.04; trechoGuia(a, x - j, ZG + 0.005); a = x + j; } trechoGuia(0.16, F.proc.expulsor - 0.1, -(LB / 2 - 0.005)); trechoGuia(F.proc.expulsor + 0.1, L - 0.02, -(LB / 2 - 0.005)); }
-  // motorredutor na saída (do lado de trás), com aletas, tampa do ventilador, caixa de ligação e placa
+  mobiliar(cena);
+  // motorredutor na saída (do lado de trás): redutor de rosca sem-fim e o motor de indução do desenho
+  let redutor = null, angM1 = 0;
   { const g = new THREE.Group(); g.position.set(L / 2, Y0 - 0.033, -(zP + 0.02)); cena.add(g);
-    caixaR(0.1, 0.1, 0.085, 0.01, M(0xaab0b3, { metalness: 0.75, roughness: 0.45 }), 0, 0, -0.06, g); for (const y of [-0.03, 0, 0.03]) caixa(0.102, 0.004, 0.07, M(0x959b9e, { metalness: 0.7, roughness: 0.5 }), 0, y, -0.06, g);
-    const azul = M(0x1f5fb4, { roughness: 0.42, metalness: 0.2 });
-    cil(0.05, 0.15, azul, 0, 0, -0.18, 'z', g, 36); for (let i = 0; i < 12; i++) cil(0.054, 0.004, azul, 0, 0, -0.115 - i * 0.0115, 'z', g, 36);
-    cil(0.056, 0.035, M(0x1c1e20, { roughness: 0.5 }), 0, 0, -0.272, 'z', g, 36); for (let i = 0; i < 5; i++) cil(0.012 + i * 0.009, 0.001, M(0x0c0d0e), 0, 0, -0.2902, 'z', g, 24);
-    caixaR(0.07, 0.045, 0.06, 0.006, azul, 0, 0.068, -0.17, g); cil(0.008, 0.02, mat.plastEsc, 0.04, 0.068, -0.17, 'x', g, 12);
-    plaqueta(rotuloTex([['M1  0,12 kW', 0.36], ['3~ 220/380 V  1680 rpm', 0.24, 400]], 0.06, 0.03, '#c9cdd0', '#1c2023'), 0.06, 0.03, 0.0505, -0.005, -0.17, g, Math.PI / 2);
-    tubo([[0.048, 0.068, -0.17], [0.07, 0.03, -0.17], [0.07, -0.2, -0.14], [-0.02, -0.56, -0.02]], 0.006, mat.caboPreto, g); }
+    redutor = motorredutor(); g.add(redutor.g);
+    tubo([[0.035, 0.0665, -0.1874], [0.075, 0.064, -0.1874], [0.098, 0.03, -0.18], [0.1, -0.2, -0.15], [-0.02, -0.56, -0.02]], 0.0058, mat.caboPreto, g); }
   const rotM1 = rotulo('', L / 2, Y0 + 0.2, -(zP + 0.2));
   // alimentador (magazine em perfil e policarbonato); as próximas peças aparecem empilhadas
   const XA = wx(F.proc.entrada), ZA = ZG - 0.045, YA = Y0 + 0.22;
@@ -151,7 +150,7 @@ export function criarProcesso3D(host, F, api, vr = null) {
   caixote(XY, -0.44, 0xb3352b, 'SEPARADAS');
   { const r = caixa(0.24, 0.003, 0.24, mat.inox, XY, Y0 - 0.115, -0.235); r.rotation.x = -0.52; for (const s of [-1, 1]) { const l = caixa(0.003, 0.035, 0.24, mat.inox, XY + s * 0.12, Y0 - 0.1, -0.235); l.rotation.x = -0.52; } }
   caixote(L / 2 + 0.3, 0, 0x2567b3, 'PASSARAM');
-  { const r = caixa(0.2, 0.003, LB, mat.inox, L / 2 + 0.115, Y0 - 0.12, 0); r.rotation.z = -0.6; }
+  { const r = caixa(0.2, 0.003, LB, mat.inox, L / 2 + 0.115, Y0 - 0.12, 0); r.rotation.z = -0.6; for (const s of [-1, 1]) { const l = caixa(0.2, 0.03, 0.003, mat.inox, L / 2 + 0.123, Y0 - 0.108, s * (LB / 2 - 0.0015)); l.rotation.z = -0.6; caixa(0.09, 0.02, 0.004, mat.zinco, L / 2 + 0.03, Y0 - 0.075, s * (zP + 0.0025)).rotation.z = -0.25; } }
   const rotSep = rotulo('', XY, 0.82, -0.5), rotPass = rotulo('', L / 2 + 0.3, 0.82, 0.02);
 
   // ---------------------------------------------------------------- torre de sinalização na saída da esteira
@@ -165,26 +164,19 @@ export function criarProcesso3D(host, F, api, vr = null) {
   const painel = new THREE.Group(); painel.position.set(-1.62, 0, -0.42); painel.rotation.y = 0.5; cena.add(painel);
   for (const x of [-0.36, 0.36]) { perfil(0.04, 0.04, 1.78, 'y', x, 0.9, 0, painel); perfil(0.04, 0.04, 0.5, 'z', x, 0.035, 0.05, painel); for (const z of [-0.17, 0.27]) cil(0.022, 0.012, mat.borracha, x, 0.006, z, 'y', painel); }
   perfil(0.04, 0.04, 0.68, 'x', 0, 1.77, 0, painel); perfil(0.04, 0.04, 0.68, 'x', 0, 0.86, 0, painel); perfil(0.04, 0.04, 0.68, 'x', 0, 0.3, 0, painel);
-  caixa(0.68, 0.87, 0.003, M(0x9aa0a2, { map: tex.galvanizado, roughness: 0.5, metalness: 0.75 }), 0, 1.315, 0.022, painel);              // placa de montagem galvanizada
-  const matCan = M(0xffffff, { map: tex.canaleta, roughness: 0.7 });
-  for (const y of [1.685, 1.40, 0.925]) { caixa(0.62, 0.04, 0.045, matCan, 0, y, 0.046, painel); caixa(0.622, 0.004, 0.047, M(0x8f9699), 0, y + 0.021, 0.046, painel); }
-  for (const x of [-0.3, 0.3]) caixa(0.04, 0.72, 0.043, M(0x9aa1a4, { roughness: 0.7 }), x, 1.305, 0.0452, painel);
+  caixa(0.68, 0.87, 0.003, M(0xcdd1cf, { roughness: 0.55, metalness: 0.1 }), 0, 1.315, 0.022, painel);              // placa de montagem galvanizada
+  const matCan = M(0xffffff, { map: tex.canaleta, roughness: 0.7 }); canaletas(K, painel, { cx: 0, larg: 0.6, dutos: [1.685, 1.4, 0.925], colunas: [-0.3, 0.3] });
   const trilho = (y) => { caixa(0.54, 0.035, 0.0075, mat.zinco, 0, y, 0.0275, painel); for (let x = -0.25; x <= 0.25; x += 0.025) caixa(0.012, 0.006, 0.0078, M(0x55595c), x, y, 0.0277, painel); };
   trilho(1.545); trilho(1.16);
   const YD = 1.545, ZD = 0.031;
   // disjuntor Q1, fonte PM 1207, S7-1200 (CPU 1212C + SM 1221) e régua X1: ver painel3d.js
   const aparelhos = montarAparelhos(K, painel, YD, ZD, 1.16, { sensor: (id) => F.sensores.find((q) => q.id === id), nome: (id) => nomeBorne(id, F, S), enviar: (c) => api.enviar(c), fabrica: F.fiosFabrica, rotulo, medida: (h) => api.medida && api.medida(h) });
-  plaqueta(rotuloTex([['BANCADA DE SENSORES', 0.4], ['24 Vcc  ·  SIMATIC S7-1200', 0.26, 400]], 0.3, 0.05, '#f4f4f0', '#16181a', { faixa: '#e8a200' }), 0.3, 0.05, 0, 1.745, 0.0246, painel);
-  // caixa de botoeiras (22 mm) na altura da mão
-  const bt = {};
-  { const g = new THREE.Group(); g.position.set(0.17, 1.03, 0.022); painel.add(g);
-    caixaR(0.16, 0.11, 0.07, 0.006, M(0xa4a9a6, { roughness: 0.5 }), 0, 0, 0.035, g); caixaR(0.164, 0.114, 0.014, 0.006, M(0x979c99, { roughness: 0.5 }), 0, 0, 0.076, g); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cil(0.004, 0.003, mat.zinco, a * 0.07, b * 0.046, 0.0835, 'z', g, 12);
-    [['b1', -0.038, 0x1f9d3a, 'LIGA'], ['b2', 0.038, 0xc62828, 'DESLIGA']].forEach(([nome, x, cor, txt]) => { cil(0.0148, 0.006, mat.inox, x, -0.008, 0.086, 'z', g, 36); cil(0.0128, 0.003, M(0x1c1e20), x, -0.008, 0.0895, 'z', g, 36); const b = cil(0.0112, 0.008, M(cor, { roughness: 0.32 }), x, -0.008, 0.092, 'z', g, 36); b.userData.botao = nome; bt[nome] = b; caixa(0.044, 0.017, 0.001, M(0x8d9498), x, 0.028, 0.0828, g); etiqueta(txt, 0.04, 0.013, x, 0.028, 0.0836, g, 0, 0, '#eceee9'); });
-    for (const x of [-0.04, 0.04]) { cil(0.009, 0.014, mat.plastCinza, x, -0.06, 0.035, 'y', g, 6); tubo([[x, -0.066, 0.035], [x, -0.1, 0.03], [x * 0.5, -0.11, 0.024]], 0.004, mat.cabo, g); } }
-  rotulo('<b>Painel</b> Q1 · PM 1207 · S7-1200', 0, 1.86, 0.05, painel);
+  // botoeiras B1 e B2 e sinaleiros H1 a H3 ficam na tampa do quadro (pecas.js)
+  const bt = { b1: aparelhos.bots.B1.cap, b2: aparelhos.bots.B2.cap };
+  rotulo('<b>Painel</b> Q1 · PM 1207 · S7-1200', 0, 1.86, 0.12, painel);
   // eletroduto corrugado do painel até a esteira e protetor de cabos no piso
-  const pOrig = new THREE.Vector3(-0.2, 0.9, 0.05).applyAxisAngle(new THREE.Vector3(0, 1, 0), painel.rotation.y).add(painel.position);
-  tubo([[pOrig.x, 0.9, pOrig.z], [pOrig.x, 0.4, pOrig.z + 0.01], [pOrig.x + 0.03, 0.07, pOrig.z + 0.1], [-1.2, 0.035, 0.05], [-0.86, 0.035, 0.2], [-0.78, 0.08, 0.215], [-0.76, 0.5, 0.2], [-0.74, Y0 - 0.13, 0.185]], 0.013, M(0x2a2d30, { roughness: 0.7 }));
+  const pOrig = new THREE.Vector3(-0.2, 0.8, 0.066).applyAxisAngle(new THREE.Vector3(0, 1, 0), painel.rotation.y).add(painel.position);
+  tubo([[pOrig.x, 0.822, pOrig.z], [pOrig.x, 0.7, pOrig.z], [pOrig.x, 0.4, pOrig.z + 0.01], [pOrig.x + 0.03, 0.07, pOrig.z + 0.1], [-1.2, 0.035, 0.05], [-0.86, 0.035, 0.2], [-0.78, 0.08, 0.215], [-0.76, 0.5, 0.2], [-0.74, Y0 - 0.13, 0.185]], 0.013, M(0x2a2d30, { roughness: 0.7 }));
   { const p = caixa(0.5, 0.03, 0.2, M(0xe2ad18, { roughness: 0.7 }), -1.1, 0.012, 0.1); p.rotation.y = -0.45; const q = caixa(0.497, 0.033, 0.07, M(0x1c1e20, { roughness: 0.8 }), -1.1, 0.013, 0.1); q.rotation.y = -0.45; }
   // canaleta de cabos sob o perfil, do lado dos sensores
   { const x1 = wx(F.proc.estacoes[3]) + 0.115, x0 = -0.75; caixa(x1 - x0, 0.04, 0.03, M(0xffffff, { map: tex.canaleta, roughness: 0.7 }), (x0 + x1) / 2, Y0 - 0.11, zP + 0.036); caixa(x1 - x0 + 0.002, 0.004, 0.032, M(0x8f9699), (x0 + x1) / 2, Y0 - 0.089, zP + 0.036); }
@@ -318,7 +310,8 @@ export function criarProcesso3D(host, F, api, vr = null) {
     if (aparelhos.clique(raio)) { controles.enabled = false; setTimeout(() => { controles.enabled = true; }, 0); ev.preventDefault(); return; }
     const ha = raio.intersectObjects(est.flatMap((E) => E.alcas || []))[0];
     if (ha && S && S.est[ha.object.userData.alca.est - 1]) { const a = ha.object.userData.alca, e = S.est[a.est - 1]; arr = { o: ha.object, a, x0: ev.clientX, moveu: false, v0: a.tipo === 'pot' ? e.cap : a.tipo === 'teach' && est[a.est - 1].dados.s.tipo === 'bgs' ? e.dset : e.trim, ult: null }; controles.enabled = false; ev.preventDefault(); return; }
-    const hit = raio.intersectObjects([bt.b1, bt.b2, ...aparelhos.alvos])[0];
+    if (raio.intersectObjects(aparelhos.fecho)[0]) { porta(!aparelhos.portaAberta()); return; }
+    const bh = aparelhos.portaFechada() ? raio.intersectObjects(aparelhos.visAlvo)[0] : null, hit = bh ? { object: { userData: { botao: bh.object.userData.bot.toLowerCase() } } } : aparelhos.portaFechada() ? null : raio.intersectObjects(aparelhos.alvos)[0];
     if (hit && hit.object.userData.botao === 'q1') { api.enviar({ cmd: 'fonte', ligada: !(S && S.fonte.ligada) }); return; }
     if (hit) { apertado = hit.object.userData.botao; controles.enabled = false; api.enviar({ cmd: 'botao', b: apertado, v: true }); }
   });
@@ -384,6 +377,7 @@ export function criarProcesso3D(host, F, api, vr = null) {
   const html = (el, t) => { if (el.__h !== t) { el.__h = t; el.innerHTML = t; } }, classe = (el, c) => { if (el.__c !== c) { el.__c = c; el.className = c; } };
   let nPecasAnt = -1, revAnt = -1, toqueAte = 0; for (const t of ['pointerdown', 'pointerup']) renderer.domElement.addEventListener(t, () => { toqueAte = performance.now() + 1500; }, true);
   function quadro(dt) {
+    if (aparelhos.passo(dt)) acordar(300);                                            // tampa do quadro, cabos sendo passados e chave do multímetro
     if (!S) return;
     tLuz += dt; const resta = S.proc.v > 0.001 ? 1 : (ativoAte - performance.now()) / 700, forcaAnim = Math.max(0, Math.min(1, resta));         // com a linha parada a luz andando some aos poucos e a cena descansa
     if (sobreLig && aparelhos.modoLigar()) { if (sobreLig.ponto) dica3d.position.copy(sobreLig.ponto); else sobreLig.m.getWorldPosition(dica3d.position); dica3d.position.y += 0.012; html(dica3d.element, sobreLig.t); dica3d.visible = true; } else mostrarDica(arr ? arr.o : sobre);
@@ -392,10 +386,10 @@ export function criarProcesso3D(host, F, api, vr = null) {
     for (const m of pecas.values()) { const p = m.userData.p, a = posPeca(Object.assign({}, p, { x: p.x + (p.estado === 'esteira' ? S.proc.v * atraso : 0), y: p.y + (p.estado === 'expulsa' ? 0.7 * atraso : 0), tq: p.tq + atraso }), m.userData); if (Math.abs(a[0] - m.position.x) + Math.abs(a[1] - m.position.y) + Math.abs(a[2] - m.position.z) > 0.0002) mexeu = true; m.position.x += (a[0] - m.position.x) * k; m.position.y += (a[1] - m.position.y) * k; m.position.z += (a[2] - m.position.z) * k; m.rotation.x += (a[3] - m.rotation.x) * k; m.rotation.z += (a[4] - m.rotation.z) * k; }
     tex.correia.offset.x -= (S.proc.v * dt * 10) / L; posCorreia = (posCorreia + S.proc.v * dt) % (2 * L); emendas.forEach((e, i) => { const p = (posCorreia + i * L) % (2 * L); e.visible = p < L - 0.02 && p > 0.02; e.position.x = p - L / 2; });
     extV += Math.max(-dt * 6, Math.min(dt * 9, S.proc.ext - extV)); const zs = 0.1 - extV * 0.22; sapata.position.z = zs; const z1 = ZC - 0.12; haste.scale.y = Math.max(0.01, z1 - zs - 0.012); haste.position.z = (z1 + zs + 0.012) / 2;
-    bt.b1.position.z = S.botoes.b1 ? 0.089 : 0.092; bt.b2.position.z = S.botoes.b2 ? 0.089 : 0.092;
     if (mexeu) R.sombra(); mexendo = mexeu;
     const C = S.clp; aparelhos.atualizar(S); acende(ledY1, C.on && C.Q[1]);
     [['verde', 2], ['vermelho', 3], ['amarelo', 4]].forEach(([c, q]) => { torre[c].material.emissiveIntensity = C.Q[q] ? 2.4 : 0; torre[c].material.opacity = C.Q[q] ? 0.98 : 0.8; });
+    if (S.proc.v > 0.001) { angM1 += dt * S.proc.v / 0.0315 * 30; redutor.girar(angM1); }                             // tambor Ø 63 mm e redução 1:30
     html(rotM1.element, `<b>M1</b> esteira ${S.proc.v > 0.001 ? (S.proc.v * 100).toFixed(0) + ' cm/s' : 'parada'}`);
     html(rotY1.element, `<b>Y1</b> expulsor ${S.proc.ext > 0.5 ? 'avançado' : 'recuado'}`);
     const soma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -431,7 +425,7 @@ export function criarProcesso3D(host, F, api, vr = null) {
     });
   }
   // com a cena escondida (painel de baixo em tela cheia) não se mexe no tamanho nem se desenha
-  let pausado = false;                                                               // o estúdio em tela cheia cobre a cena: não vale a pena desenhá-la
+  let jan = null; let pausado = false;                                                               // o estúdio em tela cheia cobre a cena: não vale a pena desenhá-la
   const visivel = () => !pausado && host.clientWidth > 20 && host.clientHeight > 20;
   function redimensionar() { if (!visivel()) return; const w = host.clientWidth, h = host.clientHeight; R.tamanho(w, h); rotulos.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   // se o navegador perder o contexto gráfico (acontece ao trocar de placa de vídeo ou voltar da suspensão), refaz o ambiente e as texturas
@@ -452,11 +446,11 @@ export function criarProcesso3D(host, F, api, vr = null) {
     if (vr) { quadro(dt); R.prepararSombra(agora); vr.quadro(dt, agora); return; }                 /* agora em milissegundos, como o vr.js espera */
     if (esp) {                                                                       // espelho do óculos: a câmera persegue a cabeça (as poses chegam 15 vezes por segundo; o desenho é a 60)
       alvoCam = null; const k = Math.min(1, 14 * dt); camera.position.lerp(esp.p, k); camera.quaternion.slerp(esp.q, k);
-      if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); } quadro(dt); R.desenhar(); rotulos.render(cena, camera); return;
+      if (Math.abs(camera.fov - esp.fov) > 0.5) { camera.fov = esp.fov; camera.updateProjectionMatrix(); } quadro(dt); R.desenhar(); rotulos.render(cena, camera); if (jan) jan.desenhar(); return;
     }
     const ativo = agora < ativoAte || alvoCam || naMao || arr || mexendo || (S && S.proc.v > 0.001);
-    if (!ativo) { if (agora - tOcioso < 400) return; tOcioso = agora; quadro(dt); controles.update(); R.desenhar(true); rotulos.render(cena, camera); return; }
-    tOcioso = agora; quadro(dt); controles.update(); R.desenhar(); rotulos.render(cena, camera);
+    if (!ativo) { if (agora - tOcioso < 400) return; tOcioso = agora; quadro(dt); controles.update(); R.desenhar(true); rotulos.render(cena, camera); if (jan) jan.desenhar(); return; }
+    tOcioso = agora; quadro(dt); controles.update(); R.desenhar(); rotulos.render(cena, camera); if (jan) jan.desenhar();
   }
   // ---------------------------------------------------------------- espelho do óculos (a tela do PC mostra a vista da cabeça de quem está de óculos)
   function espelho(pose) {
@@ -477,7 +471,9 @@ export function criarProcesso3D(host, F, api, vr = null) {
     const medidor = { tipo: 'medidor', p: aparelhos.medidorCorpo(), r: 0.035, n, nome: 'Multímetro' };
     if (medindo) return aparelhos.marcadores.filter((m) => m.visible).map((m) => ({ tipo: 'borne', id: m.userData.borne, p: m.getWorldPosition(new THREE.Vector3()), r: 0.003, n, nome: nomeBorne(m.userData.borne, F, S) })).concat([medidor]);
     const l = [{ tipo: 'botao', b: 'b1', p: bt.b1.getWorldPosition(new THREE.Vector3()), r: 0.013, n, nome: 'Botão B1 LIGA' }, { tipo: 'botao', b: 'b2', p: bt.b2.getWorldPosition(new THREE.Vector3()), r: 0.013, n, nome: 'Botão B2 DESLIGA' },
+      { tipo: 'porta', p: aparelhos.fecho[0].getWorldPosition(new THREE.Vector3()), r: 0.02, n: aparelhos.portaFechada() ? n : null, nome: aparelhos.portaAberta() ? 'Tampa do quadro aberta' : 'Fecho da tampa do quadro' },
       { tipo: 'fonte', p: aparelhos.alvos[0].getWorldPosition(new THREE.Vector3()), r: 0.016, n, nome: `Disjuntor Q1 · fonte ${S.fonte.ligada ? 'ligada' : 'desligada'}` }];
+    if (aparelhos.portaFechada()) l.splice(3, 1); else l.splice(0, 2);                  // com a tampa fechada se apertam os botões; o disjuntor fica lá dentro
     est.forEach((E, n) => { const D = E.dados, e = S.est[n]; if (!D || !e) return; const nome = `E${n + 1} · ${D.s.modelo.split(' + ')[0]} · saída ${e.bk ? 'ligada' : 'desligada'}`;
       if (E.vrChave !== E.chave) { E.vrChave = E.chave; E.vr = [centroDe(D.corpo)].concat(D.amp ? [centroDe(D.amp.grupo)] : []); }
       for (const c of E.vr) l.push({ tipo: 'sensor', est: n + 1, p: c.p, r: c.r, nome }); });
@@ -512,19 +508,20 @@ export function criarProcesso3D(host, F, api, vr = null) {
   /** A tampa do amplificador de fibra abre enquanto o quadro de ajuste dele está aberto no óculos. */
   function tampaVR(n, v) { const D = est[n - 1] && est[n - 1].dados; if (D && D.amp) D.amp.tampa(v); }
   /** Multímetro no óculos: liga os pontos azuis nos bornes e o aparelho em V DC (fica só no celular: não mexe na tela do PC). */
-  function medirVR(v) { aparelhos.ligar(v); aparelhos.medir(v); }
+  function medirVR(v) { if (v) porta(true); aparelhos.ligar(v); aparelhos.medir(v); }
   /** Onde a "carona" acompanha: a peça mais adiantada na esteira (ou, sem peça, a saída do alimentador). */
   function tcp() { let m0 = null; for (const m of pecas.values()) { const q = m.userData.p; if (q && q.estado === 'esteira' && (!m0 || q.x > m0.userData.p.x)) m0 = m; } return m0 ? m0.position.clone() : new THREE.Vector3(XA, Y0 + 0.05, ZG - 0.035); }
   /** Onde está na tela a alça de um controle (para os testes automáticos). */
   function telaDe(n, tipo, tecla) { const o = (est[n - 1].alcas || []).find((q) => q.userData.alca.tipo === tipo && (!tecla || q.userData.alca.tecla === tecla)); if (!o) return null; const p = o.getWorldPosition(new THREE.Vector3()).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }
   /** Modo de ligação no 3D: mostra os pontos de ligação no painel e leva a câmera para lá. */
-  function ligar3d(v) { aparelhos.ligar(v); sobreLig = null; if (v) vista('ligar'); }
+  function ligar3d(v) { aparelhos.ligar(v); if (v) porta(true); sobreLig = null; if (v) vista('ligar'); }
+  let aoPorta = null, aoJanela = null; if (!vr) jan = janelaDaTampa({ host, renderer, cena, PT: aparelhos.PT, aoBotao: (id, v) => api.enviar({ cmd: 'botao', b: id.toLowerCase(), v }), aoMudar: (v) => { if (aoJanela) aoJanela(v); }, redesenha: () => acordar(400), embaixo: 104 }); function porta(v) { aparelhos.porta(v); if (!v && jan) jan.abrir(false); if (aoPorta) aoPorta(!!v); acordar(2500); }
   function telaBorne(id) { const m = aparelhos.marcadores.find((q) => q.userData.borne === id); if (!m) return null; const p = m.getWorldPosition(new THREE.Vector3()).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }
   function telaPega(o, id) { const v = aparelhos.pontoDePega(o, id); painel.updateWorldMatrix(true, false); const p = painel.localToWorld(v).project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }
   return { espelho, camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }), aoSairDoEspelho: (f) => { aoSairEspelho = f; },
     tres: { THREE, cena, renderer, mundo: cena, paraThree: (q) => new THREE.Vector3(q[0], q[2] || 0, q[1]), deThree: (q) => [q.x, q.z, q.y] }, pronto: () => true, geo: () => null, tcp,
     opcao(nome, v) { if (nome === 'rotulos' && !vr) rotulos.domElement.style.display = v ? '' : 'none'; if (nome === 'feixes') mostrarFeixes = v; },
     parar(v) { parado = !!v; }, desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) passo(ms / 1000, performance.now()); },
-    vr: { alvos: alvosVR, sensor: quadroSensor, acao: acaoSensor, tampa: tampaVR, medir: medirVR, ponta: (id) => aparelhos.pontaEm(id), realcar: (id) => aparelhos.realcar(id), proximaPonta: () => aparelhos.proximaPonta(), pontas: () => aparelhos.pontasEm(), medidor: () => aparelhos.medidorEm() },
+    porta, portaAberta: () => aparelhos.portaAberta(), aoPorta: (f) => { aoPorta = f; }, janela: (v) => { if (jan && (!v || aparelhos.portaAberta())) jan.abrir(v); }, janelaAberta: () => !!jan && jan.aberta(), aoJanela: (f) => { aoJanela = f; }, telaJanela: (id) => jan.telaDe(id), vr: { porta, portaAberta: () => aparelhos.portaAberta(), alvos: alvosVR, sensor: quadroSensor, acao: acaoSensor, tampa: tampaVR, medir: medirVR, ponta: (id) => aparelhos.pontaEm(id), realcar: (id) => aparelhos.realcar(id), proximaPonta: () => aparelhos.proximaPonta(), pontas: () => aparelhos.pontasEm(), medidor: () => aparelhos.medidorEm() },
     info: () => ({ quadro: renderer.info.render.frame, escala: R.escala(), oclusao: R.alta(), chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles, geometrias: renderer.info.memory.geometries, texturas: renderer.info.memory.textures }), atualizar, vista, telaDe, ligar3d, telaBorne, telaPega, canaleta: aparelhos.organizar, medir: aparelhos.medir, pausa: (v) => { pausado = v; }, feixes: (v) => { mostrarFeixes = v; }, imagem: R.imagem, dev: { THREE, cena, camera, controles, R } };
 }

@@ -82,6 +82,7 @@ const APELIDOS = {
   'kuka-kmp600p': ['kmp', 'kmp 600p', 'kmp600p', 'kmp 600', 'kuka kmp', 'kuka amr', 'amr', 'robo movel', 'robo movel autonomo', 'agv', 'fleet', 'amr fleet', 'kuka amr fleet', 'plataforma movel', 'empilhadeira autonoma', 'muting', 'porta automatica', 'rack de caixas', 'klt', 'slam', 'mapeamento slam', 'mapa do predio'],
   'omron-i4l': ['omron', 'i4l', 'i4 l', 'i4-350l', 'i4-450l', 'i4-550l', 'scara', 'robo scara', 'omron i4l', 'scara omron', 'ev+', 'v+', 'ace', 'ace 4', 'pendant t20', 't20', 'front panel', 'soft signal', 'soft signals', 'pick and place', 'pick-and-place'],
   'yaskawa-gp25-solda': ['yaskawa', 'motoman', 'gp25', 'gp 25', 'yrc1000', 'yrc 1000', 'robo yaskawa', 'robo de solda', 'pendant', 'programming pendant', 'solda', 'soldagem', 'mig mag', 'mig', 'mag', 'tocha', 'cordao', 'carroceria', 'inform', 'arcon', 'arcof', 'movj', 'movl', 'movc', 'job mestre', 'robo'],
+  'valvula-controle': ['valvula de controle', 'valvula globo', 'valvula', 'posicionador', 'posicionador eletropneumatico', 'posicionador da valvula', 'yt 1000', 'yt 1000l', 'atuador de diafragma', 'diafragma', 'obturador', 'elemento final', 'gaxeta', 'filtro regulador', 'fv 101', 'curva de 5 pontos', 'curso da haste'],
   'bancada-sensores': ['bancada de sensores', 'sensores industriais', 'fotoeletrico', 'capacitivo', 'indutivo', 'fibra optica', 'fibra'],
 };
 

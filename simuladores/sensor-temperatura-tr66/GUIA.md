@@ -17,7 +17,7 @@ O simulador troca dados com o CLP por **Modbus TCP**. Ele é o **cliente**; o CL
 
 ## O processo em uma página
 
-![Planta em 3D: bomba, forno H-101, tubo de saída com o TT-101 e os rótulos com os valores](guia/processo-3d-geral.png)
+![Planta em 3D: bomba, forno H-101, tubo de saída com o TT-101 e os rótulos com os valores](guia/processo-3d-geral.jpg)
 
 | Elemento | O que faz | Variável no CLP |
 | --- | --- | --- |
@@ -36,9 +36,9 @@ O mesmo processo aparece como **sinótico 2D** (botão no topo do cartão do pro
 
 Na vista 3D: arraste para girar, role para aproximar, botão direito para deslocar. Os botões **Geral, Forno, TR66, Bomba, Válvulas** levam a câmera a cada equipamento. **Corte** abre o forno e o tubo. **Rótulos** liga e desliga os valores.
 
-![Forno em corte: serpentina e chama](guia/processo-3d-forno-corte.png)
+![Forno em corte: serpentina e chama](guia/processo-3d-forno-corte.jpg)
 
-![Bomba P-101 e as válvulas de gás XV-101 e TV-101](guia/processo-3d-bomba-valvulas.png)
+![Bomba P-101 e as válvulas de gás XV-101 e TV-101](guia/processo-3d-bomba-valvulas.jpg)
 
 Números que valem decorar:
 
@@ -72,7 +72,7 @@ O botão **Desenho 2D** troca o 3D pelo desenho técnico montado no tubo, com vi
 
 Embaixo do instrumento aparece o **código de pedido** montado com as suas escolhas.
 
-![TR66 em 3D com o tubo em corte: o poço dentro do óleo](guia/processo-3d-tr66-corte.png)
+![TR66 em 3D com o tubo em corte: o poço dentro do óleo](guia/processo-3d-tr66-corte.jpg)
 
 Regras de instalação que a tela confere e avisa:
 
@@ -417,6 +417,133 @@ Com **Ajuste rápido** ou **Manual**:
 6. **Carga do laço:** aumente a carga para 700 Ω e veja a corrente travar.
 7. **Ver o protocolo:** ligue o comunicador, escolha um comando no osciloscópio e decodifique um valor em ponto flutuante. Com menos de 250 Ω, a pergunta sai e a resposta não volta.
 
+## Multímetro no próprio instrumento
+
+Para medir **no campo**, sem ir ao painel.
+
+![Multímetro nos bornes do TMT182, com o cabeçote do TR66 aberto](guia/multimetro-instrumento.jpg)
+
+1. Clique em **Multímetro no TR66**. A tampa do cabeçote sai, aparecem os bornes do transmissor e o aparelho fica em pé sobre a linha.
+2. Escolha a função: **Tensão**, **Corrente** ou **Ohms (Pt100)**.
+3. Para mudar de borne, **clique no borne** no 3D (vai a ponta vermelha, depois a preta) ou use as listas da janela.
+4. Na **Corrente**, o alicate abraça o fio **+** do laço: mede sem abrir o circuito.
+5. **Ocultar** recolhe a janela. **Guardar** recolhe o aparelho e fecha a tampa.
+
+| O que medir | O que esperar |
+|---|---|
+| Tensão, bornes 1 e 2 | a fonte menos a queda na carga (24 V e 250 Ω: perto de 21 V em 12 mA). O TMT182 precisa de 11,5 V |
+| Ohms, um fio vermelho e um branco | a resistência do Pt100 mais a dos fios: 100 Ω em 0 °C, 138,5 Ω em 100 °C |
+| Ohms, dois fios da mesma cor | só a resistência dos fios, décimos de ohm |
+| `0L` nos ohms | circuito aberto: fio solto ou elemento rompido (ligue a falha **sensor aberto** e procure) |
+
+Na planta, **solte os fios do Pt100 do transmissor antes de medir ohms**. Aqui a medida não derruba o sinal: é uma simplificação.
+
+## Treino sem CLP externo: S7-1200 virtual e Ladder
+
+É uma opção a mais. A comunicação com o CLP de verdade por Modbus TCP continua igual, com os mesmos endereços e programas.
+O CLP lê o TR66 em 4–20 mA, liga a bomba, pede o queimador ao intertravamento do forno (BMS) e comanda a válvula de gás TV-101.
+
+O botão verde **S7-1200 virtual · Ladder** abre um quadro elétrico dentro do simulador, com fonte PM 1207, CPU 1212C, módulo SM 1234 (4 entradas e 2 saídas analógicas), bornes, relés e canaletas. O aluno passa os cabos, mede com o multímetro e faz o programa ali mesmo.
+
+![Quadro aberto, com a janela que mostra o lado de fora da tampa](guia/clpv-tampa.jpg)
+
+### Passo a passo
+
+1. Clique em **S7-1200 virtual · Ladder**. Ele assume o comando do processo.
+2. Na aba **Painel e ligação**, clique num borne (ponto azul). O cabo sai dele e acompanha o mouse. Clique no outro borne: o cabo entra na canaleta e chega com ilhós e anilha escrita.
+3. Não sabe o que ligar? Na lista da direita, **Guiar** mostra um fio de cada vez e o porquê. **Ligar tudo certo** monta tudo.
+4. Para tirar um cabo, clique nele.
+5. Na aba **Programa Ladder**, carregue um programa pronto ou monte o seu. Verde conduz, azul tracejado não conduz.
+6. Aperte os botões na tampa e veja o processo responder.
+7. Para voltar ao CLP de verdade, clique em **CLP externo**, no alto.
+
+### A tampa do painel
+
+As botoeiras e os sinaleiros ficam na tampa, e o fio passa pela dobradiça até os blocos de contato atrás dela.
+
+- **Porta** mostra a tampa fechada, de frente. Os botões se apertam com o mouse.
+- **Fechar porta** e **Abrir porta** mexem nela.
+- **Botões da tampa**, com o quadro aberto, abre uma janela com o lado de fora da tampa, ao vivo. Dá para apertar os botões e ver o CLP ao mesmo tempo. Arraste pelo título; **Fechar** esconde.
+
+![Tampa fechada, com botoeiras e sinaleiros](guia/clpv-porta.jpg)
+
+### Multímetro
+
+1. Clique em **Multímetro**. Ele fica na mão, na frente da câmera, e dá para arrastar.
+2. Clique num borne: vai a ponta vermelha. Clique em outro: vai a preta. O visor mostra a tensão.
+3. Clique num **fio** do laço 4–20 mA para usar o alicate de miliampère, sem abrir o circuito.
+
+![Multímetro medindo a tensão nos bornes do transmissor](guia/clpv-multimetro.jpg)
+
+### Vista 2D
+
+A mesma ligação, de frente. Dá para arrastar de um borne até o outro. O multímetro também funciona aqui.
+
+![A mesma ligação na vista 2D](guia/clpv-2d.jpg)
+
+### Onde liga cada coisa
+
+| Dispositivo | O que é | Tipo | Onde fica | Endereço |
+|---|---|---|---|---|
+| TT-101 | Temperatura na saída do forno (TR66) | entrada 4–20 mA | no campo | %IW96 |
+| FT-101 | Transmissor de vazão da carga | entrada 4–20 mA | no campo | %IW98 |
+| ZT-101 | Posição da válvula de gás | entrada 4–20 mA | no campo | %IW100 |
+| TT-100 | Temperatura de entrada da carga | entrada 4–20 mA | no campo | %IW102 |
+| TV-101 | Posicionador da válvula de gás | saída 4–20 mA | no campo | %QW96 |
+| B1 | Liga | entrada digital | na tampa | %I0.0 |
+| B2 | Desliga | entrada digital | na tampa | %I0.1 |
+| S0 | Emergência | entrada digital | na tampa | %I0.2 |
+| B3 | Rearme | entrada digital | na tampa | %I0.3 |
+| FSL | Vazão baixa na serpentina (FSL-101) | entrada digital | no campo | %I0.4 |
+| TSHH | Temperatura muito alta (TSHH-101) | entrada digital | no campo | %I0.5 |
+| BE | Chama acesa (BE-101) | entrada digital | no campo | %I0.6 |
+| XA | Forno em trip (relé do BMS) | entrada digital | no campo | %I0.7 |
+| K1 | Relé da bomba P-101 | saída digital | no quadro | %Q0.0 |
+| K2 | Relé do pedido de queimador | saída digital | no quadro | %Q0.1 |
+| K3 | Relé de rearme do BMS | saída digital | no quadro | %Q0.2 |
+| H1 | Operação | saída digital | na tampa | %Q0.3 |
+| H2 | Alarme | saída digital | na tampa | %Q0.4 |
+| HA | Sirene | saída digital | na tampa | %Q0.5 |
+
+### Entrada e saída analógica
+
+| Corrente | Palavra no CLP |
+|---|---|
+| 4 mA | 0 |
+| 12 mA | 13824 |
+| 20 mA | 27648 |
+| fio partido (abaixo de 1,185 mA) | 32767 |
+
+### Programas prontos
+
+- **1. Partida da bomba com selo e emergência** B1 liga a bomba P-101, B2 e a emergência desligam.
+- **2. Ler a temperatura e a falha do TT-101** NORM_X e SCALE_X levam a palavra do cartão a °C. O sinal de falha do transmissor acende o alarme.
+- **3. Partida do queimador e rearme (válvula fixa)** Com a chama acesa, a TV-101 abre 50 %. Serve para ver a purga, a ignição, o trip e o rearme.
+- **4. Forno completo (PID com rampa e alarmes)** O set point sobe em rampa de 1 °C por segundo até SP_Temp. Sem a rampa, o atraso do poço faz o forno passar do ponto.
+
+![Programa Ladder com a monitoração ligada](guia/clpv-ladder.jpg)
+
+### Exercícios (o simulador confere sozinho)
+
+1. **Ligue o laço do TT-101.** Transmissor a 2 fios: +24 V no borne +, borne − no AI 0+ e AI 0− no 0 V.
+2. **Ligue a válvula de gás.** AQ 0 no borne + da TV-101 e o retorno no 0M.
+3. **Ligue o comando e os contatos do forno.** B1, B2, S0, B3, FSL, TSHH, BE, XA, os relés e os sinaleiros.
+4. **Mostre a temperatura em °C.** NORM_X e SCALE_X em %IW96. O valor tem de bater com a leitura do TR66.
+5. **Partida da bomba com selo.** B1 liga a bomba P-101, que continua ligada depois de soltar o botão.
+6. **Acenda o queimador.** Peça o queimador com a vazão boa. O BMS faz a purga (15 s) e a ignição (4 s), e a chama acende.
+7. **Feche a malha de temperatura.** Com o PID, a temperatura fica a menos de 3 °C do set point por 30 s. Use a velocidade 10× se quiser.
+8. **Alarme de falha do sensor.** Na aba Falhas, ligue a ruptura do Pt100, ou solte um fio do TT-101 no painel. O sinaleiro vermelho tem de acender.
+9. **Trip e rearme.** Desarme o forno (apague a chama no painel de campo), rearme com o B3 e acenda de novo.
+
+### O que é simplificado neste modo
+
+- O editor é parecido com o TIA Portal, mas não é ele.
+- O PID_Compact não tem autoajuste e roda no próprio Main. No TIA ele fica num OB cíclico.
+- SCALE_X e as contas trabalham em Real.
+- No quadro, os bornes do SM 1234 estão em duas fileiras.
+- O quadro foi modelado com as medidas dos manuais, não com o CAD do fabricante. O multímetro é genérico.
+- A realidade virtual do celular não mexe neste quadro.
+
 ## Realidade virtual no celular
 
 O botão **Realidade virtual**, na barra do processo em 3D, põe a pessoa dentro da planta: o forno H-101, a bomba, a linha de gás e o TR66 em tamanho real, com os valores ao vivo. De óculos ela também **mexe na planta pelo olhar**: liga a bomba e o queimador na botoeira local, abre o gás, gira o volante da carga e solta um fio do sensor para ver a corrente de falha.
@@ -560,6 +687,8 @@ Não há dependências para baixar. Para conferir o modelo: `node tools/teste.js
 - Os comandos HART 0, 3, 6, 13, 15, 18, 34, 35, 40 e 44 seguem a numeração e o formato do padrão HART (revisão 5). Os comandos 130 a 138 (tipo de sensor, conexão, offset, modo de falha etc.) são específicos do fabricante: a numeração e o código do tipo de dispositivo são ilustrativos.
 - No instrumento 3D, as formas internas do cabeçote e do inserto seguem as cotas do datasheet; o aspecto do transmissor é genérico.
 - Os valores do reset de fábrica (Pt100, 3 fios, 0…100 °C), o endereço HART e o aviso de malha em manual seguem a prática usual de HART; não constam nos documentos consultados.
+- Na planta 3D, flanges e parafusos seguem a ASME B16.5 classe 150 e as cotas principais da bomba P-101 seguem a ISO 2858 (100-65-200), com o motor de indução do desenho do Samuel. Corpos de válvula, atuadores, forno, tanques e colunas ao fundo são cenário modelado por código.
+- Na medida de ohms, o multímetro mostra o Pt100 mais os fios sem derrubar o sinal do transmissor. A tensão entre os fios do sensor supõe corrente de medição de 0,2 mA.
 - Todo o forno H-101 (potência, inércia, tempos do intertravamento, ajustes de trip) e a planta 3D são um processo de exemplo.
 - O roteiro do CODESYS e os programas ST seguem a lógica do CLP virtual do simulador, que foi testada. **Não foram testados em um CODESYS real.** Os nomes dos campos são os do CODESYS V3.5 e podem variar com a versão.
 - Na realidade virtual: a **botoeira local BL-101**, a **válvula manual do gás HV-102** e o volante com haste ascendente foram acrescentados à planta de exemplo; não vêm de nenhum documento. O interior do cabeçote aberto (transmissor, bornes e cores dos fios) é genérico.

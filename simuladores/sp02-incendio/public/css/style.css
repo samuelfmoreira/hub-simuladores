@@ -453,3 +453,8 @@ dialog.enun::backdrop { background: rgba(20,24,28,.55); }
 .esp-barra .btn { background: #f2f3ef; color: #1b2125; } .esp-barra .esp-min { min-width: 30px; font-weight: 700; }
 .esp-barra.mini b, .esp-barra.mini span, .esp-barra.mini select, .esp-barra.mini #espSair { display: none; } .esp-barra.mini { padding: 5px 6px 5px 10px; gap: 6px; }
 .vr-janela .btn.fire { justify-self: stretch; }
+
+/* escolha do cenário 3D: realista ou tradicional */
+/* encostado no botão 3D, para a barra ficar como era */ .view-bar .modelo3d { margin-right: auto; }
+.modelo3d button.ativo { background: #d96a00 !important; color: #fff; font-weight: 600; }
+body.m3d-tradicional #btVR, body.m3d-tradicional #btEspelho { display: none !important; }

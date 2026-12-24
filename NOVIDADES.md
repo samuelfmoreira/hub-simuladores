@@ -2,6 +2,58 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.86.0
+- **Estação de bombeamento 0.14.2: realidade virtual com controle de Android ou de iPhone.** Na janela do QR Code, *Como a pessoa vai comandar* tem agora três opções: **Pelo olhar, sem controle**, **Controle Bluetooth · Android** e **Controle Bluetooth · iPhone (modo iCade)**.
+  - No Android, o controle entra como gamepad (nos controles do tipo VR Box, modo @ + B).
+  - No iPhone, esses controles só funcionam como teclado, no modo iCade. O QR Code de iPhone já abre o celular com a caixa *Meu controle manda letras (modo iCade)* marcada; o de Android, com ela desmarcada.
+  - A tela de preparo do celular e o guia explicam os dois casos. O espelho do óculos, na tela do PC, mostra quando o controle está no modo iCade.
+  - É o teste antes de levar a mesma escolha aos outros simuladores com realidade virtual.
+
+## 1.85.0
+- **Estação de bombeamento 0.14.1, Sistema de Incêndio 2.2.1, CFW500 em rede EtherNet/IP 1.2.1 e Processo com Sistema de Visão 3D 1.3.1: abrem sempre no cenário Realista.**
+  - O **Tradicional** é opcional: o aluno clica quando quiser, e ele vale até fechar a janela do simulador.
+  - Na próxima vez que abrir, volta ao Realista. Antes, a escolha ficava guardada no navegador.
+
+## 1.84.0
+- **Escolha do cenário 3D: Realista ou Tradicional**, em quatro simuladores: Estação de bombeamento 0.14.0, Sistema de Incêndio 2.2.0, CFW500 em rede EtherNet/IP 1.2.0 e Processo com Sistema de Visão 3D 1.3.0.
+  - **Tradicional** é o cenário das primeiras aulas gravadas. No Processo com Sistema de Visão é o de fundo escuro.
+  - **Só o desenho muda.** Layout, CLP, endereços, comandos, painel e IHM são os mesmos nos dois, e o processo continua rodando durante a troca.
+  - A escolha fica guardada no navegador. A realidade virtual usa sempre o realista.
+- **Estação de bombeamento, cenário realista refeito:** galpão industrial com piso epóxi, contenção amarela em volta do tanque, inox com brilho de metal, reservatório com guarda-corpo, estrutura de aço, tubovia, talha sobre a motobomba, sinalização e extintor.
+- **CFW500 em rede EtherNet/IP, cenário realista modernizado:** esteira em perfil de alumínio com guias de inox, pés niveladores e redutor novo, dentro de um galpão com porta-paletes, cerca de proteção, eletrocalha, corredor de pedestres e luminárias LED.
+
+## 1.83.0
+- **Realismo nos cinco simuladores de instrumentação.** Flanges com a furação, os prisioneiros e as porcas da ASME B16.5, bombas com as cotas da ISO 2858 (voluta, lanterna, mancais, acoplamento com proteção, base grauteada), válvulas com castelo, jugo, haste e volante, curvas de raio longo com cordão de solda e suportes com chumbadores.
+- **Motor de indução do seu desenho em todas as bombas** e também no motorredutor da esteira. O motor gira, e a ventoinha também.
+- **PT100 TR66 1.6.0:** refinaria em volta do forno, bomba P-101 completa, FT-101 com placa de orifício e transmissor, forno com portas de visita, visores, nervuras e bocais, pipe rack em perfil H.
+- **Transmissores Smar 1.7.0:** bomba B-101, estações de válvulas, filtro Y, retenção, válvulas de controle novas e linha de vapor com o isolamento cortado nas válvulas.
+- **Sensor VEGA 1.6.0:** bomba B-01 (gira ao encher), reservatório TQ-02, válvulas novas e uma fábrica em volta do tanque.
+- **Válvula de controle 1.3.0:** bomba monobloco com lanterna, válvulas manuais em aço fundido e contraflanges.
+- **Bancada de sensores 1.11.0:** motorredutor de rosca sem-fim e laboratório mobiliado (bancada de eletrônica, armário, quadro de ferramentas).
+- **Multímetro no próprio instrumento** no PT100, no VEGA e na válvula: a tampa abre, os bornes aparecem e você escolhe onde põe cada ponta. No PT100 dá para medir os ohms do sensor. No Smar, que já tinha, entrou o mesmo multímetro realista.
+
+## 1.82.0
+- **S7-1200 virtual com Ladder em mais quatro simuladores:** Sensor ultrassônico VEGA 1.5.0, Transmissores Smar 1.6.0, Válvula de controle 1.2.0 e PT100 TR66 1.5.0. É uma opção a mais, para treinar sem CLP externo. **A comunicação com o CLP de verdade por Modbus TCP continua igual.**
+  - **Quadro elétrico em 3D:** fonte PM 1207, CPU 1212C, módulo analógico SM 1234, bornes, relés, canaletas abertas com os cabos correndo dentro, prensa-cabos e barra de terra. O aluno passa os cabos borne a borne; cada um chega com terminal ilhós e anilha escrita.
+  - **Botoeiras e sinaleiros na tampa**, como na vida real, com os blocos de contato e o chicote atrás dela. Com o quadro aberto, **Botões da tampa** abre uma janela com o lado de fora, ao vivo.
+  - **Multímetro** com visor de sete segmentos, chave seletora, pontas de prova e alicate de miliampère para o laço 4–20 mA.
+  - **Vista 2D** da mesma ligação, com os componentes desenhados em detalhe.
+  - **Ladder parecido com o TIA Portal**, com monitoração, NORM_X, SCALE_X, temporizadores, contadores e PID. Quatro programas prontos e de 7 a 9 exercícios em cada simulador, conferidos sozinhos.
+- **Bancada de sensores 1.10.0:** o painel virou um quadro com tampa. B1, B2 e os sinaleiros H1 a H3 ficam na tampa; **Abrir quadro** mostra o interior, com os mesmos cabos e o mesmo multímetro novo, no 3D e no 2D. Vale também no óculos: olhe para o fecho por 1 segundo para abrir ou fechar.
+- **Smar:** o alarme do programa pronto agora reconhece também a falha para baixo (3,6 mA).
+
+## 1.81.0
+- **Novo simulador: Válvula de controle com posicionador** (1.1.0.1, tela na porta 3440). Válvula globo 3/4" com atuador pneumático de diafragma e posicionador eletropneumático 4–20 mA, num skid industrial com tanque, bomba, bypass e painel do CLP.
+  - **Ver por dentro:** corte, raio-X e vista explodida, com o obturador, a sede, a gaxeta, o diafragma e a mola se mexendo com o sinal.
+  - **Calibração como na bancada:** tampa do posicionador, zero, span, trava, chave A/M e a **curva de 5 pontos** com erro e histerese. O aluno também liga as mangueiras de ar e os fios do 4–20 mA.
+  - **12 passos guiados, 6 missões e 11 falhas** para diagnóstico, com falha surpresa.
+  - **CLP por Modbus TCP:** o simulador é o cliente e o CLP o servidor, na porta 502. O cartão traz a `GVL_SIM.st` e o `PRG_EXEMPLO.st` (PI de vazão). Sem CLP, o **Ajuste rápido: demonstração** fecha a malha com um CLP interno.
+  - **Realidade virtual no celular:** sete pontos de observação, entre eles a **válvula gigante em corte**, com espelho na tela do PC. O óculos só observa.
+  - O cartão fica junto dos outros instrumentos, com ícone novo (a válvula em corte) e o **mini óculos**. Agora são vinte e quatro simuladores, vinte e dois com realidade virtual.
+  - Ajustes do HUB: a tela foi para a **3440** e a realidade virtual para a **8440** (o pacote vinha na 3460 e na 8460, que são do AMR KMP 600P), e a página do celular vai sem o gancho de teste.
+  - O assistente do HUB conhece o guia e tem uma ficha de "para que serve" de cada parte da válvula.
+- **HUB:** *Configurar a rede* agora libera também a **8440** no firewall. Quem já tinha a rede criada precisa clicar de novo uma vez.
+
 ## 1.80.0
 - **Bancada didática Soft-Starter SSW05 3.4.0: vista 3D como no laboratório e realidade virtual no celular.** O painel 2D, os exercícios, o multímetro e o núcleo da simulação continuam iguais.
   - **3D mais realista, com os componentes do kit:** bornes de segurança de 4 mm com colar e contato de latão, botoeiras e sinaleiros com aro cromado (o sinaleiro aceso ganha brilho em volta), seletoras com manopla, botão de emergência com a etiqueta amarela "EMERGÊNCIA / DESLIGA", chave geral rotativa com espelho 0 / I, disjuntor tripolar com DR, parafusos nos bornes dos contatores, e a SSW-05 com os cabos de potência entrando na placa, a etiqueta lateral e a advertência. Os cabos têm plugue banana de segurança. Tudo com sombra e reflexo.

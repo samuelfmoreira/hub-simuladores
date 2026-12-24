@@ -8,12 +8,17 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { criarMotor, centroDaPeca } from './motor.js';
 
-import { V, EIXO_Y, BASE, ESC, mat, M, RAIO_X, cil, caixa, esfera, entre, tubo, flange } from './pecas.js';
+import { I, V, EIXO_Y, BASE, ESC, mat, M, RAIO_X, cil, caixa, esfera, entre, tubo, flange } from './pecas.js';
+import { criarKit } from './clpv/kit.js';
+import { criarMultimetro3D, pontaDeProva, pinoBanana } from './clpv/multimetro.js';
 import { ambiente, plataforma, detalhesTanque, estacoes, eletrica, bombaCentrifuga, painelEletrico, fundir, fechamento } from './industria.js';
 
 /** partículas que correm por uma tubulação para mostrar a vazão */
+/** O caminho das partículas acompanha as curvas de raio longo do tubo (sem isto elas saíam pela quina). */
+function curvado(pts, k = 0.15) { const o = [pts[0]]; for (let i = 1; i < pts.length - 1; i++) { const p = pts[i], d = Math.min(k, p.distanceTo(pts[i - 1]) * 0.48, p.distanceTo(pts[i + 1]) * 0.48), a = p.clone().lerp(pts[i - 1], d / p.distanceTo(pts[i - 1])), b = p.clone().lerp(pts[i + 1], d / p.distanceTo(pts[i + 1])); for (let j = 0; j <= 6; j++) { const t = j / 6; o.push(a.clone().multiplyScalar((1 - t) ** 2).addScaledVector(p, 2 * t * (1 - t)).addScaledVector(b, t * t)); } } o.push(pts[pts.length - 1]); return o; }
 class Fluxo {
   constructor(pts, cor, n, grupo, raio = 0.022) {
+    pts = curvado(pts);
     this.pts = pts; this.seg = []; this.total = 0;
     for (let i = 0; i < pts.length - 1; i++) { const l = pts[i].distanceTo(pts[i + 1]); this.seg.push(l); this.total += l; }
     const m = new THREE.MeshBasicMaterial({ color: cor });
@@ -257,28 +262,19 @@ function fy301(tag, giro = 0, ladoMM = 1) {
 /** Válvula de controle globo com atuador pneumático de diafragma; a tubulação passa em X. */
 function valvulaControle(tagPos, corAtuador) {
   const g = new THREE.Group();
-  const corpo = esfera(0.16, M.corpoValv); corpo.scale.set(1.25, 1, 1); g.add(corpo);
+  const mAtu = mat(corAtuador, 0.15, 0.42); RAIO_X.push(mAtu); const linha = corAtuador === 0xc0392b ? M.inox : M.tuboAgua;
+  const vv = I.valvulaControle(80, { matCorpo: M.corpoValv, matAtuador: mAtu, flange: linha, rTubo: linha === M.inox ? undefined : 0.05, castelo: 0.215, jugo: 0.33, rAtuador: 0.178, curso: 0.05, posicionador: false }); I.fundir(vv.g, [vv.haste]); I.fundir(vv.haste); g.add(vv.g);
   // por dentro (Raio-X): sede e obturador que sobe com a haste
   const sede = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.014, 10, 28), M.ouro); sede.rotation.x = Math.PI / 2; sede.position.y = -0.03; g.add(sede);
   const obturador = cil(0.055, 0.05, M.inox, 24); g.add(obturador);
   const hasteInt = cil(0.013, 0.3, M.inox, 12); g.add(hasteInt);
-  for (const x of [-0.24, 0.24]) flange(V(x, 0, 0), V(1, 0, 0), 0.17, M.aco, g);
-  const castelo = cil(0.07, 0.18, M.corpoValv); castelo.position.y = 0.22; g.add(castelo);
-  for (const x of [-0.09, 0.09]) { const p = caixa(0.025, 0.36, 0.04, M.escuro); p.position.set(x, 0.48, 0); g.add(p); }   // torre (yoke)
-  const mAtu = mat(corAtuador, 0.4, 0.45); RAIO_X.push(mAtu);
-  const membrana = cil(0.25, 0.008, M.preto, 32); membrana.position.y = 0.7; g.add(membrana);                // diafragma do atuador
-  const d1 = esfera(0.27, mAtu); d1.scale.y = 0.32; d1.position.y = 0.7; g.add(d1);
-  const aro = cil(0.285, 0.03, M.escuro, 40); aro.position.y = 0.7; g.add(aro);
-  const topo = cil(0.05, 0.08, mAtu); topo.position.y = 0.82; g.add(topo);
-  const haste = cil(0.013, 0.34, M.inox, 12); haste.position.y = 0.47; g.add(haste);
-  const indicador = cil(0.045, 0.014, M.amarelo, 20); g.add(indicador);                                     // disco indicador de curso
-  const escala = caixa(0.012, 0.16, 0.05, M.painel); escala.position.set(-0.1, 0.44, 0.03); g.add(escala);
+  const membrana = cil(0.21, 0.008, M.preto, 32); membrana.position.y = vv.h - 0.135; g.add(membrana);                // diafragma do atuador
   const pos = fy301(tagPos, Math.PI / 2, -1); pos.position.set(0, 0.47, 0.1); g.add(pos); pos.userData.ladoCam = -1;     // carcaça girada: visor de lado, borneira livre
   const braco = caixa(0.03, 0.03, 0.14, M.escuro); braco.position.set(0, 0.44, 0.07); g.add(braco);          // suporte do ímã / sensor Hall
   const ima = caixa(0.05, 0.018, 0.014, M.vermelho); ima.position.set(0, 0.44, 0.135); braco.add(ima); ima.position.set(0, 0, 0.06);
-  tubo([V(0.05, 0.37, 0.09), V(0.135, 0.37, 0.09), V(0.135, 0.37, -0.09), V(0.135, 0.66, -0.09)], 0.006, M.cobre, g);                  // saída 1 do posicionador → câmara do atuador
-  const niple = cil(0.012, 0.03, M.ouro, 6); niple.position.set(0.135, 0.665, -0.09); g.add(niple);
-  g.userData.mover = p => { const y = 0.37 + 0.14 * p; indicador.position.y = y; haste.position.y = 0.47 + 0.14 * p - 0.07; braco.position.y = y; obturador.position.y = -0.02 + 0.09 * p; hasteInt.position.y = 0.13 + 0.09 * p; };
+  tubo([V(0.05, 0.37, 0.09), V(0.12, 0.37, 0.09), V(0.12, 0.37, -0.06), V(0.12, vv.h - 0.145, -0.06)], 0.005, M.cobre, g, { raio: 0.022 });                  // saída 1 do posicionador → câmara do atuador
+  const niple = cil(0.009, 0.03, M.ouro, 6); niple.position.set(0.12, vv.h - 0.155, -0.06); g.add(niple);
+  g.userData.mover = p => { vv.curso(p); braco.position.y = 0.435 + 0.05 * p; obturador.position.y = -0.02 + 0.05 * p; hasteInt.position.y = 0.13 + 0.05 * p; };
   g.userData.mover(0);
   g.userData.posicionador = pos;
   return g;
@@ -374,12 +370,12 @@ export class Cena {
 
     // ---- LINHA DE ÁGUA FRIA: FE/FIT-102 → LV-104 → topo do tanque
     const yA = 1.1, ptsAgua = [V(-4.9, yA, 0), V(-1.5, yA, 0), V(-1.5, BASE + 3.2, 0), V(-0.2, BASE + 3.2, 0), V(-0.2, BASE + 2.72, 0)];
-    tubo(ptsAgua, 0.05, M.tuboAgua, g);
+    tubo(ptsAgua, 0.05, M.tuboAgua, fixo);
     this.fluxos.agua = new Fluxo(ptsAgua, 0x6cc4ff, 26, g);
     // placa de orifício entre flanges + tomadas de impulso até o FIT-102
-    for (const dx of [-0.03, 0.03]) flange(V(-3.7 + dx, yA, 0), V(1, 0, 0), 0.12, M.aco, g);
-    const placa = caixa(0.012, 0.42, 0.06, M.inox); placa.position.set(-3.7, yA + 0.14, 0); g.add(placa);
-    for (const dx of [-0.09, 0.09]) tubo([V(-3.7 + dx, yA + 0.05, 0), V(-3.7 + dx, yA + 0.5, 0), V(-3.7 + dx * 0.27, yA + 0.5, 0), V(-3.7 + dx * 0.27, yA + 0.62, 0)], 0.012, M.inox, g);
+    flange(V(-3.7, yA, 0), V(1, 0, 0), 0.115, M.tuboAgua, g, 0.05);
+    { const pd = cil(0.084, 0.0045, M.inox, 48); pd.rotation.z = Math.PI / 2; pd.position.set(-3.7, yA, 0); g.add(pd); const pl = caixa(0.0045, 0.12, 0.032, M.inox); pl.position.set(-3.7, yA - 0.15, 0); g.add(pl); }          // placa de orifício com a orelha de identificação
+    for (const dx of [-0.09, 0.09]) { tubo([V(-3.7 + dx, yA + 0.04, 0), V(-3.7 + dx, yA + 0.48, 0), V(-3.7 + dx * 0.27, yA + 0.53, 0), V(-3.7 + dx * 0.27, yA + 0.62, 0)], 0.0068, M.inox, g, { raio: 0.03 }); const vb = I.torno([[0, 0], [0.016, 0], [0.016, 0.02], [0.021, 0.022], [0.021, 0.05], [0.016, 0.052], [0.016, 0.075], [0, 0.075]], M.inox, 6); vb.position.set(-3.7 + dx, yA + 0.09, 0); g.add(vb, entre(V(-3.7 + dx, yA + 0.126, 0), V(-3.7 + dx, yA + 0.126, 0.05), 0.005, M.inox)); const vt = cil(0.0045, 0.05, M.inox, 10); vt.rotation.z = Math.PI / 2; vt.position.set(-3.7 + dx, yA + 0.126, 0.05); g.add(vt); }
     const fit = this.inst['FIT-102'] = ld301('FIT-102', 'dp'); fit.position.set(-3.7, yA + 0.62 + 0.59 * ESC, 0); g.add(fit);
     this.rotulos['FIT-102'] = this.rotulo('FIT-102', V(-3.7, yA + 1.1, 0));
     // montagem como no campo: pedestal de 2" com suporte em L e grampo U
@@ -398,10 +394,10 @@ export class Cena {
 
     // ---- LINHA DE VAPOR: TV-105 → serpentina → purgador → condensado
     const yV = 2.3, ptsVapor = [V(4.6, yV, 0), V(1.25, yV, 0), V(1.25, BASE + 0.72, 0), V(0.36, BASE + 0.72, 0)];
-    tubo(ptsVapor, 0.07, M.aluminio, g);                // linha de vapor com isolamento térmico
+    for (const [a, b] of [[4.6, 3.53], [3.17, 2.9], [2.5, 2.23]]) { const t = entre(V(a, yV, 0), V(b, yV, 0), 0.07, M.aluminio); fixo.add(t); } tubo([V(1.87, yV, 0), V(1.25, yV, 0), V(1.25, BASE + 0.72, 0), V(0.52, BASE + 0.72, 0)], 0.07, M.aluminio, fixo, { raio: 0.16 }); fixo.add(entre(V(1.87, yV, 0), V(4.6, yV, 0), 0.0445, M.inox), entre(V(0.36, BASE + 0.72, 0), V(0.52, BASE + 0.72, 0), 0.03, M.inox));                // linha de vapor com isolamento térmico
     this.fluxos.vapor = new Fluxo(ptsVapor, 0xffffff, 22, g, 0.02);
     const ptsCond = [V(0.36, BASE + 0.12, 0.02), V(1.7, BASE + 0.12, 0.02), V(1.7, 0.22, 0.02), V(4.6, 0.22, 0.02)];
-    tubo(ptsCond, 0.028, M.condensado, g);
+    tubo(ptsCond, 0.028, M.condensado, fixo);
     const purgador = cil(0.08, 0.16, M.escuro); purgador.position.set(1.7, 0.5, 0.02); g.add(purgador);
     this.fluxos.cond = new Fluxo(ptsCond, 0x9fb6c9, 12, g, 0.016);
     const tv = this.tv = valvulaControle('FY-105', 0xc0392b); tv.position.set(2.7, yV, 0); g.add(tv);
@@ -421,7 +417,7 @@ export class Cena {
 
     // ---- DESCARGA: fundo → bomba B-101 → consumo
     const ptsSuc = [V(0, BASE - 0.1, 0), V(0, 0.32, 0), V(0, 0.32, 1.5), V(0.75, 0.32, 1.5)], ptsRec = [V(1.2, 0.32, 1.5), V(1.2, 0.75, 1.5), V(4.6, 0.75, 1.5)];
-    tubo(ptsSuc, 0.05, M.tuboAgua, g); tubo(ptsRec, 0.045, M.tuboAgua, g);
+    tubo([...ptsSuc.slice(0, 3), V(0.98, 0.32, 1.5)], 0.05, M.tuboAgua, fixo); tubo([V(1.2, 0.6, 1.5), V(1.2, 0.75, 1.5), V(4.6, 0.75, 1.5)], 0.045, M.tuboAgua, fixo);
     this.fluxos.saida = new Fluxo([...ptsSuc, ...ptsRec], 0x6cc4ff, 26, g);
     // bomba centrífuga B-101 com o motor de indução do desenho (escala real)
     const bomba = bombaCentrifuga(); bomba.position.set(1.2, 0.32, 1.5); g.add(bomba);
@@ -533,25 +529,13 @@ export class Cena {
   /** Um multímetro para a cena: corpo, visor (canvas), seletor rotativo e pontas de prova que vão até os bornes. */
   criarMultimetro() {
     const m = new THREE.Group(); m.visible = false;
-    const capa = caixa(0.084, 0.162, 0.038, mat(0xf2b705, 0.05, 0.7)); m.add(capa);
-    const face = caixa(0.07, 0.148, 0.004, M.preto); face.position.z = 0.0195; m.add(face);
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 112; const tex = texSrgb(cv);
-    const lcd = new THREE.Mesh(new THREE.PlaneGeometry(0.058, 0.0255), new THREE.MeshBasicMaterial({ map: tex })); lcd.position.set(0, 0.05, 0.0218); m.add(lcd);
-    const ce = document.createElement('canvas'); ce.width = ce.height = 128; const c2 = ce.getContext('2d');
-    c2.fillStyle = '#111417'; c2.fillRect(0, 0, 128, 128); c2.fillStyle = '#f5f5f5'; c2.font = 'bold 20px sans-serif'; c2.textAlign = 'center';
-    c2.fillText('mA', 22, 34); c2.fillText('V', 108, 34); c2.fillText('OFF', 64, 124);
-    const esc = new THREE.Mesh(new THREE.PlaneGeometry(0.064, 0.064), new THREE.MeshBasicMaterial({ map: texSrgb(ce) })); esc.position.set(0, -0.014, 0.0217); m.add(esc);
-    const sel = new THREE.Group(); sel.position.set(0, -0.016, 0.022); m.add(sel);
-    const bt = cil(0.0145, 0.012, M.escuro, 24); bt.rotation.x = Math.PI / 2; bt.position.z = 0.006; sel.add(bt);
-    const pont = caixa(0.005, 0.026, 0.004, M.armario); pont.position.set(0, 0.004, 0.0125); sel.add(pont);
-    sel.traverse(o => { o.userData.mm = true; });
-    for (const [x, mj] of [[0.016, M.vermelho], [-0.016, M.preto]]) { const j = cil(0.006, 0.006, mj, 12); j.rotation.x = Math.PI / 2; j.position.set(x, -0.062, 0.0215); m.add(j); }
+    const K = criarKit(m), mm = criarMultimetro3D(THREE, K); mm.g.position.z = -0.018; m.add(mm.g); mm.g.traverse(o => { if (o.isMesh) o.userData.mm = true; });      // clicar no aparelho troca a função
     const alca = new THREE.Group(); m.add(alca);                                   // alça com ímã: só quando ele fica preso na porta do painel
     const fita = caixa(0.03, 0.05, 0.004, M.escuro); fita.position.set(0, 0.1, -0.017); alca.add(fita);
     const ima = caixa(0.04, 0.02, 0.012, M.preto); ima.position.set(0, 0.125, -0.013); alca.add(ima);
     this.scene.add(m);
     const cabos = new THREE.Group(); this.scene.add(cabos);
-    this.mm = { obj: m, cv, tex, sel, cabos, alca, ativo: false, modo: 'mA', tag: null, texto: '', unidade: '' };
+    this.mm = { obj: m, mm, K, cabos, alca, ativo: false, modo: 'mA', tag: null, texto: '', unidade: '' };
   }
   leituraMM(texto, unidade) { this.mm.texto = texto; this.mm.unidade = unidade; }
   /** Liga/desliga o multímetro 3D no instrumento e no modo dados: abre a tampa traseira, leva as pontas aos bornes certos. */
@@ -559,7 +543,7 @@ export class Cena {
     const k = this.mm; Object.assign(k, { ativo: !!ativo, tag, modo });
     const noInstrumento = modo === 'mA' || modo === 'V';
     for (const [t, o] of Object.entries(this.inst)) o.userData.ajuste.tampaAberta = k.ativo && t === tag && noInstrumento;
-    for (const c of [...k.cabos.children]) { c.geometry.dispose(); k.cabos.remove(c); }
+    for (const c of [...k.cabos.children]) { c.traverse(o => o.geometry?.dispose()); k.cabos.remove(c); }
     k.obj.visible = k.cabos.visible = k.ativo;
     if (!k.ativo) return;
     this.scene.updateMatrixWorld(true);
@@ -582,15 +566,15 @@ export class Cena {
       k.obj.position.copy(c).add(V(0.065, -0.15, 0.021).applyQuaternion(q)); k.obj.quaternion.copy(q); desvio = V(-0.085, -0.05, 0).applyQuaternion(q);     // ímã da alça na porta do painel
       this.alvoCam = { pos: c.clone().add(V(0.16, 0.04, 0.6).applyQuaternion(q)), alvo: c.clone().add(V(0.03, -0.06, 0).applyQuaternion(q)) };
     }
-    k.sel.rotation.z = modo === 'mA' ? 0.85 : -0.85;
     k.obj.updateMatrixWorld(true);
     [[0.016, 0xc0392b], [-0.016, 0x111417]].forEach(([x, cor], n) => {
-      const a = k.obj.localToWorld(V(x, -0.062, 0.026)), b = alvos[n], m = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.6 });
-      const meio = a.clone().lerp(b, 0.5).add(desvio).addScaledVector(normal, 0.09);
-      const curva = new THREE.CatmullRomCurve3([a, a.clone().addScaledVector(normal, 0.03).add(V(0, -0.02, 0)), meio, b.clone().addScaledVector(normal, 0.1), b.clone().addScaledVector(normal, 0.075)]);
-      k.cabos.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 28, 0.0022, 6), m));
-      k.cabos.add(entre(b.clone().addScaledVector(normal, 0.018), b.clone().addScaledVector(normal, 0.08), 0.0045, m));       // cabo da ponta de prova
-      k.cabos.add(entre(b, b.clone().addScaledVector(normal, 0.02), 0.0013, M.inox));                                         // ponta metálica no borne
+      const j = k.mm.jacks[n ? 'COM' : modo === 'mA' ? 'mA' : 'V'], b = alvos[n], m = new THREE.MeshStandardMaterial({ color: n ? 0x1c1e20 : 0xc62828, roughness: 0.55 }), pino = pinoBanana(THREE, k.K, n ? 0x1c1e20 : 0xc62828), pg = pino.g || pino, ponta = pontaDeProva(THREE, k.K, n ? 0x1c1e20 : 0xc62828);
+      pg.position.copy(k.mm.g.localToWorld(j.clone())); pg.quaternion.copy(k.obj.quaternion); k.cabos.add(pg);
+      const lado = b.clone().sub(alvos[1 - n]); lado.addScaledVector(normal, -lado.dot(normal)); if (lado.length() > 1e-6) lado.normalize(); const dir = normal.clone().addScaledVector(lado, 0.28).add(V(0, 0.18, 0)).normalize();
+      ponta.g.position.copy(b); ponta.g.quaternion.setFromUnitVectors(V(0, 0, 1), dir); k.cabos.add(ponta.g);
+      const a = k.mm.g.localToWorld(j.clone().add(V(0, -0.012, 0.0165))), f = b.clone().addScaledVector(dir, ponta.fim), meio = a.clone().lerp(f, 0.5).add(desvio).addScaledVector(normal, 0.05);
+      const curva = new THREE.CatmullRomCurve3([a, a.clone().add(V(0, -0.03, 0)).addScaledVector(normal, 0.008), meio, f.clone().addScaledVector(dir, 0.045), f]);
+      const c = new THREE.Mesh(new THREE.TubeGeometry(curva, 60, 0.0021, 10), m); c.castShadow = true; k.cabos.add(c);
     });
   }
 
@@ -683,12 +667,11 @@ export class Cena {
       for (const [n, curso] of [['BT_LIGA', 0.004], ['BT_DESLIGA', 0.006]]) pu.botoes[n].position.z = pu.botoes[n].userData.z0 - (e.di[n] ? curso : 0);
       const cg = pu.botoes.EMERGENCIA; cg.position.z += (cg.userData.z0 - (e.di.EMERGENCIA ? 0.009 : 0) - cg.position.z) * Math.min(1, dt * 20);
       cg.rotation.z += ((e.di.EMERGENCIA ? 0 : -1.2) - cg.rotation.z) * Math.min(1, dt * 10);
-      this.tTela = (this.tTela || 0) + dt;
+      this.tTela = (this.tTela || 0) + dt; if (this.mm.ativo) this.mm.mm.girar(dt);
       if (this.tTela > 0.3) {
         this.tTela = 0; desenharIhm(pu.ihm, e);
         if (this.mm.ativo) {
-          const c = this.mm.cv.getContext('2d'); c.fillStyle = '#b7c3a4'; c.fillRect(0, 0, 256, 112); c.fillStyle = '#141a12'; c.textAlign = 'right';
-          c.font = 'bold 60px monospace'; c.fillText(this.mm.texto, 198, 80); c.font = 'bold 28px monospace'; c.fillText(this.mm.unidade, 250, 80); this.mm.tex.needsUpdate = true;
+          const k = this.mm, t = String(k.texto).replace(',', '.').replace('−', '-').trim() || '0.00', ma = k.modo === 'mA'; k.mm.mostrar({ on: true, txt: /^-?[0-9.]+$/.test(t) ? t : '0.00', un: ma ? 'mA' : 'V', max: ma ? 24 : 30 }, ma ? 'mA=' : 'V=');
         }
       }
       // LCDs e rótulos

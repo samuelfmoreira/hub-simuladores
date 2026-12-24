@@ -27,6 +27,7 @@ const { FORMATOS, maParaRegistro, registroParaMa } = require('./src/formatos');
 const { ClienteModbus } = require('./src/modbus/cliente');
 const { ClpDeTeste } = require('./src/clp-teste');
 const { criarVR } = require('./src/vr-servidor');
+const { ClpVirtual, criarRotas } = require('./src/clpv');
 
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
 const PORTA_HTTP = Number(arg('--http') || process.env.SIM_HTTP_PORT || process.env.PORT || 3470);
@@ -42,6 +43,7 @@ const PADRAO = {
   aiBase: 0,                           // 5 holding registers escritos (FC16): corrente dos transmissores
   aoBase: 0, aoTipo: 'input',          // 2 registros lidos: 'input' = FC4 · 'holding' = FC3
   instrumentos: null,
+  clpv: null,                          // S7-1200 virtual: ligação, programa e exercícios do aluno
   vrInterage: true,                    // o óculos pode usar a chave magnética e o painel local (escolha na janela da realidade virtual)
 };
 const SEM_GRAVAR = process.env.SIM_SEM_GRAVAR === '1';          // testes: não lê nem grava nada em data/
@@ -52,7 +54,7 @@ function salvarConfig() {
   if (SEM_GRAVAR) return;
   clearTimeout(salvarTimer);
   salvarTimer = setTimeout(() => {
-    cfg.instrumentos = nucleo.exportar(); cfg.simulacao = nucleo.clpVirtual;
+    cfg.instrumentos = nucleo.exportar(); cfg.clpv = clpv.guardar(); cfg.simulacao = nucleo.clpVirtual || (nucleo.ladder && demoAntes);
     try { fs.mkdirSync(PASTA_DADOS, { recursive: true }); fs.writeFileSync(ARQ_CONFIG, JSON.stringify(cfg, null, 2)); } catch { /* segue em memória */ }
   }, 400);
 }
@@ -72,6 +74,32 @@ function validarRede(c) {
 const nucleo = new Nucleo();
 nucleo.importar(cfg.instrumentos);
 nucleo.clpVirtual = cfg.simulacao !== false;
+// ---- S7-1200 virtual · Ladder: treino sem CLP externo (src/clpv/). Anda junto com o processo; com ele no comando, o Modbus TCP fica parado.
+const clpv = new ClpVirtual(require('./src/clpv-def'), cfg.clpv, () => salvarConfig());
+nucleo.aoPasso = dt => {
+  const d = nucleo.di, m = nucleo.aiMa, p = nucleo.dout, L = nucleo.inst;
+  clpv.passo(dt, {
+    tx: { 'LIT-101': m[0], 'FIT-102': m[1], 'TIT-103': m[2], 'ZT-104': m[3], 'ZT-105': m[4] },
+    contatos: { B1: d.BT_LIGA, B2: d.BT_DESLIGA, S0: d.EMERGENCIA, LSHH: d.LSHH_101, LSLL: d.LSLL_101 },
+    proc: { nivel: (clamp(m[0], 4, 20) - 4) / 0.16, temp: (clamp(m[2], 4, 20) - 4) / 0.16, lv: L['FY-104'].pos, tv: L['FY-105'].pos, bomba: p.BOMBA_B101, run: p.LAMP_OPERACAO },
+  });
+  if (clpv.ativo !== nucleo.ladder) clpv.ativo = nucleo.ladder;                    // outro CLP assumiu (rede ou demonstração)
+  if (!nucleo.ladder) return;
+  const s = clpv.saidas, c = s.cargas;
+  nucleo.saidasDoClp({ bits: [c.K1, c.K2, c.H1, c.H2, c.HA], aoMa: [Math.max(0, s.rx['FY-104'] || 0), Math.max(0, s.rx['FY-105'] || 0)] });
+};
+let demoAntes = false;                                                             // o CLP virtual de demonstração estava ligado? Volta quando o S7-1200 sair
+async function comandoClpv(c) {
+  if (c.c === 'ativo') {
+    if (c.v) { await desconectarCLP(true); clpTeste.parar(); demoAntes = nucleo.clpVirtual; nucleo.clpVirtual = false; nucleo.ladder = true; clpv.ativo = true; log('S7-1200 virtual (Ladder) no comando. O CLP da rede e o de demonstração ficaram fora.'); }
+    else { nucleo.ladder = false; nucleo.zerarSaidas(); if (demoAntes) { nucleo.clpVirtual = true; nucleo.clp.reset(); } log('S7-1200 virtual fora do comando.'); }
+    enviar('config_update', pacoteConfig()); salvarConfig();
+  }
+  if (c.c === 'botao') {                                                          // os botões são os do painel local PL-101
+    if (c.id === 'S0') { if (c.v) nucleo.comando({ tipo: 'botao', nome: 'EMERGENCIA', valor: !nucleo.emergencia }); }
+    else nucleo.comando({ tipo: 'botao', nome: c.id === 'B1' ? 'BT_LIGA' : 'BT_DESLIGA', valor: !!c.v });
+  }
+}
 let aiReg = new Array(AI.length).fill(0), aoReg = new Array(AO.length).fill(0);
 
 // ============================================================ TELA: eventos (SSE) e comandos (POST)
@@ -88,7 +116,7 @@ function log(msg) {
   console.log(linha);                                 // aparece em "Mensagens do simulador" no HUB
 }
 function pacoteConfig() {
-  const { instrumentos, ...rede } = cfg;
+  const { instrumentos, clpv: _c, ...rede } = cfg;
   return { ...rede, simulacao: nucleo.clpVirtual, formatos: Object.fromEntries(Object.entries(FORMATOS).map(([k, f]) => [k, f.rotulo])), sinais: { DI, DO, AI, AO }, tanque: TANQUE, clpTeste: clpTeste.onde };
 }
 
@@ -181,7 +209,7 @@ setInterval(() => {
   if (++nEnvio % 2) return;                           // estado para a tela a 10 Hz
   const e = nucleo.entradasParaClp();
   if (!connected) { aiReg = e.aiMa.map(m => maParaRegistro(m, cfg.formato)); aoReg = nucleo.aoMa.map(m => maParaRegistro(m, cfg.formato)); }
-  enviar('estado', { ...nucleo.retrato(), aiReg, aoReg, vrInterage: cfg.vrInterage !== false, rede: { connected, simulando: nucleo.simulando, ...stats, ausentes: [...areasAusentes] } });
+  enviar('estado', { ...nucleo.retrato(), aiReg, aoReg, vrInterage: cfg.vrInterage !== false, ladder: nucleo.ladder, rede: { connected, simulando: nucleo.simulando, ...stats, ausentes: [...areasAusentes] } });
 }, 50);
 setInterval(() => { if (!telas.size) return; const v = vr.eventoPoses(); if (v) for (const r of telas) r.write(v); }, 33);   // poses dos óculos, para o espelho da tela do PC
 
@@ -258,6 +286,7 @@ function comandoVR(d) {
 }
 function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (rotasClpv(req, res, url)) return;               // S7-1200 virtual: /api/clpv/…
   if (vr.tratar(req, res, url)) return;               // /api/vr e /api/vr/pose
   if (req.method === 'POST' && url === '/api/vr/comando') {
     let corpo = '';
@@ -298,6 +327,7 @@ function atender(req, res) {
   if (url.startsWith('/guia/') || url.startsWith('/docs/')) return arquivo(res, __dirname, url.slice(1));
   arquivo(res, PUB, url.slice(1));
 }
+const rotasClpv = criarRotas({ obter: () => clpv, aoComandar: comandoClpv });
 const servidor = http.createServer(atender);
 const vr = criarVR({
   atender, portaTela: PORTA_HTTP, pastaDados: PASTA_DADOS, log, ipSim: process.env.SIM_IP,

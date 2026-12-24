@@ -414,6 +414,23 @@ A tag seguinte a um REAL começa **dois** endereços depois dele. Se duas tags u
 
 Um REAL é guardado em duas palavras, e cada equipamento escolhe qual vem primeiro. O CODESYS manda a **palavra baixa primeiro**, e é essa a opção da IHM. Se outro equipamento mandar a palavra alta primeiro, o valor fica absurdo até a ordem ser trocada (veja o Extra 2).
 
+### 1.5 Cenário 3D: Realista ou Tradicional
+
+O simulador tem dois cenários 3D. Escolha o que preferir nos botões **Realista | Tradicional**, em cima da esteira 3D, à direita.
+
+| Botão | O que mostra |
+|---|---|
+| **Realista** | a esteira em perfil de alumínio numa linha industrial: galpão, porta-paletes, cerca de proteção, eletrocalha e a HMI do inversor na porta do painel |
+| **Tradicional** | a esteira com o desenho simples das primeiras aulas |
+
+![Os dois cenários: tradicional e realista](guia/modelos-3d.jpg)
+
+1. Clique em **Tradicional** para ver a tela igual à das primeiras aulas gravadas, ou em **Realista** para o cenário novo.
+2. A tela recarrega em alguns segundos. **O processo não para**: ele roda fora da cena.
+3. O simulador **abre sempre no Realista**. O Tradicional é opcional e vale até você fechar a janela.
+
+**Só o desenho muda.** CLP, endereços, comandos, painel, IHM e exercícios são os mesmos nos dois. A **Realidade virtual** usa sempre o cenário realista; por isso o botão dela só aparece com **Realista** escolhido.
+
 ## Parte 2: No CODESYS, o projeto
 
 O projeto tem **duas interfaces Ethernet**: uma para o Scanner EtherNet/IP (com o CFW500 embaixo) e outra para o Modbus TCP Server.
@@ -832,6 +849,7 @@ Com alguém de óculos, aparece na cena o botão **Ver o que o óculos vê**. A 
 - Os **visores ampliados** e o botão **Colocar caixa** flutuando no ar não existem numa fábrica. São o jeito de acertar uma tecla pequena com o olhar.
 - A **HMI do inversor na porta do painel** é uma HMI remota: mostra e comanda o mesmo que a HMI da tela do PC. No painel real, o CFW500 fica dentro do armário.
 - **Motor aberto** é recurso de aula. O rotor é mostrado 12 vezes mais devagar que o real, para dar para ver a gaiola girar.
+- O **galpão**, os porta-paletes, a cerca, a eletrocalha e a sinalização são ambientação: não entram na física nem na lógica.
 - O **motor** veio do modelo 3D enviado pelo professor (motor de indução de gaiola). A plaqueta é ilustrativa.
 - As **paredes e o teto do galpão** só aparecem para quem está de óculos e no espelho. Na tela do PC a cena continua aberta.
 - O tempo de 1 segundo de olhar e o ângulo do menu saíram de teste automático, não de gente usando.

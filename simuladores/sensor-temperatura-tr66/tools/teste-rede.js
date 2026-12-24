@@ -48,7 +48,7 @@ function corrente(caminho, seguro) {
     const pag = await pede('GET', '/vr.html', undefined, true);
     ok('a página do celular abre por HTTPS', pag.cod === 200 && /Entrar com o óculos/.test(pag.t));
     const e0 = (await pede('GET', '/api/estado', undefined, true)).j;
-    ok('a mesma API responde pela porta HTTPS', e0 && e0.versao === '1.4.0' && e0.vrInterage === true, e0 ? 'versão ' + e0.versao : '');
+    ok('a mesma API responde pela porta HTTPS', e0 && /^1\.\d+\.\d+/.test(e0.versao) && e0.vrInterage === true, e0 ? 'versão ' + e0.versao : '');
     const sse = corrente('/api/eventos?vr=1', true), ssePc = corrente('/api/eventos', false); await espera(500);
     ok('o celular ligado na corrente de eventos é contado', (await pede('GET', '/api/vr')).j.conectados === 1);
     const pose = { id: 'teste01', p: [1.5, 1.62, 9.2], q: [0, 0, 0, 1], fov: 80, modo: 'vr', ponto: 'Frente da unidade · Raio-X', comando: 'olhar' };

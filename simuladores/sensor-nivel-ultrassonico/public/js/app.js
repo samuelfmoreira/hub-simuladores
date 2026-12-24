@@ -4,14 +4,16 @@ import { criarCena, G } from './cena3d.js';
 import { MISSOES, avaliar } from './missoes.mjs';
 import { criarModulo } from './modulo-ajuste.mjs';
 import { ligarVR } from './tela-vr.js';
+import { ligarClpv } from '../clpv/clpv.js';
 
 const $ = (id) => document.getElementById(id);
+let clpvTela = null;   // S7-1200 virtual · Ladder: treino sem CLP externo (public/clpv/)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const fmt = (v, n = 2) => Number(v).toFixed(n).replace('.', ',').replace('-', '−');
 const REDUZIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const VERSAO_TELA = '1.4.0.1';   // tem de ser igual à versão do package.json (os testes conferem)
+const VERSAO_TELA = '1.6.0';   // tem de ser igual à versão do package.json (os testes conferem)
 let INFO = null;      // dados fixos do servidor (tabela de variáveis, parâmetros, programas ST)
 let E = null;         // último estado da sessão
 let sid = null, es = null, cena = null, ok3d = false, vrTela = null;   // vrTela: janela do QR Code e espelho do óculos (realidade virtual)
@@ -49,11 +51,12 @@ async function entrar(id) {
   const r = await fetch(`api/estado?s=${encodeURIComponent(id)}`);
   if (!r.ok) return false;
   E = await r.json(); sid = id; gravar(CHAVE, id);
+  if (clpvTela) clpvTela.sessao(); else clpvTela = ligarClpv({ botao: $('btClpv'), sessao: true, sufixo: () => `?s=${sid}`, externoLigado: () => !!(E && E.rede.desejado) });
   vis.nivel = E.proc.nivel; carregarMissoes();
   $('dlgSessao').hidden = true;
   if (es) es.close();
   es = new EventSource(`api/eventos?s=${sid}`);
-  es.onmessage = (m) => { E = JSON.parse(m.data); aoEstado(); };
+  es.onmessage = (m) => { E = JSON.parse(m.data); if (clpvTela) clpvTela.marcar(E.clpv); aoEstado(); };
   es.addEventListener('v', (m) => { if (vrTela) vrTela.poses(JSON.parse(m.data)); });   // poses dos óculos desta sessão (espelho)
   es.addEventListener('fim', () => { es.close(); abrirSessoes('Esta sessão foi excluída.'); });
   es.onerror = () => {
@@ -327,6 +330,7 @@ function ligarBancada() {
   $('btnReset').addEventListener('click', async () => { await cmd({ tipo: 'cenario' }); for (const k of Object.keys(mexido)) mexido[k] = 0; if (ok3d) { if (vrTela) vrTela.sairDoEspelho(); cena.ir('geral'); } });
   $('btnPause').addEventListener('click', (e) => { P.paused = !P.paused; e.currentTarget.setAttribute('aria-pressed', String(P.paused)); e.currentTarget.textContent = P.paused ? 'Soltar pulso' : 'Pausar pulso'; });
   if (P.paused) { $('btnPause').setAttribute('aria-pressed', 'true'); $('btnPause').textContent = 'Soltar pulso'; P.s = 1.2; }
+  $('btMedir').addEventListener('click', () => { if (!ok3d) return; if (vrTela) vrTela.sairDoEspelho(); const m = cena.medicao() || cena.montarMedicao($('btMedir')); m.ligar(!m.ligado()); });
   document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => { if (!ok3d) return; if (vrTela) vrTela.sairDoEspelho(); cena.ir(b.dataset.cam); }));
 }
 
@@ -605,7 +609,7 @@ function estadoVisual() {
   return {
     nivel: vis.nivel, vazao: E.proc.vazao, espuma: E.proc.espuma, obstaculo: E.proc.obstaculo, sel: m.sel, ecoFalso: m.ecoFalso,
     D: m.D, L: m.L, pct: m.pct, erro: m.erro, ligado: m.status !== 'desligado', valido: m.status !== 'falha' && m.status !== 'desligado',
-    clp: E.rede.conectado ? E.clp : null, retorno: E.rede.retorno, mA: m.mA, bruto: m.bruto, tela: modulo.tela(), curva: E.curva, falsos: E.falsos,
+    clp: E.rede.conectado || E.clpv ? E.clp : null, retorno: E.rede.retorno, mA: m.mA, bruto: m.bruto, tela: modulo.tela(), curva: E.curva, falsos: E.falsos,
   };
 }
 let ultimo = performance.now(), lento = 0;

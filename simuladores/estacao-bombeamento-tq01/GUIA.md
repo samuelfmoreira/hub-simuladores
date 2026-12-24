@@ -260,6 +260,23 @@ O modo Simulação do MasterTool não tem rede, mas o servidor OPC DA do MasterT
 ![Quadro elétrico](guia/tela-quadro-eletrico.png)
 ![Diagrama de ligação ao vivo](guia/tela-diagrama.png)
 
+### Cenário 3D: Realista ou Tradicional
+
+O simulador tem dois cenários 3D. Escolha o que preferir nos botões **Realista | Tradicional**, ao lado de **3D | Sinótico**.
+
+| Botão | O que mostra |
+|---|---|
+| **Realista** | a estação num galpão industrial: piso epóxi, contenção do tanque, guarda-corpo, estrutura de aço, tubovia, talha e sinalização |
+| **Tradicional** | a estação com o desenho simples das primeiras aulas |
+
+![Os dois cenários: tradicional e realista](guia/modelos-3d.jpg)
+
+1. Clique em **Tradicional** para ver a tela igual à das primeiras aulas gravadas, ou em **Realista** para o cenário novo.
+2. A tela recarrega em alguns segundos. **O processo não para**: ele roda fora da cena.
+3. O simulador **abre sempre no Realista**. O Tradicional é opcional e vale até você fechar a janela.
+
+**Só o desenho muda.** CLP, endereços, comandos, painel, IHM e exercícios são os mesmos nos dois. A **Realidade virtual** usa sempre o cenário realista; por isso o botão dela só aparece com **Realista** escolhido.
+
 ### O que é fiel e o que foi proporcionado no 3D
 
 | Parte | De onde veio |
@@ -268,7 +285,7 @@ O modo Simulação do MasterTool não tem rede, mas o servidor OPC DA do MasterT
 | Tanque TQ-01, régua, coluna de comando, botoeiras e sinaleiros de 22 mm, IHM de 10" | medidas do próprio simulador (2 m², 3 m; coluna de 2 m) |
 | Bomba centrífuga, base, acoplamento e protetor | proporcionados para o motor de 1,5 kW, sem catálogo de fabricante: são **interpretação** |
 | Tubulação | sucção DN80 e recalque DN65, diâmetros de **exemplo** para a vazão de ~20 m³/h |
-| Galpão, suportes, eletrodutos, escada com gaiola, guarda-corpo, ralos | ambientação: não entram na física |
+| Galpão, contenção, guarda-corpos, tubovia, talha, sinalização, suportes, eletrodutos, escada com gaiola, ralos | ambientação: não entram na física nem na lógica |
 
 A rotação do eixo na tela é uma rotação visual (mais lenta que a real), para dar para ver girando.
 
@@ -315,7 +332,7 @@ Com um celular e um óculos simples (tipo VR Box), você entra na estação: a m
 ### Como entrar
 
 1. Na tela do simulador, na barra da vista 3D, clique em **Realidade virtual**. Abre a janela com o QR Code.
-2. Escolha **como a pessoa vai comandar**: *Pelo olhar, sem controle* (padrão) ou *Pelo controle Bluetooth*.
+2. Escolha **como a pessoa vai comandar**: *Pelo olhar, sem controle* (padrão), *Controle Bluetooth · Android* ou *Controle Bluetooth · iPhone (modo iCade)*.
 3. Aponte a câmera do celular para o **QR Code** e abra o endereço (começa com `https://` e termina na porta **8050**).
 4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** → **Continuar**. No iPhone: **Mostrar detalhes** → **visitar este site**. O aviso aparece uma vez.
 5. Toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando perguntar.
@@ -352,6 +369,8 @@ Olhe para os **seus pés**: aparece um menu. Fique olhando um botão por **1 seg
 | D | recentrar |
 
 O mapeamento depende do controle: nos *Ajustes do óculos e do controle* da página do celular há um diagnóstico que mostra o que o seu controle manda.
+
+**Android ou iPhone.** No Android, o controle entra como gamepad: nos controles baratos do tipo VR Box, ligue no modo **@ + B** (se o joystick não responder, **@ + C**). No iPhone esses controles só funcionam como teclado, no modo **iCade** (o do app iCade, citado no manual do controle): escolha *Controle Bluetooth · iPhone* na janela do QR Code e o celular já entra com a caixa *Meu controle manda letras (modo iCade)* marcada.
 
 ### Para mexer na estação
 

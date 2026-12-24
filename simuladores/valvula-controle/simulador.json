@@ -1,0 +1,54 @@
+{
+  "id": "valvula-controle",
+  "nome": "Válvula de controle com posicionador",
+  "fabricante": "Didática · globo 3/4\" · posicionador tipo YT-1000L",
+  "tipo": "Instrumentação · elemento final de controle",
+  "versao": "1.3.0",
+  "descricao": "Válvula globo 3/4\" classe 150 com atuador pneumático de diafragma, posicionador eletropneumático 4–20 mA, filtro regulador e manômetros, em um skid industrial com tanque, bomba, manifold com bypass e painel do CLP. O aluno liga mangueiras e fios, ajusta zero e span, levanta a curva de 5 pontos, diagnostica 11 falhas e fecha a malha de vazão com o CLP por Modbus TCP. 3D com corte, raio-X e vista explodida. Realidade virtual no celular (óculos tipo VR Box), com a válvula gigante em corte e o espelho do óculos na tela do PC. Traz também um S7-1200 virtual com Ladder, para treinar sem CLP externo: o aluno passa os cabos num quadro elétrico em 3D ou 2D, mede com o multímetro e programa ali mesmo.",
+  "protocolos": [
+    "Modbus TCP"
+  ],
+  "papel": "Cliente Modbus TCP: o CLP é o servidor (Slave Device, porta 502)",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3440,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": false,
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": 8440,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
+      }
+    ],
+    "descricaoIp": "cliente Modbus TCP: não ocupa IP; informe o IP do CLP na aba CLP"
+  },
+  "variaveis": {},
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": [
+      "docs/GVL_SIM.st",
+      "docs/PRG_EXEMPLO.st"
+    ]
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "laboratorio",
+    "diagnostico",
+    "modbus-tcp"
+  ],
+  "cor": "#1F64CF",
+  "icone": "icone.svg",
+  "ordem": 560,
+  "categoria": "instrumentacao",
+  "pacote": "sim-valvula-controle"
+}

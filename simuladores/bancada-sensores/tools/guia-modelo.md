@@ -15,13 +15,17 @@ Este simulador **não usa rede** nem CLP externo.
 | Expulsor Y1 | Cilindro pneumático depois da E4. Empurra a peça para a caixa lateral ("Separadas"). |
 | Fim da esteira | Caixa azul ("Passaram"). |
 | Alimentador | Magazine na entrada. Com o modo automático ligado, mostra empilhadas as duas próximas peças. |
-| Painel | Fonte 24 Vcc, disjuntor Q1, S7-1200 (CPU 1212C DC/DC/DC e módulo SM 1221 de 8 entradas), réguas de bornes, botoeiras B1 (LIGA, contato NA) e B2 (DESLIGA, contato NF). |
+| Painel | Fonte 24 Vcc, disjuntor Q1, S7-1200 (CPU 1212C DC/DC/DC e módulo SM 1221 de 8 entradas), réguas de bornes e canaletas. Na tampa: botoeiras B1 (LIGA, contato NA) e B2 (DESLIGA, contato NF) e sinaleiros H1 (%Q0.2), H2 (%Q0.3) e H3 (%Q0.4), que repetem a torre. |
 | Sinaleiro | Torre verde, amarela e vermelha na saída da esteira. |
 | Ar comprimido | Unidade de tratamento com manômetro no pé da esteira, válvula 5/2 e mangueiras até o cilindro. |
 
 ![As quatro estações vistas de cima](guia/3d-sensores.png)
 
-![O painel: fonte, disjuntor, S7-1200, bornes e botoeiras na altura da mão](guia/3d-painel.png)
+![O quadro fechado: botoeiras e sinaleiros ficam na tampa](guia/3d-painel.png)
+
+**Abrir o quadro.** O botão **Abrir quadro** (ou um clique no fecho da tampa) mostra o que está dentro: disjuntor, fonte, S7-1200, bornes, relés, contator, canaletas e o chicote que vai até a tampa. **Botões da tampa** abre uma janela com o lado de fora dela, ao vivo, para apertar B1 e B2 com o quadro aberto. Arraste a janela pelo título; **Fechar** esconde.
+
+![Quadro aberto, com a janela que mostra a tampa por fora](guia/quadro-aberto.png)
 
 ![O S7-1200 de perto: os LEDs das entradas e saídas acompanham a simulação](guia/3d-clp.png)
 
@@ -134,7 +138,7 @@ O botão **Ligar no 3D**, em cima da cena, leva a câmera para o painel e mostra
 
 A caixa **Fios pela canaleta** escolhe como o fio aparece:
 
-- **marcada** (de fábrica): o fio ligado some da ponta solta, corre por dentro da canaleta e aparece só na chegada ao borne, com a anilha branca de identificação. É como fica um painel bem montado.
+- **marcada** (de fábrica): o cabo do sensor chega por baixo, corre por dentro da canaleta aberta e entra no borne com terminal ilhós e anilha escrita (24V, 0V ou o endereço da entrada). É como fica um painel bem montado.
 - **desmarcada**: o fio vai solto pela frente, de ponta a ponta. Fica feio, mas dá para seguir cada fio com o olho.
 
 A ligação é a mesma nos dois modos: o que você liga no 3D aparece no desenho 2D, e o contrário também. As botoeiras B1 e B2 só se ligam no 2D.
@@ -699,6 +703,10 @@ Os dois grupos do SM 1221 (4 entradas por comum) estão como no manual do S7-120
 A aparência do S7-1200 no 3D (cinza-azulado, marca em verde-azulado, bornes pretos) e a do editor Ladder seguem as fotos de referência do equipamento e do TIA Portal, mas são desenhos feitos por código. A fonte **PM 1207** (24 V DC, 2,5 A) e o disjuntor Q1 estão com as medidas reais; os impressos da PM 1207 são aproximados.
 O programa **não** é o TIA Portal: os temporizadores e contadores usam nomes curtos (T1, C1) no lugar dos blocos IEC com DB,
 não há blocos de função nem tabela de variáveis, e o RUN/STOP é um botão no editor. O 3D é modelado por código, sem os arquivos CAD dos fabricantes.
+
+![O motorredutor da esteira](guia/3d-motorredutor.jpg)
+
+**Motorredutor e laboratório:** o motor da esteira é o de indução do desenho do Samuel, em escala de carcaça 56, num redutor de rosca sem-fim genérico (redução 1:30). A bancada de eletrônica, o armário e o quadro de ferramentas são só cenário.
 
 **Não está simulado:** PROFINET, entradas analógicas da CPU, IO-Link, temporização interna dos sensores, interferência entre sensores vizinhos, tempo de resposta,
 sensores de 2 fios e de corrente alternada, modos de potência do E3X-HD e as funções do menu MODE.

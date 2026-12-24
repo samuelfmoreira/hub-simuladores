@@ -3,8 +3,8 @@
   "nome": "Sensor ultrassônico VEGA",
   "fabricante": "Didático · VEGASON 61",
   "tipo": "Transmissor de nível 4–20 mA",
-  "versao": "1.4.0.1",
-  "descricao": "Tanque com transmissor ultrassônico de nível: tempo de voo, zona morta, eco falso, temperatura, espuma e perda de eco, em 3D. O CLP recebe o nível como entrada analógica (contagem de 15 bits), faz a escala e os alarmes. O painel com sinaleiros comandados pelo CLP é opcional. Cada aluno entra na sua sessão, com o seu CLP. Realidade virtual no celular (óculos tipo VR Box) pelo QR Code: anda pelo galpão, abre as válvulas, usa o módulo do transmissor e solta o cabo do laço pelo olhar.",
+  "versao": "1.6.0",
+  "descricao": "Tanque com transmissor ultrassônico de nível: tempo de voo, zona morta, eco falso, temperatura, espuma e perda de eco, em 3D. O CLP recebe o nível como entrada analógica (contagem de 15 bits), faz a escala e os alarmes. O painel com sinaleiros comandados pelo CLP é opcional. Cada aluno entra na sua sessão, com o seu CLP. Realidade virtual no celular (óculos tipo VR Box) pelo QR Code: anda pelo galpão, abre as válvulas, usa o módulo do transmissor e solta o cabo do laço pelo olhar. Traz também um S7-1200 virtual com Ladder, para treinar sem CLP externo: o aluno passa os cabos num quadro elétrico em 3D ou 2D, mede com o multímetro e programa ali mesmo.",
   "protocolos": [
     "Modbus TCP"
   ],
@@ -22,7 +22,11 @@
   "rede": {
     "precisaIp": false,
     "portas": [
-      { "proto": "tcp", "porta": 8320, "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)" }
+      {
+        "proto": "tcp",
+        "porta": 8320,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
+      }
     ]
   },
   "variaveis": {},

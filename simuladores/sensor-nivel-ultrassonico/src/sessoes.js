@@ -18,6 +18,8 @@ const { Nucleo, PARAMETROS } = require('./nucleo');
 const TG = require('./tags');
 const { ClienteModbus } = require('./modbus/cliente');
 const { criarClpDemo } = require('./modbus/clp-demo');
+const { ClpVirtual } = require('./clpv');
+const DEF_CLPV = require('./clpv-def');
 
 const REDE = { leituraMs: 250, escritaMs: 200, sincMs: 1000, fatorLento: 3, rtLento: 200, rtNormal: 120, reconexaoMs: 5000 };
 const ALVO_PADRAO = { host: '192.168.100.10', port: 502, unitId: 1 };     // IP pré-definido pedido pelo Samuel (o aluno troca na aba CLP)
@@ -47,7 +49,8 @@ function traduzir(e, alvo) {
 }
 
 class Sessao {
-  constructor(gerente, { id, nome, alvo, par, ultimoUso, retorno, vrInterage }) {
+  constructor(gerente, { id, nome, alvo, par, ultimoUso, retorno, vrInterage, clpv }) {
+    this._clpv = null; this._clpvSalvo = clpv || null;       // S7-1200 virtual: só existe depois que o aluno abre o painel dele
     this.g = gerente; this.id = id; this.nome = nome;
     this.vrInterage = vrInterage !== false;                  // realidade virtual: o óculos desta sessão pode mexer (válvulas, módulo, cabo); a caixa na janela do QR Code desliga
     this.alvo = Object.assign({}, ALVO_PADRAO, alvo);       // o CLP do aluno (fica gravado)
@@ -63,6 +66,22 @@ class Sessao {
   }
   log(msg) { this.mensagens.push({ h: hora(), msg }); if (this.mensagens.length > 30) this.mensagens.shift(); this.g.log(`[${this.nome}] ${msg}`); }
   tocar() { this.ultimoUso = Date.now(); }
+
+  // ---------------------------------------------------------------- S7-1200 virtual · Ladder: treino sem CLP externo (src/clpv/)
+  get clpv() { return this._clpv || (this._clpv = new ClpVirtual(DEF_CLPV, this._clpvSalvo, () => this.g.gravar())); }
+  passo(dt) {
+    this.nucleo.passo(dt); const c = this._clpv; if (!c) return;
+    const m = this.nucleo.m; c.passo(dt, { tx: { 'LT-01': m.mA }, contatos: {}, proc: { pct: m.pct, mA: m.mA, status: { ok: 'medindo', falha: 'em falha', desligado: 'sem alimentação', aguardando: 'procurando o eco', falso: 'eco falso', multiplo: 'eco múltiplo' }[m.status] || m.status } });
+    if (!c.ativo) return;
+    const s = c.saidas, q = s.cargas;
+    if (s.on) this.nucleo.aplicarSaidasDoClp({ LALL_01: !!q.H1, LAL_01: !!q.H2, LAH_01: !!q.H3, LAHH_01: !!q.H4, Falha_LT01: !!q.H5, Nivel_Pct: Math.max(-999, Math.min(999, s.num('MD24'))) });
+    else this.nucleo.semRetorno();                           // CPU sem alimentação: sinaleiros e IHM apagados
+  }
+  async comandoClpv(v) {
+    if (v) { await this.desconectar(true); if (!this.retorno) this.retorno = true; this.clpv.ativo = true; this.log('S7-1200 virtual (Ladder) no comando: a comunicação Modbus TCP ficou desligada'); }
+    else { this.nucleo.semRetorno(); this.log('S7-1200 virtual fora do comando'); }
+    this.g.gravar();
+  }
   get ativa() { return this.telas > 0 || this.rede.desejado || Date.now() - this.ultimoUso < 5 * 60000; }
 
   // ---------------------------------------------------------------- conexão
@@ -107,6 +126,7 @@ class Sessao {
     if (estava && !silencioso) this.log('desconectado do CLP');
   }
   async _abrir() {
+    if (this._clpv && this._clpv.ativo) { this._clpv.ativo = false; this.nucleo.semRetorno(); this.log('o CLP da rede assumiu: o S7-1200 virtual só observa'); }
     if (this.rede.tentando || !this.conexao) return;
     const alvo = this.conexao;
     this.rede.tentando = true; this.t.tentativa = Date.now();
@@ -185,7 +205,7 @@ class Sessao {
       enviado: this.enviado,
     });
   }
-  retrato() { return Object.assign(this.nucleo.retrato(), { id: this.id, nome: this.nome, rede: this.estadoRede(), mensagens: this.mensagens.slice(-12), vrInterage: this.vrInterage }); }
+  retrato() { return Object.assign(this.nucleo.retrato(), { id: this.id, nome: this.nome, rede: this.estadoRede(), mensagens: this.mensagens.slice(-12), vrInterage: this.vrInterage, clpv: !!(this._clpv && this._clpv.ativo) }); }
 
   // ---------------------------------------------------------------- comandos que chegam do ÓCULOS (realidade virtual)
   // Rota própria (/api/vr/comando), LISTA FECHADA: só o que a pessoa faria em pé diante do tanque. Tudo o mais é recusado.
@@ -227,7 +247,7 @@ class Sessao {
     } catch (e) { return { ok: false, erro: e.message }; }
     return this.nucleo.comando(c);
   }
-  paraGravar() { return { id: this.id, nome: this.nome, alvo: this.alvo, retorno: this.retorno, vrInterage: this.vrInterage, par: this.nucleo.paraGravar(), ultimoUso: this.ultimoUso }; }
+  paraGravar() { return { id: this.id, nome: this.nome, alvo: this.alvo, retorno: this.retorno, vrInterage: this.vrInterage, par: this.nucleo.paraGravar(), ultimoUso: this.ultimoUso, clpv: this._clpv ? this._clpv.guardar() : this._clpvSalvo || undefined }; }
 }
 
 class Gerente {
@@ -288,7 +308,7 @@ class Gerente {
     return null;
   }
   lista() { return [...this.sessoes.values()].map((s) => ({ id: s.id, nome: s.nome, telas: s.telas, conectado: s.rede.conectado, demo: s.rede.demo, clp: s.rede.conectado ? s.rede.endpoint : '' })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })); }
-  passo(dt, passoFixo) { for (const s of this.sessoes.values()) if (s.ativa) for (let t = 0; t < dt; t += passoFixo) s.nucleo.passo(passoFixo); }
+  passo(dt, passoFixo) { for (const s of this.sessoes.values()) if (s.ativa) for (let t = 0; t < dt; t += passoFixo) s.passo(passoFixo); }
   tick(agora) { for (const s of this.sessoes.values()) s.tick(agora); }
   async encerrar() { for (const s of this.sessoes.values()) await s.desconectar(true); this.gravarAgora(); }
 }

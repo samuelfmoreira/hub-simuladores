@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { criarGalpao } from './galpao3d.js';
 import { MAPA as SEG7 } from './lcd.js';
 
 const L = 4.0;          // comprimento entre tambores (m) — igual ao servidor
@@ -40,6 +42,9 @@ const CALHA = {
   cy: CALHA_TOPO.y - Math.sin(ANG_CALHA) * COMP_CALHA / 2 + 0.011,
   meio: COMP_CALHA / 2,
 };
+const GAL = { x0: -7, x1: 13, z0: -7.6, z1: 7, h: 6.2 };      // o galpão (m)
+let G = null;                                                  // peças do galpão industrial (galpao3d.js)
+let pesNiv = [];                                               // sapatas e travessas: acompanham as pernas
 let snap = null;
 let tSnap = 0;
 
@@ -62,7 +67,7 @@ function rotulo(texto, { cor = '#1f2426', fundo = 'rgba(243,244,241,.92)', escal
     ctx.font = '600 40px "Barlow Condensed", sans-serif'; ctx.fillStyle = cor; ctx.textBaseline = 'middle';
     ctx.fillText(texto, pad, 34);
   });
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true, toneMapped: false }));
   sp.scale.set(w * escala, 64 * escala, 1);
   return sp;
 }
@@ -81,11 +86,14 @@ export function iniciarEsteira(container, vr = null) {
   renderer.shadowMap.enabled = !(vr && vr.leve);
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
   container.prepend(renderer.domElement);
 
   cena = new THREE.Scene();
-  cena.background = new THREE.Color('#b9beb6');
-  cena.fog = new THREE.Fog('#b9beb6', 12, 26);
+  cena.background = new THREE.Color('#c9d3da');
+  cena.fog = new THREE.Fog('#c9d3da', 26, 60);
+  G = criarGalpao(THREE, { mergeGeometries, aniso: vr ? 4 : 8, simples: !!vr });
+  cena.environment = G.ambiente(renderer);
 
   camera = new THREE.PerspectiveCamera(42, 1, 0.05, 100);
   camera.position.set(-0.4, 2.1, 3.6);
@@ -96,26 +104,15 @@ export function iniciarEsteira(container, vr = null) {
   controles.minDistance = 0.2; controles.maxDistance = 12;
   controles.enabled = !vr;
 
-  cena.add(new THREE.HemisphereLight('#f4f6f2', '#6f756c', 1.1));
-  const sol = new THREE.DirectionalLight('#ffffff', 2.0);
-  sol.position.set(3, 6, 4);
+  cena.add(new THREE.HemisphereLight('#f4f9ff', '#59636c', 0.55));
+  const sol = new THREE.DirectionalLight('#fffaf2', 2.5);
+  sol.position.set(5, 11, 6); sol.shadow.normalBias = 0.015; sol.shadow.bias = -0.0003;
   sol.castShadow = true;
   sol.shadow.mapSize.set(2048, 2048);
-  Object.assign(sol.shadow.camera, { left: -5, right: 7, top: 5, bottom: -5 });
+  Object.assign(sol.shadow.camera, { left: -8, right: 9, top: 8, bottom: -7, near: 1, far: 30 });
   cena.add(sol);
 
-  // piso de concreto com faixa de segurança
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), mat('#a3a79e', { r: 0.95 }));
-  piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; cena.add(piso);
-  const faixa = texturaCanvas(256, 32, (c, w, h) => {
-    for (let i = -2; i < 12; i++) { c.fillStyle = i % 2 ? '#1f2426' : '#e3b11a'; c.beginPath(); c.moveTo(i * 32, h); c.lineTo(i * 32 + 32, 0); c.lineTo(i * 32 + 64, 0); c.lineTo(i * 32 + 32, h); c.fill(); }
-  });
-  faixa.wrapS = THREE.RepeatWrapping; faixa.repeat.set(14, 1);
-  for (const z of [-1.25, 1.35]) {
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 0.08), new THREE.MeshStandardMaterial({ map: faixa, roughness: 0.9 }));
-    f.rotation.x = -Math.PI / 2; f.position.set(2, 0.002, z); cena.add(f);
-  }
-
+  construirGalpaoFixo();
   construirEsteira();
   if (!canvasIHM) { canvasIHM = document.createElement('canvas'); canvasIHM.width = 1280; canvasIHM.height = 800; }
   construirPainel();
@@ -144,7 +141,7 @@ function construirEsteira() {
   grupoEsteira = new THREE.Group();
   grupoEsteira.position.set(0, ALT, 0);
   cena.add(grupoEsteira);
-  const aluminio = mat('#c8ccce', { m: 0.6, r: 0.35 });
+  const aluminio = mat('#c3c9cd', { m: 0.85, r: 0.34 }), ranhura = mat('#23282c', { m: 0.3, r: 0.6 }), polim = mat('#17191b', { r: 0.6, m: 0 }), inoxG = mat('#dfe4e7', { m: 0.95, r: 0.2 });
 
   // textura da correia: borracha com nervuras transversais
   const desenharCorreia = (c, w, h) => {
@@ -171,18 +168,36 @@ function construirEsteira() {
   tamborCab = tamborCauda.clone(); tamborCab.position.x = L;
   grupoEsteira.add(tamborCauda, tamborCab);
 
-  // longarinas e guias laterais
+  // longarinas em perfil de alumínio com ranhuras, ponteiras pretas e guias laterais reguláveis (tubo inox em suportes)
+  const estr = new THREE.Group(); grupoEsteira.add(estr);
   for (const s of [-1, 1]) {
-    const lg = new THREE.Mesh(new THREE.BoxGeometry(L + 0.28, 0.16, 0.035), aluminio);
-    lg.position.set(L / 2, -0.07, s * (W / 2 + 0.06)); lg.castShadow = true; grupoEsteira.add(lg);
-    const guia = new THREE.Mesh(new THREE.BoxGeometry(L - 0.1, 0.05, 0.015), mat('#e3b11a', { r: 0.5 }));
-    guia.position.set(L / 2, 0.06, s * (W / 2 + 0.045)); grupoEsteira.add(guia);
+    const zl = s * (W / 2 + 0.06), por = (g, m, x, y, z, sombra = true) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = sombra; o.receiveShadow = true; estr.add(o); return o; };
+    por(new THREE.BoxGeometry(L + 0.24, 0.16, 0.035), aluminio, L / 2, -0.07, zl);
+    for (const y of [-0.03, -0.11]) { por(new THREE.BoxGeometry(L + 0.24, 0.011, 0.002), ranhura, L / 2, y, zl + s * 0.0178, false); por(new THREE.BoxGeometry(L + 0.24, 0.0025, 0.004), aluminio, L / 2, y + 0.0085, zl + s * 0.018, false); por(new THREE.BoxGeometry(L + 0.24, 0.0025, 0.004), aluminio, L / 2, y - 0.0085, zl + s * 0.018, false); }
+    for (const x of [-0.128, L + 0.128]) por(new THREE.BoxGeometry(0.018, 0.166, 0.04), polim, x, -0.07, zl);
+    for (const y of [0.05, 0.085]) { const tb = por(new THREE.CylinderGeometry(0.0075, 0.0075, L - 0.1, 12), inoxG, L / 2, y, s * (W / 2 + 0.028)); tb.rotation.z = Math.PI / 2; }
+    for (let x = 0.3; x < L; x += 0.68) {                                   // suportes das guias, com manípulo
+      por(new THREE.BoxGeometry(0.028, 0.115, 0.006), aluminio, x, 0.045, s * (W / 2 + 0.052)); const pr = por(new THREE.CylinderGeometry(0.011, 0.011, 0.02, 12), polim, x, 0.03, s * (W / 2 + 0.063)); pr.rotation.x = Math.PI / 2;
+      for (const y of [0.05, 0.085]) por(new THREE.BoxGeometry(0.02, 0.02, 0.022), polim, x, y, s * (W / 2 + 0.034), false);
+    }
+    for (const x of [0, L]) { const mc = por(new THREE.CylinderGeometry(0.044, 0.044, 0.02, 24), polim, x, -R_TAMBOR, zl + s * 0.026); mc.rotation.x = Math.PI / 2; for (const k of [0, 1, 2, 3]) { const a = k * Math.PI / 2 + Math.PI / 4; const pf = por(new THREE.CylinderGeometry(0.005, 0.005, 0.006, 6), inoxG, x + Math.cos(a) * 0.034, -R_TAMBOR + Math.sin(a) * 0.034, zl + s * 0.038, false); pf.rotation.x = Math.PI / 2; } }   // mancais dos tambores
   }
+  // mesa de deslizamento sob a correia e canaleta dos cabos dos sensores na longarina de trás
+  { const mesaD = new THREE.Mesh(new THREE.BoxGeometry(L - 0.2, 0.012, W), mat('#8d969c', { m: 0.7, r: 0.4 })); mesaD.position.set(L / 2, -0.012, 0); estr.add(mesaD);
+    const cn = new THREE.Mesh(new THREE.BoxGeometry(L - 0.3, 0.04, 0.03), mat('#5c666e', { m: 0, r: 0.6 })); cn.position.set(L / 2, -0.13, -(W / 2 + 0.094)); cn.castShadow = true; estr.add(cn); }
 
   // conjunto motorredutor na cabeceira (lado +z)
   const zM = W / 2 + 0.08;
-  const redutor = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.16), mat('#5c666d', { m: 0.3 }));
-  redutor.position.set(L, -R_TAMBOR, zM + 0.08); redutor.castShadow = true; grupoEsteira.add(redutor);
+  // redutor: carcaça fundida com cantos arredondados, nervuras, flange do motor, bujões e visor de óleo
+  const ferro = mat('#1f5a99', { m: 0.25, r: 0.42 }), red = new THREE.Group(); red.position.set(L, -R_TAMBOR, zM + 0.08);
+  { const q = new THREE.Shape(), a = 0.1, b = 0.11, r = 0.035; q.moveTo(-a + r, -b); q.lineTo(a - r, -b); q.quadraticCurveTo(a, -b, a, -b + r); q.lineTo(a, b - r); q.quadraticCurveTo(a, b, a - r, b); q.lineTo(-a + r, b); q.quadraticCurveTo(-a, b, -a, b - r); q.lineTo(-a, -b + r); q.quadraticCurveTo(-a, -b, -a + r, -b);
+    const c = new THREE.Mesh(new THREE.ExtrudeGeometry(q, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 2 }), ferro); c.position.z = -0.066; red.add(c);
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.018, 36), ferro); fl.rotation.x = Math.PI / 2; fl.position.z = 0.071; red.add(fl);
+    const fe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.018, 32), ferro); fe.rotation.x = Math.PI / 2; fe.position.z = -0.071; red.add(fe);
+    for (let k = 0; k < 8; k++) { const an = (k + 0.5) / 8 * Math.PI * 2, pf = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.01, 6), inoxG); pf.rotation.x = Math.PI / 2; pf.position.set(Math.cos(an) * 0.086, Math.sin(an) * 0.086, 0.064 + 0.018); red.add(pf); }
+    for (let k = 0; k < 5; k++) for (const s of [-1, 1]) { const nv = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.17, 0.007), ferro); nv.position.set(s * 0.11, 0, -0.045 + k * 0.021); red.add(nv); }
+    const bj = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.018, 6), inoxG); bj.position.set(0, 0.124, 0); red.add(bj); const vo = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.006, 20), mat('#c9a63a', { r: 0.15, m: 0 })); vo.rotation.z = Math.PI / 2; vo.position.set(0.12, -0.03, 0.03); red.add(vo);
+    G.fundir(red, { sombra: true }); grupoEsteira.add(red); }
   // mesa do motor: chapa sob os pés, dois braços de tubo e mãos-francesas, presos a uma chapa aparafusada na longarina (acompanha a inclinação)
   const acoPreto = mat('#3b4146', { m: 0.45, r: 0.5 });
   const yPes = -R_TAMBOR - 0.1;                                              // os pés do motor ficam 100 mm abaixo do eixo
@@ -203,14 +218,14 @@ function construirEsteira() {
 
   // sensores fotoelétricos S1 (entrada) e S2 (saída)
   const criarSensor = (x, nome) => {
-    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.04), mat('#2f3335'));
-    corpo.position.set(x, 0.1, -(W / 2 + 0.1)); grupoEsteira.add(corpo);
-    const haste = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.12, 0.02), aluminio);
-    haste.position.set(x, 0.02, -(W / 2 + 0.1)); grupoEsteira.add(haste);
-    const refl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.01), mat('#c62828', { r: 0.3 }));
-    refl.position.set(x, 0.1, W / 2 + 0.09); grupoEsteira.add(refl);
+    const zs = -(W / 2 + 0.1), poe = (g, m, x2, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x2, y, z); o.castShadow = true; estr.add(o); return o; };
+    poe(new THREE.BoxGeometry(0.026, 0.07, 0.036), mat('#1c4f8f', { r: 0.4, m: 0 }), x, 0.1, zs); poe(new THREE.BoxGeometry(0.0262, 0.012, 0.0362), mat('#f0b400', { r: 0.4, m: 0 }), x, 0.128, zs);          // corpo do sensor, com a faixa do fabricante
+    poe(new THREE.BoxGeometry(0.018, 0.05, 0.002), mat('#4a0d0d', { r: 0.1, m: 0 }), x, 0.095, zs + 0.019);                                             // lente
+    poe(new THREE.BoxGeometry(0.036, 0.2, 0.004), inoxG, x, 0.03, zs - 0.021); poe(new THREE.BoxGeometry(0.036, 0.004, 0.03), inoxG, x, 0.055, zs - 0.007);   // suporte em L
+    const cabo = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(x, 0.068, zs - 0.004), new THREE.Vector3(x + 0.01, 0.02, zs - 0.01), new THREE.Vector3(x + 0.03, -0.06, zs + 0.004), new THREE.Vector3(x + 0.03, -0.115, zs + 0.006)]), 16, 0.0035, 8), polim); estr.add(cabo);
+    const refl = poe(new THREE.BoxGeometry(0.05, 0.05, 0.008), mat('#d7382c', { r: 0.18, m: 0.1 }), x, 0.1, W / 2 + 0.09); void refl; poe(new THREE.BoxGeometry(0.058, 0.2, 0.004), inoxG, x, 0.03, W / 2 + 0.096);
     const led = new THREE.Mesh(new THREE.SphereGeometry(0.009), new THREE.MeshBasicMaterial({ color: '#333' }));
-    led.position.set(x, 0.14, -(W / 2 + 0.1)); grupoEsteira.add(led);
+    led.position.set(x, 0.139, -(W / 2 + 0.1)); grupoEsteira.add(led);
     const fx = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, W + 0.18, 6), new THREE.MeshBasicMaterial({ color: '#ff3030', transparent: true, opacity: 0.55 }));
     fx.rotation.x = Math.PI / 2; fx.position.set(x, 0.1, 0); grupoEsteira.add(fx);
     const r = rotulo(nome); r.position.set(x, 0.3, -(W / 2 + 0.1)); grupoEsteira.add(r);
@@ -219,8 +234,10 @@ function construirEsteira() {
   ({ led: ledS1, fx: feixe1 } = criarSensor(0.55, 'S1 → DI5'));
   ({ led: ledS2, fx: feixe2 } = criarSensor(3.55, 'S2 → DI6'));
 
+  G.fundir(estr, { sombra: true });
+
   // calha de descarga e caçamba
-  const chapaCalha = mat('#9aa0a3', { m: 0.5, r: 0.4 });
+  const chapaCalha = mat('#d5dadd', { m: 0.95, r: 0.28 });
   const calha = new THREE.Group();
   calha.add(new THREE.Mesh(new THREE.BoxGeometry(COMP_CALHA, 0.02, W), chapaCalha));
   for (const s of [-1, 1]) {                                             // abas laterais
@@ -237,12 +254,14 @@ function construirEsteira() {
     pe.position.set(xPe, yPe / 2, s * (W / 2 - 0.03)); pe.castShadow = true; cena.add(pe);
   }
   const cacamba = new THREE.Group();
-  const chapa = mat('#3f6fb3', { r: 0.5 });
+  const chapa = mat('#1f5fb0', { r: 0.45, m: 0 });
   const fundo = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.9), chapa); fundo.position.y = 0.02; cacamba.add(fundo);
   for (const [dx, dz, sx, sz] of [[0.45, 0, 0.03, 0.9], [-0.45, 0, 0.03, 0.9], [0, 0.45, 0.9, 0.03], [0, -0.45, 0.9, 0.03]]) {
     const p = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.25, sz), chapa); p.position.set(dx, 0.125, dz); p.castShadow = true; cacamba.add(p);
   }
-  cacamba.position.set(X_CACAMBA, 0, 0); cena.add(cacamba);
+  for (const [dx, dz, sx, sz] of [[0.46, 0, 0.05, 0.97], [-0.46, 0, 0.05, 0.97], [0, 0.46, 0.97, 0.05], [0, -0.46, 0.97, 0.05]]) { const bd = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.03, sz), chapa); bd.position.set(dx, 0.252, dz); bd.castShadow = true; cacamba.add(bd); }   // aba reforçada
+  for (let k = -3; k <= 3; k++) for (const s of [-1, 1]) { const n1 = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.2, 0.02), chapa); n1.position.set(k * 0.13, 0.13, s * 0.472); cacamba.add(n1); const n2 = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.2, 0.018), chapa); n2.position.set(s * 0.472, 0.13, k * 0.13); cacamba.add(n2); }   // nervuras
+  G.fundir(cacamba, { sombra: true }); cacamba.position.set(X_CACAMBA, 0, 0); cena.add(cacamba);
 
   // objeto preso (aparece quando a esteira é travada)
   objPreso = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, W + 0.1), mat('#8a5a2b'));
@@ -250,8 +269,14 @@ function construirEsteira() {
 
   // pernas (fora do grupo para acompanharem a inclinação até o piso)
   for (const x of [0.25, L / 2, L - 0.25]) for (const z of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1, 0.045), aluminio);
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1, 0.06), aluminio); const rns = new THREE.Group();
+    for (const [w, d, dx, dz] of [[0.012, 0.0015, 0, 0.0305], [0.012, 0.0015, 0, -0.0305], [0.0015, 0.012, 0.0305, 0], [0.0015, 0.012, -0.0305, 0]]) { const rn = new THREE.Mesh(new THREE.BoxGeometry(w, 1, d), ranhura); rn.position.set(dx, 0, dz); rns.add(rn); }
+    G.fundir(rns); p.add(rns);
     p.castShadow = true; p.userData = { x, z: z * (W / 2 + 0.06) }; cena.add(p); pernas.push(p);
+  }
+  for (const x of [0.25, L / 2, L - 0.25]) {                                 // sapatas niveladoras e travessas entre as pernas
+    for (const z of [-1, 1]) { const sp = new THREE.Group(); const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.016, 24), polim); b1.position.y = 0.008; const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 10), inoxG); b2.position.y = 0.035; sp.add(b1, b2); sp.position.z = z * (W / 2 + 0.06); sp.userData.x = x; cena.add(sp); pesNiv.push(sp); }
+    const tv = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, W + 0.06), aluminio); tv.position.y = 0.24; tv.castShadow = true; tv.userData.x = x; cena.add(tv); pesNiv.push(tv);
   }
   ajustarPernas(0);
 
@@ -264,16 +289,17 @@ function ajustarPernas(incl) {
   for (const p of pernas) {
     const x = p.userData.x;
     const yTopo = ALT - 0.15 + x * Math.sin(th);
-    p.scale.y = Math.max(0.1, yTopo);
-    p.position.set(x * Math.cos(th), yTopo / 2, p.userData.z);
+    p.scale.y = Math.max(0.1, yTopo - 0.05);
+    p.position.set(x * Math.cos(th), 0.05 + (yTopo - 0.05) / 2, p.userData.z);
   }
+  for (const o of pesNiv) o.position.x = o.userData.x * Math.cos(th);
   if (motorGrupo && incl !== inclCabo) refazerCabo(incl);
 }
 
 function construirPainel() {
   // painel elétrico RAL 7035 (piso) com a IHM 10" na porta e a torre de sinalização
   const g = new THREE.Group();
-  const chapa = mat('#cdd0c9', { r: 0.55 });
+  const chapa = mat('#d3d7d8', { r: 0.42, m: 0.15 });
   const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.8, 0.4), chapa);
   corpo.position.y = 1.0; corpo.castShadow = true; corpo.receiveShadow = true; g.add(corpo);
   const base = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.1, 0.42), mat('#4a5054')); base.position.y = 0.05; g.add(base);
@@ -284,6 +310,11 @@ function construirPainel() {
     const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.004), friso); f.position.set(x, y, zP); g.add(f);
   }
   for (const y of [0.4, 1.6]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 12), mat('#8d9295', { m: 0.6 })); d.position.set(-0.39, y, zP); g.add(d); }
+  const fixoP = new THREE.Group(), grelha = mat('#3c454c', { r: 0.6, m: 0 }), aleta = mat('#59646c', { r: 0.5, m: 0 });
+  const tetoP = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.025, 0.44), chapa); tetoP.position.y = 1.912; tetoP.castShadow = true; fixoP.add(tetoP);
+  const faixaP = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.028, 0.003), mat('#17457f', { r: 0.4 })); faixaP.position.set(0, 1.735, zP + 0.001); fixoP.add(faixaP);
+  for (const y of [0.32]) { const vt = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.012), grelha); vt.position.set(0.18, y + 0.02, zP + 0.004); fixoP.add(vt); for (let k = 0; k < 8; k++) { const al = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.008, 0.012), aleta); al.position.set(0.18, y - 0.055 + k * 0.021, zP + 0.012); al.rotation.x = 0.5; fixoP.add(al); } }   // grelha com filtro
+  { const du = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.52, 0.12), mat('#b4babe', { m: 0.85, r: 0.42 })); du.position.set(-0.2, 1.925 + 0.76, -0.08); du.castShadow = true; fixoP.add(du); } G.fundir(fixoP, { sombra: true }); g.add(fixoP);                                                                                      // duto de cabos que sobe até a eletrocalha
   const puxador = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.03), mat('#2f3335', { r: 0.4 })); puxador.position.set(0.33, 1.05, zP + 0.015); g.add(puxador);
 
   const plaqueta = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.045), new THREE.MeshBasicMaterial({ map: texturaCanvas(256, 72, (c) => {
@@ -540,7 +571,7 @@ function passo(dt) {
     const q = caindo[i]; q.t += dt;
     if (passoQueda(q)) caindo.splice(i, 1);
   }
-  if (predio) predio.visible = !!vrOp || !!esp;                // o galpão fechado só existe para quem está dentro (óculos ou espelho)
+  if (predio) { const p = esp ? esp.p : camera.position; predio.visible = !!vrOp || (p.x > GAL.x0 && p.x < GAL.x1 && p.z > GAL.z0 && p.z < GAL.z1 && p.y < GAL.h); }   // paredes da frente, laterais e teto só para quem está dentro
 }
 
 function animar(dtFixo) {
@@ -672,43 +703,37 @@ function desenharHMIRemota(h, apertadas) {
 }
 
 // ------------------------------------------------------------------
-//  Galpão fechado: só aparece para quem está dentro (óculos ou espelho). A tela do PC continua com a vista aberta de sempre.
+//  Galpão industrial: o fundo (piso, parede, estoque, cerca, eletrocalha) aparece sempre; laterais, frente e teto só para quem está dentro.
 // ------------------------------------------------------------------
+function construirGalpaoFixo() {
+  const f = new THREE.Group(), { x0, x1, z0, z1, h } = GAL, por = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; f.add(o); return o; };
+  f.add(G.piso(x0, x1, z0, z1, '#626d76'));
+  f.add(G.pintura(-1.7, 7.3, -3.05, 1.55, 0x34475a, 0.0015, 0.36), G.moldura(-1.7, 7.3, -3.05, 1.55, 0.08, 'zebra', 0.0035));   // área da máquina
+  f.add(G.corredor(x0, x1, 2.5, 3.7)); f.add(G.corredor(x0, x1, -5.55, -4.45));                                                // corredores de pedestres, na frente e atrás
+  por(G.parede(x0, x1, h, { janela: { y0: 4.9, y1: 5.8 }, corBase: 0x4a545c }), 0, 0, z0);
+  por(G.tubovia(x0 + 0.4, x1 - 0.4, 4.2, 0, { calha: false }), 0, 0, z0);
+  for (const x of [x0 + 0.2, -1.5, 4.25, 8.6, x1 - 0.2]) por(G.coluna(h, { lado: 0.28 }), x, 0, z0 + 0.18);
+  por(G.portaPaletes(3, 2, { altNivel: 1.75 }), 4.15, 0, z0 + 0.5); por(G.portaPaletes(3, 2, { altNivel: 1.75, semente: 9 }), -6.4, 0, z0 + 0.5);   // estoque ao fundo
+  por(G.cerca(3.2), -1.7, 0, -3.15); por(G.cerca(4.2), 3.1, 0, -3.15);                                                          // cerca da célula, aberta atrás do painel
+  // eletrocalha suspensa: recebe os cabos do painel
+  const yc = 3.45, zc = -2.2; f.add(G.cx(x1 - x0 - 0.6, 0.008, 0.3, G.M.galv, 3, yc, zc)); for (const d of [-0.15, 0.15]) f.add(G.cx(x1 - x0 - 0.6, 0.09, 0.006, G.M.galv, 3, yc + 0.045, zc + d));
+  [0x1b1d1f, 0x2b2f33, 0x1c5fae, 0x3a3f44].forEach((c, i) => f.add(G.cil(0.013, x1 - x0 - 0.7, G.std(c, { roughness: 0.8, metalness: 0 }), 3, yc + 0.02, zc - 0.08 + i * 0.045, 'x', 8)));
+  for (let x = x0 + 1; x < x1; x += 2.4) { for (const d of [-0.2, 0.2]) f.add(G.cil(0.006, h - yc, G.M.galv, x, yc + (h - yc) / 2, zc + d, 'y', 6)); f.add(G.cx(0.04, 0.04, 0.46, G.M.galv, x, yc - 0.025, zc)); }
+  por(G.placa('aviso', ['⚡ CUIDADO', 'PARTIDA AUTOMÁTICA'], 0.5, 0.3), 4.9, 1.45, -3.11); por(G.placa('obrig', ['USO OBRIGATÓRIO', 'ÓCULOS · BOTA'], 0.5, 0.3), -0.35, 1.45, -3.11);
+  por(G.placa('nome', ['LINHA 01', 'TRANSPORTADOR TC-01'], 2.4, 0.62), 2.95, 3.35, z0 + 0.01); por(G.extintor(), 2.3, 0, z0); por(G.portaSaida(), 3.35, 0, z0);
+  G.fundir(f); cena.add(f);
+}
 function construirPredio() {
-  const g = new THREE.Group(); g.visible = false; predio = g; cena.add(g);
-  const X0 = -5, X1 = 11, Z0 = -4.6, Z1 = 6.6, H = 5.2, CX = (X0 + X1) / 2, CZ = (Z0 + Z1) / 2;
-  const telha = texturaCanvas(64, 64, (c, w, h) => { const gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#c3c8c4'); gr.addColorStop(0.5, '#e4e7e3'); gr.addColorStop(1, '#c3c8c4'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
-  telha.wrapS = telha.wrapT = THREE.RepeatWrapping;
-  const bloco = texturaCanvas(128, 64, (c, w, h) => { c.fillStyle = '#b3b6ae'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9a9d95'; c.lineWidth = 2; for (const y of [0, 32]) { c.strokeRect(y ? -64 : 0, y, 128, 32); c.strokeRect(y ? 64 : 128, y, 128, 32); } });
-  bloco.wrapS = bloco.wrapT = THREE.RepeatWrapping;
-  const parede = (larg, x, z, ry) => {
-    const tb = bloco.clone(); tb.needsUpdate = true; tb.repeat.set(larg / 0.8, 1.4 / 0.4);
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(larg, 1.4), new THREE.MeshStandardMaterial({ map: tb, roughness: 0.95 })); b.position.set(x, 0.7, z); b.rotation.y = ry; g.add(b);
-    const tt = telha.clone(); tt.needsUpdate = true; tt.repeat.set(larg / 0.25, 1);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, H - 1.4), new THREE.MeshStandardMaterial({ map: tt, roughness: 0.7, metalness: 0.25 })); m.position.set(x, 1.4 + (H - 1.4) / 2, z); m.rotation.y = ry; g.add(m);
-  };
-  parede(X1 - X0, CX, Z0, 0); parede(X1 - X0, CX, Z1, Math.PI); parede(Z1 - Z0, X0, CZ, Math.PI / 2); parede(Z1 - Z0, X1, CZ, -Math.PI / 2);
-  const tc = telha.clone(); tc.needsUpdate = true; tc.repeat.set((X1 - X0) / 0.25, 1);
-  const teto = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: tc, roughness: 0.75, metalness: 0.2, side: THREE.DoubleSide })); teto.rotation.x = Math.PI / 2; teto.position.set(CX, H, CZ); g.add(teto);
-  const aco = mat('#6d7479', { m: 0.5, r: 0.5 });
-  for (const x of [X0 + 0.12, CX, X1 - 0.12]) for (const z of [Z0 + 0.12, Z1 - 0.12]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, H, 0.22), aco); p.position.set(x, H / 2, z); g.add(p); }
-  for (const x of [X0 + 0.12, CX, X1 - 0.12]) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, Z1 - Z0), aco); v.position.set(x, H - 0.19, CZ); g.add(v); }
-  for (let z = Z0 + 0.9; z < Z1; z += 1.6) { const t = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0, 0.08, 0.06), aco); t.position.set(CX, H - 0.05, z); g.add(t); }
-  // luminárias pendentes
-  const corpoL = mat('#2f3335', { r: 0.5 }), luz = new THREE.MeshBasicMaterial({ color: '#fff7e0' });
-  for (const x of [-1, 3, 7]) for (const z of [-1.8, 2.6]) {
-    const h1 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 6), corpoL); h1.position.set(x, H - 0.5, z); g.add(h1);
-    const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.24, 0.2, 20, 1, true), new THREE.MeshStandardMaterial({ color: '#3a3f42', side: THREE.DoubleSide, roughness: 0.5 })); c1.position.set(x, H - 1.05, z); g.add(c1);
-    const l1 = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20), luz); l1.rotation.x = Math.PI / 2; l1.position.set(x, H - 1.13, z); g.add(l1);
-  }
-  // portão de enrolar (parede do lado da alimentação) e porta de pedestres com a placa de saída (parede do fundo)
-  const tp = telha.clone(); tp.needsUpdate = true; tp.rotation = Math.PI / 2; tp.repeat.set(3.6 / 0.12, 1);
-  const portao = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshStandardMaterial({ map: tp, roughness: 0.6, metalness: 0.4, color: '#aeb4b6' })); portao.rotation.y = Math.PI / 2; portao.position.set(X0 + 0.02, 1.8, 3.2); g.add(portao);
-  for (const [w, h, y, z] of [[0.1, 3.7, 1.85, 1.35], [0.1, 3.7, 1.85, 5.05], [0.3, 0.3, 3.75, 3.2]]) { const q = new THREE.Mesh(new THREE.BoxGeometry(0.08, h, h > 1 ? w : 3.9), aco); q.position.set(X0 + 0.05, y, z); g.add(q); }
-  const porta = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.1, 0.05), mat('#56707f', { r: 0.6 })); porta.position.set(7.6, 1.05, Z0 + 0.03); g.add(porta);
-  const macaneta = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.05), mat('#c8ccce', { m: 0.7 })); macaneta.position.set(7.25, 1.05, Z0 + 0.08); g.add(macaneta);
-  const saida = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.18), new THREE.MeshBasicMaterial({ map: texturaCanvas(250, 90, (c) => { c.fillStyle = '#12803a'; c.fillRect(0, 0, 250, 90); c.fillStyle = '#fff'; c.font = 'bold 54px sans-serif'; c.textAlign = 'center'; c.fillText('SAÍDA', 125, 64); }) }));
-  saida.position.set(7.6, 2.36, Z0 + 0.03); g.add(saida);
+  const g = new THREE.Group(); predio = g; const { x0, x1, z0, z1, h } = GAL, L2 = z1 - z0, zm = (z0 + z1) / 2, por = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; };
+  const op = { janela: { y0: 4.9, y1: 5.8 }, corBase: 0x4a545c };
+  por(G.parede(-L2 / 2, L2 / 2, h, op), x0, 0, zm, Math.PI / 2); por(G.parede(-L2 / 2, L2 / 2, h, op), x1, 0, zm, -Math.PI / 2);
+  const PW = 4, PH = 4.2, xP = -3.2;
+  por(G.parede(-x1, -x0, h, { corBase: 0x4a545c, vaos: [{ x0: -xP - PW / 2, x1: -xP + PW / 2, h: PH }] }), 0, 0, z1, Math.PI);
+  const mPort = G.std(0xffffff, { roughness: 0.5, metalness: 0.4, map: G.tex(32, 64, (c, W2, H2) => { const q = c.createLinearGradient(0, 0, 0, H2); q.addColorStop(0, '#7d8890'); q.addColorStop(0.25, '#c3ccd2'); q.addColorStop(0.8, '#a6b0b7'); q.addColorStop(1, '#6f7a82'); c.fillStyle = q; c.fillRect(0, 0, W2, H2); }, { rep: [1, 36] }) });
+  g.add(G.cx(PW, PH, 0.04, mPort, xP, PH / 2, z1 + 0.05), G.cx(PW + 0.3, 0.34, 0.34, G.M.aco, xP, PH + 0.17, z1 - 0.1)); for (const k of [-1, 1]) g.add(G.cx(0.1, PH, 0.12, G.M.amarelo, xP + k * (PW / 2 + 0.05), PH / 2, z1 - 0.03));
+  for (const x of [x0 + 0.2, 4.25, 8.6, x1 - 0.2]) por(G.coluna(h, { lado: 0.28 }), x, 0, z1 - 0.18, Math.PI);
+  g.add(G.cobertura(x0, x1, z0, z1, h, { porticos: [x0 + 0.2, -1.5, 4.25, 8.6, x1 - 0.2], luzes: [-4.6, 0.4, 5.6, 10.6].flatMap((x) => [[x, -4.6], [x, -0.6], [x, 3.4]]), yLuz: h - 0.8 }));
+  G.fundir(g); cena.add(g);
 }
 
 // ------------------------------------------------------------------

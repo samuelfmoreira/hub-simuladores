@@ -1,6 +1,6 @@
 {
   "name": "simulador-incendio-modbus",
-  "version": "2.1.1.1",
+  "version": "2.2.1",
   "description": "Sistema de Incêndio — cliente Modbus TCP com fila priorizada, soft-starters WEG SSW-05 Plus, pressostatos KP, casa de bombas em 3D e realidade virtual no celular",
   "main": "server.js",
   "scripts": {

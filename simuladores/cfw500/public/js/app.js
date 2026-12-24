@@ -2,10 +2,16 @@
 //  Interface web do simulador CFW500 (cliente Socket.IO)
 // =====================================================================
 import { Display7 } from './lcd.js';
-import { iniciarEsteira, atualizarEsteira, registrarIHM3D, focarIHM, atualizarTexturaIHM, projetarIHM, posicionarCamera, cenaVR } from './esteira3d.js';
+import { ligarModelo } from './modelo3d.js';
 import { ligarVR } from './tela-vr.js';
 import { IHMTela } from './ihm.js';
 import { Grafico } from './grafico.js';
+
+// cenário 3D escolhido pelo aluno: realista ou tradicional (os dois recebem o mesmo estado do processo)
+const MODELO = ligarModelo('cfw500rede');
+const Cena = await import(MODELO === 'tradicional' ? './esteira3d-tradicional.js' : './esteira3d.js');
+const { iniciarEsteira, atualizarEsteira, registrarIHM3D, focarIHM, atualizarTexturaIHM, projetarIHM, posicionarCamera } = Cena;
+const cenaVR = Cena.cenaVR || { espelho() {}, motorAberto() {} };   // o tradicional não tem realidade virtual
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

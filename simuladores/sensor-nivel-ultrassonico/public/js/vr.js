@@ -228,7 +228,7 @@ function estadoVisual() {
   const m = R.med;
   return { nivel: vis.nivel, vazao: R.proc.vazao, espuma: R.proc.espuma, obstaculo: R.proc.obstaculo, sel: m.sel, ecoFalso: m.ecoFalso,
     D: m.D, L: m.L, pct: m.pct, erro: m.erro, ligado: m.status !== 'desligado', valido: m.status !== 'falha' && m.status !== 'desligado',
-    clp: R.rede.conectado ? R.clp : null, retorno: R.rede.retorno, mA: m.mA, bruto: m.bruto, tela: modulo.tela(), curva: R.curva, falsos: R.falsos };
+    clp: R.rede.conectado || R.clpv ? R.clp : null, retorno: R.rede.retorno, mA: m.mA, bruto: m.bruto, tela: modulo.tela(), curva: R.curva, falsos: R.falsos };
 }
 const ECO = { ok: ['ECO VÁLIDO', '#1c8a3a'], falso: ['ECO FALSO', '#c8281e'], multiplo: ['2º ECO', '#c8281e'], falha: ['SEM ECO (E013)', '#c8281e'], desligado: ['SEM ALIMENTAÇÃO', '#c8281e'] };
 const vazTxt = (v) => (v > 0 ? 'enchendo (entrada aberta)' : v < 0 ? 'esvaziando (saída aberta)' : 'parado (válvulas fechadas)');
@@ -236,7 +236,7 @@ function atualizaPainel(t) {
   if (t - tPainel < 180 || !R) return; tPainel = t;
   const semLig = performance.now() - tUltR > 2500, e = R, m = e.med;
   const estado = semLig ? ['SEM LIGAÇÃO', '#c8281e'] : ECO[m.status] || [String(m.status).toUpperCase(), '#55606b'];
-  const clp = e.rede.conectado ? (e.rede.demo ? 'CLP de demonstração' : 'CLP por Modbus TCP') : 'Sem CLP';
+  const clp = e.clpv ? 'S7-1200 virtual' : e.rede.conectado ? (e.rede.demo ? 'CLP de demonstração' : 'CLP por Modbus TCP') : 'Sem CLP';
   let msg = '', corMsg = '#ffd76a';
   if (performance.now() - tToast < 2600) { msg = toast; corMsg = '#9fd0ff'; }
   else if (semLig) { msg = 'O simulador parou de responder. Confira o Wi-Fi e o PC.'; corMsg = '#ff9d94'; }

@@ -7,6 +7,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sensor de temperatura PT100 TR66 · Forno H-101</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="clpv/clpv.css">
 <style>
   :root {
     --fundo: #0d1317; --painel: #151d23; --painel2: #1b252d; --borda: #2a3741;
@@ -20,6 +21,11 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .2px; }
   h2 { font-size: 11px; margin: 0 0 8px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--fraco); }
   .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* S7-1200 virtual aberto embaixo: a página ganha essa altura no fim, para dar para rolar até tudo */
+  .bt-clpv { background: #1d7a48; border: 1px solid #2a9a5e; color: #fff; border-radius: 8px; padding: 7px 12px; font-weight: 600; cursor: pointer; } .bt-clpv:hover { background: #23905a; }
+  body.clpv-aberto { padding-bottom: var(--clpv-h, 0px); } body.clpv-aberto header { position: static; }
+  body.clpv-aberto #cena3d:not(:fullscreen) { height: max(230px, calc(100vh - var(--clpv-h, 0px) - 128px)); }
 
   /* ---------- barra superior ---------- */
   header { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--borda); background: #10171c; position: sticky; top: 0; z-index: 5; }
@@ -220,6 +226,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
     <button data-fonte="clp">CLP real</button>
     <button data-fonte="demo">Ajuste rápido</button>
   </div>
+  <button id="btClpv" class="bt-clpv" title="Treino sem CLP externo: ligue os cabos no painel 3D e programe em Ladder aqui mesmo">S7-1200 virtual · Ladder</button>
   <span class="pilula"><i class="led" id="ledRede"></i><span id="txtRede">sem CLP</span></span>
   <span class="pilula num" title="Tempo de processo"><span id="txtTempo">00:00</span></span>
   <div class="seg" id="segAcel" title="Aceleração do tempo">
@@ -257,6 +264,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <div class="seg" id="segVista"><button data-vista="geral">Geral</button><button data-vista="forno">Forno</button><button data-vista="tr66">TR66</button><button data-vista="bomba">Bomba</button><button data-vista="valvulas">Válvulas</button><button data-vista="botoeira">Botoeira</button></div>
         <label><input type="checkbox" id="chkCorte"> Corte</label>
         <label><input type="checkbox" id="chkRotulos" checked> Rótulos</label>
+        <button id="btMedir" class="botao" aria-pressed="false" title="Abre o cabeçote do TR66 e mede direto nos bornes: tensão, corrente do laço e ohms do Pt100">Multímetro no TR66</button>
         <button class="botao" id="bTelaCheia" style="padding:5px 10px;font-size:13px">Tela cheia</button>
         <button id="btVR" class="botao bt-vr" title="Ver a planta em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real; de óculos dá para acionar a botoeira local e três componentes de campo (a caixa da janela desliga isso).">Realidade virtual</button>
         <button id="btEspelho" class="botao bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
@@ -503,7 +511,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <div class="bits" id="bitsCmd"></div>
         <div class="linha" style="margin-top:8px"><span>Abertura pedida TV-101</span><span class="num" id="cValv"></span></div>
         <div class="linha"><span>Setpoint informado</span><span class="num" id="cSP"></span></div>
-        <p class="nota">Sem comunicação por 3 ciclos seguidos, todos os comandos vão a zero (falha segura).</p>
+        <p class="nota" id="notaCmdClp">Sem comunicação por 3 ciclos seguidos, todos os comandos vão a zero (falha segura).</p>
       </div>
 
       <h2 style="margin-top:16px">Painel de campo — distúrbios</h2>
@@ -630,7 +638,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   </div>
 </div>
 
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }</script>
 <script src="desenho-tr66.js"></script>
 <script src="hart.js"></script>
 <script src="osciloscopio.js"></script>
@@ -639,5 +647,11 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <script type="module" src="processo3d.js"></script>
 <script type="module" src="instrumento3d.js"></script>
 <script type="module" src="vr-pc.js"></script>
+<script type="module">
+  import { ligarClpv } from './clpv/clpv.js';                      // S7-1200 virtual · Ladder (public/clpv/)
+  let aberta = false;
+  ligarClpv({ botao: document.getElementById('btClpv'), aoAltura: (h) => { if (h && !aberta) requestAnimationFrame(() => document.getElementById('cena3d').closest('.cartao').scrollIntoView({ block: 'start' })); else if (!h) window.scrollTo(0, 0); aberta = h > 0; },   // o forno fica à vista em cima, e o painel embaixo
+     externoLigado: () => typeof E !== 'undefined' && !!E && E.fonte === 'clp' && E.rede.conectado });
+</script>
 </body>
 </html>

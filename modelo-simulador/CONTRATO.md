@@ -125,6 +125,7 @@ Todo cartão tem o botão **Restaurar original**, que volta o simulador ao estad
 | 192.168.100.40 | Robô SCARA Omron i4L (robô em EtherNet/IP + processo em Modbus TCP na 502) |
 | — | Sistema de Incêndio + Soft SSW-05: cliente Modbus TCP, não ocupa IP (conecta no CLP) |
 | — | Bancada didática WEG CFW500 e Bancada didática Soft-Starter SSW05: sem CLP e sem rede, não ocupam IP |
+| — | Válvula de controle com posicionador: cliente Modbus TCP, não ocupa IP (conecta no CLP) |
 | — | Estação de bombeamento TQ-01: cliente OPC UA, não ocupa IP (conecta no CLP, porta 4840) |
 
 ## Publicar e atualizar
@@ -162,6 +163,7 @@ recusar o endereço de loopback, o CLP de teste volta para 127.0.0.1 numa porta 
 | Remoto TBEN-L | 8081 | — (CLP demo dentro do processo). **13081**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Bancada didática de eletropneumática | 3420 | **8420**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Unidade hidráulica com painel de comando | 3430 | 127.0.0.201 (CLP de demonstração; reserva 127.0.0.1:5503 a 5512). **8430**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
+| Válvula de controle com posicionador | 3440 | 127.0.0.77 (CLP de demonstração; reserva 127.0.0.1:15020). **8440**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Instrumentação 4–20 mA Smar | 3470 | 127.0.0.2 (CLP de teste interno; reserva 127.0.0.1:5020). **8470**: realidade virtual no celular (HTTPS, porta da tela + 5000) |
 | Robô industrial KUKA KR AGILUS | 3300 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .30; sem a rede virtual, 5020). **8300**: realidade virtual no celular (HTTPS, porta da tela + 5000, em todas as placas) |
 | Robô Yaskawa GP25 · solda MAG | 3310 | — (CLP virtual dentro do processo; Modbus próprio na 502 do IP .31; sem a rede virtual, 5020). **8310**: realidade virtual no celular (HTTPS, porta da tela + 5000, em todas as placas) |

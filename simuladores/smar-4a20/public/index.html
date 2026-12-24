@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Instrumentação analógica 4–20 mA · Smar · Processo 3D</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/clpv/clpv.css">
   <!-- Three.js local em public/vendor (funciona sem internet e sem npm install) -->
   <script type="importmap">
     { "imports": { "three": "/vendor/three/three.module.min.js", "three/addons/": "/vendor/three/addons/" } }
@@ -48,6 +49,7 @@
       <select id="selImagem" title="Qualidade da imagem 3D"><option value="auto">Imagem: automática</option><option value="alta">Imagem: alta</option><option value="leve">Imagem: leve</option></select>
       <button id="btAjuda" title="Primeiros passos e atalhos (tecla ?)">?</button>
       <button id="btPainel" title="Ocultar / mostrar o painel lateral (tecla P)">Ocultar ⇥</button>
+      <button id="btClpv" class="bt-clpv" title="Treino sem CLP externo: ligue os cabos no painel 3D e programe em Ladder aqui mesmo">S7-1200 virtual · Ladder</button>
       <button id="btVR" class="bt-vr" title="Ver o skid em realidade virtual: o celular lê um QR Code e vai para o óculos. Mostra tudo em tempo real; pelo olhar, a pessoa usa a chave magnética e o painel local.">Realidade virtual</button>
       <button id="btEspelho" class="bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
     </div>

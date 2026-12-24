@@ -19,6 +19,8 @@ function el(tag, attrs = {}, pai = null, txt = null) {
   return e;
 }
 
+import { caminho2d, capa2d, ilhos2d, anilha2d, ponta2d, fimPonta, tons } from './cabos2d.js';
+import { FACE, desenhaFrente } from './multimetro.js';
 export function nomeBorne(b, F, S) {
   const [d, t] = b.split(':');
   if (d === 'ps') return t === '+' ? 'Fonte +24 V' : 'Fonte 0 V';
@@ -59,6 +61,7 @@ export function criarLigacao(host, F, api) {
   canaleta(8, 6, 1184, 44); canaleta(8, 186, 1184, 44); canaleta(188, 50, 132, 136);
   el('rect', { x: 14, y: 116, width: 172, height: 10, fill: '#c9cdc9', stroke: '#9aa09c' }, gFundo); el('rect', { x: 322, y: 116, width: 868, height: 10, fill: '#c9cdc9', stroke: '#9aa09c' }, gFundo);
 
+  { const d = el('defs', {}, svg); d.innerHTML = '<linearGradient id="tampaPainel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8eae6"/><stop offset="1" stop-color="#cdd1cd"/></linearGradient><radialGradient id="aroInox" cx=".35" cy=".28" r=".95"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#b7bdc0"/><stop offset=".75" stop-color="#e3e6e7"/><stop offset="1" stop-color="#7d8386"/></radialGradient><radialGradient id="luzBotao" cx=".36" cy=".28" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".28" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient>'; }
   // ---------------------------------------------------------------- desenho dos dispositivos (refeito quando a bancada muda)
   function borne(id, x, y, rot, duto, cor = null) {
     pos[id] = { x, y, duto: duto === 'A' ? 't' : duto === 'B' ? 'm' : duto };
@@ -126,12 +129,12 @@ export function criarLigacao(host, F, api) {
       if (k[0] === 'I') { const i = 8 + +k[1]; ledDin(x, cima ? 107 : 133, 4, '#35d04a', (s) => s.clp.on && s.clp.I[i]); }
     }
     // ---- botoeiras
-    el('rect', { x: 20, y: 238, width: 200, height: 114, rx: 6, fill: '#dfe2de', stroke: '#8d9498', 'stroke-width': 1.5 }, gDisp);
+    el('rect', { x: 23, y: 242, width: 200, height: 112, rx: 6, fill: 'rgba(0,0,0,.25)' }, gDisp); el('rect', { x: 20, y: 238, width: 200, height: 114, rx: 6, fill: 'url(#tampaPainel)', stroke: '#8d9498', 'stroke-width': 1.5 }, gDisp); texto(120, 284, 'TAMPA DO', { 'font-size': 7, 'font-weight': 700, fill: '#5a6165' }); texto(120, 293, 'PAINEL', { 'font-size': 7, 'font-weight': 700, fill: '#5a6165' });
     for (const [b, x, cor, nome, t1, t2, tipo] of [['b1', 72, '#1f9d3a', 'B1 LIGA', '13', '14', 'NA'], ['b2', 168, '#c62828', 'B2 DESLIGA', '11', '12', 'NF']]) {
       borne(`${b}:${t1}`, x - 16, Y_B + 4, `${nome} borne ${t1}`, 'B'); borne(`${b}:${t2}`, x + 16, Y_B + 4, `${nome} borne ${t2}`, 'B');
       texto(x - 34, 256, t1, { 'font-size': 9.5 }); texto(x + 34, 256, t2, { 'font-size': 9.5 });
       const g = el('g', { class: 'clic botao3', 'data-botao': b }, gDisp);
-      el('circle', { cx: x, cy: 299, r: 25, fill: '#b9bec2', stroke: '#6b7378', 'stroke-width': 2 }, g); const tampa = el('circle', { cx: x, cy: 299, r: 18, fill: cor, stroke: '#00000055', 'stroke-width': 2 }, g); dinamicos[b] = tampa;
+      el('circle', { cx: x, cy: 299, r: 25, fill: 'url(#aroInox)', stroke: '#6b7378', 'stroke-width': 1.2 }, g); const tampa = el('circle', { cx: x, cy: 299, r: 18, fill: cor, stroke: '#00000055', 'stroke-width': 2 }, g); dinamicos[b] = tampa; el('circle', { cx: x, cy: 299, r: 18, fill: 'url(#luzBotao)', 'pointer-events': 'none' }, g); if (b === 'b1') el('rect', { x: x - 1.4, y: 291, width: 2.8, height: 16, fill: '#fff', opacity: 0.9 }, g); else el('circle', { cx: x, cy: 299, r: 6.5, fill: 'none', stroke: '#fff', 'stroke-width': 2.6, opacity: 0.9 }, g);
       el('rect', { x: x - 46, y: 330, width: 92, height: 17, rx: 2, fill: '#f4f4f0', stroke: '#8d9498' }, gDisp); texto(x, 342, `${nome} · ${tipo}`, { 'font-size': 9.5, 'font-weight': 700 });
     }
     // ---- cabos dos sensores
@@ -176,17 +179,16 @@ export function criarLigacao(host, F, api) {
     if (p.duto === q.duto) { const y = p.duto === 't' ? yt : ym; return [[p.x, p.y], [p.x, y], [q.x, y], [q.x, q.y]]; }
     return [[p.x, p.y], [p.x, ym], [xv, ym], [xv, yt], [q.x, yt], [q.x, q.y]];
   }
+  let conhec = null; const numeroDe = (a, b) => { for (const x of [a, b]) { const m = /^(clp|sm):I(\d)$/.exec(x); if (m) return `I${m[1] === 'sm' ? 8 : 0}.${m[2]}`; } return [a, b].includes('ps:+') ? '24V' : [a, b].includes('ps:-') ? '0V' : a.split(':')[1]; };
   function desenharFios() {
     gFios.innerHTML = '';
     S.fios.forEach(([a, b], i) => {
       const pts = caminho(a, b, i); if (!pts) return;
-      const d = 'M' + pts.map((p) => p.join(' ')).join(' L'), cor = corDoFio(a, b);
-      const g = el('g', { class: 'fio', 'data-a': a, 'data-b': b }, gFios);
-      el('path', { d, class: 'toque' }, g); el('path', { d, class: 'sombra' }, g);
-      el('path', { d, class: 'cobre', stroke: cor }, g);
-      if (cor === COR_FIO.branco) el('path', { d, class: 'contorno' }, g);
+      const d = caminho2d(pts, 8), cor = corDoFio(a, b), g = el('g', { class: 'fio', 'data-a': a, 'data-b': b }, gFios), c = `${a}>${b}`, nova = conhec && !conhec.has(c), A = pos[a], B = pos[b], n = numeroDe(a, b);
+      g.innerHTML = `<path class="toque" d="${d}"/>${capa2d(d, cor, nova ? 'nova' : '')}` + [A, B].map((q) => { const s = q.y > (q.duto === 't' ? 0 : 190) ? 1 : -1; return ilhos2d(q.x, q.y, s, cor) + (q.duto === 't' ? '' : anilha2d(q.x, q.y - s * 23, n)); }).join('');
       el('title', {}, g, `${nomeBorne(a, F, S)} → ${nomeBorne(b, F, S)}  (clique para tirar este fio)`);
     });
+    conhec = new Set(S.fios.map(([a, b]) => `${a}>${b}`));
   }
 
   // ---------------------------------------------------------------- interação
@@ -258,29 +260,19 @@ export function criarLigacao(host, F, api) {
   elGuia.addEventListener('click', (ev) => { if (ev.target.dataset.fim) { guia = null; mostrarGuia(); } });
 
   // ---------------------------------------------------------------- multímetro desenhado: aparelho que dá para arrastar e as duas pontas de prova nos bornes clicados
-  const mm = { x: 1118, y: 236, arr: null, lcd: null };
+  const mm = { x: 1046, y: 72, w: 140, arr: null, cv: null, ch: '' };
   function desenharMulti() {
-    gMed.replaceChildren(); mm.lcd = null; if (!multi) return; const { x, y } = mm;
-    const ponta = (id, cor, jx, dx) => {
-      const p = id && pos[id] ? pos[id] : { x: x + dx, y: y + 34 }, fx = p.x + 16, fy = p.y + 40, jy = y + 98, cy = Math.max(fy, jy) + 34;
-      el('path', { d: `M${fx} ${fy} C${fx + 8} ${cy} ${x + jx} ${cy + 6} ${x + jx} ${jy}`, fill: 'none', stroke: cor, 'stroke-width': 3, 'stroke-linecap': 'round' }, gMed);
-      el('line', { x1: p.x, y1: p.y, x2: p.x + 4, y2: p.y + 10, stroke: '#d9dde0', 'stroke-width': 2, 'stroke-linecap': 'round' }, gMed);
-      el('line', { x1: p.x + 4, y1: p.y + 10, x2: fx, y2: fy, stroke: cor, 'stroke-width': 7, 'stroke-linecap': 'round' }, gMed);
-      el('line', { x1: p.x + 5, y1: p.y + 13, x2: p.x + 6.5, y2: p.y + 16.5, stroke: cor, 'stroke-width': 11, 'stroke-linecap': 'round' }, gMed);
-    };
-    ponta(multi.b, '#17191b', 20, -22); ponta(multi.a, '#d32f2f', 40, 82);
-    const g = el('g', { class: 'corpo', transform: `translate(${x} ${y})` }, gMed);
-    el('rect', { x: 0, y: 0, width: 60, height: 106, rx: 9, fill: '#f0b414', stroke: '#b98707' }, g); el('rect', { x: 5, y: 5, width: 50, height: 96, rx: 5, fill: '#1b1d20' }, g);
-    el('rect', { x: 9, y: 9, width: 42, height: 22, rx: 2, fill: '#c3cdb9' }, g); mm.lcd = el('text', { x: 43, y: 26, 'text-anchor': 'end', 'font-size': 13.5, 'font-weight': 700, 'font-family': 'ui-monospace, Consolas, monospace', fill: '#14181a' }, g);
-    el('text', { x: 44.5, y: 26, 'font-size': 6, 'font-weight': 700, fill: '#14181a' }, g).textContent = 'V'; el('circle', { cx: 30, cy: 58, r: 15, fill: '#2b2e33', stroke: '#4a4f56' }, g); el('rect', { x: 28.5, y: 45, width: 3, height: 14, rx: 1, fill: '#e8eaec' }, g);
-    el('text', { x: 30, y: 39, 'text-anchor': 'middle', 'font-size': 5.5, fill: '#e8eaec' }, g).textContent = 'V ⎓';
-    el('circle', { cx: 20, cy: 90, r: 5, fill: '#0c0d0e', stroke: '#555' }, g); el('circle', { cx: 40, cy: 90, r: 5, fill: '#b71c1c', stroke: '#e57373' }, g);
-    el('text', { x: 20, y: 81, 'text-anchor': 'middle', 'font-size': 4.5, fill: '#e8eaec' }, g).textContent = 'COM'; el('text', { x: 40, y: 81, 'text-anchor': 'middle', 'font-size': 4.5, fill: '#e8eaec' }, g).textContent = 'VΩ';
-    g.addEventListener('pointerdown', (ev) => { const p = pt(ev); mm.arr = { dx: mm.x - p.x, dy: mm.y - p.y }; ev.stopPropagation(); ev.preventDefault(); });
+    gMed.replaceChildren(); mm.cv = null; if (!multi) return; const { x, y } = mm;
+    const J = (n) => [x + mm.w * (0.055 + 0.89 * FACE.jacks[n][0] / FACE.W), y + mm.w * (0.055 + 0.89 * FACE.jacks[n][1] / FACE.W)], fo = el('foreignObject', { class: 'corpo', x, y, width: mm.w, height: mm.w * 1.89 }, gMed);
+    fo.innerHTML = '<div xmlns="http://www.w3.org/1999/xhtml" class="mm-capa"><canvas width="600" height="1200"></canvas></div>'; mm.cv = fo.querySelector('canvas'); mm.ch = '';
+    const g = el('g', { 'pointer-events': 'none' }, gMed); g.innerHTML = [[multi.b, '#202326', 22, 'COM', -46], [multi.a, '#d8281a', -22, 'V', -22]].map(([id, cor, ang, jk, dx]) => {
+      const p = id && pos[id], px = p ? p.x : x + dx, py = p ? p.y : y + 34, a = !p ? 0 : p.y > 230 ? 180 + ang : ang, [fx, fy, r] = fimPonta(px, py, a), [jx, jy] = J(jk), baixo = Math.min(346, Math.max(fy, jy) + 30 + Math.abs(fx - jx) * 0.08);
+      return capa2d(`M${fx} ${fy}C${fx - Math.sin(r) * 40} ${Math.min(346, fy + 44)} ${jx} ${baixo} ${jx} ${jy + 18}V${jy}`, cor) + `<rect x="${jx - 4.5}" y="${jy - 4}" width="9" height="21" rx="3" fill="${tons(cor)[0]}" stroke="${tons(cor)[1]}"/>` + ponta2d(px, py, a, cor); }).join('');
+    fo.addEventListener('pointerdown', (ev) => { const p = pt(ev); mm.arr = { dx: mm.x - p.x, dy: mm.y - p.y }; ev.stopPropagation(); ev.preventDefault(); });
     lcd2d();
   }
-  function lcd2d() { if (!mm.lcd || !S) return; const va = multi && multi.a ? S.niveis[multi.a] : null, vb = multi && multi.b ? S.niveis[multi.b] : null; mm.lcd.textContent = (va === null || va === undefined || vb === null || vb === undefined ? 0 : va - vb).toFixed(1); }
-  window.addEventListener('pointermove', (ev) => { if (!mm.arr) return; const p = pt(ev); mm.x = Math.max(0, Math.min(1140, p.x + mm.arr.dx)); mm.y = Math.max(0, Math.min(252, p.y + mm.arr.dy)); desenharMulti(); });
+  function lcd2d() { if (!mm.cv || !S) return; const va = multi && multi.a ? S.niveis[multi.a] : null, vb = multi && multi.b ? S.niveis[multi.b] : null, txt = (va === null || va === undefined || vb === null || vb === undefined ? 0 : va - vb).toFixed(2); if (txt === mm.ch) return; mm.ch = txt; const c = mm.cv.getContext('2d'); c.setTransform(1.5, 0, 0, 1.5, 0, 0); desenhaFrente(c, { relevo: true, f: 'V=', lcd: { txt, un: 'V', modo: 'AUTO' } }); }
+  window.addEventListener('pointermove', (ev) => { if (!mm.arr) return; const p = pt(ev); mm.x = Math.max(0, Math.min(1196 - mm.w, p.x + mm.arr.dx)); mm.y = Math.max(0, Math.min(354 - mm.w * 1.89, p.y + mm.arr.dy)); desenharMulti(); });
   window.addEventListener('pointerup', () => { mm.arr = null; });
 
   function marcar() {
