@@ -3,7 +3,7 @@
   "nome": "Estação de bombeamento",
   "fabricante": "Didático · WEG CFW500",
   "tipo": "Canal analógico: nível do tanque",
-  "descricao": "Processo didático enxuto para o canal analógico do CLP: o transmissor de nível LT-01 (4–20 mA) entra no canal EA0 e a saída SA0 (0–10 V) dá a referência de velocidade ao inversor CFW500 da bomba que enche o tanque; o instrutor perturba pelo consumo. Brutos em 15 bits. O CLP é o servidor (Modbus TCP ou OPC UA; OPC DA para o MasterTool em simulação); o simulador é o cliente. Inversor = modelo do simulador CFW500 do HUB. Cena 3D em escala real, com o motor de indução da B-01 em 1:1. Realidade virtual no celular (óculos tipo VR Box): o aluno anda pela estação e opera o painel, a IHM e a válvula HV-01 pelo olhar. O aluno escolhe o cenário 3D: Realista ou Tradicional (o das primeiras aulas).",
+  "descricao": "Processo didático enxuto para o canal analógico do CLP: o transmissor de nível LT-01 (4–20 mA) entra no canal EA0 e a saída SA0 (0–10 V) dá a referência de velocidade ao inversor CFW500 da bomba que enche o tanque; o instrutor perturba pelo consumo. Brutos em 15 bits. O CLP é o servidor (Modbus TCP ou OPC UA; OPC DA para o MasterTool em simulação); o simulador é o cliente. Inversor = modelo do simulador CFW500 do HUB. Cena 3D em escala real, com o motor de indução da B-01 em 1:1. Realidade virtual no celular (óculos tipo VR Box): o aluno anda pela estação e opera o painel, a IHM e a válvula HV-01 pelo olhar. O aluno escolhe o cenário 3D: Realista ou Tradicional (o das primeiras aulas). No óculos, quatro modos de comando: pelo olhar, controle no Android, controle no iPhone ou pelo computador (mouse sem fio, teclado ou controle no PC).",
   "protocolos": [
     "Modbus TCP",
     "OPC UA",
@@ -51,7 +51,7 @@
   ],
   "cor": "#1B5E9E",
   "icone": "icone.svg",
-  "versao": "0.14.2",
+  "versao": "0.17.0",
   "pacote": "estacao-bombeamento-sim",
   "ordem": 800
 }

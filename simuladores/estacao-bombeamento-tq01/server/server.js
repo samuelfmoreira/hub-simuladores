@@ -205,6 +205,7 @@ async function main() {
     atender, portaTela: CFG.http, pastaDados: path.join(__dirname, 'data'), log, ipSim: process.env.SIM_IP || CFG.ip,
     nome: 'Estação de bombeamento (HUB de Simuladores)', porta: Number(process.env.SIM_VR_PORT) || undefined,
     semGravar: SEM_GRAVAR, desligada: process.env.SIM_SEM_VR === '1',
+    aoControlar: (m) => { const t = JSON.stringify({ ctl: m }); for (const c of wss.clients) if (c.oculos && c.readyState === 1) c.send(t); },   // teclado, mouse ou controle do PC → celular
   });
   const wss = new WebSocketServer({ server: srv });
   // a página do óculos está em https://, então o mesmo WebSocket atende também a porta HTTPS (wss://)
@@ -214,7 +215,7 @@ async function main() {
   wss.on('connection', (ws, req) => {
     // celular de óculos (…?vr=1): conta na janela do QR Code, só RECEBE o estado e não manda comando nenhum por aqui
     const oculos = vr.assinante({ url: (req && req.url) || '', on: (ev, fn) => { if (ev === 'close') ws.on('close', fn); } });
-    if (oculos) return;
+    if (oculos) { ws.oculos = true; return; }
     ws.send(JSON.stringify({ logs: LOGS }));
     ws.send(JSON.stringify({ v: vr.posesVivas() }));
     ws.on('message', async (m) => {

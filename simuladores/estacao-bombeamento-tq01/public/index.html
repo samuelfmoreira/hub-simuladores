@@ -230,17 +230,19 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
           <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
           <div class="vr-url" id="vrUrl"></div>
           <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
-          <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Controle Bluetooth · Android</label><label><input type="radio" name="vrComando" value="icade"> Controle Bluetooth · iPhone (modo iCade)</label></fieldset>
+          <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="android"> Controle no Android</label><label><input type="radio" name="vrComando" value="ios"> Controle no iPhone (iOS)</label><label><input type="radio" name="vrComando" value="pc"> Pelo computador: teclado, mouse ou controle ligado no PC</label></fieldset>
+          <button class="btn go" id="vrPC" hidden title="Liga o teclado, o mouse e o controle deste PC como comando do óculos">Comandar por este computador</button>
+          <button class="btn" id="vrPCconf" hidden title="Escolher as teclas e os botões do mouse que andam e clicam">Configurar teclas e mouse</button>
           <fieldset class="vr-comando"><legend>O que o óculos pode fazer</legend><label><input type="checkbox" id="vrInterage" checked> Mexer no painel (S0 a S4 e Q1), na IHM e na válvula HV-01</label></fieldset>
           <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
           <button class="btn go" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
         </div>
         <ol class="vr-passos">
           <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
-          <li>Escolha ao lado <b>como a pessoa vai comandar</b> (olhar ou controle). Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+          <li>Escolha ao lado <b>como a pessoa vai comandar</b>: sem controle, controle no Android, controle no iPhone ou pelo computador. Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
           <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
           <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
-          <li>Olhe em volta. <b>Sem controle:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Com controle:</b> o joystick anda e os botões trocam de ponto, mostram o painel e acionam o que está na mira.</li>
+          <li>Olhe em volta. <b>Sem controle:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Com controle:</b> o joystick anda e os botões trocam de ponto, mostram o painel e acionam o que está na mira. Antes de entrar, toque em <b>Testar o controle</b>. <b>Pelo computador:</b> clique em <b>Comandar por este computador</b>. A cabeça gira a câmera; no mouse, o direito anda para a frente, o esquerdo anda para trás e apertar a rodinha clica. No teclado, setas e Espaço.</li>
           <li><b>Para mexer:</b> nos pontos <b>Painel de operação</b> e <b>Válvula HV-01</b>, ficar olhando um comando por 1 segundo aciona.</li>
         </ol>
       </div>

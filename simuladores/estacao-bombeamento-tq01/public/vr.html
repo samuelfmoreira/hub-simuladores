@@ -28,8 +28,28 @@
     <div class="comando" role="radiogroup" aria-label="Como você vai comandar">
       <span>Como você vai comandar</span>
       <label><input type="radio" name="comando" value="olhar"><b>Pelo olhar</b><small>sem controle</small></label>
-      <label><input type="radio" name="comando" value="controle"><b>Pelo controle</b><small>Bluetooth</small></label>
+      <label><input type="radio" name="comando" value="android"><b>Controle no Android</b><small>chave em ANDROID</small></label>
+      <label><input type="radio" name="comando" value="ios"><b>Controle no iPhone</b><small>chave em IOS</small></label>
+      <label><input type="radio" name="comando" value="pc"><b>Pelo computador</b><small>teclado, mouse ou controle no PC</small></label>
     </div>
+    <div class="ligar" data-so-bloco="android" hidden>
+      <b>Ligar o controle no Android</b>
+      <ol><li>Com o controle desligado, ponha a chave lateral em <b>ANDROID</b>.</li><li>Ligue e conecte em <b>Configurações → Bluetooth</b> (costuma aparecer como "VR BOX").</li><li><b>Empurre o joystick para a frente.</b> Pronto: a página reconhece o controle sozinha, não precisa configurar nada.</li></ol>
+      <p class="teclas">Só o volume ou a música mexe? O controle está no modo de música: segure <b>@</b> e aperte <b>B</b> uma vez.</p>
+    </div>
+    <div class="ligar" data-so-bloco="ios" hidden>
+      <b>Ligar o controle no iPhone</b>
+      <ol><li>Com o controle desligado, ponha a chave lateral em <b>IOS</b>.</li><li>Ligue e conecte em <b>Ajustes → Bluetooth</b> (costuma aparecer como "VR BOX").</li><li>Segure <b>@</b> e aperte <b>B</b> uma vez: é o único modo que o iPhone deixa a página ler.</li><li><b>Empurre o joystick para a frente.</b> Pronto: a página reconhece o controle sozinha.</li></ol>
+    </div>
+    <div class="ligar" data-so-bloco="pc" hidden>
+      <b>Comandar pelo computador</b>
+      <ol><li>No PC, na janela <b>Realidade virtual</b>, clique em <b>Comandar por este computador</b>.</li><li>Pegue o <b>mouse</b> (ou ponha a mão nas <b>setas</b>) antes de vestir o óculos.</li></ol>
+      <p class="teclas"><b>A cabeça gira a câmera.</b> O PC só anda e clica. Andar para a frente é ir para onde você olha.</p>
+      <p class="teclas"><b>Mouse:</b> direito anda para a frente · esquerdo anda para trás · apertar a rodinha clica · girar a rodinha troca de ponto</p>
+      <p class="teclas"><b>Teclado:</b> <kbd>↑</kbd><kbd>↓</kbd> andam · <kbd>Espaço</kbd> clica · <kbd>Enter</kbd> próximo ponto</p>
+      <p class="teclas">Dá para trocar tudo em <b>Configurar</b>, no PC.</p>
+    </div>
+    <div class="botoes" id="linhaTeste" hidden><button id="btTeste">Testar o controle</button></div>
     <div class="botoes">
       <button id="btEntrar" class="grande" disabled>Entrar com o óculos</button>
       <button id="btMono" disabled>Ver sem óculos</button>
@@ -39,8 +59,7 @@
       <li>Toque em <b>Entrar com o óculos</b> e deixe o celular deitado.</li>
       <li>Encaixe o celular no óculos e olhe em volta: a cena acompanha a cabeça.</li>
       <li data-so="olhar"><b>Pelo olhar:</b> olhe para os seus pés. Aparece um menu. Fique olhando um botão por 1 segundo para escolher: Próximo ponto, Painel, Andar, Recentrar, Etiquetas ou Setas de fluxo.</li>
-      <li data-so="controle"><b>Pelo controle:</b> o joystick anda na direção do olhar e gira para os lados. Botões: A próximo ponto · B painel · C aciona o que está na mira · D recentrar.</li>
-      <li data-so="controle"><b>No iPhone:</b> ligue o controle no modo do iOS (o do manual dele, que usa o app iCade) e deixe marcada a caixa <b>Meu controle manda letras (modo iCade)</b>, em Ajustes do óculos e do controle. O QR Code de iPhone, na tela do PC, já vem com ela marcada.</li>
+      <li data-so="android ios pc"><b>Pelo controle:</b> o joystick anda na direção do olhar e gira para os lados. Botões: A próximo ponto · B painel · C aciona o que está na mira · D recentrar.</li>
       <li><b>Para mexer:</b> vá ao ponto <b>Painel de operação</b> ou <b>Válvula HV-01</b> (Próximo ponto). Fique olhando um comando por 1 segundo: a mira fecha um anel verde e o comando é acionado. Na IHM e na válvula aparecem botões ao lado.</li>
       <li>Tocar na tela mostra <b>Próximo ponto</b>, <b>Recentrar</b> e <b>Sair</b>.</li>
     </ol>
@@ -50,11 +69,24 @@
       <label>Campo de visão <output id="oFov"></output><input type="range" id="cFov" min="60" max="110" step="1"></label>
       <label>Altura dos olhos <output id="oAlt"></output><input type="range" id="cAlt" min="1.2" max="1.9" step="0.05"></label>
       <label class="lin"><input type="checkbox" id="cLeve"> Imagem leve (celular mais fraco; recarrega a página)</label>
-      <label class="lin"><input type="checkbox" id="cIcade"> Meu controle manda letras (modo iCade)</label>
       <p class="quieto" id="diagCtl">Nenhum sinal do controle ainda.</p>
     </details>
     <p class="quieto">Pelo óculos só se comandam as botoeiras S1, S2 e S3, a emergência S0, o seletor S4, o disjuntor Q1, os dois ajustes da IHM e a válvula HV-01, e só enquanto a tela do PC permitir. As informações vêm do simulador em tempo real.</p>
   </main>
+
+  <!-- teste do controle: mostra o que chega e ensina os botões -->
+  <section id="teste" hidden>
+    <header><h2>Teste do controle <small id="tsModo"></small></h2><button id="tsFechar">Fechar</button></header>
+    <p id="tsPedido" class="pedido">Mexa o joystick e aperte os botões.</p>
+    <div class="ts-linha">
+      <div class="ts-joy" aria-hidden="true"><i id="tsPonto"></i><span>frente</span></div>
+      <ul class="ts-bot" id="tsBot"></ul>
+    </div>
+    <p class="ts-log"><b>Sinais que chegaram:</b> <span id="tsLog">nenhum ainda</span></p>
+    <div class="botoes"><button id="tsEnsinar">Algo saiu trocado? Ensinar os botões</button><button id="tsPular" hidden>Pular este</button><button id="tsPadrao" hidden>Voltar ao padrão</button></div>
+    <div id="tsAjuda" class="ajuda" hidden></div>
+    <label class="campo" id="tsCampo">Nada aparece? Toque aqui e mexa o controle de novo<input id="campoTeclado" type="text" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Campo que recebe as letras do controle"></label>
+  </section>
 
   <!-- aparece ao tocar na tela durante a realidade virtual -->
   <div id="barraVR" hidden><button id="btProximo">Próximo ponto</button><button id="btRecentrar">Recentrar</button><button id="btSair">Sair</button></div>

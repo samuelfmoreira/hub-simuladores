@@ -2,12 +2,28 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.88.0
+- **Estação de bombeamento 0.17.0: o controle da VR Box funciona como vem de fábrica, sem configurar nada.** Escolheu Android ou iPhone, é só empurrar o joystick para a frente.
+  - A página reconhece sozinha em qual modo o controle está: jogo (@ + B), em pé (@ + C) ou mouse, e acerta o joystick e os botões A, B, C, D e os gatilhos.
+  - Se o controle ligar como mouse: segurar o A anda; toque curto no A aciona o que está na mira.
+  - No iPhone, os botões A e C estavam trocados; corrigido. Lá continua sendo preciso segurar @ e apertar B uma vez.
+  - O mesmo reconhecimento vale para a VR Box ligada no PC, no modo Pelo computador.
+  - **Ensinar os botões** continua lá, só para lotes diferentes.
+
+## 1.87.0
+- **Estação de bombeamento 0.16.0: óculos comandado pelo computador**, com mouse sem fio, teclado ou controle ligado no PC. Serve igual em Android e iPhone, sem parear nada no celular.
+  - A cabeça gira a câmera; o PC só anda e clica. Andar para a frente é ir para onde a pessoa olha.
+  - Mouse: direito anda para a frente, esquerdo para trás, apertar a rodinha clica, girar a rodinha troca de ponto. Teclado: setas, Espaço e Enter.
+  - **Configurar**: cada pessoa escolhe as teclas e os botões, e se quer usar teclado, mouse ou controle.
+  - Neste modo, olhar não aciona nada: só o clique. Se a rede cair ou a janela do PC fechar, o óculos para sozinho.
+
 ## 1.86.0
-- **Estação de bombeamento 0.14.2: realidade virtual com controle de Android ou de iPhone.** Na janela do QR Code, *Como a pessoa vai comandar* tem agora três opções: **Pelo olhar, sem controle**, **Controle Bluetooth · Android** e **Controle Bluetooth · iPhone (modo iCade)**.
-  - No Android, o controle entra como gamepad (nos controles do tipo VR Box, modo @ + B).
-  - No iPhone, esses controles só funcionam como teclado, no modo iCade. O QR Code de iPhone já abre o celular com a caixa *Meu controle manda letras (modo iCade)* marcada; o de Android, com ela desmarcada.
-  - A tela de preparo do celular e o guia explicam os dois casos. O espelho do óculos, na tela do PC, mostra quando o controle está no modo iCade.
-  - É o teste antes de levar a mesma escolha aos outros simuladores com realidade virtual.
+- **Estação de bombeamento 0.15.0: três modos de comando na realidade virtual.** Pelo olhar (sem controle), **controle no Android** e **controle no iPhone (iOS)**, para o controle Bluetooth tipo VR Box.
+  - A escolha é feita na janela do QR Code ou no celular, e cada modo mostra como ligar o controle.
+  - **Testar o controle**: a tela mostra ao vivo o joystick, os botões e os sinais que chegaram.
+  - **Ensinar os botões**: se o controle vier com os botões trocados ou o joystick virado, a pessoa faz cada movimento e a página guarda.
+  - Se o controle ficar 20 segundos sem sinal dentro do óculos, o menu do olhar passa a funcionar.
+  - É o piloto: depois do teste com o controle de verdade, vai para os outros simuladores.
 
 ## 1.85.0
 - **Estação de bombeamento 0.14.1, Sistema de Incêndio 2.2.1, CFW500 em rede EtherNet/IP 1.2.1 e Processo com Sistema de Visão 3D 1.3.1: abrem sempre no cenário Realista.**

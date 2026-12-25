@@ -44,6 +44,7 @@ const json = (res, cod, obj) => { res.writeHead(cod, { 'Content-Type': 'applicat
  * @param {string}   op.pastaDados   pasta data/ do simulador (onde o certificado fica guardado)
  * @param {function} [op.log]        log(texto)
  * @param {string}   [op.ipSim]      SIM_IP: endereços na mesma faixa dele são marcados como "rede virtual do HUB" e vão para o fim da lista
+ * @param {function} [op.aoControlar] aoControlar(sinais): repassa aos celulares o que o teclado, o mouse ou o controle DESTE PC mandou (/api/vr/controle)
  * @param {string}   [op.nome]       nome que aparece no aviso de certificado do celular
  * @param {boolean}  [op.semGravar]  não grava o certificado em disco (testes)
  * @param {boolean}  [op.desligada]  não abre a porta HTTPS (SIM_SEM_VR=1)
@@ -74,7 +75,7 @@ function criarVR(op) {
     if (!Array.isArray(d.p) || d.p.length !== 3 || !Array.isArray(d.q) || d.q.length !== 4) return false;
     if (poses.size >= 40 && !poses.has(id)) return false;                         // uma sala inteira de óculos, com folga
     poses.set(id, { id, t: Date.now(), p: d.p.map((v) => num(v, -200, 200)), q: d.q.map((v) => num(v, -1, 1)), fov: num(d.fov, 30, 120) || 70, modo: d.modo === 'mono' ? 'mono' : 'vr',
-      ponto: txtCurto(d.ponto, 60), comando: d.comando === 'controle' ? 'controle' : 'olhar', icade: !!d.icade, mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando });
+      ponto: txtCurto(d.ponto, 60), comando: ['android', 'ios', 'pc', 'controle'].includes(d.comando) ? d.comando : 'olhar', mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando });
     return true;
   }
   function posesVivas() { const agora = Date.now(), l = []; for (const [id, p] of poses) { if (agora - p.t > 3000) poses.delete(id); else { const c = Object.assign({}, p); delete c.t; l.push(c); } } return l; }
@@ -99,12 +100,26 @@ function criarVR(op) {
   const local = (req) => { const a = (req.socket && req.socket.remoteAddress) || ''; return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1'; };
   function ligaRelogio() { if (relogio) return; relogio = setInterval(() => { if (!ouvintes.size) { clearInterval(relogio); relogio = null; return; } const v = eventoPoses(); if (v) for (const r of ouvintes) r.write(v); }, 100); if (relogio.unref) relogio.unref(); }
 
+  // ---------------------------------------------------------------- comando do óculos pelo teclado, mouse ou controle deste PC
+  const destePC = (req) => local(req) || CERT.ipsDoPc().some((x) => ((req.socket && req.socket.remoteAddress) || '').replace('::ffff:', '') === x.ip);
+  const sinalOk = (id) => typeof id === 'string' && /^[a-z]:?[A-Za-z0-9]{0,24}[+-]?$/.test(id);
+  function sinais(d) {
+    if (!d || !Array.isArray(d.s) || !Array.isArray(d.n)) return null;
+    return { q: num(d.q, 0, 1e15), s: d.s.slice(0, 16).filter((x) => Array.isArray(x) && sinalOk(x[0])).map((x) => [x[0], num(x[1], 0, 1)]), n: d.n.slice(0, 12).filter(sinalOk) };
+  }
+
   /** trata as rotas da realidade virtual; devolve true se a requisição era dela */
   function tratar(req, res, url) {
     if (url === '/api/vr') { json(res, 200, estado()); return true; }
     if (url === '/api/vr/pose' && req.method === 'POST') {
       let corpo = ''; req.on('data', (c) => { corpo += c; if (corpo.length > 2000) req.destroy(); });
       req.on('end', () => { let certo = false; try { certo = guardaPose(JSON.parse(corpo || '{}')); } catch (_) { /* corpo inválido */ } json(res, certo ? 200 : 400, { ok: certo }); });
+      return true;
+    }
+    if (url === '/api/vr/controle' && req.method === 'POST' && op.aoControlar) {
+      if (!destePC(req)) { json(res, 403, { ok: false, erro: 'só a tela aberta neste computador comanda o óculos' }); return true; }
+      let corpo = ''; req.on('data', (c) => { corpo += c; if (corpo.length > 4000) req.destroy(); });
+      req.on('end', () => { let m = null; try { m = sinais(JSON.parse(corpo || '{}')); } catch (_) { /* corpo inválido */ } if (m) op.aoControlar(m); json(res, m ? 200 : 400, { ok: !!m }); });
       return true;
     }
     if (url === '/api/vr/estado' && req.method === 'POST') {                       // tipo A: só a página aberta neste PC pode publicar

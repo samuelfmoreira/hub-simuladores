@@ -2,6 +2,7 @@
 import { el, svg, fmt } from './util.js';
 import { ligarModelo } from './modelo3d.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from './vr-comando-pc.js';
 
 // cenário 3D escolhido pelo aluno: realista ou tradicional (os dois recebem o mesmo estado do processo)
 const MODELO = ligarModelo('tq01');
@@ -330,7 +331,7 @@ function bindProcess() {
   document.querySelectorAll('[data-cam]').forEach((b) => b.onclick = () => { vrTela?.sairDoEspelho(); p3d?.setCamera(b.dataset.cam); });
   // realidade virtual: janela do QR Code, espelho do óculos e a caixa que deixa (ou não) o óculos mexer na estação
   if (p3d && p3d.espelho) {
-    vrTela = ligarVR({ cena: p3d, chave: 'tq01' });
+    vrTela = ligarVR({ cena: p3d, chave: 'tq01', comandoPC: criarComandoPC({ onde: $('p3dHost') }) });   // o óculos pode ser comandado pelo teclado, mouse ou controle deste PC
     $('vrInterage').addEventListener('change', (e) => send({ tipo: 'set_vr', interage: e.target.checked }));
     $('espMini').onclick = () => $('espBarra').classList.toggle('mini');
   } else { $('btVR').hidden = true; }

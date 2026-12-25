@@ -327,12 +327,12 @@ Com um celular e um óculos simples (tipo VR Box), você entra na estação: a m
 
 - um celular com giroscópio, no **mesmo Wi-Fi** do PC do simulador;
 - um óculos de encaixar o celular (tipo VR Box ou Cardboard);
-- controle Bluetooth é **opcional**: tudo funciona só com o olhar.
+- controle Bluetooth (tipo VR Box) é **opcional**: tudo funciona só com o olhar. Ele serve no **Android** e no **iPhone**, do jeito que vem de fábrica.
 
 ### Como entrar
 
 1. Na tela do simulador, na barra da vista 3D, clique em **Realidade virtual**. Abre a janela com o QR Code.
-2. Escolha **como a pessoa vai comandar**: *Pelo olhar, sem controle* (padrão), *Controle Bluetooth · Android* ou *Controle Bluetooth · iPhone (modo iCade)*.
+2. Escolha **como a pessoa vai comandar**: *Pelo olhar, sem controle* (padrão), *Controle no Android*, *Controle no iPhone (iOS)* ou *Pelo computador* (teclado, mouse ou controle ligado no PC). Também dá para trocar depois, no celular.
 3. Aponte a câmera do celular para o **QR Code** e abra o endereço (começa com `https://` e termina na porta **8050**).
 4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** → **Continuar**. No iPhone: **Mostrar detalhes** → **visitar este site**. O aviso aparece uma vez.
 5. Toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando perguntar.
@@ -358,7 +358,27 @@ Olhe para os **seus pés**: aparece um menu. Fique olhando um botão por **1 seg
 
 ![Menu do olhar](guia/vr-menu.jpg)
 
-### Com o controle Bluetooth
+### Com o controle Bluetooth (tipo VR Box)
+
+**Não precisa configurar nada.** Escolha o modo do seu celular e empurre o joystick para a frente: a página reconhece o controle do jeito que ele vem de fábrica.
+
+| | Controle no Android | Controle no iPhone |
+|---|---|---|
+| Chave lateral | **ANDROID** | **IOS** |
+| Onde conectar | Configurações → Bluetooth | Ajustes → Bluetooth |
+| Modo do controle | o que ele estiver: a página reconhece | **@ + B** uma vez (modo jogo) |
+| O que ele manda | botões e joystick de gamepad; em alguns lotes, ponteiro de mouse | letras, como um teclado (padrão iCade) |
+
+**Como ligar:**
+
+1. Com o controle **desligado**, ponha a chave lateral na posição certa.
+2. Ligue o controle e conecte no Bluetooth do celular. Costuma aparecer como **VR BOX**.
+3. **Só no iPhone:** segure **@** e aperte **B** uma vez.
+4. Na página do celular, escolha o modo e **empurre o joystick para a frente**. Aparece *Controle pronto*.
+
+Quer conferir antes de vestir o óculos? Toque em **Testar o controle**, empurre para a frente e aperte os botões: o desenho acende.
+
+![Escolha do modo, teste e ensino do controle](guia/vr-controle.jpg)
 
 | Comando | O que faz |
 |---|---|
@@ -367,10 +387,47 @@ Olhe para os **seus pés**: aparece um menu. Fique olhando um botão por **1 seg
 | B | painel de informações |
 | C | aciona na hora o que está na mira |
 | D | recentrar |
+| Gatilho de cima | anda mais rápido |
+| Gatilho de baixo | ponto anterior |
 
-O mapeamento depende do controle: nos *Ajustes do óculos e do controle* da página do celular há um diagnóstico que mostra o que o seu controle manda.
+**Por que empurrar para a frente?** O controle tem mais de um modo. No modo jogo (**@ + B**) ele foi feito para ser segurado deitado: em pé, o "para a frente" chega como "esquerda" e os botões A, B, C e D mudam de número. O primeiro empurrão diz à página em qual modo ele está, e ela acerta o joystick e os botões. Se o empurrão sair errado, abra **Testar o controle** e empurre de novo.
 
-**Android ou iPhone.** No Android, o controle entra como gamepad: nos controles baratos do tipo VR Box, ligue no modo **@ + B** (se o joystick não responder, **@ + C**). No iPhone esses controles só funcionam como teclado, no modo **iCade** (o do app iCade, citado no manual do controle): escolha *Controle Bluetooth · iPhone* na janela do QR Code e o celular já entra com a caixa *Meu controle manda letras (modo iCade)* marcada.
+**O controle ligou como mouse** (alguns lotes no Android): também funciona. **Segure o A** para andar para onde você olha; **toque curto no A** aciona o que está na mira ou, sem nada na mira, vai ao próximo ponto. Para ter o joystick completo, segure **@** e aperte **B** uma vez.
+
+**Só o volume ou a música mexe?** É o modo de música: segure **@** e aperte **B** uma vez.
+
+**Ainda saiu trocado?** Os lotes desse controle variam. Em **Testar o controle**, toque em **Algo saiu trocado? Ensinar os botões** e faça o que a tela pede, um de cada vez. O que o seu controle não tiver, toque em **Pular este**. Fica guardado naquele celular; **Voltar ao padrão** desfaz.
+
+**No iPhone:** fora do modo jogo o controle só mexe em volume e música, e um dos botões fecha o navegador. Alguns lotes não têm modo jogo para iPhone: nesse caso nenhuma página da internet consegue ler o controle. Use *Pelo olhar*.
+
+Se o controle ficar **20 segundos sem dar sinal** dentro do óculos, o menu do olhar passa a funcionar. Olhe para os pés e siga sem tirar o celular.
+
+### Pelo computador: mouse sem fio, teclado ou controle ligado no PC
+
+Serve em qualquer celular, Android ou iPhone, e não precisa parear nada nele. O PC lê o mouse, o teclado ou o controle e manda para o óculos pela rede.
+
+**A cabeça gira a câmera**, como sempre. O PC só **anda** e **clica**. Andar para a frente é ir para onde você está olhando: segure o botão, vire a cabeça, e o caminho faz a curva junto.
+
+1. Na janela **Realidade virtual**, escolha **Pelo computador** e leia o QR Code.
+2. Clique em **Comandar por este computador**. Aparece a barra *Comandando o óculos por este PC*.
+3. No celular, toque em **Entrar com o óculos**.
+4. Pegue o mouse sem fio (ou ponha a mão nas setas) e vista o óculos.
+
+| Ação | Mouse | Teclado |
+|---|---|---|
+| Andar para a frente | botão direito (segurar) | ↑ |
+| Andar para trás | botão esquerdo (segurar) | ↓ |
+| Clicar no que está na mira | apertar a rodinha | Espaço |
+| Próximo ponto / anterior | girar a rodinha | Enter / Backspace |
+| Girar o corpo | — | ← → |
+
+![Janela Configurar: neste exemplo, as letras I e K andam e o botão esquerdo do mouse clica](guia/vr-pc-configurar.jpg)
+
+**Para trocar as teclas:** clique em **Configurar**, clique no quadrinho da ação e aperte a tecla ou o botão que você quer. Se ele já tiver dono, os dois trocam de lugar. Dá para usar só o teclado, só o mouse ou só o controle. A escolha fica guardada neste PC.
+
+Neste modo, **olhar não aciona nada**: quem aciona é o clique. **Esc** solta o mouse. Se a rede cair ou a janela do PC fechar, o óculos para de andar sozinho.
+
+A janela do simulador precisa ficar **na frente** no PC. Se a barra ficar amarela, clique nela.
 
 ### Para mexer na estação
 
@@ -436,5 +493,8 @@ No HUB de simuladores, importe o .zip em *Adicionar e atualizar*. `config/` (con
 - **Realidade virtual: abre, mas a imagem não acompanha a cabeça:** a página foi aberta por `http://` (digitada à mão). Use o QR Code. No iPhone, permita *Movimento e orientação*.
 - **Realidade virtual: "a conexão não é particular":** é esperado. Avançado → Continuar (iPhone: Mostrar detalhes → visitar este site).
 - **Realidade virtual: vejo duas imagens que não fecham:** *Ajustes do óculos e do controle* → distância entre as lentes.
+- **Realidade virtual: o controle não dá sinal:** confira a chave lateral (ANDROID ou IOS, trocada com o controle desligado), se aparece como *Conectado* no Bluetooth e, no iPhone, se está no modo jogo (**@ + B**). No Android, o Chrome só enxerga o controle depois do primeiro botão apertado. No iPhone, toque no campo *Nada aparece?* da tela de teste e mexa de novo.
+- **Realidade virtual: o joystick anda para o lado errado:** abra *Testar o controle* e empurre o joystick para a **frente**. Se continuar, use *Ensinar os botões*, na mesma tela.
+- **Realidade virtual pelo computador: aperto e nada acontece:** a janela do simulador perdeu o foco (barra amarela): clique nela. Para o mouse, clique em *Ligar o mouse*.
 - **Realidade virtual: a janela diz que não iniciou:** a porta 8050 está em uso por outro programa; a janela mostra o motivo.
 - **Realidade virtual: olho para o botão e nada acontece:** a caixa *O que o óculos pode fazer* está desmarcada na janela do QR Code, ou o menu do olhar está aberto (levante a cabeça).

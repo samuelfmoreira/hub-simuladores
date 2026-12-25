@@ -44,8 +44,9 @@ try:
             t2 = cv2.QRCodeDetector().detectAndDecode(cv2.GaussianBlur(cv2.resize(img, None, fx=0.7, fy=0.7), (3, 3), 0))[0]
             ok(t1 == url and t2 == url, 'QR Code decodificado (inteiro e reduzido a 70 %, desfocado) = endereço mostrado')
         except ImportError: print('  ---- OpenCV ausente: QR Code não foi decodificado')
-        pc.evaluate("document.querySelector('input[name=vrComando][value=controle]').click()"); pc.wait_for_timeout(400)
-        ok(pc.inner_text('#vrUrl').endswith('comando=controle'), 'trocar para "controle" muda o endereço do QR Code')
+        for v in ('android', 'ios'):
+            pc.evaluate(f"document.querySelector('input[name=vrComando][value={v}]').click()"); pc.wait_for_timeout(400)
+            ok(pc.inner_text('#vrUrl').endswith('comando=' + v), f'escolher o controle "{v}" muda o endereço do QR Code')
         pc.evaluate("document.querySelector('input[name=vrComando][value=olhar]').click()"); pc.wait_for_timeout(300)
         ok(pc.is_checked('#vrInterage') and pc.is_disabled('#vrEspelho') and pc.is_hidden('#btEspelho'), 'a caixa de interação vem marcada; o espelho fica desligado enquanto ninguém entrou')
         ok(vr_api()['conectados'] == 0, 'nenhum celular ligado ainda')

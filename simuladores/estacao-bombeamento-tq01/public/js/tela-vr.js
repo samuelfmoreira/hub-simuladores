@@ -23,24 +23,25 @@
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function ligarVR({ cena, chave = 'sim', aoEspelhar = () => {}, filtroForte = () => false, pagina = 'vr.html' }) {
+export function ligarVR({ cena, comandoPC = null, chave = 'sim', aoEspelhar = () => {}, filtroForte = () => false, pagina = 'vr.html' }) {
   // ---------------------------------------------------------------- janela com o QR Code que o celular lê
   // A página do celular sai por HTTPS, numa porta própria do simulador: o giroscópio só funciona em página segura.
   const K = chave + 'vrComando';
-  let vrTimer = null, vrUrlAnt = '', vrComando = 'olhar'; try { { const g = localStorage.getItem(K); if (g === 'controle' || g === 'icade') vrComando = g; } } catch (e) { /* sem armazenamento */ }
+  let vrTimer = null, vrUrlAnt = '', vrComando = 'olhar'; const opcoes = [...document.querySelectorAll('input[name=vrComando]')].map((r) => r.value); try { const g = localStorage.getItem(K), q = g === 'controle' && !opcoes.includes(g) ? 'android' : g; if (opcoes.includes(q)) vrComando = q; } catch (e) { /* sem armazenamento */ }
   for (const r of document.querySelectorAll('input[name=vrComando]')) { r.checked = r.value === vrComando; r.onchange = () => { if (!r.checked) return; vrComando = r.value; try { localStorage.setItem(K, vrComando); } catch (e) { /* sem armazenamento */ } vrAtualiza(); }; }
   async function vrAtualiza() {
+    for (const lp of [$('#vrPC'), $('#vrPCconf')]) if (lp) lp.hidden = vrComando !== 'pc' || !comandoPC;
     let v; try { v = await (await fetch('api/vr')).json(); } catch (e) { v = { ok: false, erro: 'o simulador não respondeu', ips: [], conectados: 0 }; }
     const sel = $('#vrIp'), ips = v.ips || [], aqui = /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname) && !/^127\./.test(location.hostname) ? location.hostname : '';
     const lista = ips.map((x) => x.ip).join(); if (sel.dataset.lista !== lista) { sel.dataset.lista = lista; sel.innerHTML = ips.map((x) => `<option value="${esc(x.ip)}">${esc(x.ip)} · ${esc(x.placa)}${x.virtual ? ' (rede virtual do HUB)' : ''}</option>`).join(''); if (aqui && ips.some((x) => x.ip === aqui)) sel.value = aqui; }
     $('#vrLabIp').hidden = ips.length < 2; const ip = sel.value || (ips[0] && ips[0].ip) || '', erro = $('#vrErro');
     erro.hidden = v.ok && !!ip; if (!v.ok) erro.textContent = 'A realidade virtual não iniciou neste simulador: ' + (v.erro || 'motivo desconhecido') + '.'; else if (!ip) erro.textContent = 'Este computador não está em nenhuma rede. Ligue o Wi-Fi (ou o cabo de rede) e abra esta janela de novo.';
-    const url = v.ok && ip ? `https://${ip}:${v.porta}/${pagina}?comando=${vrComando === 'olhar' ? 'olhar' : 'controle'}&icade=${vrComando === 'icade' ? 1 : 0}` : '';   // iPhone: o controle barato entra como teclado (iCade)      // a escolha do comando vai no próprio QR Code
+    const url = v.ok && ip ? `https://${ip}:${v.porta}/${pagina}?comando=${vrComando}` : '';      // a escolha do comando vai no próprio QR Code
     if (url !== vrUrlAnt) { vrUrlAnt = url; $('#vrUrl').textContent = url; if (url && window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('#vrQr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 12, scalable: true }); } else $('#vrQr').textContent = ''; }
     const n = v.conectados || 0, lg = $('#vrLigados'); lg.textContent = n ? (n === 1 ? '1 celular ligado agora' : n + ' celulares ligados agora') : 'Nenhum celular ligado ainda'; lg.classList.toggle('on', n > 0);
   }
   function vrAbre(on) { $('#vrFundo').hidden = !on; clearInterval(vrTimer); vrTimer = null; if (on) { vrUrlAnt = ''; vrAtualiza(); vrTimer = setInterval(vrAtualiza, 2000); } }
-  $('#btVR').onclick = () => vrAbre(true); $('#vrFechar').onclick = () => vrAbre(false); $('#vrIp').onchange = vrAtualiza;
+  $('#btVR').onclick = () => vrAbre(true); $('#vrFechar').onclick = () => vrAbre(false); $('#vrIp').onchange = vrAtualiza; if ($('#vrPC')) { $('#vrPC').onclick = () => { vrAbre(false); comandoPC?.ligar(); }; $('#vrPCconf').onclick = () => comandoPC?.configurar(); }
 
   // ---------------------------------------------------------------- espelho do óculos
   let vrPoses = [], espOn = false, espId = '';
@@ -52,7 +53,7 @@ export function ligarVR({ cena, chave = 'sim', aoEspelhar = () => {}, filtroFort
     const sel = $('#espQual'); sel.hidden = n < 2; if (n >= 2) { const l = vrPoses.map((x) => x.id).join(); if (sel.dataset.l !== l) { sel.dataset.l = l; sel.innerHTML = vrPoses.map((x, i) => `<option value="${esc(x.id)}">Óculos ${i + 1}</option>`).join(''); } sel.value = espId; }
     $('#espBarra').classList.toggle('sem', !p);
     if (!p) { $('#espTxt').textContent = 'o óculos parou de mandar sinal: esperando voltar'; $('#espMascara').hidden = true; return; }
-    cena.espelho(p); $('#espTxt').textContent = [p.ponto, p.comando === 'olhar' ? 'comando pelo olhar' : (p.icade ? 'controle no modo iCade (iPhone)' : 'comando pelo controle'), p.andando ? 'andando' : '', p.menu ? 'menu aberto' : '', p.mascara ? 'máscara abaixada' : '', p.modo === 'mono' ? 'sem óculos' : ''].filter(Boolean).join(' · ');
+    cena.espelho(p); $('#espTxt').textContent = [p.ponto, ({ olhar: 'comando pelo olhar', android: 'controle no Android', ios: 'controle no iPhone', pc: 'comando por este PC' })[p.comando] || 'comando pelo controle', p.andando ? 'andando' : '', p.menu ? 'menu aberto' : '', p.mascara ? 'máscara abaixada' : '', p.modo === 'mono' ? 'sem óculos' : ''].filter(Boolean).join(' · ');
     const m = $('#espMascara'); m.hidden = !p.mascara; m.classList.toggle('arco', !!filtroForte());
   }
   function espLiga(on) { espOn = !!on && (vrPoses.length > 0 || espOn); if (!espOn) { cena.espelho(null); espId = ''; } else vrAbre(false); aoEspelhar(espOn); espAtualiza(); }
@@ -62,7 +63,7 @@ export function ligarVR({ cena, chave = 'sim', aoEspelhar = () => {}, filtroFort
 
   return {
     /** entregue aqui a lista de poses que chega no evento "v" da corrente de eventos */
-    poses(lista) { vrPoses = Array.isArray(lista) ? lista : []; espAtualiza(); },
+    poses(lista) { vrPoses = Array.isArray(lista) ? lista : []; comandoPC?.oculos(vrPoses.filter((p) => p.comando === 'pc').length); espAtualiza(); },
     espelhando: () => espOn,
     sairDoEspelho() { if (espOn) espLiga(false); },
     abrir: () => vrAbre(true), fechar: () => vrAbre(false),

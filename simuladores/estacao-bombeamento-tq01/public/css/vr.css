@@ -25,3 +25,17 @@ details output { float: right; color: #9fd0ff; font-variant-numeric: tabular-num
 #barraVR { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 10px; z-index: 5; } #barraVR[hidden], #avisoDeitar[hidden], #preparo[hidden] { display: none; }
 #barraVR button { background: rgba(20, 26, 32, .92); min-height: 44px; }
 #avisoDeitar { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: #0c0f12; font-size: 22px; font-weight: 700; }
+
+/* como ligar o controle e o teste dele */
+.ligar { background: #14263c; border: 1px solid #2c5a8c; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 14.5px; } .ligar[hidden], .botoes[hidden], #teste[hidden], .campo[hidden] { display: none; } .ligar ol, .ajuda ol { margin: 6px 0; padding-left: 20px; } .ligar li { margin: 3px 0; }
+#btTeste { flex: 1 1 100%; border-color: #4d9bf0; }
+#teste { position: fixed; inset: 0; z-index: 8; overflow: auto; touch-action: pan-y; padding: 14px max(18px, env(safe-area-inset-right)) 24px max(18px, env(safe-area-inset-left)); background: #0c0f12; } #teste > * { max-width: 620px; margin-left: auto; margin-right: auto; }
+#teste header { display: flex; justify-content: space-between; align-items: center; gap: 12px; } #teste h2 { font-size: 20px; margin: 0; } #teste h2 small { color: #9fb0bd; font-weight: 500; }
+.pedido { font-size: 19px; font-weight: 700; padding: 12px 14px; border-radius: 8px; background: #14263c; border-left: 5px solid #4d9bf0; margin: 12px auto; } .pedido.ok { background: #12301c; border-color: #38d353; }
+.ts-linha { display: flex; gap: 16px; align-items: center; margin-bottom: 12px; } .ts-joy { position: relative; width: 112px; height: 112px; flex: none; border: 3px solid #44505e; border-radius: 50%; background: #1a2027; } .ts-joy i { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: #73808c; transition: transform .08s; } .ts-joy i.on { background: #38d353; } .ts-joy span { position: absolute; top: 3px; left: 0; right: 0; text-align: center; font-size: 11px; color: #9fb0bd; }
+.ts-bot { list-style: none; padding: 0; margin: 0; flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ts-bot li { padding: 6px 9px; border-radius: 6px; background: #1a2027; border: 1px solid #2f3945; font-size: 13px; line-height: 1.25; } .ts-bot li span { display: block; color: #9fb0bd; } .ts-bot li.on { background: #14512a; border-color: #38d353; } .ts-bot li.on span { color: #d6f5df; }
+.ts-log { font-size: 14px; color: #c5d0d7; min-height: 42px; } .ajuda { background: #3a2a12; border: 1px solid #a8741e; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 14.5px; }
+.campo { display: block; font-size: 14px; color: #c5d0d7; } .campo input { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; padding: 11px; border-radius: 8px; border: 2px dashed #4d9bf0; background: #141b22; color: #fff; }
+#campoTeclado.fora { position: fixed; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: .01; font-size: 16px; }
+.teclas { margin: 6px 0 2px; } kbd { display: inline-block; font: 600 13px system-ui; padding: 1px 7px; margin: 0 1px; border: 1px solid #5b6b7c; border-bottom-width: 3px; border-radius: 5px; background: #20303f; }
+body.sem-seta { cursor: none; }
