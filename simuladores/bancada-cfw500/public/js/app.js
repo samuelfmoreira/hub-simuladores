@@ -41,7 +41,7 @@
   }
   let salvo = null; try { salvo = JSON.parse(arm.get(kS(SID)) || 'null'); } catch (_) { /* dado estragado: começa do zero */ }
   const est = { feitas: (salvo && salvo.feitas) || {}, mem: {}, aba: 'missoes', aberta: null, resp: {} };
-  let tGravar = null, banc = null, cena = null, ex = null, vrTela = null;      // ex: ocultar e reexibir o que fica sobre a cena · vrTela: janela do QR Code e espelho do óculos
+  let tGravar = null, banc = null, cena = null, ex = null, vrTela = null, monCor = null;      // ex: ocultar e reexibir o que fica sobre a cena · vrTela: janela do QR Code e espelho do óculos
   let semGravar = false;
   function gravarJa() { clearTimeout(tGravar); tGravar = null; if (!semGravar) arm.set(kS(SID), JSON.stringify({ t: Date.now(), b: banc.salvar(), feitas: est.feitas })); }
   function gravar() { clearTimeout(tGravar); tGravar = setTimeout(gravarJa, 500); }
@@ -179,10 +179,14 @@
   restauraPrefMotor();
   SIM.cena = cena;
   // ---- Exibir: tudo que fica sobre a cena 3D pode ser ocultado e reexibido (o "×" de cada grupo, o botão Exibir no topo e a tecla P)
+  // monitor de corrente de partida: janela sobre a bancada, que compara a partida direta com a partida pelo inversor
+  if (SIM.criarMonitorCorrente && $('#btnCorrente')) { monCor = SIM.criarMonitorCorrente({ banc, br, toast, chave: BASE + '/corrente', montar: (n) => montarPronta(n), aoMudar: (v) => { $('#btnCorrente').classList.toggle('destaque', v); if (ex) ex.atualiza(); } });
+    $('#btnCorrente').onclick = () => monCor.alternar(); $('#btnCorrente').classList.toggle('destaque', monCor.aberto); }
   if (SIM.criarExibir && $('#btExibir')) ex = SIM.criarExibir({ botao: $('#btExibir'), chave: BASE + '/exibir', itens: [
     { id: 'vistas', nome: 'Botões de vista e Realidade virtual', alvo: '#vistas' },
     { id: 'ferr', nome: 'Cor do próximo fio e + Componente', alvo: '#ferr' },
     { id: 'etiqueta', nome: 'Etiqueta do motor (rpm e corrente)', conta: true, limpar: true, ler: () => rotMotorVis, por: (v) => rotMotorSet(v) },
+    { id: 'corrente', nome: 'Monitor de corrente de partida', conta: true, limpar: true, ler: () => !!monCor && monCor.aberto, por: (v) => monCor && monCor.mostrar(v) },
     { id: 'motor', nome: 'Janela do motor aberto', alvo: '#barraMotor', semX: true },
     { id: 'sel', nome: 'Barra do fio ou componente selecionado', alvo: '#barraSel', semX: true },
     { id: 'alerta', nome: 'Avisos da bancada (proteção desarmada, atenção)', alvo: '#alerta', semX: true },
@@ -210,7 +214,12 @@
       eco.liga(); publica(''); try { sessionStorage.setItem(kAtiva, '1'); } catch (_) { /* sem armazenamento */ }
       setInterval(() => { eco.quadro(); if (nVR > 0 && SIM.assinaturaMontagem(banc) !== sigPub) publica(''); }, 400);      // mudou a montagem aqui: o óculos recebe a bancada nova
     };
-    vrTela = SIM.ligarVR({ cena, chave: 'bcfw', parametros: () => 's=' + sala, contagem: () => nVR, aoAbrir: ligaEco });
+    // núcleo da realidade virtual do HUB (pasta vr-nucleo/, módulos): o teclado e o mouse deste PC andam, viram e clicam no óculos; a mesa de comandos leva as teclas do inversor para dentro dele.
+    // Esta tela carrega scripts comuns, por isso os módulos chegam por import(); até chegarem, os botões da janela esperam.
+    const pcVR = { real: null, n: 0, ligar(m) { if (this.real) this.real.ligar(m); }, configurar() { if (this.real) this.real.configurar(); }, oculos(n) { this.n = n; if (this.real) this.real.oculos(n); } };
+    import('../vr-nucleo/comando-pc.js').then((m) => { pcVR.real = m.criarComandoPC({ onde: $('#espBarra').parentElement, chave: 'bcfwPC', sala }); pcVR.real.oculos(pcVR.n); }).catch(() => { /* sem o núcleo: fica só o comando pelo olhar */ });
+    import('../vr-nucleo/comandos.js').then((m) => SIM.ligarMesaVR(m, { banc, sala, br, monCor })).catch(() => { /* idem */ });
+    vrTela = SIM.ligarVR({ cena, comandoPC: pcVR, chave: 'bcfw', parametros: () => 's=' + sala, contagem: () => nVR, aoAbrir: ligaEco });
     let jaUsava = false; try { jaUsava = sessionStorage.getItem(kAtiva) === '1'; } catch (_) { /* sem armazenamento */ }
     if (jaUsava) ligaEco();                                      // a aba foi recarregada no meio da aula: o óculos continua ligado a esta bancada
     SIM.vrSala = () => ({ sala, oculos: nVR });
@@ -434,7 +443,8 @@
   $('#bMontagem').innerHTML = Object.keys(SIM.MONTAGENS).map((k) => `<option value="${k}">${esc(SIM.MONTAGENS[k].nome)}</option>`).join('');
   $('#bTipo').innerHTML = SIM.PALETA.map(([t, cor, nome], i) => `<option value="${i}">${esc(nome)}</option>`).join('');
   $('#bCor').onchange = (e) => corProx(e.target.value);
-  $('#bMontar').onclick = () => { const r = banc.montagem($('#bMontagem').value); if (r.novos) cena.reconstruir(); else cena.sincFios(); gravar(); toast('Fios montados'); };
+  const montarPronta = (nome) => { const r = banc.montagem(nome); if (r.novos) cena.reconstruir(); else cena.sincFios(); gravar(); if ($('#bMontagem')) $('#bMontagem').value = nome; toast('Fios montados: ' + SIM.MONTAGENS[nome].nome); };
+  $('#bMontar').onclick = () => montarPronta($('#bMontagem').value);
   $('#bLimpar').onclick = () => { banc.limparFios(); cena.sincFios(); toast('Todos os fios foram removidos'); };
   $('#bAdd').onclick = () => { const [t, cor] = SIM.PALETA[+$('#bTipo').value]; acrescenta(t, cor); };
   // ---- rede 220/380 V e atalho do fechamento do motor
@@ -492,6 +502,7 @@
   function quadro(agora) {
     const dt = Math.min(0.25, (agora - ult) / 1000); ult = agora; acum += dt; let n = 0;          // PC lento: a simulação continua em tempo real até ~4 quadros/s
     while (acum >= 0.002 && n < 140) { banc.passo(0.002); acum -= 0.002; n++; } if (n >= 140) acum = 0;
+    if (monCor) monCor.quadro();
     if (pecas.aberto) pecas.quadro(dt);
     else { if (!campo.aberto || campo.popup) cena.quadro(dt);   // em tela cheia a bancada não precisa ser redesenhada
       if (campo.aberto) campo.quadro(dt); }

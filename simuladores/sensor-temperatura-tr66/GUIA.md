@@ -548,7 +548,7 @@ A mesma ligação, de frente. Dá para arrastar de um borne até o outro. O mult
 
 O botão **Realidade virtual**, na barra do processo em 3D, põe a pessoa dentro da planta: o forno H-101, a bomba, a linha de gás e o TR66 em tamanho real, com os valores ao vivo. De óculos ela também **mexe na planta pelo olhar**: liga a bomba e o queimador na botoeira local, abre o gás, gira o volante da carga e solta um fio do sensor para ver a corrente de falha.
 
-**O que precisa:** um celular com giroscópio, um óculos de encaixar o celular (tipo VR Box ou Cardboard) e o celular no **mesmo Wi-Fi** do computador. Controle Bluetooth é opcional. Sem óculos também funciona (botão **Ver sem óculos**).
+**O que precisa:** um celular com giroscópio, um óculos de encaixar o celular (tipo VR Box ou Cardboard) e o celular no **mesmo Wi-Fi** do computador. Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador. Sem óculos também funciona (botão **Ver sem óculos**).
 
 ![Janela do botão Realidade virtual: QR Code, endereço, como a pessoa vai comandar e o que o óculos pode fazer](guia/vr-janela-qr.jpg)
 
@@ -556,7 +556,7 @@ O botão **Realidade virtual**, na barra do processo em 3D, põe a pessoa dentro
 
 1. Na tela do simulador, deixe a fonte de comando em **Manual** (é com ela que a botoeira local vale).
 2. Clique em **Realidade virtual**. Abre uma janela com um QR Code.
-3. Escolha **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth. A escolha vai dentro do QR Code.
+3. Escolha **como a pessoa vai comandar**: pelo olhar (sem nada na mão) ou pelo teclado ou mouse deste PC. A escolha vai dentro do QR Code.
 4. Aponte a câmera do celular para o QR Code e abra o endereço (ele começa com `https://` e usa a porta **8410**).
 5. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android, toque em **Avançado** e depois em **Continuar**. No iPhone, **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular.
 6. Toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando ele perguntar.
@@ -566,7 +566,7 @@ O botão **Realidade virtual**, na barra do processo em 3D, põe a pessoa dentro
 
 ![Dentro do óculos: uma metade da tela para cada olho](guia/vr-dois-olhos.jpg)
 
-### O menu do olhar (sem controle)
+### O menu do olhar (sem nada na mão)
 
 Olhe para os seus pés: aparece um menu com seis botões. Fique olhando um botão por 1 segundo para escolher. O centro do menu é vazio de propósito: olhar para baixo, sozinho, não escolhe nada.
 
@@ -581,17 +581,23 @@ Olhe para os seus pés: aparece um menu com seis botões. Fique olhando um botã
 
 ![Menu do olhar, aos pés de quem está de óculos](guia/vr-menu-do-olhar.jpg)
 
-### Pelo controle Bluetooth
+### Pelo teclado e mouse do computador
 
-| Controle | O que faz |
-| --- | --- |
-| Joystick | anda na direção do olhar; para os lados, gira aos saltos de 30° |
-| Botão A | próximo ponto |
-| Botão B | painel de informações |
-| Botão C | aciona na hora o que está na mira |
-| Botão D | recentrar |
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica. Serve para quem está sentado, com o óculos no rosto e a mão no teclado.
 
-No teclado do computador (prévia): setas ou W A S D andam, Enter troca de ponto, P painel, F aciona, X Raio-X, E sobre a cena, R recentra.
+| No computador | O que faz |
+|---|---|
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
+
+Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique. O botão **Configurar teclas e mouse** troca as teclas.
+
+**Mesa de comandos:** os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla **C**. Pelo olhar, baixar um pouco a cabeça e ficar olhando **Comandos**. O que a pessoa aperta lá é apertado na tela do PC, de verdade.
 
 ### Mexer na planta pelo olhar
 

@@ -1,0 +1,79 @@
+{
+  "id": "planta-pid",
+  "nome": "Planta piloto de controle PID",
+  "fabricante": "Didática · Smar · VEGA · WEG CFW500",
+  "tipo": "Controle de processos · PID",
+  "versao": "1.1.0",
+  "descricao": "Planta piloto com quatro malhas de controle PID: vazão, pressão, nível e temperatura. Bomba centrífuga com inversor WEG CFW500 em EtherNet/IP, válvula de controle com posicionador, medidor de vazão eletromagnético, transmissores Smar LD301 e TT301, nível por ultrassom VEGASON 61 e por pressão hidrostática, PT100 TR66, aquecedor de 12 kW com unidade de potência e resfriador. O aluno opera em manual e automático, sintoniza por curva de reação e pelo método do relé, compara regras (Ziegler-Nichols, CHR, Cohen-Coon, IMC), monta cascata, estuda tempo morto, mede sobressinal, acomodação e IAE, e diagnostica 11 falhas. Tendências, sinótico ao vivo, 8 missões, tempo acelerado até 20 vezes. Com CLP: instrumentos por Modbus TCP e inversor por EtherNet/IP. Realidade virtual no celular (óculos tipo VR Box), pelo olhar ou pelo teclado e mouse do PC, com mesa de comandos e espelho do óculos.",
+  "protocolos": [
+    "Modbus TCP",
+    "EtherNet/IP"
+  ],
+  "papel": "Cliente Modbus TCP (o CLP é o servidor, porta 502) e adapter EtherNet/IP (inversor CFW500)",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js",
+      "--ip",
+      "{ip}",
+      "--http",
+      "{http}"
+    ]
+  },
+  "web": {
+    "porta": 3490,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": true,
+    "ipSugerido": "192.168.100.49",
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": 44818,
+        "uso": "EtherNet/IP explícito (inversor CFW500)"
+      },
+      {
+        "proto": "udp",
+        "porta": 44818,
+        "uso": "ListIdentity"
+      },
+      {
+        "proto": "udp",
+        "porta": 2222,
+        "uso": "I/O cíclico"
+      },
+      {
+        "proto": "tcp",
+        "porta": 8490,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
+      }
+    ],
+    "descricaoIp": "o IP é do inversor CFW500 (adapter EtherNet/IP). Os instrumentos são cliente Modbus TCP: informe o IP do CLP na aba CLP"
+  },
+  "variaveis": {},
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": [
+      "eds/eip_cfw500_ceth2_v11x.eds",
+      "eds/eip_cfw500_ceth2_v10x.eds",
+      "docs/GVL_SIM.st",
+      "docs/PRG_PID.st"
+    ]
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "laboratorio",
+    "diagnostico",
+    "modbus-tcp",
+    "ethernetip-cip",
+    "arquivo-eds"
+  ],
+  "cor": "#0E8F6A",
+  "icone": "icone.svg",
+  "ordem": 570,
+  "categoria": "instrumentacao",
+  "pacote": "sim-planta-pid"
+}

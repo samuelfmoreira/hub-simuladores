@@ -2,7 +2,8 @@
 import { el, svg, fmt } from './util.js';
 import { ligarModelo } from './modelo3d.js';
 import { ligarVR } from './tela-vr.js';
-import { criarComandoPC } from './vr-comando-pc.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB (pasta vr-nucleo/ do simulador)
+import { ligarMesaTQ01 } from './vr-mesa.js';
 
 // cenário 3D escolhido pelo aluno: realista ou tradicional (os dois recebem o mesmo estado do processo)
 const MODELO = ligarModelo('tq01');
@@ -311,7 +312,7 @@ function updateComm(c) {
 }
 
 // ------------------------------------------------------------------ Processo (3D, sinótico, medidores, tendência)
-let p3d = null, sin = null, trend = null, levelG = null, pressG = null, vrTela = null;
+let p3d = null, sin = null, trend = null, levelG = null, pressG = null, vrTela = null, mesaVR = null;
 function bindProcess() {
   try { p3d = createProcess3D($('p3dHost'), { onAction: (a) => { if (a.tipo === 'ui' && a.acao === 'ihm') floatIHM?.abrir(); else send(a); } }); }
   catch (e) { $('p3dHost').innerHTML = `<p class="p3d-fallback">A cena 3D não pôde ser criada neste navegador (${e.message}). Use a vista Sinótico.</p>`; }
@@ -331,8 +332,9 @@ function bindProcess() {
   document.querySelectorAll('[data-cam]').forEach((b) => b.onclick = () => { vrTela?.sairDoEspelho(); p3d?.setCamera(b.dataset.cam); });
   // realidade virtual: janela do QR Code, espelho do óculos e a caixa que deixa (ou não) o óculos mexer na estação
   if (p3d && p3d.espelho) {
-    vrTela = ligarVR({ cena: p3d, chave: 'tq01', comandoPC: criarComandoPC({ onde: $('p3dHost') }) });   // o óculos pode ser comandado pelo teclado, mouse ou controle deste PC
+    vrTela = ligarVR({ cena: p3d, chave: 'tq01', comandoPC: criarComandoPC({ onde: $('p3dHost') }) });   // o óculos pode ser comandado pelo teclado deste PC
     $('vrInterage').addEventListener('change', (e) => send({ tipo: 'set_vr', interage: e.target.checked }));
+    mesaVR = ligarMesaTQ01({ estado: () => state });   // a mesa de comandos do óculos: inversor CFW500 e painel (aperta os botões desta tela)
     $('espMini').onclick = () => $('espBarra').classList.toggle('mini');
   } else { $('btVR').hidden = true; }
   $('btnLabels').onclick = () => { const v = $('btnLabels').getAttribute('aria-pressed') !== 'true'; $('btnLabels').setAttribute('aria-pressed', String(v)); p3d?.setLabels(v); };
@@ -395,6 +397,7 @@ function onState(s) {
   $('rPress').textContent = fmt(s.inv.fHz, 1); $('rVazao').textContent = `SA0 ${s.ao.sinais && s.ao.sinais.ref ? fmt(s.ao.sinais.ref.valor, 2) + ' ' + s.ao.sinais.ref.tipo : '—'} · entra ${fmt(s.qIn, 1)} m³/h · sai ${fmt(s.qOut, 1)} m³/h`;
   levelG?.(s); pressG?.(s); trend?.(s); p3d?.update(s); sin?.(s);
   const cx = $('vrInterage'); if (cx && document.activeElement !== cx) cx.checked = s.vrInterage !== false;
+  mesaVR?.atualizar();
 }
 
 updaters.door = buildDoor();   // cria também o lugar da IHM na porta

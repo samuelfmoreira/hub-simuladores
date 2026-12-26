@@ -37,6 +37,7 @@ const { AdapterEIP, ScannerEIP, HubIO, decodificarT2O } = require('./src/eip.js'
 const { ModbusCelula } = require('./src/modbus-celula.js');
 const { ClpCelulaModbus } = require('./src/clp-celula.js');
 const { criarVR } = require('./src/vr-servidor.js');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
 // ---------------- argumentos ----------------
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
@@ -153,7 +154,8 @@ setInterval(() => {
 // ---------------- Web ----------------
 const app = express();
 // realidade virtual: /api/vr (janela do QR Code) e /api/vr/pose (pose da cabeça, para o espelho). Vem antes do express.json porque lê o corpo por conta própria.
-app.use((req, res, next) => { if (vr.tratar(req, res, decodeURIComponent((req.url || '/').split('?')[0]))) return; next(); });
+app.use((req, res, next) => { if (fluxoVR.tratar(req, res, decodeURIComponent((req.url || '/').split('?')[0]))) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
+  if (vr.tratar(req, res, decodeURIComponent((req.url || '/').split('?')[0]))) return; next(); });
 app.use(express.json({ limit: '5mb' }));
 app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.use(express.static(path.join(__dirname, 'public')));

@@ -24,6 +24,7 @@ const os = require('os');
 const path = require('path');
 const { Gerente } = require('./src/sessoes');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 const { criarRotas } = require('./src/clpv');
 const TG = require('./src/tags');
 const { PARAMETROS, SENSOR, GEO, FUNDO_AD } = require('./src/nucleo');
@@ -102,6 +103,7 @@ async function atender(req, res) {
   }
   if (rota === '/api/vr/comando' && req.method === 'POST') { const s = sessao(); return s ? comandoDoOculos(req, res, s) : json(res, 404, { ok: false, erro: 'sessão não encontrada' }); }
   if (rotasClpv(req, res, rota)) return;                      // S7-1200 virtual: /api/clpv/…?s=sessão
+  if (fluxoVR.tratar(req, res, rota)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, rota)) return;                      // /api/vr e /api/vr/pose
   try {
     if (rota === '/api/info') {

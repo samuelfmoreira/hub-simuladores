@@ -74,5 +74,5 @@ A chave precisa estar em **Remoto** para o CLP mandar. No CODESYS, use um Modbus
 ## Realidade virtual no celular
 
 **Para que serve:** andar pela fábrica com o celular num óculos tipo VR Box e ficar na frente da **válvula gigante em corte**, vendo o obturador, a mola e a água passando pela sede.
-**Como ligar:** clique em "Realidade virtual" no topo da tela, escolha o comando (olhar ou controle Bluetooth) e aponte a câmera do celular para o QR Code. O celular precisa estar no mesmo Wi-Fi do PC. O endereço é https na porta 8440; o aviso de "conexão não é particular" é esperado.
+**Como ligar:** clique em "Realidade virtual" no topo da tela, escolha o comando (pelo olhar ou por este PC) e aponte a câmera do celular para o QR Code. O celular precisa estar no mesmo Wi-Fi do PC. O endereço é https na porta 8440; o aviso de "conexão não é particular" é esperado.
 **O que o óculos faz:** só observa. A válvula e a bomba são comandadas na tela do PC. O botão "Ver o que o óculos vê" mostra a imagem para a turma.

@@ -408,12 +408,12 @@ O botão **CLP virtual**, no topo, abre uma página com um scanner EtherNet/IP e
 
 O aluno põe o celular num óculos tipo VR Box ou Cardboard e passa a estar dentro do laboratório ou da fábrica, ao lado do robô. É a mesma célula da tela do computador, se mexendo ao vivo. **O celular só observa:** nada do que se faz de óculos comanda o robô, o programa ou a célula. Pendant, CLP e ⚡ Ajuste rápido continuam na tela do computador.
 
-**Precisa de:** celular com giroscópio (Android com Chrome ou iPhone com Safari), óculos tipo VR Box ou Cardboard, celular e computador **no mesmo Wi-Fi** (não precisa de internet) e, se quiser, um controle Bluetooth.
+**Precisa de:** celular com giroscópio (Android com Chrome ou iPhone com Safari), óculos tipo VR Box ou Cardboard, celular e computador **no mesmo Wi-Fi** (não precisa de internet).
 
 ### Como entrar
 
 1. Na vista 3D, clique no botão roxo **Realidade virtual**. Abre uma janela com um QR Code.
-2. Escolha como a pessoa vai comandar: **Pelo olhar, sem controle** (padrão) ou **Pelo controle Bluetooth**. A escolha vai dentro do QR Code.
+2. Escolha como a pessoa vai comandar: **Pelo olhar, sem nada na mão** (padrão) ou **pelo teclado ou mouse deste PC**. A escolha vai dentro do QR Code.
 3. No celular, aponte a câmera para o QR Code e toque no endereço.
 4. O celular avisa que "a conexão não é particular". É esperado: o giroscópio só funciona em página segura (https), e o simulador usa um certificado feito por ele mesmo, na porta **8010**. Android: **Avançado** e **Continuar**. iPhone: **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular.
 5. Na tela de preparo, espere as luzes *Ligado ao simulador* e *Célula 3D carregada* ficarem verdes e toque em **Entrar com o óculos** (no iPhone, permita *Movimento e orientação*).
@@ -425,7 +425,7 @@ O aluno põe o celular num óculos tipo VR Box ou Cardboard e passa a estar dent
 
 Sem óculos: o botão **Ver sem óculos** mostra a cena em tela cheia. No computador, **Abrir a prévia neste computador** (na janela do QR Code) abre a mesma página: arraste para olhar, setas para andar.
 
-### Comandar pelo olhar ou pelo controle
+### Comandar pelo olhar ou pelo teclado ou mouse deste PC
 
 **Pelo olhar:** olhe para os seus pés. Aparece um menu com seis botões e um anel branco, que é a mira. Fique 1 segundo olhando um botão para escolher. Levante a cabeça e o menu some.
 
@@ -440,7 +440,7 @@ Sem óculos: o botão **Ver sem óculos** mostra a cena em tela cheia. No comput
 
 ![Menu do olhar, com seis botões](guia/vr-menu.jpg)
 
-**Pelo controle Bluetooth:** joystick para frente e para trás anda (1,4 m/s; com o gatilho, corre); para os lados, gira em saltos de 30°. Botão **A** próximo ponto, **B** painel, **C** alcance, **D** recentrar. Ainda não foi testado com um controle de verdade; na tela de preparo, em *Ajustes do óculos e do controle*, aparece o que o controle está mandando. Se ele não der sinal em 25 s, a cena avisa para voltar e escolher "Pelo olhar".
+**Pelo teclado ou mouse deste PC:** ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos. A cabeça continua girando a câmera.
 
 ### Pontos de observação, painel e alcance
 

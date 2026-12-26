@@ -23,6 +23,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 const { criarComandosVR } = require('./src/vr-comandos');
 const CERT = require('./src/certificado');
 
@@ -61,6 +62,7 @@ function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (cmd.tratar(req, res, url)) return;                                          // comandos do óculos e chave do professor
   if (url === '/api/vr/estado' && !proprio(req)) { res.writeHead(403, { 'Content-Type': 'application/json' }); res.end('{"ok":false,"erro":"só a tela aberta neste computador publica o estado"}'); return; }
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;                                           // /api/vr, pose, estado e eventos para os celulares
   const a = ARQ[url];
   if (a && a[0] === 'bancada-sensores.html') { res.writeHead(200, { 'Content-Type': a[1], 'Cache-Control': 'no-cache' }); return res.end(telaDoPc(proprio(req))); }

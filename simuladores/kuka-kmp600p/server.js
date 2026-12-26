@@ -24,6 +24,7 @@ const M = require('./src/mapa');
 const { createModbusClient } = require('./src/modbus/modbus-client');
 const { criarClpModbusFalso } = require('./src/modbus/clp-modbus-fake');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 const { criarDemonstracao } = require('./src/demonstracao');
 
 // ---------------------------------------------------------------- contrato do HUB
@@ -191,6 +192,7 @@ function comandoVR(d) {
 function atender(req, res) {
   const [caminho, consulta] = (req.url || '/').split('?');
   const url = decodeURIComponent(caminho);
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;               // /api/vr e /api/vr/pose
   if (req.method === 'POST' && url === '/api/vr/comando') {
     let corpo = ''; req.on('data', (d) => { corpo += d; if (corpo.length > 500) req.destroy(); });

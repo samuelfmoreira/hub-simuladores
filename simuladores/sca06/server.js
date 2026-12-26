@@ -28,6 +28,7 @@ const webserver = require('./src/web/drive-webserver');
 const { IHMServo } = require('./src/ihm/ihm-servo');
 const { ClpDemoIHM } = require('./src/ihm/clp-demo-ihm');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
 const ROOT = __dirname;
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -148,6 +149,7 @@ function comandoVR(d) {
 
 function atender(req, res) {
   const url = new URL(req.url, 'http://x');
+  if (fluxoVR.tratar(req, res, url.pathname)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url.pathname)) return;             // /api/vr e /api/vr/pose
   if (req.method === 'POST' && url.pathname === '/api/vr/comando') {
     let corpo = '';

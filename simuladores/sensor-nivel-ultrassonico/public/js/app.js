@@ -4,6 +4,8 @@ import { criarCena, G } from './cena3d.js';
 import { MISSOES, avaliar } from './missoes.mjs';
 import { criarModulo } from './modulo-ajuste.mjs';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 import { ligarClpv } from '../clpv/clpv.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,7 +15,7 @@ const fmt = (v, n = 2) => Number(v).toFixed(n).replace('.', ',').replace('-', '�
 const REDUZIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const VERSAO_TELA = '1.6.0';   // tem de ser igual à versão do package.json (os testes conferem)
+const VERSAO_TELA = '1.6.0.1';   // tem de ser igual à versão do package.json (os testes conferem)
 let INFO = null;      // dados fixos do servidor (tabela de variáveis, parâmetros, programas ST)
 let E = null;         // último estado da sessão
 let sid = null, es = null, cena = null, ok3d = false, vrTela = null;   // vrTela: janela do QR Code e espelho do óculos (realidade virtual)
@@ -650,7 +652,7 @@ function quadro(agora) {
     for (const ev of ['click', 'keydown']) $('inset').addEventListener(ev, (e) => { if (ev === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; if (vrTela) vrTela.sairDoEspelho(); cena.ir('visor'); });
     cena.ir('geral', true); ok3d = true;
     // realidade virtual: o QR Code leva o código desta sessão; o celular entra no mesmo tanque
-    vrTela = ligarVR({ cena, chave: 'lt01', sessao: () => sid || '' });
+    vrTela = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'lt01PC' }), cena, chave: 'lt01', sessao: () => sid || '' }); ligarMesaVR();
     $('vrInterage').addEventListener('change', (e) => { mexeu('vrInterage'); cmd({ tipo: 'vr', interage: e.target.checked }); });
   } catch (err) { ok3d = false; $('view').classList.add('fail'); console.warn('3D indisponível:', err); }
 

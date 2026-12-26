@@ -350,12 +350,12 @@ ${fs.readFileSync(path.join(raiz, 'guia', 'treino-ladder.md'), 'utf8')}## Realid
 
 O mesmo tanque, ao vivo, num celular encaixado num óculos tipo VR Box. A pessoa anda pelo galpão, sobe na plataforma do teto e, pelo olhar, **abre e fecha as válvulas**, **usa o módulo do transmissor** e **solta o cabo do laço**. Tudo o que ela faz aparece na tela do PC, porque é o mesmo tanque da mesma sessão.
 
-**O que precisa:** um celular com giroscópio (quase todos têm), um óculos tipo VR Box e o celular no **mesmo Wi-Fi** do PC do simulador. Controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.
+**O que precisa:** um celular com giroscópio (quase todos têm), um óculos tipo VR Box e o celular no **mesmo Wi-Fi** do PC do simulador. Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 ### Entrar
 
 1. Na tela do PC, na barra de câmeras, clique em **Realidade virtual**. Abre uma janela com um QR Code.
-2. Escolha **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth. A escolha vai dentro do QR Code.
+2. Escolha **como a pessoa vai comandar**: pelo olhar (sem nada na mão) ou pelo teclado ou mouse deste PC. A escolha vai dentro do QR Code.
 3. Aponte a câmera do celular para o QR Code e abra o endereço. Ele começa com \`https://\`, usa a porta **${PORTA_VR}** e leva o código da sua sessão: o celular entra no **mesmo tanque** da tela que mostrou o QR Code.
 4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** → **Continuar**. No iPhone: **Mostrar detalhes** → **visitar este site**. Esse aviso aparece uma vez por celular.
 5. Toque em **Entrar com o óculos** (no iPhone, permita **Movimento e orientação**), deite o celular e encaixe no óculos.
@@ -381,7 +381,7 @@ A cena acompanha a cabeça. Para ver sem óculos, toque em **Ver sem óculos** e
 
 ![Menu do olhar](guia/vr-menu.jpg)
 
-**Com controle:** o joystick anda na direção do olhar e gira aos saltos de 30°. Os botões vêm de fábrica com nomes diferentes em cada controle; a tela de preparo tem, em **Ajustes**, um diagnóstico que mostra o que o seu controle manda. Pelo teclado (sem óculos, no computador): setas ou W A S D andam, Enter troca de ponto, F aciona o que está na mira, P mostra o painel.
+**Pelo computador:** ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos. Na prévia sem óculos, no próprio computador: setas ou W A S D andam, Enter troca de ponto, F aciona o que está na mira, P mostra o painel.
 
 ### Mexer pelo olhar
 
@@ -392,7 +392,7 @@ O óculos comanda **só** isto, e só com a caixa **O que o óculos pode fazer**
 3. **Módulo do transmissor:** no ponto 5, agachado na plataforma do teto, aparecem o **visor ampliado** (o mesmo visor da tampa) e as teclas **ESC** e **+** à esquerda, **->** e **OK** à direita. Olhar uma tecla por 0,9 s aperta a tecla, como no aparelho. Para apertar a mesma tecla de novo, tire o olhar e volte. Os menus são os mesmos da Bancada.
 4. **Cabo do laço:** no ponto 5, em cima do visor, **Soltar o cabo** abre o laço 4–20 mA no prensa-cabo do transmissor (ele apaga e o CLP lê 0 mA); **Religar o cabo** refaz.
 
-Pelo controle, um dos botões aciona na hora o que está na mira; qual é depende do controle (o diagnóstico em **Ajustes** mostra o que ele manda). No teclado, é a tecla F.
+Comandando pelo computador, **Espaço** aciona na hora o que está na mira (na prévia sem óculos, a tecla F). Olhar, nesse modo, não aciona nada.
 
 ![Válvula de entrada: o volante é o alvo do olhar](guia/vr-valvula.jpg)
 

@@ -909,12 +909,12 @@ A casa de bombas do 3D segue o que as normas pedem para bomba de incêndio (ABNT
 - um celular com giroscópio (quase todos têm) e navegador atualizado;
 - um óculos de realidade virtual para celular (VR Box, Cardboard ou parecido);
 - o celular no **mesmo Wi-Fi** do computador do simulador;
-- controle Bluetooth: **opcional**. Sem controle, tudo se faz pelo olhar.
+- Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 ### 14.2 Como entrar
 
 1. Na vista **3D**, clique em **Realidade virtual**. Abre uma janela com um QR Code.
-2. Escolha **como a pessoa vai comandar** (pelo olhar ou pelo controle) e deixe marcada, ou desmarque, a caixa **O que o óculos pode fazer**.
+2. Escolha **como a pessoa vai comandar** (pelo olhar ou pelo teclado ou mouse deste PC) e deixe marcada, ou desmarque, a caixa **O que o óculos pode fazer**.
 3. Aponte a câmera do celular para o **QR Code** e abra o endereço.
 4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android (Chrome): **Avançado** e depois **Continuar**. No iPhone (Safari): **Mostrar detalhes** e **visitar este site**. Esse aviso aparece uma vez.
 5. Toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando ele perguntar.
@@ -936,7 +936,7 @@ O endereço usa `https` e a porta da tela **+ 5000** (tela na 3070, realidade vi
 
 Sem óculos também funciona: na tela de preparo, toque em **Ver sem óculos** e mova o celular.
 
-### 14.3 Menu do olhar (sem controle)
+### 14.3 Menu do olhar (sem nada na mão)
 
 Olhe para os **seus pés**: aparece um menu com seis botões. Fique olhando um botão por **1 segundo** para escolher.
 
@@ -953,17 +953,23 @@ Olhe para os **seus pés**: aparece um menu com seis botões. Fique olhando um b
 
 *Menu do olhar, aos pés de quem está de óculos*
 
-### 14.4 Pelo controle Bluetooth
+### 14.4 Pelo teclado e mouse do computador
 
-| Comando | O que faz |
-| --- | --- |
-| Joystick | anda na direção do olhar e gira para os lados |
-| Botão A | próximo ponto |
-| Botão B | painel de informações |
-| Botão C | aciona na hora o que está na mira (botoeira, chave ou volante do hidrante) |
-| Botão D | recentrar |
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica. Serve para quem está sentado, com o óculos no rosto e a mão no teclado.
 
-Cada controle se apresenta de um jeito. Se o seu não responder, abra **Ajustes do óculos e do controle** na tela de preparo: ali aparece o que o controle está mandando. Nenhum controle de verdade foi testado até agora.
+| No computador | O que faz |
+|---|---|
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
+
+Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique. O botão **Configurar teclas e mouse** troca as teclas.
+
+**Mesa de comandos:** os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla **C**. Pelo olhar, baixar um pouco a cabeça e ficar olhando **Comandos**. O que a pessoa aperta lá é apertado na tela do PC, de verdade.
 
 ### 14.5 Operar o painel e o hidrante pelo olhar
 

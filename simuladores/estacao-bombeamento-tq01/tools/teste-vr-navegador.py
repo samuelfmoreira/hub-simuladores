@@ -44,9 +44,9 @@ try:
             t2 = cv2.QRCodeDetector().detectAndDecode(cv2.GaussianBlur(cv2.resize(img, None, fx=0.7, fy=0.7), (3, 3), 0))[0]
             ok(t1 == url and t2 == url, 'QR Code decodificado (inteiro e reduzido a 70 %, desfocado) = endereço mostrado')
         except ImportError: print('  ---- OpenCV ausente: QR Code não foi decodificado')
-        for v in ('android', 'ios'):
+        for v in ('pc',):
             pc.evaluate(f"document.querySelector('input[name=vrComando][value={v}]').click()"); pc.wait_for_timeout(400)
-            ok(pc.inner_text('#vrUrl').endswith('comando=' + v), f'escolher o controle "{v}" muda o endereço do QR Code')
+            ok(pc.inner_text('#vrUrl').endswith('comando=' + v), f'escolher o teclado muda o endereço do QR Code')
         pc.evaluate("document.querySelector('input[name=vrComando][value=olhar]').click()"); pc.wait_for_timeout(300)
         ok(pc.is_checked('#vrInterage') and pc.is_disabled('#vrEspelho') and pc.is_hidden('#btEspelho'), 'a caixa de interação vem marcada; o espelho fica desligado enquanto ninguém entrou')
         ok(vr_api()['conectados'] == 0, 'nenhum celular ligado ainda')
@@ -118,7 +118,7 @@ try:
         c0 = estado()['cons']; acionar('hvFecha'); e = esperar_estado(lambda s: s['cons'] != c0)
         ok(abs(e['cons'] - (c0 - 0.2)) < 1e-6, f"HV-01 fecha 20 % pelo olhar ({round(c0 * 100)} % → {round(e['cons'] * 100)} %)")
         longe(); mirar_em('hvAbre'); q(50); O("window.__vr.acao('agir')"); e = esperar_estado(lambda s: abs(s['cons'] - c0) < 1e-6)
-        ok(abs(e['cons'] - c0) < 1e-6, 'pelo controle (botão C) aciona na hora o que está na mira: HV-01 abre 20 %')
+        ok(abs(e['cons'] - c0) < 1e-6, 'pelo teclado aciona na hora o que está na mira: HV-01 abre 20 %')
         O('window.__vr.irPonto(0, true)'); q(); ok(est()['perto'] == '' and len(est()['alvos']) == 0, 'longe do painel e da válvula não há alvo nenhum (cena limpa)')
         foto('oculos-entrada')
 

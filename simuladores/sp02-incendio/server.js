@@ -20,6 +20,7 @@ const { sswMeta } = require('./src/ssw05');
 const pkg = require('./package.json');
 const testPlc = require('./tools/clp-teste');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 const os = require('os');
 
 // Rodando como .exe (empacotado)? Então os dados vão para %LOCALAPPDATA%, que sempre aceita gravação.
@@ -285,6 +286,7 @@ function comandoVR(d) {
 async function atender(req, res) {
   let url, caminho;
   try { url = new URL(req.url, 'http://localhost'); caminho = decodeURIComponent(url.pathname); } catch (_) { res.writeHead(400); res.end(); return; }
+  if (fluxoVR.tratar(req, res, caminho)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr && vr.tratar(req, res, caminho)) return;                    // /api/vr e /api/vr/pose
   if (req.method === 'POST' && caminho === '/api/vr/comando') {
     let corpo = '';

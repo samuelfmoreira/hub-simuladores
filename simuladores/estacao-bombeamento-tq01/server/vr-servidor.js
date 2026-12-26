@@ -44,7 +44,7 @@ const json = (res, cod, obj) => { res.writeHead(cod, { 'Content-Type': 'applicat
  * @param {string}   op.pastaDados   pasta data/ do simulador (onde o certificado fica guardado)
  * @param {function} [op.log]        log(texto)
  * @param {string}   [op.ipSim]      SIM_IP: endereços na mesma faixa dele são marcados como "rede virtual do HUB" e vão para o fim da lista
- * @param {function} [op.aoControlar] aoControlar(sinais): repassa aos celulares o que o teclado, o mouse ou o controle DESTE PC mandou (/api/vr/controle)
+ * @param {function} [op.aoControlar] aoControlar(sinais): repassa aos celulares o que o teclado DESTE PC mandou (/api/vr/controle)
  * @param {string}   [op.nome]       nome que aparece no aviso de certificado do celular
  * @param {boolean}  [op.semGravar]  não grava o certificado em disco (testes)
  * @param {boolean}  [op.desligada]  não abre a porta HTTPS (SIM_SEM_VR=1)

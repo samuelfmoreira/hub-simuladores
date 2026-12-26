@@ -125,13 +125,13 @@ td,th{border:1px solid #d3d7da;padding:5px 8px;text-align:left;vertical-align:to
 <ul>
 <li>Um celular com giroscópio, no <strong>mesmo Wi-Fi</strong> do PC do simulador.</li>
 <li>Um óculos do tipo VR Box ou Cardboard.</li>
-<li>Controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.</li>
+<li>Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.</li>
 </ul>
 <h3>Como entrar</h3>
 <ol>
 <li>Na tela do simulador, clique em <strong>Realidade virtual</strong>. Abre uma janela com um QR Code.</li>
 <li>Escolha <strong>quem entra de óculos</strong>: <em>Uma pessoa</em> (o SZ-V enxerga e para o robô) ou <em>Só câmera</em> (passeio, nada percebe).</li>
-<li>Escolha <strong>como a pessoa vai andar e escolher</strong>: <em>Pelo olhar</em> (sem controle) ou <em>Pelo controle Bluetooth</em>.</li>
+<li>Escolha <strong>como a pessoa vai andar e escolher</strong>: <em>Pelo olhar</em> (sem nada na mão) ou <em>pelo teclado ou mouse deste PC</em>.</li>
 <li>Aponte a câmera do celular para o QR Code e abra o endereço. As duas escolhas já vão dentro dele.</li>
 <li>O celular avisa que <strong>a conexão não é particular</strong>. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: <strong>Avançado</strong> e depois <strong>Continuar</strong>. No iPhone: <strong>Mostrar detalhes</strong> e <strong>visitar este site</strong>. O aviso aparece uma vez por celular.</li>
 <li>Espere as duas primeiras luzes ficarem verdes (ligado ao simulador, célula carregada) e toque em <strong>Entrar com o óculos</strong>. No iPhone, permita <strong>Movimento e orientação</strong> quando ele perguntar.</li>
@@ -196,7 +196,7 @@ td,th{border:1px solid #d3d7da;padding:5px 8px;text-align:left;vertical-align:to
 <li>Vá até a coluna de comando. Dá para ir andando, ou trocar de ponto até <strong>Coluna de comando</strong> (o ponto 3), que já deixa você a menos de 1 m da porta.</li>
 <li>Olhe para a coluna: aparece uma <strong>mira</strong> (um anel pequeno) no centro do olhar.</li>
 <li>Leve a mira até o botão <strong>RESET</strong> (o azul). Aparece um <strong>aro branco</strong> em volta do botão e uma plaqueta com o nome dele.</li>
-<li><strong>Pelo olhar:</strong> continue olhando. Um <strong>arco verde</strong> se fecha em volta do aro em 1,2 s e o botão é apertado. <strong>Pelo controle:</strong> aperte o botão <strong>A</strong>.</li>
+<li><strong>Pelo olhar:</strong> continue olhando. Um <strong>arco verde</strong> se fecha em volta do aro em 1,2 s e o botão é apertado. <strong>Pelo computador:</strong> aperte <strong>Espaço</strong>.</li>
 <li>O aviso no olhar confirma: <strong>RESET apertado</strong>. O SZ-V sai do interlock e a OSSD liga.</li>
 <li>Faça o mesmo com a <strong>PARTIDA</strong> (o verde). O robô volta ao ciclo.</li>
 </ol>
@@ -250,10 +250,19 @@ td,th{border:1px solid #d3d7da;padding:5px 8px;text-align:left;vertical-align:to
 </table>
 <p>O botão <strong>Zonas</strong> é o recurso desta célula. No equipamento real ninguém enxerga a zona: com as zonas ocultas, a pessoa só descobre onde ela começa quando o robô para.</p>
 <p><img alt="Menu do olhar: aparece ao olhar para os pés, junto do próprio corpo" src="guia/vr-menu.png" /></p>
-<h3>Com controle Bluetooth</h3>
-<p>O joystick para a frente anda na direção do olhar (1,4 m/s; com o gatilho, corre). Para os lados, gira o corpo em saltos de 30°. Os quatro botões principais fazem: próximo ponto, painel, zonas e recentrar.</p>
-<p>Junto da coluna de comando, com um botão da coluna na mira (aro branco em volta dele), o botão <strong>A</strong> aperta esse botão em vez de trocar de ponto.</p>
-<p>Controles baratos se apresentam ao celular de jeitos diferentes. Nos <strong>Ajustes do óculos e do controle</strong>, na tela de preparo, a última linha mostra o sinal que o seu controle manda: é por ali que se confere se ele foi reconhecido.</p>
+<h3>Pelo teclado e mouse do computador</h3>
+<p>Na janela do QR Code, escolha <strong>Pelo teclado ou mouse deste PC</strong> e clique em <strong>Usar só o teclado</strong> ou <strong>Usar o teclado e o mouse</strong>. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica.</p>
+<table><thead><tr><th>No computador</th><th>O que faz</th></tr></thead><tbody>
+<tr><td>↑ e ↓</td><td>anda para a frente e para trás, na direção do olhar</td></tr>
+<tr><td>← e →</td><td>vira o corpo 30° por toque (segurando, repete)</td></tr>
+<tr><td>V</td><td>meia-volta, sem precisar virar a cadeira</td></tr>
+<tr><td>Espaço</td><td>clica no que está na mira</td></tr>
+<tr><td>Enter</td><td>próximo ponto</td></tr>
+<tr><td>C</td><td>abre e fecha a mesa de comandos</td></tr>
+<tr><td>Mouse (opcional)</td><td>botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica</td></tr>
+</tbody></table>
+<p>Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique.</p>
+<p><strong>Mesa de comandos:</strong> os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla <strong>C</strong>. Pelo olhar, baixar um pouco a cabeça e ficar olhando <strong>Comandos</strong>. O que a pessoa aperta lá é apertado na tela do PC, de verdade.</p>
 <h3>Pontos de observação</h3>
 <!-- pontos-vr:inicio (esta tabela é escrita por tools/gerar-guia.py a partir de public/js/vr.js: não edite à mão) -->
 <table>
@@ -356,13 +365,13 @@ td,th{border:1px solid #d3d7da;padding:5px 8px;text-align:left;vertical-align:to
 </tr>
 <tr>
 <td>Olho para o botão da coluna e ele não aperta</td>
-<td>chegue mais perto (até 1,3 m, do lado da porta) e espere o aro branco aparecer em volta do botão; no modo <em>Pelo controle</em>, aperte o botão A; quem entrou como <em>Só câmera</em> não aperta. Se você já apertou, tire o olhar do botão e olhe de novo</td>
+<td>chegue mais perto (até 1,3 m, do lado da porta) e espere o aro branco aparecer em volta do botão; comandando pelo computador, aperte Espaço; quem entrou como <em>Só câmera</em> não aperta. Se você já apertou, tire o olhar do botão e olhe de novo</td>
 </tr>
 </tbody>
 </table>
 <h3>O que é aproximação na realidade virtual</h3>
 <ul>
-<li>A cabeça só gira (3 graus de liberdade): inclinar o corpo ou dar um passo de verdade não move a câmera. Anda-se pelo menu do olhar ou pelo controle.</li>
+<li>A cabeça só gira (3 graus de liberdade): inclinar o corpo ou dar um passo de verdade não move a câmera. Anda-se pelo menu do olhar ou pelo teclado ou mouse deste PC.</li>
 <li>O corpo acompanha a direção do olhar e fica na mesma pose (não anima o passo). O laser enxerga duas pernas de Ø110 mm.</li>
 <li>Os botões da coluna são apertados pelo olhar (ou pelo botão A do controle), não com a mão: o braço não se mexe. O alcance de 1,3 m faz o papel do braço.</li>
 <li>Não há correção da distorção das lentes, e o campo de visão é estimado pelo tamanho da tela (há ajuste manual).</li>

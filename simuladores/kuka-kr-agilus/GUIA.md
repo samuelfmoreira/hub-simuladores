@@ -13,7 +13,7 @@ Um robô industrial KUKA de 6 eixos com o terminal de programação smartPAD, pa
 | **Célula 3D** (direita) | O robô, a ferramenta, as peças, a cerca com porta e a coluna de comando. Arraste para girar, role para aproximar. |
 | **Botões e painéis sobre a célula** | Cada um recolhe e volta pelo próprio botão: **◂ / Vistas ▸** nos botões de vista, **– / +** no painel *Exibir na cena* e nas faixas da Demonstração e do espelho do óculos, **×** na dica. **Ocultar painéis** (canto de baixo, à esquerda) ou a tecla **P** escondem tudo de uma vez; **Mostrar painéis** ou **P** trazem de volta. A escolha fica guardada neste navegador. Os rótulos da cena (Vácuo, Palete, B1…) seguem a opção *Rótulos*. |
 | **Topo** | Modo, acionamentos, quem comanda (CLP), programa e linha, posição e velocidade do TCP, o botão **▶ Demonstração**, o cenário, e os botões Missões, Rede, Célula e Ajuda. |
-| **Realidade virtual** (botão roxo no alto da cena) | Abre o QR Code para ver a célula num celular com óculos. O celular só observa. Detalhes na seção 12. |
+| **Realidade virtual** (botão roxo no alto da cena) | Abre o QR Code para ver a célula num celular com óculos. O celular só observa; os comandos de quem está de óculos passam pela mesa de comandos, nesta tela. Detalhes na seção 12. |
 
 ### Demonstração (um clique)
 
@@ -605,14 +605,14 @@ Com um celular e um óculos simples (tipo VR Box ou Cardboard), a pessoa entra n
 
 - um celular com giroscópio (a maioria tem), no **mesmo Wi-Fi** do computador do simulador;
 - um óculos de encaixar o celular, tipo VR Box ou Cardboard;
-- controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.
+- Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 O simulador abre uma segunda porta para o celular, a **8300** (porta da tela + 5000), com endereço `https://`. É assim porque o navegador do celular só libera o giroscópio para página segura. Se outros aparelhos não conseguem abrir, rode o `INSTALAR.bat` e aceite liberar as portas 3300 e 8300 no firewall do Windows.
 
 ### Como entrar
 
 1. Na tela do simulador, clique em **Realidade virtual** (botão roxo, no alto da cena).
-2. Na janela, escolha **como a pessoa vai comandar**: *Pelo olhar, sem controle* (é o padrão) ou *Pelo controle Bluetooth*. A escolha vai dentro do QR Code.
+2. Na janela, escolha **como a pessoa vai comandar**: *Pelo olhar, sem nada na mão* (é o padrão) ou *pelo teclado ou mouse deste PC*. A escolha vai dentro do QR Code.
 3. Aponte a câmera do celular para o **QR Code** e abra o endereço.
 4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular (volta se o endereço do PC mudar).
 5. Espere as luzes da página ficarem verdes e toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando ele perguntar.
@@ -624,7 +624,7 @@ O simulador abre uma segunda porta para o celular, a **8300** (porta da tela + 5
 
 Sem óculos também funciona: o botão **Ver sem óculos** mostra uma imagem só, e a cena acompanha o movimento do celular. No computador, o link **Abrir a prévia neste computador** (na janela do QR Code) abre a mesma página: arraste para olhar e use as setas para andar.
 
-### Comando pelo olhar (sem controle)
+### Comando pelo olhar (sem nada na mão)
 
 Olhe para os seus pés: aparece um menu de seis botões. Ficar olhando um botão por cerca de 1 segundo escolhe. O centro do menu é um vão, então só baixar a cabeça não escolhe nada.
 
@@ -641,18 +641,33 @@ Olhe para os seus pés: aparece um menu de seis botões. Ficar olhando um botão
 
 Tocar na tela do celular mostra **Próximo ponto**, **Recentrar** e **Sair**.
 
-### Comando pelo controle Bluetooth
+### Pelo teclado e mouse do computador
 
-| No controle | O que faz |
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica. Serve para quem está sentado, com o óculos no rosto e a mão no teclado.
+
+| No computador | O que faz |
 |---|---|
-| joystick para frente e para trás | anda na direção do olhar (gatilho apertado: corre) |
-| joystick para os lados | gira o corpo aos saltos de 30° |
-| botão A | próximo ponto |
-| botão B | painel de informações |
-| botão C | alcance do robô |
-| botão D | recentrar |
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
 
-Controles baratos variam muito. Em **Ajustes do óculos e do controle**, na página do celular, a última linha mostra o que o controle está mandando: é por ali que se confere se ele foi reconhecido. Nenhum controle de verdade foi testado com este simulador.
+Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique. O botão **Configurar teclas e mouse** troca as teclas.
+
+**Mesa de comandos:** o smartPAD e a célula dentro do óculos, em qualquer ponto. Pelo computador, tecla **C**. Pelo olhar, baixar um pouco a cabeça e ficar olhando **Comandos**. O que a pessoa aperta lá é apertado na tela do PC, de verdade, e as regras do robô continuam valendo (modo, habilitação, proteção). Quando o robô recusa um comando, a mesa mostra o motivo.
+
+| Página | O que dá para fazer |
+|---|---|
+| Demonstração | iniciar direto qualquer um dos cinco processos, encerrar, mudar a velocidade (POV) e confirmar mensagens |
+| smartPAD | modo T1, T2, AUT e AUT EXT; habilitação; emergência; acionamentos I e O; START (segurar em T1/T2) e STOP; POV; All OK. O visor diz qual é o próximo passo |
+| Jog | habilitação; sistema de coordenadas (Axes, World, Base, Tool); as doze teclas de jog, de segurar; HOV; passo do jog. O visor mostra os eixos ou X, Y, Z, A, B, C |
+| Programa | selecionar um programa da célula; START para trás; modo de execução (Go ou Motion Step); Reset program e Cancel program. O visor mostra a linha em execução |
+| Célula | trocar a célula; ligar e desligar garra, esteira, vácuo, porta da máquina e morsa; porta da célula, RESET PROTEÇÃO, emergência da célula; repor as peças; trocar o palete; envelope, rastro e pontos |
+
+Para rodar um programa de óculos, em T1: página **smartPAD** ▸ **T1** ▸ **Habilitação** (fica no MEIO) ▸ página **Programa** ▸ escolha o programa ▸ volte à **smartPAD** e **segure START**. O primeiro movimento é o BCO.
 
 ### Pontos de observação
 
@@ -673,7 +688,7 @@ A lista acompanha o cenário escolhido na tela do PC. Se o cenário for trocado 
 | **Do alto** | todos os cenários | X -2700 · Y -2900 mm · olhos a 4,3 m do piso |
 | **Carona na ferramenta do robô** | todos os cenários | acompanha o TCP da ferramenta, a cerca de 1,2 m dela |
 
-Na **carona**, o observador segue a ferramenta e vê a garra ou as ventosas trabalhando de perto. Mexer o joystick (ou escolher Andar) solta o observador e ele volta para o chão.
+Na **carona**, o observador segue a ferramenta e vê a garra ou as ventosas trabalhando de perto. Andar (pelas setas do computador ou por Andar, no menu) solta o observador e ele volta para o chão.
 
 ### O que aparece por cima da cena
 

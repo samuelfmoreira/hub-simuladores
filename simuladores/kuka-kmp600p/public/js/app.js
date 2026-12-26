@@ -1,6 +1,8 @@
 // Tela do simulador KUKA KMP 600P: estado ao vivo por SSE, comandos por POST, abas, janelas flutuantes e a fábrica em 3D.
 import { criarProcesso3D } from './processo3d.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 import { montarTouch } from './touch.js';
 import { MISSOES } from './missoes.js';
 
@@ -44,7 +46,7 @@ p3d = criarProcesso3D($('#cena3d'), MAPA, {
   comando, abrirAba, abrirJanela: (n) => abrirJanela(n, false),
   pisoClicado: async (x, y, forma) => { const r = await comando({ tipo: 'obstaculo', x: +x.toFixed(2), y: +y.toFixed(2), forma }); if (r.ok) { modoColocar(null); } },
 });
-const vrTela = ligarVR({ cena: p3d, chave: 'kmp600' });
+const vrTela = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'kmp600PC' }), cena: p3d, chave: 'kmp600' }); ligarMesaVR();
 $('#vrInterage').addEventListener('change', (e) => comando({ tipo: 'set_vr', interage: e.target.checked }));
 $$('#vistas button[data-vista]').forEach((b) => { b.onclick = () => { vrTela.sairDoEspelho(); p3d.vista(b.dataset.vista); $$('#vistas button').forEach((x) => x.classList.toggle('ativa', x === b && b.dataset.vista === 'seguir')); }; });
 // câmeras que andam junto com o AMR e o modo "Andar pela fábrica" (uma pessoa a pé, vista pelos scanners do AMR)

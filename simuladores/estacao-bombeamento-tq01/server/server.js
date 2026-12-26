@@ -12,6 +12,7 @@ const path = require('path');
 const { WebSocketServer } = require('ws');
 const { createBridge } = require('./bridge');
 const { criarVR } = require('./vr-servidor');
+const { criarFluxo } = require('../vr-nucleo/servidor');   // núcleo da realidade virtual: canal entre a tela do PC e os óculos
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true) : d; };
@@ -178,6 +179,7 @@ async function main() {
   }
   function atender(req, res) {
     let p = decodeURIComponent(req.url.split('?')[0]);
+    if (fluxo.tratar(req, res, p)) return;              // núcleo: /api/vr/fluxo, /controle, /mesa, /acao e os arquivos /vr-nucleo/*.js
     if (vr.tratar(req, res, p)) return;                 // /api/vr e /api/vr/pose
     if (req.method === 'POST' && p === '/api/vr/comando') {
       let corpo = '';
@@ -205,8 +207,9 @@ async function main() {
     atender, portaTela: CFG.http, pastaDados: path.join(__dirname, 'data'), log, ipSim: process.env.SIM_IP || CFG.ip,
     nome: 'Estação de bombeamento (HUB de Simuladores)', porta: Number(process.env.SIM_VR_PORT) || undefined,
     semGravar: SEM_GRAVAR, desligada: process.env.SIM_SEM_VR === '1',
-    aoControlar: (m) => { const t = JSON.stringify({ ctl: m }); for (const c of wss.clients) if (c.oculos && c.readyState === 1) c.send(t); },   // teclado, mouse ou controle do PC → celular
   });
+  // teclado e mouse do PC → óculos, e a mesa de comandos do óculos → tela do PC. A caixa "O que o óculos pode fazer" trava também aqui
+  const fluxo = criarFluxo({ poses: () => vr.posesVivas(), permitido: () => CFG.vrInterage, log });
   const wss = new WebSocketServer({ server: srv });
   // a página do óculos está em https://, então o mesmo WebSocket atende também a porta HTTPS (wss://)
   const srvVR = vr.servidor();
@@ -215,13 +218,13 @@ async function main() {
   wss.on('connection', (ws, req) => {
     // celular de óculos (…?vr=1): conta na janela do QR Code, só RECEBE o estado e não manda comando nenhum por aqui
     const oculos = vr.assinante({ url: (req && req.url) || '', on: (ev, fn) => { if (ev === 'close') ws.on('close', fn); } });
-    if (oculos) { ws.oculos = true; return; }
+    if (oculos) return;
     ws.send(JSON.stringify({ logs: LOGS }));
     ws.send(JSON.stringify({ v: vr.posesVivas() }));
     ws.on('message', async (m) => {
       try {
         const c = JSON.parse(m);
-        if (c.tipo === 'set_vr') { CFG.vrInterage = !!c.interage; const salvo = lerConfig(); salvo.vrInterage = CFG.vrInterage; salvarConfig(salvo); log(`Realidade virtual: o óculos ${CFG.vrInterage ? 'pode mexer no painel, na IHM e na HV-01' : 'só observa'}.`); return; }
+        if (c.tipo === 'set_vr') { CFG.vrInterage = !!c.interage; const salvo = lerConfig(); salvo.vrInterage = CFG.vrInterage; salvarConfig(salvo); log(`Realidade virtual: o óculos ${CFG.vrInterage ? 'pode mexer no painel, na IHM, no inversor e na HV-01' : 'só observa'}.`); return; }
         if (c.tipo === 'clp') {
           try {
             if (c.acao === 'conectar') { await conectar(c); const salvo = lerConfig(); Object.assign(salvo, { protocolo: c.protocolo || 'opcua', endpoint: c.protocolo === 'opcua' ? normalizarEndpoint(c.endpoint) : (salvo.endpoint || ''), prefixo: c.prefixo || '', user: c.user || '', senha: c.senha || '', progId: c.progId || '', host: c.host || '', port: c.port || '', unitId: c.unitId || '' }); salvarConfig(salvo); }
@@ -253,7 +256,7 @@ async function main() {
   });
   srv.on('error', (e) => { log(e.code === 'EADDRINUSE' ? `a porta ${CFG.http} já está em uso: o simulador já está aberto? Feche a outra janela ou mude httpPort no config.json` : `HTTP: ${e.message}`); process.exit(1); });
 
-  const encerrar = async () => { log('encerrando'); vr.fechar(); await ponte.parar(); if (falso) await falso.parar(); if (falsoModbus) await falsoModbus.parar(); process.exit(0); };
+  const encerrar = async () => { log('encerrando'); fluxo.fechar(); vr.fechar(); await ponte.parar(); if (falso) await falso.parar(); if (falsoModbus) await falsoModbus.parar(); process.exit(0); };
   process.on('SIGINT', encerrar); process.on('SIGTERM', encerrar);
 }
 main().catch(e => { console.error(e); process.exit(1); });

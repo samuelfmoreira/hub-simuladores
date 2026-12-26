@@ -4,7 +4,7 @@
  *
  * Como funciona:
  *  - a cena é a MESMA de cena.js (uma fonte de verdade); aqui mudam a câmera (dois olhos presos à cabeça) e o que aparece por cima;
- *  - a cabeça vem do giroscópio do celular (por isso a página abre por HTTPS); o corpo anda pelo controle Bluetooth, pelo teclado ou pelo menu do olhar;
+ *  - a cabeça vem do giroscópio do celular (por isso a página abre por HTTPS); o corpo anda pelo teclado e mouse do PC (núcleo do HUB) ou pelo menu do olhar;
  *  - a simulação roda aqui mesmo, no celular, com a montagem que a tela do PC publicou (js/vr-eco.js). O que se aciona aqui vai para o PC, e vice-versa;
  *  - sem controle, tudo se faz pelo olhar: uma mira acompanha a cabeça; parar a mira num comando por um instante aciona.
  *
@@ -20,10 +20,10 @@
   const SALA = /^[A-Za-z0-9]{6,16}$/.test(URLP.get('s') || '') ? URLP.get('s') : '';       // código da bancada: vem no QR Code da tela do PC
 
   // ---------------------------------------------------------------- ajustes (ficam neste navegador)
-  const cfg = { lentes: 62, fov: 0, altura: 1.65, leve: false, icade: false, som: true, painel: false, comando: 'olhar', tempo: 1.0, escuro: true, etiquetas: true, cartao: true };   // escolhas de quem usa: fundo escuro do motor aberto, etiquetas sobre a cena e a caixa de explicação das peças do motor   // painel: começa oculto; comando: 'olhar' (sem controle) ou 'controle' (Bluetooth), escolhido antes de entrar
+  const cfg = { lentes: 62, fov: 0, altura: 1.65, leve: false, som: true, painel: false, comando: 'olhar', tempo: 1.0, escuro: true, etiquetas: true, cartao: true };   // escolhas de quem usa: fundo escuro do motor aberto, etiquetas sobre a cena e a caixa de explicação das peças do motor   // painel: começa oculto; comando: 'olhar' (sem controle) ou 'controle' (Bluetooth), escolhido antes de entrar
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('bcfwvr') || '{}')); } catch (e) { /* sem armazenamento */ }
   const guardar = () => { try { localStorage.setItem('bcfwvr', JSON.stringify(cfg)); } catch (e) { /* sem armazenamento */ } };
-  { const c = URLP.get('comando'); if (c === 'olhar' || c === 'controle') cfg.comando = c; else if (cfg.comando !== 'controle') cfg.comando = 'olhar'; }   // o QR Code da tela do PC já traz a escolha feita lá
+  { const c = URLP.get('comando'); if (c === 'olhar' || c === 'pc') cfg.comando = c; else if (cfg.comando !== 'pc') cfg.comando = 'olhar'; delete cfg.icade; }   // o QR Code da tela do PC já traz a escolha feita lá
   cfg.tempo = lim(Number(cfg.tempo) || 1, 0.6, 2.5);
   // campo de visão de cada olho: a altura da tela vista pela lente (distância focal ~44 mm). 1 px de CSS vale ~1/160 de polegada no celular.
   const fovAuto = () => (CELULAR ? Math.round(lim(2 * Math.atan(Math.min(innerWidth, innerHeight) * 25.4 / 160 / 2 / 44) / D2R, 64, 100)) : 80);
@@ -95,36 +95,17 @@
     if (!quieto) fala(`Ponto ${pontoAt + 1} de ${PONTOS.length}: ${p.nome}`);
   }
 
-  // ---------------------------------------------------------------- controle: gamepad Bluetooth, teclado (ou controle que manda letras) e olhar
-  const teclas = new Set(), botAnt = {}, ic = { f: 0, t: 0, e: 0, d: 0, correr: 0, gat: 0 }; let giroArmado = true, ultCtl = '';
-  // botão 0 (em geral o "A") é o gatilho: aciona o que está na mira enquanto fica apertado. Os outros são atalhos.
-  const ACAO_BOTAO = { 1: 'ponto', 2: 'motor', 3: 'recentrar', 4: 'pontoAnt', 6: 'pontoAnt', 8: 'etiquetas', 9: 'painel' };
-  const ACAO_TECLA = { KeyN: 'ponto', KeyP: 'painel', KeyM: 'motor', KeyR: 'recentrar', KeyE: 'etiquetas', Backspace: 'pontoAnt', Escape: 'sair' };
-  // modo iCade (controles baratos no iPhone): cada tecla tem uma letra para "apertou" e outra para "soltou"
-  const ICADE = { w: ['f', 1], e: ['f', 0], x: ['t', 1], z: ['t', 0], a: ['e', 1], q: ['e', 0], d: ['d', 1], c: ['d', 0], o: ['correr', 1], g: ['correr', 0], l: ['correr', 1], v: ['correr', 0], y: ['gat', 1], t: ['gat', 0] };
-  const ICADE_BOTAO = { h: 'ponto', u: 'motor', j: 'recentrar', i: 'pontoAnt', k: 'etiquetas' };
-  g.addEventListener('keydown', (e) => {
-    if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-    diagCtl(`tecla "${e.key}" (${e.code})`);
-    if (cfg.icade) { const k = (e.key || '').toLowerCase(); if (ICADE[k]) ic[ICADE[k][0]] = ICADE[k][1]; else if (ICADE_BOTAO[k]) acao(ICADE_BOTAO[k]); e.preventDefault(); return; }
-    if (!e.repeat && ACAO_TECLA[e.code] && modo) acao(ACAO_TECLA[e.code]);
-    teclas.add(e.code); if (modo && /^Arrow|Space|Enter/.test(e.code)) e.preventDefault();
-  });
-  g.addEventListener('keyup', (e) => teclas.delete(e.code));
-  g.addEventListener('gamepadconnected', (e) => diagCtl(`controle "${e.gamepad.id}" ligado`));
-  function diagCtl(t) { if (t === ultCtl) return; ultCtl = t; st('#stCtl', 'ok', 'Controle respondendo'); const d = $('#diagCtl'); if (d) d.textContent = 'Último sinal do controle: ' + t; }
-  function lerControle() {
-    let fy = 0, fx = 0, correr = teclas.has('ShiftLeft') || teclas.has('ShiftRight') || !!ic.correr, gat = teclas.has('Enter') || teclas.has('Space') || !!ic.gat || tq() < cliqueMouse; const ap = [];
-    let gps = []; try { gps = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { /* bloqueado fora de HTTPS */ }
-    for (const gp of gps) { if (!gp) continue;
-      const ax = gp.axes || []; for (const [ix, iy] of [[0, 1], [2, 3]]) { const x = ax[ix] || 0, y = ax[iy] || 0; if (Math.abs(y) > 0.25 && Math.abs(y) <= 1) fy -= y; if (Math.abs(x) > 0.25 && Math.abs(x) <= 1) fx += x; if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) diagCtl(`joystick do "${gp.id}" (eixos ${ix} e ${iy})`); }
-      (gp.buttons || []).forEach((b, i) => { const p = b.pressed || b.value > 0.5, k = gp.index + ':' + i;
-        if (p && i === 0) gat = true; if (p && (i === 5 || i === 7)) correr = true; if (p && i === 12) fy += 1; if (p && i === 13) fy -= 1; if (p && i === 14) fx -= 1; if (p && i === 15) fx += 1;
-        if (p && !botAnt[k]) { diagCtl(`botão ${i} do "${gp.id}"`); if (![0, 5, 7, 12, 13, 14, 15].includes(i)) ap.push(ACAO_BOTAO[i] || 'ponto'); } botAnt[k] = p; }); }
-    if (teclas.has('ArrowUp') || teclas.has('KeyW')) fy += 1; if (teclas.has('ArrowDown') || teclas.has('KeyS')) fy -= 1;
-    if (teclas.has('ArrowLeft') || teclas.has('KeyA')) fx -= 1; if (teclas.has('ArrowRight') || teclas.has('KeyD')) fx += 1;
-    fy += ic.f - ic.t; fx += ic.d - ic.e;
-    return { fy: lim(fy, -1, 1), fx: lim(fx, -1, 1), correr, ap, gat };
+  // ---------------------------------------------------------------- comando: 'olhar' (sem nada na mão) ou 'pc' (teclado e mouse do computador)
+  // O núcleo do HUB (vr-nucleo/celular.js) cuida do teclado e do mouse do PC, de virar o corpo (setas, V, mouse: "o rosto manda") e da mesa de comandos (tecla C).
+  // Esta página carrega scripts comuns e o núcleo é um módulo: ele chega por import(), logo depois de a página abrir.
+  // O controle Bluetooth foi retirado em 25/12/2026 (não funcionou): não recolocar.
+  let ultCtl = '', nucleo = null, gatAte = 0;
+  function diagCtl(t) { if (t === ultCtl) return; ultCtl = t; st('#stCtl', 'ok', 'Computador respondendo'); const d = $('#diagCtl'); if (d) d.textContent = 'Último comando do computador: ' + t; }
+  import('../vr-nucleo/celular.js').then((m) => { nucleo = m.criarNucleo({ THREE: T, rig, cabeca, olhar, modo: () => modo, comando: () => cfg.comando, sinal: diagCtl, dica: (t, seg) => dicaNaFrente(t, seg), veu: () => { veuOp = 1; }, teclas: { KeyM: 'motor', KeyN: 'ponto' }, recurso: 'motor', temAgir: true, sala: SALA }); })
+    .catch((e) => { const d = $('#diagCtl'); if (d) d.textContent = 'O comando pelo computador não carregou: ' + e.message; });
+  function lerControle() {                // o gatilho (aciona o que está na mira) vem do clique: Espaço ou rodinha no PC, tecla F ou clique do mouse na prévia
+    if (!nucleo) return { fy: 0, fx: 0, correr: false, ap: [], gat: tq() < cliqueMouse };
+    const c = nucleo.ler(); c.gat = tq() < cliqueMouse || tq() < gatAte; return c;
   }
   let comPainel = !!cfg.painel, comEtiquetas = cfg.etiquetas !== false, andando = false;
   function acao(a) {
@@ -138,7 +119,7 @@
   }
   /** andar: dentro do laboratório, sem atravessar as paredes nem a bancada */
   function andar(dt) {
-    const c = lerControle(); if (!modo) return c; for (const a of c.ap) acao(a);
+    const c = lerControle(); if (!modo) return c; for (const a of c.ap) if (!nucleo || !nucleo.acao(a)) { if (a === 'agir') gatAte = tq() + 260; else acao(a); }   // o núcleo fica com: virar de costas, virar pelo mouse, mesa de comandos e o clique na mesa
     const o = olhar(); let fy = c.fy;
     if (Math.abs(fy) > 0.05) andando = false; else if (andando && !menu.on) fy = 0.85;   // sem controle: "Andar" no menu do olhar segue em frente, na direção do olhar, até escolher "Parar" (com o menu aberto, espera)
     if (Math.abs(fy) > 0.05) {
@@ -150,8 +131,7 @@
       }
       if (x !== rig.position.x || z !== rig.position.z) { rig.position.x = x; rig.position.z = z; if (!pontoLivre) { pontoLivre = true; fechaPainel(); } }
     }
-    if (modo === 'vr') { if (Math.abs(c.fx) > 0.6 && giroArmado) { rig.rotation.y -= Math.sign(c.fx) * 30 * D2R; giroArmado = false; } if (Math.abs(c.fx) < 0.3) giroArmado = true; }   // no óculos gira aos saltos de 30° (girar contínuo enjoa)
-    else rig.rotation.y -= c.fx * 1.3 * dt;
+    if (nucleo) nucleo.virar(dt, c.fx);   // gira aos saltos de 30° (girar contínuo enjoa); segurando, repete
     return c;
   }
 
@@ -230,7 +210,7 @@
   function dicaNaFrente(txt, seg = 9, cor = '#5a3fc0') { const o = olhar(), h = rig.rotation.y + o.yaw; tgDica.por(txt, cor); tgDica.s.position.set(rig.position.x - Math.sin(h) * 1.9, rig.position.y + cabeca.position.y - 0.6, rig.position.z - Math.cos(h) * 1.9); tDicaFim = tq() + seg * 1000; }
   let toast = '', tToast = 0;
   function fala(t, seg = 3.2) { toast = t; tToast = tq(); assPainel = ''; if (modo) dicaNaFrente(t, seg, '#0a5fb4'); }
-  const dicaEntrada = () => dicaNaFrente(cfg.comando === 'olhar' ? 'Pare a mira num botão para acionar. Menu: olhe para os seus pés.' : 'O joystick anda. O botão A aciona o que está na mira.', 9);
+  const dicaEntrada = () => dicaNaFrente(cfg.comando === 'olhar' ? 'Pare a mira num botão para acionar. Menu: olhe para os seus pés.' : 'No PC: setas andam e viram, Espaço aciona o que está na mira, C abre a mesa de comandos.', 9);
   let tEntrou = 0, avisouCtl = false;
 
   // ---- som: um clique curto ao acionar e o bipe de continuidade do multímetro
@@ -239,7 +219,7 @@
   function clique(f = 880) { if (!ac || !cfg.som) return; try { const o = ac.createOscillator(), gn = ac.createGain(); o.frequency.value = f; gn.gain.value = 0.07; o.connect(gn).connect(ac.destination); o.start(); gn.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.07); o.stop(ac.currentTime + 0.09); } catch (e) { /* sem som */ } }
 
   // ---------------------------------------------------------------- a mira: o que o olhar aponta e como se aciona
-  // Dois jeitos de acionar o que está na mira: parar o olhar por cfg.tempo segundos (comando pelo olhar) ou apertar o gatilho (botão A do controle, Enter ou espaço).
+  // Dois jeitos de acionar o que está na mira: parar o olhar por cfg.tempo segundos (comando pelo olhar) ou apertar o gatilho (Espaço ou a rodinha do mouse no PC).
   //   'segura'  = aperta e fica apertado enquanto o olhar (ou o gatilho) continua nele: botão pulsador, teclas ▲ ▼ JOG, − e +
   //   'pulso'   = aperta e solta sozinho: teclas da HMI
   //   'alterna' = um toque muda de posição: chave seletora, emergência, chave geral, disjuntor, abrir um painel
@@ -331,13 +311,13 @@
   }
   let tPeca = 0;
   function miraQuadro(dt, agora, gat) {
-    if (!modo || menu.on) { mira.visible = false; tgAlvo.s.visible = false; atual = null; tOlhar = 0; gatAnt = gat; return; }
+    if (!modo || menu.on || (nucleo && nucleo.naMesa())) { mira.visible = false; tgAlvo.s.visible = false; atual = null; tOlhar = 0; gatAnt = gat; return; }
     cabeca.getWorldPosition(vO); cabeca.getWorldDirection(vD).negate();          // a câmera olha para -Z da cabeça
     const novo = miraUI() || miraCena(agora), ch = novo ? novo.chave : '';
     if (ch !== (atual ? atual.chave : '')) { if (preso && !preso.gat) soltaPreso(); tOlhar = 0; armado = true; if (novo && novo.tipo === 'hover') novo.entra(novo.ponto); }
     else if (novo && novo.tipo === 'hover' && novo.peca) tPeca = agora;
     atual = novo;
-    // gatilho (controle, teclado ou clique): aperta na descida e solta na subida
+    // gatilho (clique do PC, tecla F ou clique do mouse na prévia): aperta na descida e solta na subida
     if (gat && !gatAnt && acionavel(atual)) dispara(atual, true);
     if (!gat && gatAnt && preso && preso.gat) soltaPreso();
     gatAnt = gat;
@@ -482,7 +462,7 @@
     linha(152, `Saída do inversor: ${hz} Hz · ${amp} A`); linha(222, `Motor: ${rpm} rpm${banc.alim.lig ? ' · fechado em ' + banc.alim.lig : ''}`, '#d5dde2');
     linha(292, `Multímetro: ${banc.leitura.txt || '----'} ${banc.leitura.un || ''}`, '#9fd0ff'); linha(362, `Referência (P0121): ${br(P[121], 1)} Hz`, '#d5dde2', '500 42px system-ui, Arial');
     if (msg) { x.font = '600 36px system-ui, Arial'; x.fillStyle = corMsg; const pal = msg.split(' '); let l1 = '', l2 = ''; for (const w of pal) { if (!l2 && x.measureText(l1 + ' ' + w).width < 950) l1 += (l1 ? ' ' : '') + w; else l2 += (l2 ? ' ' : '') + w; } x.fillText(l1, 32, 452); while (x.measureText(l2).width > 950) l2 = l2.slice(0, -4) + '…'; x.fillText(l2, 32, 496); }
-    x.font = '500 26px system-ui, Arial'; x.fillStyle = '#7f8c98'; x.fillText(`${pontoLivre ? 'Andando livre' : PONTOS[pontoAt].nome} · ${cfg.comando === 'olhar' ? 'comando pelo olhar' : 'comando pelo controle'}`, 32, 570);
+    x.font = '500 26px system-ui, Arial'; x.fillStyle = '#7f8c98'; x.fillText(`${pontoLivre ? 'Andando livre' : PONTOS[pontoAt].nome} · ${cfg.comando === 'olhar' ? 'comando pelo olhar' : 'comando pelo computador'}`, 32, 570);
     texPainel.needsUpdate = true;
   }
 
@@ -503,9 +483,9 @@
     const c = andar(dt); rig.updateMatrixWorld(true);
     // painel: acompanha o corpo e só "corre atrás" do olhar quando a cabeça vira bastante
     gPainel.position.y = cabeca.position.y; const d = difAng(olhar().yaw + LADO_PAINEL, gPainel.rotation.y); if (Math.abs(d) > 1.25) seguindoPainel = true; if (seguindoPainel) { gPainel.rotation.y += d * Math.min(1, 4 * dt); if (Math.abs(d) < 0.04) seguindoPainel = false; }
-    atualizaPainel(t); menuDoOlhar(dt); miraQuadro(dt, t, !!c.gat); ajusteQuadro(t); motorQuadroVR(t);
+    atualizaPainel(t); menuDoOlhar(dt); if (nucleo) nucleo.quadro(dt, menu.on); miraQuadro(dt, t, !!c.gat); ajusteQuadro(t); motorQuadroVR(t);
     tgDica.s.visible = !!modo && tq() < tDicaFim; mandaPose(tq());
-    if (modo && cfg.comando === 'controle' && !avisouCtl && !ultCtl && tq() - tEntrou > 25000) { avisouCtl = true; dicaNaFrente('O controle não deu sinal. Toque na tela, saia e escolha "Pelo olhar".', 12); }
+    if (modo && cfg.comando === 'pc' && !avisouCtl && !ultCtl && tq() - tEntrou > 25000) { avisouCtl = true; dicaNaFrente('PC sem sinal: na tela do PC, clique em "Usar só o teclado". Ou saia e escolha "Pelo olhar".', 12); }
     // olhando para a frente o painel fica quase apagado (não atrapalha a bancada); ao virar a cabeça para ele, acende
     painel.material.opacity = lim((0.72 - Math.abs(difAng(olhar().yaw, gPainel.rotation.y))) / 0.25, 0.12, 1);
     veuOp = Math.max(0, veuOp - 3.2 * dt); veu.material.opacity = veuOp; veu.visible = veuOp > 0.01;
@@ -560,9 +540,10 @@
   const campos = [['#cLentes', 'lentes', '#oLentes', (v) => v + ' mm'], ['#cFov', 'fov', '#oFov', (v) => v + '°'], ['#cAlt', 'altura', '#oAlt', (v) => br(v, 2) + ' m'], ['#cTempo', 'tempo', '#oTempo', (v) => br(v, 1) + ' s']];
   for (const [sel, k, out, fmt] of campos) { const e = $(sel); e.value = k === 'fov' ? (cfg.fov || fovAuto()) : cfg[k]; $(out).textContent = fmt(e.value);
     e.addEventListener('input', () => { cfg[k] = Number(e.value); $(out).textContent = fmt(e.value); if (k === 'altura') cabeca.position.y = cfg.altura; guardar(); }); }
-  for (const [sel, k] of [['#cLeve', 'leve'], ['#cIcade', 'icade'], ['#cSom', 'som'], ['#cPainel', 'painel'], ['#cEtiq', 'etiquetas'], ['#cEscuro', 'escuro'], ['#cCartao', 'cartao']]) { const e = $(sel); e.checked = !!cfg[k]; e.addEventListener('change', () => { cfg[k] = e.checked; guardar(); if (k === 'leve') location.reload(); if (k === 'painel') { comPainel = e.checked; assPainel = ''; } if (k === 'etiquetas') comEtiquetas = e.checked; }); }
-  function mostraComando() { for (const r of document.querySelectorAll('input[name=comando]')) r.checked = r.value === cfg.comando; for (const li of document.querySelectorAll('.passos [data-so]')) li.hidden = li.dataset.so !== cfg.comando; }
-  for (const r of document.querySelectorAll('input[name=comando]')) r.addEventListener('change', () => { if (r.checked) { cfg.comando = r.value; guardar(); mostraComando(); } }); mostraComando();
+  for (const [sel, k] of [['#cLeve', 'leve'], ['#cSom', 'som'], ['#cPainel', 'painel'], ['#cEtiq', 'etiquetas'], ['#cEscuro', 'escuro'], ['#cCartao', 'cartao']]) { const e = $(sel); e.checked = !!cfg[k]; e.addEventListener('change', () => { cfg[k] = e.checked; guardar(); if (k === 'leve') location.reload(); if (k === 'painel') { comPainel = e.checked; assPainel = ''; } if (k === 'etiquetas') comEtiquetas = e.checked; }); }
+  function mostraComando() { for (const r of document.querySelectorAll('input[name=comando]')) r.checked = r.value === cfg.comando; for (const li of document.querySelectorAll('.passos [data-so]')) li.hidden = li.dataset.so !== cfg.comando;
+    if (cfg.comando === 'olhar') st('#stCtl', 'ok', 'Você comanda pelo olhar'); else if (!ultCtl) st('#stCtl', 'esp', 'Computador: no PC, clique em "Usar só o teclado" ou "Usar o teclado e o mouse"'); }
+  for (const r of document.querySelectorAll('input[name=comando]')) r.addEventListener('change', () => { if (r.checked) { cfg.comando = r.value; guardar(); if (nucleo) nucleo.limpar(); ultCtl = ''; mostraComando(); } }); mostraComando();
   g.addEventListener('pagehide', () => { if (modo) { soltaPreso(); mandaPose(0, true); } });
   let trava = null, tinhaTelaCheia = false, tBarra = 0;
   async function travaTela() { try { if (navigator.wakeLock) trava = await navigator.wakeLock.request('screen'); } catch (e) { /* o aparelho não deixa */ } }
@@ -570,7 +551,7 @@
   async function entrar(m) {
     // iPhone: o giroscópio precisa de permissão, pedida no toque do botão
     try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') st('#stGiro', 'erro', 'Giroscópio negado: sem ele a cena não acompanha a cabeça'); } } catch (e) { /* sem giroscópio */ }
-    ligaSom(); modo = m; $('#preparo').hidden = true; recentrarNoGiro = true; pontoLivre = false;
+    ligaSom(); modo = m; $('#preparo').hidden = true; if (nucleo) nucleo.limpar(); recentrarNoGiro = true; pontoLivre = false;
     try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); tinhaTelaCheia = true; } catch (e) { tinhaTelaCheia = false; }
     try { if (m === 'vr' && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { /* iPhone não trava: aparece o aviso de deitar o celular */ }
     travaTela(); irPonto(pontoAt, true); dicaEntrada(); tEntrou = tq(); avisouCtl = false; tTrava = tq() + 1500;

@@ -8,6 +8,8 @@
    No arquivo único (dist/simulador-ssw05.html, sem servidor) o botão também some.
    ===================================================================== */
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 const $ = (s) => document.querySelector(s);
 const sumir = () => { for (const id of ['#btVR', '#btEspelho']) { const e = $(id); if (e) e.hidden = true; } };
 const API = () => window.APP_API, V3 = () => window.View3D;
@@ -35,7 +37,7 @@ async function ligar() {
     c.espelho(p ? Object.assign({}, p, { ponto: String(p.ponto || '').replace(MOTOR, '') }) : null);
     if (p) { c.motorAberto(MOTOR.test(p.ponto || '')); const b = $('#btn-3d-xray'); if (b) b.classList.toggle('active', c.aberto); }
   };
-  const vr = ligarVR({ cena: { espelho: espelhar }, chave: 'ssw05', aoEspelhar: (on) => { if (!on) { const c = cenaPronta(); if (c) { c.motorAberto(false); const b = $('#btn-3d-xray'); if (b) b.classList.remove('active'); } } } });
+  const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'ssw05PC' }), cena: { espelho: espelhar }, chave: 'ssw05', aoEspelhar: (on) => { if (!on) { const c = cenaPronta(); if (c) { c.motorAberto(false); const b = $('#btn-3d-xray'); if (b) b.classList.remove('active'); } } } }); ligarMesaVR();
   // quem sai da vista 3D (botão 2D) ou pede a vista frontal sai do espelho
   for (const b of document.querySelectorAll('.vbtn, #btn-3d-reset, #btn-zoom-ssw')) b.addEventListener('click', () => vr.sairDoEspelho(), true);
 

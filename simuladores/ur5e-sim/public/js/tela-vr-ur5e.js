@@ -2,10 +2,12 @@
 // à vista 3D (cena3d.js) e ao canal de estado da tela (socket.io, em app.js).
 import { cenaPC } from './cena3d.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
 if (cenaPC) {
   let poses = [];
-  const vr = ligarVR({ cena: cenaPC, chave: 'ur5e', aoEspelhar: (on) => { if (!on) cenaPC.alcance(false); } });
+  const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'ur5ePC' }), cena: cenaPC, chave: 'ur5e', aoEspelhar: (on) => { if (!on) cenaPC.alcance(false); } }); ligarMesaVR();
   // as poses chegam pelo socket.io (evento "vr"); o app.js repassa como evento da janela
   window.addEventListener('ur-vr', (e) => {
     poses = Array.isArray(e.detail) ? e.detail : []; vr.poses(poses);

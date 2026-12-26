@@ -10,4 +10,4 @@ No HUB de simuladores: importe o .zip em *Adicionar e atualizar*.
 
 `TESTAR.bat` roda os 40 testes automáticos e deve terminar com "0 falha(s)".
 
-**Realidade virtual:** na barra da vista 3D, o botão **Realidade virtual** mostra um QR Code. Com o celular no mesmo Wi-Fi e um óculos tipo VR Box, o aluno anda pela estação e opera o painel, a IHM e a válvula HV-01 pelo olhar. Usa a porta 8050 (HTTPS). Passo a passo no guia, seção *Realidade virtual no celular*.
+**Realidade virtual:** na barra da vista 3D, o botão **Realidade virtual** mostra um QR Code. Com o celular no mesmo Wi-Fi e um óculos tipo VR Box, o aluno anda pela estação e opera o painel, a IHM e a válvula HV-01 pelo olhar ou pelo teclado do PC. Usa a porta 8050 (HTTPS). Passo a passo no guia, seção *Realidade virtual no celular*.

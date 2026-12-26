@@ -27,3 +27,4 @@ details output { float: right; color: #9fd0ff; font-variant-numeric: tabular-num
 #avisoDeitar { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: #0c0f12; font-size: 22px; font-weight: 700; }
 /* sensor VEGA: o canvas da cena é criado no HTML (a função de cena recebe o elemento e o canvas) */
 #cenaVR canvas#glVR { position: absolute; inset: 0; }
+kbd { display: inline-block; font: 600 13px system-ui; padding: 1px 7px; margin: 0 1px; border: 1px solid #5b6b7c; border-bottom-width: 3px; border-radius: 5px; background: #20303f; }

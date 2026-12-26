@@ -21,6 +21,7 @@ const fs = require('fs');
 const path = require('path');
 const { Nucleo } = require('./src/nucleo');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
 // ---------------------------------------------------------------- contrato do HUB
 const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3300);
@@ -80,6 +81,7 @@ function json(res, cod, obj) { res.writeHead(cod, { 'Content-Type': MIME['.json'
 
 function atender(req, res) {            // o mesmo tratador serve a porta da tela (HTTP) e a da realidade virtual (HTTPS)
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;            // /api/vr e /api/vr/pose (o celular só observa)
   if (url === '/api/estado') return json(res, 200, nucleo.retrato());
   if (url === '/api/rastro') return json(res, 200, { ver: nucleo.cel.rastroVer, pts: nucleo.cel.rastro });

@@ -1,5 +1,5 @@
 <!-- simuladores: bancada-cfw500 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-cfw500 1.12.1.1 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-cfw500 1.12.1.3 -->
 # Missões (exercícios) da bancada didática CFW500
 
 Trilha de missões da bancada: cada missão tem o objetivo e os passos de montagem e parametrização. A bancada confere sozinha quando a missão está completa.
@@ -154,7 +154,17 @@ Acople o volante de inércia (aba Bancada) e ajuste a desaceleração para 1 s. 
 
 Parâmetros da missão: P0101 = 1
 
-## Missão 15: Ver a onda da saída no osciloscópio
+## Missão 15: Corrente de partida: direta × inversor
+
+Abra o monitor "Corrente de partida" (botão no topo). Parta o motor direto da rede, pela contatora, e veja o pico de corrente. Depois monte a partida pelo inversor, leve a referência a 60 Hz e compare as duas curvas: com o inversor a corrente mal passa da nominal.
+
+1. Botão "Corrente de partida", no topo
+2. Montagem com contatora: Q1 e chave geral ligados, aperte S1. Pico perto de 7 × In (a placa diz Ip/In = 7,2)
+3. S2 desliga. Espere o motor parar
+4. Montagem "Só a força": na HMI, referência em 60 Hz e tecla I
+5. Compare os picos, o tempo de aceleração e o aquecimento. Repita com o volante de inércia
+
+## Missão 16: Ver a onda da saída no osciloscópio
 
 Ponha o CH1 do osciloscópio entre duas saídas do inversor (U e V) e gire o motor a 30 Hz. Sem filtro aparecem os pulsos do PWM entre +Ud e −Ud; com o filtro ligado aparece a senoide que o motor aproveita. Compare o valor eficaz dos dois casos com P0007.
 

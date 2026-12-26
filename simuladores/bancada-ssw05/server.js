@@ -94,6 +94,7 @@ function sessionMiddleware(req, res, next) {
      celular     --POST /api/vr/comando (LISTA FECHADA, com trava)------------------------------->  servidor  --evento "c"-->  tela do PC
    A página do celular sai por HTTPS na porta da tela + 5000 (SIM_VR_PORT troca; SIM_SEM_VR=1 desliga; SIM_SEM_GRAVAR=1 não grava nada em data/). */
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 let vr = null;
 const jsonVR = (res, cod, obj) => { res.writeHead(cod, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
 /** A requisição veio deste computador? (por localhost ou por um dos endereços do próprio PC) */
@@ -162,6 +163,7 @@ const relogioVR = setInterval(() => {
 /** Rotas da realidade virtual. Devolve true quando respondeu. Fica ANTES do express.json (lê o corpo ela mesma) e das sessões. */
 function atenderVR(req, res) {
   const url = (req.url || '/').split('?')[0], busca = (req.url || '').split('?')[1] || '';
+  if (fluxoVR.tratar(req, res, url)) return true;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (url.indexOf('/api/vr') !== 0 || !vr) return false;
   if (url === '/api/vr/local') { jsonVR(res, 200, { local: daTela(req) }); return true; }
   // ---- o que só a tela aberta neste PC pode fazer

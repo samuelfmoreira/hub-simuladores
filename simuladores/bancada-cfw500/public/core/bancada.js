@@ -430,12 +430,45 @@
       if (al.via === 'rede' && this.iLinha > 1.6 * SIM.PLACA.i * kI) { this.tSobre = (this.tSobre || 0) + dt; if (this.tSobre > 4) { const r = this.porTipo('rede'); r.st.desarmada = true; this.tSobre = 0; this.sujo = true;
         this.erros = [al.v > 264 ? `Motor com ${al.v.toFixed(0)} V em cada enrolamento (o certo é 220 V): fechado em triângulo numa rede de 380 V. Feche em estrela.` : `Sobrecorrente no motor por mais de 4 s (${this.iLinha.toFixed(1)} A): confira o fechamento, a carga e as três fases.`]; this.evento('A proteção geral da bancada desarmou: ' + this.erros[0]); } }
       else this.tSobre = Math.max(0, (this.tSobre || 0) - dt);
+      this.registra(dt, s);
       Object.assign(inv.ent, { i: via ? m.i * kI : 0, ia: via ? m.ia * kI : 0, torque: via ? Math.abs(m.torque) * (m.ia >= 0 ? 1 : -1) : 0, pe: via ? m.pe : 0, hzRotor: via ? m.hzRotor * al.seq : 0 });
       const pwm = inv.sai.pwm, do1 = inv.sai.do1, do2 = inv.sai.do2, vivo = inv.vivo;
       inv.passo(dt);
       if (pwm !== inv.sai.pwm || do1 !== inv.sai.do1 || do2 !== inv.sai.do2 || vivo !== inv.vivo) this.sujo = true;
     }
     avanca(seg, dt = 0.002) { for (let t = 0; t < seg; t += dt) this.passo(dt); }
+
+    // ---------------------------------------------------------------- registrador de corrente de partida (monitor de corrente)
+    // Guarda a curva de corrente eficaz de linha de cada partida a partir do repouso: uma da rede (partida direta) e uma do inversor.
+    // Cada ponto vale 5 ms e leva o MAIOR valor do intervalo, para o pico nunca se perder. Não muda nada na simulação: só observa.
+    get reg() { if (!this._reg) this._reg = { rede: null, inv: null, viva: null, pico: 0, n: 0 }; return this._reg; }
+    regLimpar(qual) { const r = this.reg; if (!qual || qual === 'rede') r.rede = null; if (!qual || qual === 'inv') r.inv = null; if (!qual) { r.pico = 0; if (r.viva) r.viva = null; } r.n++; }
+    registra(dt, s) {
+      const r = this.reg, m = this.motor, al = this.alim, I = this.iLinha, rpm = Math.abs(m.rpm), In = SIM.PLACA.i * (al.kI || 1);
+      const ligado = !!(al.via && s.fases >= 2 && I > 0.05 && !(s.cc > 0));
+      if (I > r.pico) r.pico = I;
+      let c = r.viva;
+      if (!c && ligado && !r.antes && rpm < 30) {          // começou a passar corrente com o motor parado: é uma partida
+        c = r.viva = { via: al.via, t: 0, pts: [], pico: 0, tPico: 0, i2t: 0, In, v: al.v, lig: al.lig || '', carga: m.carga, volante: m.volante, rampa: al.via === 'inv' ? this.inv.P[100] : 0, fAlvo: 0,
+          tAcel: 0, rpmFim: 0, iReg: 0, fim: false, parou: '', bI: 0, bR: 0, bF: 0, bT: 0, est: 0, rpmRef: 0, tEst: 0 };
+        r[al.via] = c; r.n++;                               // a curva nova já toma o lugar da antiga e aparece enquanto é desenhada
+      }
+      r.antes = ligado;
+      if (!c) return;
+      c.t += dt; c.bT += dt; if (I > c.bI) c.bI = I; c.bR = m.rpm; c.bF = al.via === 'inv' ? Math.abs(this.inv.sai.f) : (ligado ? 60 : 0);
+      if (I > c.pico) { c.pico = I; c.tPico = c.t; }
+      if (!c.tAcel) c.i2t += (I / In) * (I / In) * dt;      // aquecimento relativo dos enrolamentos durante a aceleração: integral de (I/In)² dt
+      if (c.bT >= 0.005 - 1e-9) { c.pts.push([+(c.t).toFixed(3), +c.bI.toFixed(3), Math.round(c.bR), +c.bF.toFixed(1)]); c.bI = 0; c.bT = 0; }
+      // regime: a rotação parou de mudar por 0,6 s (com o inversor, só depois de a frequência parar de subir)
+      const fPar = al.via !== 'inv' || Math.abs(Math.abs(this.inv.sai.f) - c.fAlvo) < 0.02; c.fAlvo = Math.abs(this.inv.sai.f);
+      if (Math.abs(rpm - c.rpmRef) > 3 || !fPar) { c.rpmRef = rpm; c.tEst = c.t; }
+      if (!c.tAcel && ligado && rpm > 30 && c.t - c.tEst >= 0.6) { c.rpmFim = Math.round(m.rpm); c.iReg = I; c.fFim = c.bF;
+        const alvo = 0.95 * Math.abs(c.rpmFim), p = c.pts.find((q) => Math.abs(q[2]) >= alvo); c.tAcel = p ? p[0] : c.t - 0.6; c.tFimReg = c.t; }
+      const motivo = !ligado ? (rpm < 30 && !c.tAcel ? 'não partiu' : 'desligado') : c.tAcel && c.t - c.tFimReg >= 0.8 ? 'regime' : c.t >= 60 ? 'tempo' : rpm < 30 && c.t > 8 ? 'não partiu' : '';
+      if (motivo) { if (c.bT > 0) c.pts.push([+(c.t).toFixed(3), +c.bI.toFixed(3), Math.round(c.bR), +c.bF.toFixed(1)]); c.fim = true; c.parou = motivo; if (!c.tAcel) { c.rpmFim = Math.round(m.rpm); c.iReg = I; } r.viva = null; r.n++;
+        if (c.pts.length < 4 && motivo !== 'regime') { if (r[c.via] === c) r[c.via] = null; }      // só um toque (jog curto, falta de fase desarmando na hora): não vale como partida
+        else this.evento(`Monitor de corrente: ${c.via === 'rede' ? 'partida direta' : 'partida pelo inversor'}, pico de ${c.pico.toFixed(1).replace('.', ',')} A (${(c.pico / c.In).toFixed(1).replace('.', ',')} × In)${c.tAcel ? ', acelerou em ' + (c.tAcel < 1 ? Math.round(c.tAcel * 1000) + ' ms' : c.tAcel.toFixed(1).replace('.', ',') + ' s') : ''}.`); }
+    }
   }
 
   SIM.Bancada = Bancada; SIM.TIPOS = TIPOS; SIM.MONTAGENS = MONTAGENS; SIM.MODOS_MULTI = MODOS_MULTI; SIM.CTRL = CTRL; SIM.PONTAS = PONTAS; SIM.ST0 = ST0; SIM.FECHAMENTO = FECHAMENTO; SIM.PAINEIS = PAINEIS; SIM.PALETA = PALETA; SIM.EXTRAS = EXTRAS; SIM.OSC_TB = OSC_TB; SIM.OSC_V = OSC_V;

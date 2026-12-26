@@ -16,6 +16,7 @@
   const TMAX = 2.8 * TN, FK = 13.54;    // conjugado máximo e escorregamento (Hz) em que ele ocorre -> 4,15 N·m com 2,5 Hz de escorregamento
   const BP = 1.33, CP = 9;              // barra profunda da gaiola: conjugado de partida de 2,3 x o nominal com tensão plena (sem isso a fórmula de Kloss daria 1,2 x)
   const IM0 = 1.8, CR = 13.08;          // corrente de magnetização e constante da corrente do rotor -> 2,98 A na carga nominal
+  const BI = 1.138, CI = 30;            // corrente com escorregamento alto (partida): a gaiola de barra profunda e a saturação das dispersões deixam passar mais corrente -> Ip/In = 7,2 da placa com rotor parado e tensão plena (só pesa na partida direta; perto da nominal não muda nada)
   const EN = PLACA.v / R3 - RS * PLACA.i * 0.85;
 
   class Motor {
@@ -36,7 +37,7 @@
         let phi = vph / (0.85 * RS * Math.hypot(IM0, CR * gx) + s.f * kE);
         for (let k = 0; k < 4 && phi > 1; k++) phi = 0.5 * phi + 0.5 * vph / (0.85 * RS * Math.hypot(IM0 * sat(phi) / phi, CR * gx) + s.f * kE);
         const im = IM0 * sat(phi); fluxo = phi; fEst = fe;
-        let ir = phi * CR * gx;
+        const x4 = x * x * x * x; let ir = phi * CR * gx * (1 + BI * x4 / (CI + x4));
         te = 2 * TMAX * phi * phi * x / (1 + x * x) * (1 + BP * x * x / (CP + x * x));   // Kloss + efeito de barra profunda (só pesa com escorregamento alto: partida)
         if (s.fases === 2) { te *= Math.abs(this.w) < 8 ? 0 : 0.45; ir *= 1.9; }   // falta de fase: não parte, ronca e a corrente sobe
         ia = ir * sg(x); i = Math.sqrt(im * im + ir * ir);

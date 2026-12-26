@@ -210,14 +210,14 @@ Com um celular e um óculos de realidade virtual simples (tipo VR Box), dá para
 - um celular com giroscópio (quase todos têm);
 - um óculos tipo VR Box, em que o celular encaixa deitado;
 - o celular no **mesmo Wi-Fi** do computador que roda o simulador;
-- controle Bluetooth: **opcional**. Sem controle, tudo se faz pelo olhar.
+- Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 ### Como entrar
 
 ![Janela do QR Code na tela do PC](guia/vr-janela-qr.jpg)
 
 1. Na tela do simulador, clique em **Realidade virtual** (barra de baixo). Abre a janela com o QR Code.
-2. Escolha **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth. A escolha vai dentro do QR Code.
+2. Escolha **como a pessoa vai comandar**: pelo olhar (sem nada na mão) ou pelo teclado ou mouse deste PC. A escolha vai dentro do QR Code.
 3. Deixe marcada a caixa **O que o óculos pode fazer** se a pessoa for mexer na célula. Desmarcada, o óculos só observa.
 4. Aponte a câmera do celular para o QR Code e abra o endereço (ele começa com `https://` e usa a porta da tela + 5000).
 5. O celular avisa que **a conexão não é particular**. É esperado: o simulador usa um certificado próprio. Toque em **Avançado** e depois em **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. O aviso volta só se o IP do PC mudar.
@@ -228,7 +228,7 @@ Com um celular e um óculos de realidade virtual simples (tipo VR Box), dá para
 
 ![O que aparece no celular: uma imagem para cada olho](guia/vr-dois-olhos.jpg)
 
-### Menu do olhar (sem controle)
+### Menu do olhar (sem nada na mão)
 
 Olhe para os seus pés: aparece um menu com seis botões. Fique olhando um botão por 1 segundo para escolher. Olhar reto para baixo, no meio, não escolhe nada.
 
@@ -243,17 +243,23 @@ Olhe para os seus pés: aparece um menu com seis botões. Fique olhando um botã
 | Etiquetas | liga ou desliga as etiquetas do TBEN-L, do elevador, da esteira e da torre |
 | Sinais IO-Link | acende os cabos das oito portas na cor do estado de cada porta |
 
-### Pelo controle Bluetooth
+### Pelo teclado e mouse do computador
 
-| No controle | O que faz |
-| --- | --- |
-| joystick | anda na direção do olhar; para os lados, gira 30° por toque |
-| A | próximo ponto de observação |
-| B | painel de informações |
-| C | aciona na hora o botão que está na mira (painel, fechadora ou cabo) |
-| D | recentrar |
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica. Serve para quem está sentado, com o óculos no rosto e a mão no teclado.
 
-O controle não foi testado com aparelho de verdade. Em **Ajustes do óculos e do controle**, na tela de preparo, aparece o que o controle manda: é por ali que se descobre o mapeamento de um controle novo.
+| No computador | O que faz |
+|---|---|
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
+
+Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique. O botão **Configurar teclas e mouse** troca as teclas.
+
+**Mesa de comandos:** os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla **C**. Pelo olhar, baixar um pouco a cabeça e ficar olhando **Comandos**. O que a pessoa aperta lá é apertado na tela do PC, de verdade.
 
 ### Como mexer na célula pelo óculos
 

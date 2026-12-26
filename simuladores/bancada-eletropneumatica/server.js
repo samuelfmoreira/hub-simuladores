@@ -28,6 +28,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
 const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3420);
 const NO_HUB = process.env.HUB === '1';
@@ -127,6 +128,7 @@ function atender(req, res) {
   // ---- o único comando que o celular manda (além da pose da cabeça)
   if (url === '/api/vr/comando' && req.method === 'POST') return corpo(req, res, 500, (d) => { const r = comandoVR(d), cod = r.ok ? 200 : r.cod || 403; delete r.cod; json(res, cod, r); });
   if (url === '/api/vr/eventos' && /(?:^|&)vr=1(?:&|$)/.test(busca)) { nCel++; req.on('close', () => { nCel--; }); }
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;               // /api/vr, /api/vr/pose, /api/vr/estado e /api/vr/eventos
   // ---- as páginas
   if (url === '/' || url === '/index.html' || url === '/bancada-eletropneumatica.html') return html(res, TELA);

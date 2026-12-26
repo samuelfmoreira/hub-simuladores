@@ -140,9 +140,9 @@ function prep(id) { const m = missao(id), b = nova(m.montagem); liga(b); (m.para
 {
   const auto = (id, v380) => { const m = missao(id), b = nova(); if (v380) b.tensaoRede(380); b.montagem(m.montagem); liga(b);
     const n = b.inv.parametrizar(SIM.placaP(b).concat(m.id === 'motor' ? [] : (m.params || []))); b.avanca(0.3); return { m, b, mem: {}, n }; };
-  const BORNES = ['di', 'sentido', 'pot', 'tres_fios', 'multispeed', 'sinal', 'falha_ext', 'corrente'], HMI = ['energizar', 'motor', 'hmi', 'rampas', 'multimetro', 'link_dc', 'osciloscopio'];
+  const BORNES = ['di', 'sentido', 'pot', 'tres_fios', 'multispeed', 'sinal', 'falha_ext', 'corrente'], HMI = ['energizar', 'motor', 'hmi', 'rampas', 'multimetro', 'link_dc', 'partidas', 'osciloscopio'];
   ok(BORNES.every((id) => { const x = auto(id); return !x.b.inv.loc && x.b.inv.P[220] === 1 && x.b.inv.P[47] === 0; }), 'parametrizar automático: as 8 atividades pelos bornes ficam em REMOTO (P0220 = 1), sem CONF');
-  ok(HMI.every((id) => { const x = auto(id); return x.b.inv.loc && x.b.inv.P[220] === 2; }), 'parametrizar automático: as 7 atividades pela HMI ficam em LOCAL (P0220 de fábrica)');
+  ok(HMI.every((id) => { const x = auto(id); return x.b.inv.loc && x.b.inv.P[220] === 2; }), 'parametrizar automático: as 8 atividades pela HMI ficam em LOCAL (P0220 de fábrica)');
   ok(BORNES.concat(HMI).length === SIM.MISSOES.length, 'todas as missões estão numa das duas listas', SIM.MISSOES.length);
   let { m, b, mem } = auto('di'); b.acao('K1', { on: true }); roda(b, m, mem, 3); ok(b.inv.pwm && perto(b.inv.fS, 3, 0.1) && b.motor.rpm > 30, '  di: K1 liga o motor sem tocar na HMI (3,0 Hz)', `${b.inv.fS.toFixed(1)} Hz ${Math.round(b.motor.rpm)} rpm`);
   b.inv.hmi.tecla('up', true); b.avanca(3); b.inv.hmi.tecla('up', false); b.avanca(2); ok(b.inv.P[121] > 5 && perto(b.inv.fS, b.inv.P[121], 0.2), '  di: as setas mudam a referência em REMOTO (P0222 = 0)', b.inv.P[121]);
@@ -276,6 +276,35 @@ function prep(id) { const m = missao(id), b = nova(m.montagem); liga(b); (m.para
   const b = nova('pot'); liga(b); P(b, 100, 2.5); b.acao('RP1', { pos: 0.4 });
   const b2 = new SIM.Bancada({ salvo: JSON.parse(JSON.stringify(b.salvar())) });
   ok(b2.fios.length === b.fios.length && b2.inv.P[100] === 2.5 && b2.comp('RP1').st.pos === 0.4 && !b2.comp('X1').st.ligada, 'salvar e carregar a bancada (rede volta desligada)');
+}
+// ------------------------------------------------------------------ monitor de corrente de partida (direta × inversor)
+{
+  const m = new SIM.Motor(); m.travado = true; m.passo(0.002, { f: 60, v: 220, seq: 1, fases: 3, cc: 0 });
+  ok(perto(m.i / SIM.PLACA.i, SIM.PLACA.ipIn, 0.05), 'rotor travado com tensão plena: corrente de partida igual ao Ip/In da placa (7,2)', (m.i / SIM.PLACA.i).toFixed(2) + ' × In = ' + m.i.toFixed(2) + ' A');
+  const n = new SIM.Motor(); n.carga = 1; for (let t = 0; t < 3; t += 0.002) n.passo(0.002, { f: 60, v: 220, seq: 1, fases: 3, cc: 0 });
+  ok(perto(n.i, 2.98, 0.03) && perto(n.rpm, 1725, 3), 'e a carga nominal continua em 2,98 A a 1725 rpm', n.i.toFixed(2) + ' A ' + n.rpm.toFixed(0) + ' rpm');
+  const b = nova('contatora'); liga(b); ok(!b.reg.rede && !b.reg.inv && !b.reg.viva, 'monitor de corrente: nada registrado antes da partida');
+  b.acao('S1', { ap: true }); b.avanca(0.02); ok(!!b.reg.viva && b.reg.rede === b.reg.viva && !b.reg.rede.fim, 'apertou S1: a curva da partida direta começa na hora, ao vivo');
+  b.avanca(0.08); b.acao('S1', { ap: false }); b.avanca(4); let a = b.reg.rede;
+  ok(a.fim && a.parou === 'regime' && perto(a.pico / a.In, 7.2, 0.1) && a.tPico < 0.02, 'partida direta: pico de 7,2 × In logo no primeiro instante', `${a.pico.toFixed(2)} A em ${a.tPico} s`);
+  ok(a.tAcel > 0.05 && a.tAcel < 0.3 && perto(a.iReg, 2.0, 0.15) && a.rpmFim > 1750, 'acelera em cerca de 0,1 s e a corrente cai para a de regime', `${a.tAcel} s · ${a.iReg.toFixed(2)} A · ${a.rpmFim} rpm`);
+  ok(a.pts.length > 100 && a.pts.every((p, k) => !k || p[0] > a.pts[k - 1][0]) && Math.max(...a.pts.map((p) => p[1])) === +a.pico.toFixed(3), 'a curva guarda o pico (cada ponto de 5 ms leva o maior valor do intervalo)', a.pts.length + ' pontos');
+  ok(b.eventos.some((e) => /Monitor de corrente: partida direta, pico de 21,5 A \(7,2 × In\)/.test(e.m)), 'a partida entra nos eventos da bancada', (b.eventos.find((e) => /Monitor/.test(e.m)) || {}).m);
+  b.acao('S2', { ap: true }); b.avanca(0.1); b.acao('S2', { ap: false }); b.avanca(8);
+  b.montagem('forca'); b.avanca(3); ok(b.reg.rede === a, 'trocar a montagem não apaga a curva da partida direta');
+  P(b, 121, 60); tecla(b, 'i'); b.avanca(3); ok(!!b.reg.viva && b.reg.viva.via === 'inv' && b.reg.rede === a, 'tecla I: a curva do inversor começa, e a da direta fica para comparar');
+  b.avanca(12); const c = b.reg.inv;
+  ok(c.fim && c.parou === 'regime' && c.pico < 1.1 * c.In && c.rpmFim > 1750, 'partida pelo inversor: a corrente não passa da nominal', `${c.pico.toFixed(2)} A (${(c.pico / c.In).toFixed(2)} × In)`);
+  ok(perto(c.tAcel, 9, 1.2) && c.rampa === 10, 'e a aceleração acompanha a rampa P0100 (10 s de 0 a 60 Hz, partindo de 3 Hz)', c.tAcel + ' s');
+  ok(a.pico / c.pico > 8, 'comparação: o pico da direta é mais de 8 vezes o do inversor', (a.pico / c.pico).toFixed(1) + ' vezes');
+  ok(missao('partidas').check(b, {}), 'missão "Corrente de partida: direta × inversor" cumprida');
+  b.regLimpar('inv'); ok(!b.reg.inv && b.reg.rede === a, 'apagar só a curva do inversor'); b.regLimpar(); ok(!b.reg.rede && b.reg.pico === 0, 'apagar tudo zera também o pico guardado');
+  // com volante de inércia a partida direta demora e esquenta muito mais
+  const v = nova('contatora'); v.motor.volante = true; liga(v); v.acao('S1', { ap: true }); v.avanca(0.1); v.acao('S1', { ap: false }); v.avanca(5); const av = v.reg.rede;
+  ok(av.tAcel > 0.6 && av.tAcel < 1.3 && av.i2t > 5 * a.i2t, 'com o volante de inércia a partida direta leva perto de 1 s e aquece muito mais os enrolamentos', `${av.tAcel} s · ∫(I/In)²dt ${av.i2t.toFixed(1)} contra ${a.i2t.toFixed(1)}`);
+  // eixo travado: não parte, e a proteção da bancada desarma
+  const t = nova('contatora'); t.motor.travado = true; liga(t); t.acao('S1', { ap: true }); t.avanca(0.1); t.acao('S1', { ap: false }); t.avanca(6); const at = t.reg.rede;
+  ok(at && at.fim && at.parou === 'não partiu' && perto(at.pico / at.In, 7.2, 0.1) && t.porTipo('rede').st.desarmada, 'eixo travado na partida direta: 7,2 × In o tempo todo, a proteção desarma e o monitor diz que o motor não partiu', at && at.parou);
 }
 console.log(`\n${total} verificações, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);

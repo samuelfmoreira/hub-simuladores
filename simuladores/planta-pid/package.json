@@ -1,0 +1,9 @@
+{
+  "name": "sim-planta-pid",
+  "version": "1.1.0",
+  "description": "Planta piloto de controle PID (HUB de Simuladores)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node tools/teste.js && node tools/teste-rede.js" },
+  "license": "UNLICENSED",
+  "private": true
+}

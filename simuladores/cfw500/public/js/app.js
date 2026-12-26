@@ -4,6 +4,8 @@
 import { Display7 } from './lcd.js';
 import { ligarModelo } from './modelo3d.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 import { IHMTela } from './ihm.js';
 import { Grafico } from './grafico.js';
 
@@ -626,10 +628,10 @@ function acompanharOculos() {
   const p = posesVR.find((x) => x.id === $('#espQual').value) || posesVR[0];
   cenaVR.motorAberto(MOTOR_VR.test(p.ponto));
 }
-const vr = ligarVR({
+const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'cfw500redePC' }),
   cena: { espelho(p) { cenaVR.espelho(p ? { ...p, ponto: String(p.ponto || '').replace(MOTOR_VR, '') } : null); } },
   chave: 'cfw500rede', aoEspelhar: (on) => { if (on) setTimeout(acompanharOculos, 0); else cenaVR.motorAberto(false); },
-});
+}); const mesaVR = ligarMesaVR({ estado: () => ultimo });
 socket.on('vr_poses', (lista) => { posesVR = lista; vr.poses(lista); acompanharOculos(); });
 $('#vrInterage').addEventListener('change', (e) => socket.emit('vrInterage', e.target.checked));
 socket.on('estado', (e) => { if (document.activeElement !== $('#vrInterage')) $('#vrInterage').checked = e.vrInterage !== false; });

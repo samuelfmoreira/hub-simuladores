@@ -9,6 +9,8 @@ import { motor, criarBancadaDeTeste } from './motor.js';
 import { preferenciaImagem, gravarPreferenciaImagem } from './render3d.js';
 import { criarExplicacao, TEXTO } from './explica.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
 const $ = (s, p = document) => p.querySelector(s);
 const $$ = (s, p = document) => [...p.querySelectorAll(s)];
@@ -429,7 +431,7 @@ function topo() {
 // o servidor marca a página que entrega com <meta name="sim-servidor" content="local">. Aberto com dois cliques (ou publicado na
 // internet), o arquivo não tem para quem publicar; aberto em outro computador da rede ("remoto"), roda outra bancada, que o óculos não vê.
 const MARCA = /^https?:$/.test(location.protocol) ? (document.querySelector('meta[name="sim-servidor"]') || {}).content || '' : '', TEM_SERVIDOR = MARCA === 'local';
-const vr = ligarVR({ cena: p3d, chave: 'bs' });
+const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'bsPC' }), cena: p3d, chave: 'bs' }); ligarMesaVR();
 p3d.aoSairDoEspelho(() => vr.sairDoEspelho());                                    // arrastar a cena com o mouse devolve a câmera ao aluno
 let oculos = 0, publicando = false, dona = true, permitido = guarda.ler('bs.vrPermitir', true) !== false;   // oculos: celulares com a página da realidade virtual aberta · dona: esta janela é a que fala com os óculos
 const NEGADO = 'O professor desligou os comandos pelo óculos. Você continua vendo tudo.';

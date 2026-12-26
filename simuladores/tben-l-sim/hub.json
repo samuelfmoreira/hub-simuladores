@@ -1,7 +1,7 @@
 {
   "id": "tben-l-sim",
   "nome": "TBEN-L-SIM: remoto IO-Link 8 portas com paletização 3D",
-  "versao": "0.4.0.1",
+  "versao": "0.4.0.2",
   "fabricanteReferencia": "Turck TBEN-L (comportamento simulado, não oficial)",
   "protocolos": [
     "PROFINET RT",

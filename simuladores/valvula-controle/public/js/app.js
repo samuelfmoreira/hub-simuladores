@@ -2,6 +2,8 @@
 import { criarCena } from './cena.js';
 import { AULA, MISSOES } from './aula.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 import { ligarClpv } from '../clpv/clpv.js';
 
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -334,7 +336,7 @@ async function iniciar() {
   cena = criarCena($('#c3d'), clique3d);
   const img = guarda.ler('img', 'auto'); $('#sImg').value = img; cena.definir({ qualidade: img });
   ligarClpv({ botao: $('#btClpv'), externoLigado: () => !!(Q && (Q.rede.ativo || Q.rede.demo)) });      // S7-1200 virtual · Ladder (public/clpv/)
-  vr = ligarVR({ cena, chave: 'valvula', aoEspelhar: (on) => { document.body.classList.toggle('espelhando', on); $('#pop').hidden = true; } });
+  vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'valvulaPC' }), cena, chave: 'valvula', aoEspelhar: (on) => { document.body.classList.toggle('espelhando', on); $('#pop').hidden = true; } }); ligarMesaVR();
   $('#btMedir').onclick = () => { const m = cena.medicao() || cena.montarMedicao($('#btMedir'), document.body); m.ligar(!m.ligado()); };
   aba(abaAtual);
   const es = new EventSource('/api/eventos');

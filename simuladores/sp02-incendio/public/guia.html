@@ -15,7 +15,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c3.5 6 8 8 8 15a8 8 0 0 1-16 0c0-3.5 2-6 3.5-8 1 3.5 2.5 4.5 4.5 4.5-1-4.5-1-8 0-11.5z"/></svg>
       <div>
         <h1>Guia passo a passo</h1>
-        <p>Sistema de Incêndio · Modbus TCP · versão 2.2.1</p>
+        <p>Sistema de Incêndio · Modbus TCP · versão 2.3.0</p>
       </div>
     </div>
     <div class="g-actions">
@@ -1824,12 +1824,12 @@ GVL_SIM.xSimOut[9] := RAX7;  GVL_SIM.xSimOut[10] := RAX8;
 <li>um celular com giroscópio (quase todos têm) e navegador atualizado;</li>
 <li>um óculos de realidade virtual para celular (VR Box, Cardboard ou parecido);</li>
 <li>o celular no <strong>mesmo Wi-Fi</strong> do computador do simulador;</li>
-<li>controle Bluetooth: <strong>opcional</strong>. Sem controle, tudo se faz pelo olhar.</li>
+<li>Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.</li>
 </ul>
 <h3 id="142-como-entrar">14.2 Como entrar</h3>
 <ol>
 <li>Na vista <strong>3D</strong>, clique em <strong>Realidade virtual</strong>. Abre uma janela com um QR Code.</li>
-<li>Escolha <strong>como a pessoa vai comandar</strong> (pelo olhar ou pelo controle) e deixe marcada, ou desmarque, a caixa <strong>O que o óculos pode fazer</strong>.</li>
+<li>Escolha <strong>como a pessoa vai comandar</strong> (pelo olhar ou pelo teclado ou mouse deste PC) e deixe marcada, ou desmarque, a caixa <strong>O que o óculos pode fazer</strong>.</li>
 <li>Aponte a câmera do celular para o <strong>QR Code</strong> e abra o endereço.</li>
 <li>O celular avisa que <strong>a conexão não é particular</strong>. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android (Chrome): <strong>Avançado</strong> e depois <strong>Continuar</strong>. No iPhone (Safari): <strong>Mostrar detalhes</strong> e <strong>visitar este site</strong>. Esse aviso aparece uma vez.</li>
 <li>Toque em <strong>Entrar com o óculos</strong>. No iPhone, permita <strong>Movimento e orientação</strong> quando ele perguntar.</li>
@@ -1843,7 +1843,7 @@ GVL_SIM.xSimOut[9] := RAX7;  GVL_SIM.xSimOut[10] := RAX8;
 <p><em>Dentro do óculos: uma imagem para cada olho</em></p>
 <p>O endereço usa <code>https</code> e a porta da tela <strong>+ 5000</strong> (tela na 3070, realidade virtual na <strong>8070</strong>). O <code>INSTALAR.bat</code> libera as duas no firewall.</p>
 <p>Sem óculos também funciona: na tela de preparo, toque em <strong>Ver sem óculos</strong> e mova o celular.</p>
-<h3 id="143-menu-do-olhar-sem-controle">14.3 Menu do olhar (sem controle)</h3>
+<h3 id="143-menu-do-olhar-sem-controle">14.3 Menu do olhar (sem nada na mão)</h3>
 <p>Olhe para os <strong>seus pés</strong>: aparece um menu com seis botões. Fique olhando um botão por <strong>1 segundo</strong> para escolher.</p>
 <div class="tw"><table>
 <thead>
@@ -1881,38 +1881,19 @@ GVL_SIM.xSimOut[9] := RAX7;  GVL_SIM.xSimOut[10] := RAX8;
 </table></div>
 <p><img alt="Menu do olhar, aos pés de quem está de óculos" src="img/guia/vr-menu.jpg" /></p>
 <p><em>Menu do olhar, aos pés de quem está de óculos</em></p>
-<h3 id="144-pelo-controle-bluetooth">14.4 Pelo controle Bluetooth</h3>
-<div class="tw"><table>
-<thead>
-<tr>
-<th>Comando</th>
-<th>O que faz</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Joystick</td>
-<td>anda na direção do olhar e gira para os lados</td>
-</tr>
-<tr>
-<td>Botão A</td>
-<td>próximo ponto</td>
-</tr>
-<tr>
-<td>Botão B</td>
-<td>painel de informações</td>
-</tr>
-<tr>
-<td>Botão C</td>
-<td>aciona na hora o que está na mira (botoeira, chave ou volante do hidrante)</td>
-</tr>
-<tr>
-<td>Botão D</td>
-<td>recentrar</td>
-</tr>
-</tbody>
-</table></div>
-<p>Cada controle se apresenta de um jeito. Se o seu não responder, abra <strong>Ajustes do óculos e do controle</strong> na tela de preparo: ali aparece o que o controle está mandando. Nenhum controle de verdade foi testado até agora.</p>
+<h3 id="144-pelo-teclado-e-mouse">Pelo teclado e mouse do computador</h3>
+<p>Na janela do QR Code, escolha <strong>Pelo teclado ou mouse deste PC</strong> e clique em <strong>Usar só o teclado</strong> ou <strong>Usar o teclado e o mouse</strong>. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica.</p>
+<table><thead><tr><th>No computador</th><th>O que faz</th></tr></thead><tbody>
+<tr><td>↑ e ↓</td><td>anda para a frente e para trás, na direção do olhar</td></tr>
+<tr><td>← e →</td><td>vira o corpo 30° por toque (segurando, repete)</td></tr>
+<tr><td>V</td><td>meia-volta, sem precisar virar a cadeira</td></tr>
+<tr><td>Espaço</td><td>clica no que está na mira</td></tr>
+<tr><td>Enter</td><td>próximo ponto</td></tr>
+<tr><td>C</td><td>abre e fecha a mesa de comandos</td></tr>
+<tr><td>Mouse (opcional)</td><td>botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica</td></tr>
+</tbody></table>
+<p>Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique.</p>
+<p><strong>Mesa de comandos:</strong> os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla <strong>C</strong>. Pelo olhar, baixar um pouco a cabeça e ficar olhando <strong>Comandos</strong>. O que a pessoa aperta lá é apertado na tela do PC, de verdade.</p>
 <h3 id="145-operar-o-painel-e-o-hidrante-pelo-olhar">14.5 Operar o painel e o hidrante pelo olhar</h3>
 <ol>
 <li>Vá ao ponto <strong>Painel de operação</strong> (menu do olhar → Próximo ponto). Aparece uma <strong>mira</strong> no centro da vista.</li>

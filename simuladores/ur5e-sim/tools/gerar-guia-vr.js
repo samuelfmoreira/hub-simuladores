@@ -55,7 +55,7 @@ const html = `<!DOCTYPE html>
 </header>
 <main>
 <section class="indice">
-  <a href="#oque">1. O que é</a><a href="#precisa">2. O que precisa</a><a href="#entrar">3. Como entrar</a><a href="#olhar">4. Comandar pelo olhar</a><a href="#controle">5. Comandar pelo controle</a>
+  <a href="#oque">1. O que é</a><a href="#precisa">2. O que precisa</a><a href="#entrar">3. Como entrar</a><a href="#olhar">4. Comandar pelo olhar</a><a href="#controle">5. Comandar pelo computador</a>
   <a href="#pontos">6. Pontos de observação</a><a href="#info">7. Painel, etiquetas e alcance</a><a href="#espelho">8. Espelho do óculos</a><a href="#problemas">9. Problemas comuns</a><a href="#aprox">10. O que é aproximação</a><a href="#instala">11. Portas e firewall</a>
 </section>
 
@@ -74,7 +74,7 @@ const html = `<!DOCTYPE html>
     <tr><td>Celular com giroscópio</td><td>Android (Chrome) ou iPhone (Safari). Quase todo celular atual tem giroscópio.</td></tr>
     <tr><td>Óculos tipo VR Box ou Cardboard</td><td>Aquele em que o celular vai encaixado na frente, deitado.</td></tr>
     <tr><td>Mesmo Wi-Fi</td><td>O celular e o computador precisam estar na mesma rede. Não precisa de internet.</td></tr>
-    <tr><td>Controle Bluetooth</td><td><b>Opcional.</b> Sem controle, tudo se faz pelo olhar (seção 4).</td></tr>
+    <tr><td>Controle</td><td><b>Não precisa.</b> Comanda-se pelo olhar (seção 4) ou pelo teclado e mouse do computador (seção 5).</td></tr>
   </table>
 </section>
 
@@ -82,7 +82,7 @@ const html = `<!DOCTYPE html>
   <h2>3. Como entrar</h2>
   <ol class="passos">
     <li>Na tela do simulador, na vista 3D, clique no botão roxo <b>Realidade virtual</b> (canto de cima, à direita). Abre uma janela com um QR Code.</li>
-    <li>Na janela, escolha <b>como a pessoa vai comandar</b>: <b>Pelo olhar, sem controle</b> (é o padrão) ou <b>Pelo controle Bluetooth</b>. A escolha vai dentro do QR Code.</li>
+    <li>Na janela, escolha <b>como a pessoa vai comandar</b>: <b>Pelo olhar, sem nada na mão</b> (é o padrão) ou <b>pelo teclado ou mouse deste PC</b>. A escolha vai dentro do QR Code.</li>
     <li>No celular, abra a câmera, aponte para o <b>QR Code</b> e toque no endereço que aparecer.</li>
     <li>O celular vai avisar que <b>"a conexão não é particular"</b>. É esperado (veja a nota abaixo).
       <br><b>Android (Chrome):</b> toque em <b>Avançado</b> e depois em <b>Continuar</b> (ou "Ir para o site").
@@ -98,7 +98,7 @@ const html = `<!DOCTYPE html>
 </section>
 
 <section id="olhar">
-  <h2>4. Comandar pelo olhar (sem controle)</h2>
+  <h2>4. Comandar pelo olhar (sem nada na mão)</h2>
   <ol class="passos">
     <li><b>Olhe para os seus pés.</b> Aparece um menu com seis botões e um pequeno anel branco, que é a sua mira.</li>
     <li>Leve o anel até um botão e <b>fique olhando por 1 segundo</b>. A barra verde do botão enche e a escolha é feita.</li>
@@ -118,19 +118,19 @@ const html = `<!DOCTYPE html>
 </section>
 
 <section id="controle">
-  <h2>5. Comandar pelo controle Bluetooth (opcional)</h2>
-  <p>Escolha <b>Pelo controle Bluetooth</b> na janela do QR Code (ou na tela de preparo do celular) <b>antes de entrar</b>. Com essa escolha, olhar para os pés não abre o menu.</p>
+  <h2>5. Comandar pelo teclado e mouse do computador</h2>
+  <p>Na janela do QR Code, escolha <b>Pelo teclado ou mouse deste PC</b> e clique em <b>Usar só o teclado</b> ou <b>Usar o teclado e o mouse</b>. A cabeça de quem está de óculos continua girando a câmera; o computador anda, vira o corpo e clica. Com essa escolha, olhar para os pés não abre o menu.</p>
   <table>
-    <tr><th style="width:230px">No controle</th><th>O que faz</th></tr>
-    <tr><td>Joystick para frente e para trás</td><td>Anda na direção do olhar (1,4 m/s). Com o gatilho apertado, corre.</td></tr>
-    <tr><td>Joystick para os lados</td><td>Gira o corpo em saltos de 30° (girar contínuo dá enjoo).</td></tr>
-    <tr><td>Botão A</td><td>Próximo ponto de observação</td></tr>
-    <tr><td>Botão B</td><td>Painel de informações</td></tr>
-    <tr><td>Botão C</td><td>Alcance do robô</td></tr>
-    <tr><td>Botão D</td><td>Recentrar</td></tr>
+    <tr><th style="width:230px">No computador</th><th>O que faz</th></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Anda para a frente e para trás, na direção do olhar.</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Vira o corpo 30° por toque (segurando, repete).</td></tr>
+    <tr><td><kbd>V</kbd></td><td>Meia-volta, sem precisar virar a cadeira.</td></tr>
+    <tr><td><kbd>Espaço</kbd></td><td>Clica no que está na mira.</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Próximo ponto de observação.</td></tr>
+    <tr><td><kbd>C</kbd></td><td>Abre e fecha a mesa de comandos (teach pendant e célula).</td></tr>
+    <tr><td>Mouse (opcional)</td><td>Botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica. Enquanto a cabeça vira, o mouse não vira o corpo.</td></tr>
   </table>
-  <div class="aviso"><b>Ainda não foi testado com um controle de verdade.</b> Esses controles baratos mudam muito de um modelo para outro, e a ordem dos botões pode ser diferente. Na tela de preparo, em <b>Ajustes do óculos e do controle</b>, aparece o que o controle está mandando: aperte um botão e veja. Se o seu controle mandar letras em vez de botões, marque <b>Meu controle manda letras (modo iCade)</b>. Se o controle não der sinal em 25 segundos, a própria cena avisa para voltar e escolher "Pelo olhar".</div>
-  <p>Na prévia do computador, o teclado faz o papel do controle: <kbd>↑</kbd> <kbd>↓</kbd> andam, <kbd>←</kbd> <kbd>→</kbd> giram, <kbd>Enter</kbd> próximo ponto, <kbd>P</kbd> painel, <kbd>M</kbd> alcance, <kbd>R</kbd> recentrar, <kbd>E</kbd> etiquetas, <kbd>Esc</kbd> sair.</p>
+  <p><b>Mesa de comandos:</b> ligar o robô, executar, pausar, parar, freedrive, velocidade e emergência, dentro do óculos. O que a pessoa aperta lá é apertado na tela do PC, de verdade. Pelo olhar, baixar um pouco a cabeça e olhar <b>Comandos</b>.</p>
 </section>
 
 <section id="pontos">
@@ -189,7 +189,7 @@ ${tabelas}
     <tr><td>O celular não abre o endereço</td><td>1. Confira se o celular está no <b>mesmo Wi-Fi</b> do computador. 2. Na janela do QR Code, escolha <b>outro endereço</b> na lista (se houver). 3. No Windows, rode o arquivo <span class="mono">liberar-firewall-vr.bat</span> como administrador (seção 11). <b>Possível causa:</b> a rede da escola isola os aparelhos entre si; nesse caso, use um roteador próprio.</td></tr>
     <tr><td>Aparece "a conexão não é particular"</td><td>É esperado. Android: <b>Avançado</b> e <b>Continuar</b>. iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</td></tr>
     <tr><td>Abre, mas a imagem não acompanha a cabeça</td><td>A página foi aberta por <span class="mono">http://</span> (endereço digitado à mão). Use o QR Code. No iPhone, permita <b>Movimento e orientação</b> quando perguntar.</td></tr>
-    <tr><td>Vejo duas imagens que não se juntam</td><td>Na tela de preparo: <b>Ajustes do óculos e do controle</b> → <b>Distância entre as lentes</b>. Ajuste aos poucos e teste.</td></tr>
+    <tr><td>Vejo duas imagens que não se juntam</td><td>Na tela de preparo: <b>Ajustes do óculos</b> → <b>Distância entre as lentes</b>. Ajuste aos poucos e teste.</td></tr>
     <tr><td>A imagem está travando</td><td>Nos Ajustes, marque <b>Imagem leve</b> (tira o antisserrilhado e as sombras).</td></tr>
     <tr><td>A janela diz que a realidade virtual não iniciou</td><td>A porta 8010 está em uso por outro programa. A janela mostra o motivo. Feche o outro programa ou inicie o simulador com outra porta (seção 11).</td></tr>
     <tr><td>A luz "Ligado ao simulador" fica vermelha</td><td>O celular perdeu o Wi-Fi ou o simulador foi fechado. Confira os dois e recarregue a página.</td></tr>

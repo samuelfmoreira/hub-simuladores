@@ -2,6 +2,8 @@
 // A cena é a mesma que a página do celular usa na realidade virtual (vr.js).
 import { criarCena } from './cena3d.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
 const $ = s => document.querySelector(s);
 let PORTS = [], DEV = {}, MODELS = {}, VDS_TXT = [], EVTS = [], S = null, sel = 0, tab = 'pd', ws = null, driverEnabled = false, portSig = '';
@@ -307,7 +309,7 @@ $('#bHud').addEventListener('click', () => mostraHud($('#view .hud').hidden));
 try { if (localStorage.getItem('tben.hud') === '0') mostraHud(false); } catch (_) {}
 
 /* ================= Realidade virtual: QR Code, espelho do óculos e o que o óculos pode fazer ================= */
-const vr = ligarVR({ cena, chave: 'tben', aoEspelhar: on => { if (on) setTimeout(acompanharOculos, 0); else cena.sinais($('#sinais').checked); } });
+const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'tbenPC' }), cena, chave: 'tben', aoEspelhar: on => { if (on) setTimeout(acompanharOculos, 0); else cena.sinais($('#sinais').checked); } }); ligarMesaVR();
 let posesVR = [];
 function acompanharOculos(){
   if (!vr.espelhando() || !posesVR.length) return;

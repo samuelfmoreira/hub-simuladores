@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<script>try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); fetch('/api/restaurar', { method: 'POST' }); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) {}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planta piloto de controle PID</title>
+<link rel="icon" href="/icone.svg">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/jsm/" } }</script>
+</head>
+<body>
+<canvas id="c3d"></canvas>
+<div id="etiquetas"></div>
+
+<header id="topo" class="vidro">
+  <div class="marca"><img src="/icone.svg" alt=""><div><b>Planta piloto de controle PID</b><span>vazão · pressão · nível · temperatura · CFW500 em EtherNet/IP</span></div></div>
+  <div class="opcoes">
+    <button id="bSin" class="liga" title="Tecla S: fluxograma de processo e instrumentação, ao vivo">Sinótico</button>
+    <button id="bTend" class="liga on" title="Tecla T: gráfico de tendência">Tendência</button>
+    <button id="bRaio" class="liga" title="Tecla X: vê a água andando dentro dos tubos e dos tanques">Raio-X</button>
+    <button id="bEtq" class="liga on" title="Tecla E">Etiquetas</button>
+    <label class="explode" title="Acelera o tempo da planta: bom para nível e temperatura, que são lentos">Tempo <select id="sTempo"><option value="1">× 1</option><option value="2">× 2</option><option value="5">× 5</option><option value="10">× 10</option><option value="20">× 20</option></select></label>
+    <select id="sImg" title="Qualidade da imagem"><option value="auto">Imagem: automática</option><option value="alta">Imagem: alta</option><option value="leve">Imagem: leve</option></select>
+    <button id="btVR" class="bt-vr" title="Ver a planta em realidade virtual: o celular lê um QR Code e vai para o óculos">Realidade virtual</button>
+    <button id="btEspelho" class="bt-vr" hidden title="Mostra nesta tela, ao vivo, o que a pessoa de óculos está vendo">Ver o que o óculos vê</button>
+    <button id="bGuia" title="Abre o guia em outra aba">Guia</button>
+    <button id="bPaineis" title="Tecla P">Ocultar painéis</button>
+    <button id="bAjuda" title="Primeiros passos">?</button>
+  </div>
+</header>
+
+<aside id="esq" class="painel vidro">
+  <div class="abas" role="tablist">
+    <button data-aba="malhas" class="on">Malhas</button><button data-aba="sint">Sintonia</button><button data-aba="proc">Processo</button>
+    <button data-aba="inv">Inversor</button><button data-aba="aula">Aula</button><button data-aba="clp">CLP</button>
+  </div>
+  <div class="conteudo">
+    <section id="aba-malhas"></section><section id="aba-sint" hidden></section><section id="aba-proc" hidden></section>
+    <section id="aba-inv" hidden></section><section id="aba-aula" hidden></section><section id="aba-clp" hidden></section>
+  </div>
+</aside>
+
+<aside id="dir" class="painel vidro"><div class="conteudo" id="instrumentos"></div></aside>
+
+<section id="tend" class="vidro">
+  <div class="tend-topo">
+    <div class="tend-malhas" id="tendMalhas"></div>
+    <label>Janela <select id="tendJan"><option value="60">1 min</option><option value="180" selected>3 min</option><option value="600">10 min</option><option value="1800">30 min</option></select></label>
+    <button id="tendPausa" title="Congela o gráfico para você olhar com calma">Pausar</button><button id="tendLimpa">Limpar</button><button id="tendCsv" title="Baixa os dados do gráfico para abrir no Excel">CSV</button><button id="tendX" title="Ocultar a tendência (tecla T)">×</button>
+  </div>
+  <canvas id="tendC"></canvas>
+  <div class="legenda" id="tendLeg"></div>
+</section>
+
+<section id="sin" class="vidro" hidden><button id="sinX" title="Fechar o sinótico (tecla S)">×</button><div id="sinHost"></div></section>
+
+<nav id="vistas" class="vidro" aria-label="Vistas da câmera">
+  <button data-vista="geral" title="Tecla 1">Geral</button><button data-vista="bomba" title="Tecla 2">Bomba</button><button data-vista="linha" title="Tecla 3">Linha</button><button data-vista="valvula" title="Tecla 4">Válvula</button>
+  <button data-vista="tanque" title="Tecla 5">Tanque</button><button data-vista="aquecedor" title="Tecla 6">Aquecedor</button><button data-vista="painel" title="Tecla 7">Painel</button><button data-vista="cima" title="Tecla 8">De cima</button>
+</nav>
+<div class="flutua"><button id="fEsq" class="vidro">Painel</button><button id="fDir" class="vidro">Instrumentos</button></div>
+<div class="esp-mascara" id="espMascara" hidden></div>
+<div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button id="espSair">Sair do espelho</button></div>
+<div id="avisos"></div>
+<div id="pop" class="vidro" hidden></div>
+
+<dialog id="dAjuda">
+  <h2>Primeiros passos</h2>
+  <ol>
+    <li>Na aba <b>Aula</b>, clique em <b>Ponto de partida</b>: a bomba liga e a planta fica pronta.</li>
+    <li>Na aba <b>Malhas</b>, passe o <b>FIC-01</b> para <b>AUTO</b> e mude o SP. Veja a resposta na <b>Tendência</b>.</li>
+    <li>Mexa em <b>Kc</b>, <b>Ti</b> e <b>Td</b> e compare o sobressinal, o tempo de acomodação e o IAE.</li>
+    <li>Na aba <b>Sintonia</b>, faça o <b>ensaio em degrau</b> (malha em manual) ou o <b>ensaio do relé</b> (malha em automático) e aplique uma das regras.</li>
+    <li>Troque a <b>estratégia</b>: vazão pelo inversor, pressão constante, nível direto, cascata. Nível e temperatura são lentos: use <b>Tempo × 10</b>.</li>
+    <li>Com CLP: aba <b>CLP</b>. Os instrumentos vão por Modbus TCP e o inversor por EtherNet/IP.</li>
+  </ol>
+  <p class="nota">Teclas: <kbd>P</kbd> painéis · <kbd>S</kbd> sinótico · <kbd>T</kbd> tendência · <kbd>X</kbd> Raio-X · <kbd>E</kbd> etiquetas · <kbd>1</kbd> a <kbd>8</kbd> vistas. Clique numa peça do 3D para saber o que ela faz.</p>
+  <form method="dialog"><button class="pri">Entendi</button></form>
+</dialog>
+
+<div class="vr-fundo" id="vrFundo" hidden>
+  <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">
+    <button class="vr-x" id="vrFechar" title="Fechar" aria-label="Fechar">×</button>
+    <h2>Realidade virtual no celular</h2>
+    <div class="vr-cols">
+      <div class="vr-qr">
+        <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
+        <div class="vr-url" id="vrUrl"></div>
+        <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+        <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem nada na mão</label><label><input type="radio" name="vrComando" value="pc"> Pelo teclado ou mouse deste PC</label></fieldset>
+          <button class="btn go" id="vrPC" hidden title="As teclas deste PC passam a andar, virar e clicar no óculos. O mouse continua livre.">Usar só o teclado</button>
+          <button class="btn go" id="vrPCm" hidden title="Além das teclas, o mouse anda, vira e clica no óculos. Esc devolve o mouse.">Usar o teclado e o mouse</button>
+          <button class="btn" id="vrPCconf" hidden title="Escolher as teclas e os botões do mouse">Configurar teclas e mouse</button>
+        <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+        <button class="pri" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
+      </div>
+      <ol class="vr-passos">
+        <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador.</li>
+        <li>Escolha ao lado <b>como a pessoa vai comandar</b> (pelo olhar ou por este PC). Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+        <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
+        <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
+        <li>Olhe em volta. <b>Pelo olhar:</b> olhe para os seus pés, aparece um menu, e ficar olhando um botão por 1 segundo escolhe. <b>Por este PC:</b> clique em <b>Usar só o teclado</b> ou <b>Usar o teclado e o mouse</b>. A cabeça gira a câmera. No teclado, ↑ e ↓ andam, ← e → viram o corpo, V vira de costas, Espaço clica e Enter vai ao próximo ponto. No mouse, o botão direito anda para a frente, o esquerdo para trás, mexer para o lado vira o corpo e apertar a rodinha clica.</li>
+          <li><b>Mesa de comandos:</b> os quatro controladores (SP, manual/automático, saída), a bomba, a válvula HV-01, o aquecedor e as teclas do inversor, dentro do óculos. Pelo PC, tecla <b>C</b>. Pelo olhar, baixar um pouco a cabeça e olhar <b>Comandos</b>. O que a pessoa aperta lá é apertado nesta tela.</li>
+      </ol>
+    </div>
+    <p class="vr-erro" id="vrErro" hidden></p>
+    <p class="quieto">Pelo óculos, a mesa de comandos mexe nos controladores e na planta (só com a tela do simulador aberta neste PC). Sem óculos também funciona (botão "Ver sem óculos"). <a id="vrPrev" href="vr.html" target="_blank" rel="noopener">Abrir a prévia neste computador</a></p>
+  </div>
+</div>
+<script src="vendor/qrcode-generator/qrcode.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

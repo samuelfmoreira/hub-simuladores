@@ -231,6 +231,16 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
 .esp-barra { position: absolute; right: 10px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); z-index: 7; display: flex; align-items: center; gap: 10px; background: rgba(30,35,39,.95); color: #fff; border-left: 4px solid #8a6cf0; border-radius: 6px; padding: 7px 10px 7px 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: min(620px, calc(100% - 20px)); } .esp-barra b { white-space: nowrap; } .esp-barra[hidden] { display: none; }
 .esp-barra i { width: 10px; height: 10px; border-radius: 50%; background: #8a6cf0; box-shadow: 0 0 6px #8a6cf0; flex: none; } .esp-barra.sem i { background: #c98a00; box-shadow: none; } .esp-barra span { color: #cfd5d2; } .esp-barra .botao { min-height: 30px; padding: 4px 10px; font-size: 13.5px; } .esp-barra select { font: inherit; font-size: 13px; }
 .vr-ligados { font-size: 14px; padding: 6px 10px; border-radius: 6px; background: #eef1f3; color: #55606b; text-align: center; } .vr-ligados.on { background: #dff3e4; color: #14602a; font-weight: 600; }
+/* núcleo da realidade virtual do HUB: barra "Comandando o óculos" e janela Configurar */
+.pc-barra { position: absolute; left: 10px; top: 10px; z-index: 20; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 20px); background: rgba(30,35,39,.95); color: #fff; border-left: 4px solid #8a6cf0; border-radius: 6px; padding: 7px 10px 7px 12px; font-size: 13.5px; } .pc-barra[hidden] { display: none; }
+.pc-barra.solta { position: fixed; left: 12px; top: 12px; z-index: 1190; }
+.pc-barra i { width: 10px; height: 10px; border-radius: 50%; background: #38d353; box-shadow: 0 0 6px #38d353; flex: none; } .pc-txt { display: grid; } .pc-dica, .pc-aviso { color: #cfd5d2; font-size: 12.5px; } .pc-aviso { display: none; color: #ffd27a; font-weight: 600; } .pc-barra.sem { cursor: pointer; } .pc-barra.sem i { background: #c98a00; box-shadow: none; } .pc-barra.sem .pc-dica { display: none; } .pc-barra.sem .pc-aviso { display: block; }
+.pc-barra kbd { font: 600 12px system-ui; padding: 0 5px; border: 1px solid #6b757c; border-bottom-width: 2px; border-radius: 4px; background: #3a4349; } .pc-barra .btn { min-height: 30px; padding: 4px 10px; background: #f2f3ef; color: #1b2125; border-color: #c9cdc6; white-space: nowrap; } .pc-barra .esp-mini { background: none; border: 0; color: #cfd5d2; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.pc-barra.mini .pc-txt, .pc-barra.mini .btn { display: none; } .pc-barra.mini.sem .pc-txt { display: grid; }
+.pcj { z-index: 1200; } .pcj .vr-janela { width: min(640px, 100%); } .pcj-in { margin: 0 0 10px; font-size: 14.5px; } .pcj-msg { margin: 10px 0; padding: 8px 12px; background: #e8f1fb; border-left: 4px solid #1f6fc0; border-radius: 4px; font-size: 14.5px; }
+.pcj table { width: 100%; border-collapse: collapse; font-size: 14px; } .pcj th { text-align: left; font-size: 13px; color: #55606b; padding: 4px 6px; } .pcj td { padding: 3px 6px; border-top: 1px solid #e3e6e8; } .pcj td button { width: 100%; min-height: 32px; padding: 4px 8px; font: 600 13px system-ui; background: #f3f5f6; color: #1b2125; border: 1px solid #c3cacf; border-bottom-width: 3px; border-radius: 6px; cursor: pointer; } .pcj td button:hover { border-color: #1f6fc0; } .pcj td button.espera { background: #fff3cf; border-color: #c98a00; } .pcj-bt { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; } .pcj .pcj-bt .btn.go { width: auto; min-width: 130px; }
+.pcj-fixo { font-size: 13px; color: #55606b; } .pcj-virar { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 14.5px; }
+.pc-barra .btn, .pcj .btn { font: 600 13px system-ui; min-height: 30px; padding: 4px 12px; border: 1px solid #c3cacf; border-radius: 6px; background: #f3f5f6; color: #1b2125; cursor: pointer; } .pcj .btn.go { background: #5a3fc0; border-color: #5a3fc0; color: #fff; } .vr-qr #vrPC, .vr-qr #vrPCm, .vr-qr #vrPCconf { width: 100%; }
 .vr-erro { background: #fde8e6; color: #8f1d14; padding: 8px 12px; border-radius: 6px; font-size: 14.5px; } .vr-janela .quieto { font-size: 13.5px; color: #55606b; margin: 12px 0 0; }
 .vr-janela .botao { color: #1b1f23; background: #eef1f3; border-color: #b9c1c8; } .vr-janela .botao.destaque { color: #fff; background: #5a3fc0; border-color: #5a3fc0; } .vr-janela a { color: #0a5fb4; }
 .vistas .bt-vr[hidden] { display: none; }
@@ -253,6 +263,20 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
 .cena .ferr > button.ex-x { top: -7px; right: -7px; }
 /* o topo ganhou o botão Exibir: em tela estreita quem cede espaço é a segunda linha do nome (corta com reticências) e os vãos, não os mostradores ao vivo */
 @media (max-width: 1699px) { .topo { gap: 7px; } .topo .botao { padding: 7px 9px; } .topo .marca { max-width: 256px; overflow: hidden; } .topo .marca b, .topo .marca span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+
+/* ---- monitor de corrente de partida (js/corrente.js) */
+.monCor { position: absolute; right: 12px; bottom: calc(54px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: min(660px, calc(100% - 24px)); display: flex; flex-direction: column; background: rgba(23, 29, 35, .96); border: 1px solid #55657a; border-radius: 12px; color: #e6ebf0; box-shadow: 0 10px 26px rgba(0, 0, 0, .45); }
+.monCor[hidden] { display: none; } .monCor.movida { right: auto; bottom: auto; }
+.mc-topo { display: flex; align-items: center; gap: 10px; padding: 8px 10px 6px 12px; cursor: move; touch-action: none; user-select: none; } .mc-topo b { font-size: 14px; white-space: nowrap; }
+.mc-agora { flex: 1; font: 500 12.5px var(--mono); color: #8ff0bd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .monCor .botao { padding: 4px 10px; }
+.mc-corpo { display: flex; flex-direction: column; gap: 7px; padding: 0 11px 10px; } .monCor.mini .mc-corpo { display: none; }
+.mc-graf { height: 230px; background: #0e1216; border: 1px solid #2a3440; border-radius: 8px; } .mc-graf canvas { width: 100%; height: 100%; display: block; }
+.mc-cartoes { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; } .mc-cartao { display: flex; gap: 8px; align-items: flex-start; background: #1f262e; border: 1px solid #2f3a46; border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.mc-cartao > i { flex: none; width: 5px; align-self: stretch; border-radius: 3px; } .mc-cartao > div { flex: 1; min-width: 0; } .mc-cartao b { display: block; font-size: 13px; } .mc-cartao span { font-size: 12.5px; color: #c3cfda; } .mc-cartao span b { display: inline; color: #fff; }
+.mc-cartao .botao { padding: 0 7px; line-height: 20px; } .mc-comp { margin: 0; font-size: 13px; color: #dfe7ee; min-height: 19px; } .mc-comp b { color: #ffd479; }
+.mc-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; } .mc-linha select { background: #1f262e; border: 1px solid #3a4756; border-radius: 6px; padding: 2px 4px; } .mc-esp { flex: 1; }
+.mc-como { font-size: 13px; background: #1f262e; border: 1px solid #2f3a46; border-radius: 8px; padding: 6px 10px; max-height: 190px; overflow: auto; } .mc-como ol { margin: 0; padding-left: 18px; } .mc-como li { margin: 3px 0; } .mc-como p { margin: 6px 0 0; color: #b6c3cf; }
+@media (max-width: 720px) { .mc-cartoes { grid-template-columns: 1fr; } .mc-graf { height: 180px; } }
 </style>
 </head>
 <body>
@@ -268,6 +292,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
   <button class="chip" id="chSessao" title="Sessões independentes: cada aba tem a sua bancada">Sessão</button>
   <button class="botao" id="btExibir" aria-haspopup="true" aria-expanded="false">Exibir</button>
   <button class="botao" id="btnPecas" title="Abre o motor da bancada no ar: vista explodida, corte e as peças girando com a rotação do inversor (ou clique no motor)">Motor por dentro</button>
+  <button class="botao" id="btnCorrente" title="Monitor de corrente: gráfico da corrente de partida, para comparar a partida direta com a partida pelo inversor">Corrente de partida</button>
   <button class="botao" id="btnCampo" title="Tela à parte: campo magnético girante, escorregamento e memorial de cálculo">Campo girante</button>
   <button class="botao" id="btnAjuda">Como usar</button>
 </header>
@@ -1145,6 +1170,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const TMAX = 2.8 * TN, FK = 13.54;    // conjugado máximo e escorregamento (Hz) em que ele ocorre -> 4,15 N·m com 2,5 Hz de escorregamento
   const BP = 1.33, CP = 9;              // barra profunda da gaiola: conjugado de partida de 2,3 x o nominal com tensão plena (sem isso a fórmula de Kloss daria 1,2 x)
   const IM0 = 1.8, CR = 13.08;          // corrente de magnetização e constante da corrente do rotor -> 2,98 A na carga nominal
+  const BI = 1.138, CI = 30;            // corrente com escorregamento alto (partida): a gaiola de barra profunda e a saturação das dispersões deixam passar mais corrente -> Ip/In = 7,2 da placa com rotor parado e tensão plena (só pesa na partida direta; perto da nominal não muda nada)
   const EN = PLACA.v / R3 - RS * PLACA.i * 0.85;
 
   class Motor {
@@ -1165,7 +1191,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         let phi = vph / (0.85 * RS * Math.hypot(IM0, CR * gx) + s.f * kE);
         for (let k = 0; k < 4 && phi > 1; k++) phi = 0.5 * phi + 0.5 * vph / (0.85 * RS * Math.hypot(IM0 * sat(phi) / phi, CR * gx) + s.f * kE);
         const im = IM0 * sat(phi); fluxo = phi; fEst = fe;
-        let ir = phi * CR * gx;
+        const x4 = x * x * x * x; let ir = phi * CR * gx * (1 + BI * x4 / (CI + x4));
         te = 2 * TMAX * phi * phi * x / (1 + x * x) * (1 + BP * x * x / (CP + x * x));   // Kloss + efeito de barra profunda (só pesa com escorregamento alto: partida)
         if (s.fases === 2) { te *= Math.abs(this.w) < 8 ? 0 : 0.45; ir *= 1.9; }   // falta de fase: não parte, ronca e a corrente sobe
         ia = ir * sg(x); i = Math.sqrt(im * im + ir * ir);
@@ -1994,12 +2020,45 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (al.via === 'rede' && this.iLinha > 1.6 * SIM.PLACA.i * kI) { this.tSobre = (this.tSobre || 0) + dt; if (this.tSobre > 4) { const r = this.porTipo('rede'); r.st.desarmada = true; this.tSobre = 0; this.sujo = true;
         this.erros = [al.v > 264 ? `Motor com ${al.v.toFixed(0)} V em cada enrolamento (o certo é 220 V): fechado em triângulo numa rede de 380 V. Feche em estrela.` : `Sobrecorrente no motor por mais de 4 s (${this.iLinha.toFixed(1)} A): confira o fechamento, a carga e as três fases.`]; this.evento('A proteção geral da bancada desarmou: ' + this.erros[0]); } }
       else this.tSobre = Math.max(0, (this.tSobre || 0) - dt);
+      this.registra(dt, s);
       Object.assign(inv.ent, { i: via ? m.i * kI : 0, ia: via ? m.ia * kI : 0, torque: via ? Math.abs(m.torque) * (m.ia >= 0 ? 1 : -1) : 0, pe: via ? m.pe : 0, hzRotor: via ? m.hzRotor * al.seq : 0 });
       const pwm = inv.sai.pwm, do1 = inv.sai.do1, do2 = inv.sai.do2, vivo = inv.vivo;
       inv.passo(dt);
       if (pwm !== inv.sai.pwm || do1 !== inv.sai.do1 || do2 !== inv.sai.do2 || vivo !== inv.vivo) this.sujo = true;
     }
     avanca(seg, dt = 0.002) { for (let t = 0; t < seg; t += dt) this.passo(dt); }
+
+    // ---------------------------------------------------------------- registrador de corrente de partida (monitor de corrente)
+    // Guarda a curva de corrente eficaz de linha de cada partida a partir do repouso: uma da rede (partida direta) e uma do inversor.
+    // Cada ponto vale 5 ms e leva o MAIOR valor do intervalo, para o pico nunca se perder. Não muda nada na simulação: só observa.
+    get reg() { if (!this._reg) this._reg = { rede: null, inv: null, viva: null, pico: 0, n: 0 }; return this._reg; }
+    regLimpar(qual) { const r = this.reg; if (!qual || qual === 'rede') r.rede = null; if (!qual || qual === 'inv') r.inv = null; if (!qual) { r.pico = 0; if (r.viva) r.viva = null; } r.n++; }
+    registra(dt, s) {
+      const r = this.reg, m = this.motor, al = this.alim, I = this.iLinha, rpm = Math.abs(m.rpm), In = SIM.PLACA.i * (al.kI || 1);
+      const ligado = !!(al.via && s.fases >= 2 && I > 0.05 && !(s.cc > 0));
+      if (I > r.pico) r.pico = I;
+      let c = r.viva;
+      if (!c && ligado && !r.antes && rpm < 30) {          // começou a passar corrente com o motor parado: é uma partida
+        c = r.viva = { via: al.via, t: 0, pts: [], pico: 0, tPico: 0, i2t: 0, In, v: al.v, lig: al.lig || '', carga: m.carga, volante: m.volante, rampa: al.via === 'inv' ? this.inv.P[100] : 0, fAlvo: 0,
+          tAcel: 0, rpmFim: 0, iReg: 0, fim: false, parou: '', bI: 0, bR: 0, bF: 0, bT: 0, est: 0, rpmRef: 0, tEst: 0 };
+        r[al.via] = c; r.n++;                               // a curva nova já toma o lugar da antiga e aparece enquanto é desenhada
+      }
+      r.antes = ligado;
+      if (!c) return;
+      c.t += dt; c.bT += dt; if (I > c.bI) c.bI = I; c.bR = m.rpm; c.bF = al.via === 'inv' ? Math.abs(this.inv.sai.f) : (ligado ? 60 : 0);
+      if (I > c.pico) { c.pico = I; c.tPico = c.t; }
+      if (!c.tAcel) c.i2t += (I / In) * (I / In) * dt;      // aquecimento relativo dos enrolamentos durante a aceleração: integral de (I/In)² dt
+      if (c.bT >= 0.005 - 1e-9) { c.pts.push([+(c.t).toFixed(3), +c.bI.toFixed(3), Math.round(c.bR), +c.bF.toFixed(1)]); c.bI = 0; c.bT = 0; }
+      // regime: a rotação parou de mudar por 0,6 s (com o inversor, só depois de a frequência parar de subir)
+      const fPar = al.via !== 'inv' || Math.abs(Math.abs(this.inv.sai.f) - c.fAlvo) < 0.02; c.fAlvo = Math.abs(this.inv.sai.f);
+      if (Math.abs(rpm - c.rpmRef) > 3 || !fPar) { c.rpmRef = rpm; c.tEst = c.t; }
+      if (!c.tAcel && ligado && rpm > 30 && c.t - c.tEst >= 0.6) { c.rpmFim = Math.round(m.rpm); c.iReg = I; c.fFim = c.bF;
+        const alvo = 0.95 * Math.abs(c.rpmFim), p = c.pts.find((q) => Math.abs(q[2]) >= alvo); c.tAcel = p ? p[0] : c.t - 0.6; c.tFimReg = c.t; }
+      const motivo = !ligado ? (rpm < 30 && !c.tAcel ? 'não partiu' : 'desligado') : c.tAcel && c.t - c.tFimReg >= 0.8 ? 'regime' : c.t >= 60 ? 'tempo' : rpm < 30 && c.t > 8 ? 'não partiu' : '';
+      if (motivo) { if (c.bT > 0) c.pts.push([+(c.t).toFixed(3), +c.bI.toFixed(3), Math.round(c.bR), +c.bF.toFixed(1)]); c.fim = true; c.parou = motivo; if (!c.tAcel) { c.rpmFim = Math.round(m.rpm); c.iReg = I; } r.viva = null; r.n++;
+        if (c.pts.length < 4 && motivo !== 'regime') { if (r[c.via] === c) r[c.via] = null; }      // só um toque (jog curto, falta de fase desarmando na hora): não vale como partida
+        else this.evento(`Monitor de corrente: ${c.via === 'rede' ? 'partida direta' : 'partida pelo inversor'}, pico de ${c.pico.toFixed(1).replace('.', ',')} A (${(c.pico / c.In).toFixed(1).replace('.', ',')} × In)${c.tAcel ? ', acelerou em ' + (c.tAcel < 1 ? Math.round(c.tAcel * 1000) + ' ms' : c.tAcel.toFixed(1).replace('.', ',') + ' s') : ''}.`); }
+    }
   }
 
   SIM.Bancada = Bancada; SIM.TIPOS = TIPOS; SIM.MONTAGENS = MONTAGENS; SIM.MODOS_MULTI = MODOS_MULTI; SIM.CTRL = CTRL; SIM.PONTAS = PONTAS; SIM.ST0 = ST0; SIM.FECHAMENTO = FECHAMENTO; SIM.PAINEIS = PAINEIS; SIM.PALETA = PALETA; SIM.EXTRAS = EXTRAS; SIM.OSC_TB = OSC_TB; SIM.OSC_V = OSC_V;
@@ -2080,6 +2139,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       texto: 'Acople o volante de inércia (aba Bancada) e ajuste a desaceleração para 1 s. Pare o motor a partir de 60 Hz: a tensão do link DC (P0004) sobe e o inversor estica a rampa sozinho para não cair em F0022.',
       passos: ['Aba Bancada: acople o volante de inércia', 'P0101 = 1,0 s', 'Gire até 60 Hz e pare: acompanhe P0004 e o aviso "regulação do link DC"'],
       check: (b, m) => { const i = b.inv; if (b.motor.volante && i.P[101] <= 1 && i.limit === 'link DC') m.a = 1; return !!m.a && !i.pwm && !i.falhaCod; } },
+    { id: 'partidas', titulo: 'Corrente de partida: direta × inversor', montagem: 'contatora',
+      texto: 'Abra o monitor "Corrente de partida" (botão no topo). Parta o motor direto da rede, pela contatora, e veja o pico de corrente. Depois monte a partida pelo inversor, leve a referência a 60 Hz e compare as duas curvas: com o inversor a corrente mal passa da nominal.',
+      passos: ['Botão "Corrente de partida", no topo', 'Montagem com contatora: Q1 e chave geral ligados, aperte S1. Pico perto de 7 × In (a placa diz Ip/In = 7,2)', 'S2 desliga. Espere o motor parar', 'Montagem "Só a força": na HMI, referência em 60 Hz e tecla I', 'Compare os picos, o tempo de aceleração e o aquecimento. Repita com o volante de inércia'],
+      check: (b) => { const r = b.reg, a = r.rede, c = r.inv; return !!(a && c && a.fim && c.fim && a.tAcel && c.tAcel && Math.abs(c.rpmFim) > 1500 && a.pico > 3 * c.pico); } },
     { id: 'osciloscopio', titulo: 'Ver a onda da saída no osciloscópio', montagem: 'forca',
       texto: 'Ponha o CH1 do osciloscópio entre duas saídas do inversor (U e V) e gire o motor a 30 Hz. Sem filtro aparecem os pulsos do PWM entre +Ud e −Ud; com o filtro ligado aparece a senoide que o motor aproveita. Compare o valor eficaz dos dois casos com P0007.',
       passos: ['Ponteira CH1 + (amarela) em U e CH1 − (preta com anel amarelo) em V', 'Gire o motor e leve a referência a 30,0 Hz', 'Aba Medições: botão Auto. Aparece o PWM, com cerca de 620 V pico a pico', 'Diminua o tempo por divisão até 200 µs para ver os pulsos de 5 kHz (P0297)', 'Ligue o filtro: senoide de 30 Hz com o mesmo valor de P0007 (110 V)'],
@@ -3717,6 +3780,137 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+/* ---- js/corrente.js ---- */
+/* Bancada CFW500 - MONITOR DE CORRENTE DE PARTIDA: janela sobre a bancada com o gráfico da corrente eficaz de linha.
+ * Compara a última partida direta (rede → contatora → motor) com a última partida pelo inversor, uma por cima da outra, ao vivo.
+ * Só desenha o que o núcleo registrou (core/bancada.js, "registrador de corrente de partida"); não muda nada na simulação.
+ * Script comum (a tela é montada em arquivo único): SIM.criarMonitorCorrente({ banc, br, toast, montar, aoMudar }). */
+(function (g) {
+  'use strict';
+  const SIM = g.SIM = g.SIM || {};
+  const COR = { rede: '#ff5d62', inv: '#4aa3ff' }, NOME = { rede: 'Partida direta', inv: 'Pelo inversor' };
+  const HTML = `
+    <div class="mc-topo" title="Arraste por aqui para mover a janela; duplo clique volta ao lugar">
+      <b>Corrente de partida</b>
+      <span class="mc-agora" id="mcAgora"></span>
+      <button class="botao" id="mcMin" title="Diminuir a janela: fica só esta linha">–</button>
+      <button class="botao" id="mcX" title="Fechar o monitor de corrente (o botão Corrente de partida, no topo, abre de novo)">×</button>
+    </div>
+    <div class="mc-corpo">
+      <div class="mc-graf"><canvas id="mcTela"></canvas></div>
+      <div class="mc-cartoes">
+        <div class="mc-cartao" data-q="rede"><i style="background:${COR.rede}"></i><div><b>Partida direta</b><span id="mcRede">ainda não medida</span></div><button class="botao" data-limpa="rede" title="Apagar esta curva">×</button></div>
+        <div class="mc-cartao" data-q="inv"><i style="background:${COR.inv}"></i><div><b>Pelo inversor</b><span id="mcInv">ainda não medida</span></div><button class="botao" data-limpa="inv" title="Apagar esta curva">×</button></div>
+      </div>
+      <p class="mc-comp" id="mcComp"></p>
+      <div class="mc-linha">
+        <label>Tempo <select id="mcT"><option value="0">automático</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option></select></label>
+        <label class="ck"><input type="checkbox" id="mcRpm" checked> Rotação</label>
+        <label class="ck" title="Mostra o eixo da corrente em múltiplos da corrente nominal do motor (In)"><input type="checkbox" id="mcIn"> Em × In</label>
+        <span class="mc-esp"></span>
+        <button class="botao" id="mcPico" title="Zera o pico guardado">Zerar pico</button>
+        <button class="botao" id="mcCsv" title="Salva as duas curvas num arquivo para abrir no Excel">CSV</button>
+        <button class="botao" id="mcComo" aria-expanded="false">Como comparar</button>
+      </div>
+      <div class="mc-como" id="mcComoTxt" hidden>
+        <ol>
+          <li><b>Partida direta.</b> <button class="botao" data-monta="contatora">Montar os fios</button> Ligue o disjuntor Q1 e a chave geral e aperte <b>S1</b> (S2 desliga). A curva vermelha aparece na hora.</li>
+          <li>Desligue com <b>S2</b> e espere o motor parar.</li>
+          <li><b>Pelo inversor.</b> <button class="botao" data-monta="forca">Montar os fios</button> Na aba Inversor, suba a referência até 60 Hz e aperte <b>I</b>. A curva azul sobe com a rampa (P0100).</li>
+          <li>Repita com o <b>volante de inércia</b> ou com mais <b>carga</b> (aba Bancada): a partida direta demora mais e a corrente alta dura mais tempo.</li>
+        </ol>
+        <p>A corrente mostrada é a eficaz de linha, a mesma de um alicate amperímetro. A curva começa quando passa corrente com o motor parado. Trocar os fios não apaga as curvas.</p>
+      </div>
+    </div>`;
+
+  SIM.criarMonitorCorrente = function ({ banc, br, toast, montar, aoMudar = () => {}, chave = 'cfw500/corrente' }) {
+    const pai = document.querySelector('.cena'), el = document.createElement('div'); el.className = 'monCor'; el.id = 'monCor'; el.hidden = true; el.innerHTML = HTML; pai.appendChild(el);
+    const $ = (s) => el.querySelector(s), tela = $('#mcTela'), ctx = tela.getContext('2d');
+    const est = { aberto: false, mini: false, x: undefined, y: undefined, t: 0, rpm: true, emIn: false };
+    try { Object.assign(est, JSON.parse(localStorage.getItem(chave) || '{}')); } catch (e) { /* sem armazenamento */ }
+    const gravar = () => { try { localStorage.setItem(chave, JSON.stringify(est)); } catch (e) { /* sem armazenamento */ } };
+    const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+    const A = (v, c = 1) => br(v, c) + ' A', seg = (t) => (t < 1 ? Math.round(t * 1000) + ' ms' : br(t, t < 10 ? 2 : 1) + ' s');
+    let nVisto = -1, sujo = true;
+
+    function lugar() { const p = pai.getBoundingClientRect(); el.classList.toggle('mini', !!est.mini); $('#mcMin').textContent = est.mini ? '▢' : '–';
+      if (est.x !== undefined && p.width) { el.classList.add('movida'); el.style.left = lim(est.x, 4, Math.max(4, p.width - el.offsetWidth - 4)) + 'px'; el.style.top = lim(est.y, 4, Math.max(4, p.height - el.offsetHeight - 4)) + 'px'; }
+      else { el.classList.remove('movida'); el.style.left = el.style.top = ''; } sujo = true; }
+    function mostrar(v) { est.aberto = !!v; el.hidden = !est.aberto; gravar(); if (est.aberto) { lugar(); sujo = true; } aoMudar(est.aberto); }
+    // arrastar pelo título
+    { const topo = $('.mc-topo'); let arr = null;
+      topo.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const r = el.getBoundingClientRect(), p = pai.getBoundingClientRect(); arr = { dx: e.clientX - r.left, dy: e.clientY - r.top, px: p.left, py: p.top }; topo.setPointerCapture(e.pointerId); });
+      topo.addEventListener('pointermove', (e) => { if (!arr) return; est.x = e.clientX - arr.px - arr.dx; est.y = e.clientY - arr.py - arr.dy; lugar(); });
+      const solta = () => { if (arr) { arr = null; gravar(); } }; topo.addEventListener('pointerup', solta); topo.addEventListener('pointercancel', solta);
+      topo.addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; est.x = est.y = undefined; lugar(); gravar(); }); }
+    $('#mcX').onclick = () => mostrar(false);
+    $('#mcMin').onclick = () => { est.mini = !est.mini; lugar(); gravar(); };
+    $('#mcT').value = String(est.t || 0); $('#mcT').onchange = (e) => { est.t = Number(e.target.value); gravar(); sujo = true; };
+    $('#mcRpm').checked = est.rpm !== false; $('#mcRpm').onchange = (e) => { est.rpm = e.target.checked; gravar(); sujo = true; };
+    $('#mcIn').checked = !!est.emIn; $('#mcIn').onchange = (e) => { est.emIn = e.target.checked; gravar(); sujo = true; };
+    $('#mcPico').onclick = () => { banc.reg.pico = 0; sujo = true; };
+    $('#mcComo').onclick = () => { const t = $('#mcComoTxt'); t.hidden = !t.hidden; $('#mcComo').setAttribute('aria-expanded', String(!t.hidden)); lugar(); };
+    el.addEventListener('click', (e) => { const l = e.target.closest('[data-limpa]'), m = e.target.closest('[data-monta]'); if (l) { banc.regLimpar(l.dataset.limpa); sujo = true; } if (m && montar) montar(m.dataset.monta); });
+    $('#mcCsv').onclick = () => { const r = banc.reg, lin = ['partida;tempo (s);corrente (A);rotacao (rpm);frequencia (Hz)']; for (const q of ['rede', 'inv']) if (r[q]) for (const p of r[q].pts) lin.push([q === 'rede' ? 'direta' : 'inversor', String(p[0]).replace('.', ','), String(p[1]).replace('.', ','), p[2], String(p[3]).replace('.', ',')].join(';'));
+      if (lin.length < 2) return toast && toast('Ainda não há curva para salvar.'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lin.join('\r\n')], { type: 'text/csv' })); a.download = 'corrente-de-partida.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+    addEventListener('resize', () => { if (est.aberto) lugar(); });
+
+    /** resumo de uma curva, em uma linha */
+    function resumo(c) { if (!c) return 'ainda não medida';
+      const p = `pico <b>${A(c.pico)}</b> (${br(c.pico / c.In, 1)} × In)`;
+      if (!c.fim) return `${p} · medindo… ${br(c.t, 1)} s`;
+      if (c.parou === 'não partiu') return `${p} · o motor não partiu`;
+      return `${p} · ${c.tAcel ? 'acelerou em ' + seg(c.tAcel) : 'desligado antes do regime'}${c.tAcel ? ` · regime ${A(c.iReg)} a ${br(Math.abs(c.rpmFim), 0)} rpm` : ''}${c.via === 'inv' ? ` · rampa P0100 = ${br(c.rampa, 1)} s` : ''}${c.volante ? ' · com volante' : ''} · carga ${Math.round(c.carga * 100)} %`; }
+    function textos() { const r = banc.reg; $('#mcRede').innerHTML = resumo(r.rede); $('#mcInv').innerHTML = resumo(r.inv);
+      for (const q of ['rede', 'inv']) el.querySelector(`[data-limpa="${q}"]`).hidden = !r[q];
+      const a = r.rede, b = r.inv, pr = $('#mcComp');
+      if (a && b && a.fim && b.fim && b.pico > 0.05) { const k = a.pico / b.pico; pr.innerHTML = k >= 1.15 ? `Na partida direta o pico foi <b>${br(k, 1)} vezes maior</b> que com o inversor (${A(a.pico)} contra ${A(b.pico)}).${a.tAcel && b.tAcel ? ` Aquecimento dos enrolamentos na aceleração, ∫(I/In)² dt: ${br(a.i2t, 1)} na direta e ${br(b.i2t, 1)} com o inversor.` : ''}`
+        : `Os dois picos ficaram parecidos (${A(a.pico)} na direta e ${A(b.pico)} com o inversor): confira a rampa (P0100) e a referência do inversor.`; }
+      else pr.textContent = a || b ? `Falta a ${a ? 'partida pelo inversor' : 'partida direta'} para comparar. Veja "Como comparar".` : 'Dê a partida no motor: a curva aparece sozinha. Veja "Como comparar".'; }
+
+    const bonito = (v) => { const e = Math.pow(10, Math.floor(Math.log10(v))), m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; };
+    function desenha() {
+      const r = banc.reg, dpr = Math.min(2, g.devicePixelRatio || 1), W = tela.clientWidth, H = tela.clientHeight; if (!W || !H) return;
+      if (tela.width !== Math.round(W * dpr) || tela.height !== Math.round(H * dpr)) { tela.width = Math.round(W * dpr); tela.height = Math.round(H * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      const In = SIM.PLACA.i * (banc.alim.kI || 1) || SIM.PLACA.i, curvas = ['rede', 'inv'].map((q) => r[q]).filter(Boolean), InG = curvas.length ? curvas[0].In : In;
+      const mE = 44, mD = est.rpm ? 44 : 12, mC = 10, mB = 24, gw = W - mE - mD, gh = H - mC - mB;
+      const fino = (v) => { const e = Math.pow(10, Math.floor(Math.log10(v))), m = v / e; return ([1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((k) => m <= k + 1e-9) || 10) * e; };
+      const tMax = est.t || fino(Math.max(1, ...curvas.map((c) => c.t)) * 1.02), iMax = bonito(Math.max(1.6 * InG, ...curvas.map((c) => c.pico)) * 1.12), nMax = 2000;
+      const X = (t) => mE + gw * Math.min(1, t / tMax), Y = (i) => mC + gh * (1 - i / iMax), YN = (n) => mC + gh * (1 - Math.abs(n) / nMax);
+      // grade e eixos
+      ctx.font = '11px ui-monospace, Consolas, monospace'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+      for (let k = 0; k <= 5; k++) { const i = iMax * k / 5, y = Math.round(Y(i)) + 0.5; ctx.strokeStyle = k ? 'rgba(159,176,192,.16)' : 'rgba(159,176,192,.5)'; ctx.beginPath(); ctx.moveTo(mE, y); ctx.lineTo(mE + gw, y); ctx.stroke();
+        ctx.fillStyle = '#9fb0c0'; ctx.textAlign = 'right'; ctx.fillText(est.emIn ? br(i / InG, 1) + '×' : br(i, i < 10 && iMax < 10 ? 1 : 0), mE - 5, y);
+        if (est.rpm) { ctx.textAlign = 'left'; ctx.fillStyle = '#7f8d9b'; ctx.fillText(String(Math.round(nMax * k / 5)), mE + gw + 5, y); } }
+      const passoT = bonito(tMax / 6); ctx.textBaseline = 'top';
+      for (let t = 0; t <= tMax + 1e-9; t += passoT) { const x = Math.round(X(t)) + 0.5; ctx.strokeStyle = t ? 'rgba(159,176,192,.16)' : 'rgba(159,176,192,.5)'; ctx.beginPath(); ctx.moveTo(x, mC); ctx.lineTo(x, mC + gh); ctx.stroke(); ctx.fillStyle = '#9fb0c0'; ctx.textAlign = 'center'; ctx.fillText(br(t, passoT < 1 ? (passoT < 0.1 ? 2 : 1) : 0) + (t ? '' : ' s'), x, mC + gh + 5); }
+      ctx.save(); ctx.translate(11, mC + gh / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#9fb0c0'; ctx.fillText(est.emIn ? 'corrente (× In)' : 'corrente (A)', 0, 0); ctx.restore();
+      if (est.rpm) { ctx.save(); ctx.translate(W - 9, mC + gh / 2); ctx.rotate(Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#7f8d9b'; ctx.fillText('rotação (rpm)', 0, 0); ctx.restore(); }
+      // corrente nominal do motor
+      { const y = Math.round(Y(InG)) + 0.5; ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(240,180,41,.75)'; ctx.beginPath(); ctx.moveTo(mE, y); ctx.lineTo(mE + gw, y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#f0b429'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('In ' + br(InG, 2) + ' A', mE + gw - 4, y - 2); }
+      ctx.save(); ctx.beginPath(); ctx.rect(mE, mC - 2, gw + 1, gh + 3); ctx.clip();
+      for (const c of curvas) { const cor = COR[c.via], pts = c.pts; if (!pts.length) continue;
+        if (est.rpm) { ctx.strokeStyle = cor; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(0), YN(0)); for (const p of pts) ctx.lineTo(X(p[0]), YN(p[2])); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+        ctx.fillStyle = cor; ctx.globalAlpha = 0.13; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); for (const p of pts) ctx.lineTo(X(p[0]), Y(p[1])); ctx.lineTo(X(pts[pts.length - 1][0]), Y(0)); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = cor; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); for (const p of pts) ctx.lineTo(X(p[0]), Y(p[1])); ctx.stroke();
+        if (!c.fim) { const u = pts[pts.length - 1]; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(u[0]), Y(u[1]), 3.5, 0, 7); ctx.fill(); } }
+      ctx.restore();
+      // marca do pico de cada curva
+      curvas.forEach((c, k) => { if (!c.pts.length) return; const x = X(c.tPico), y = Y(c.pico), cor = COR[c.via], fora = c.tPico > tMax; if (!fora) { ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.strokeStyle = '#0e1216'; ctx.lineWidth = 1.5; ctx.stroke(); }
+        const t = `${A(c.pico)} · ${br(c.pico / c.In, 1)} × In${fora ? ' (em ' + seg(c.tPico) + ') →' : ''}`; ctx.font = '600 12px Barlow, "Segoe UI", sans-serif'; const w = ctx.measureText(t).width + 12, bx = lim(x + 9, mE + 2, mE + gw - w - 2), by = lim(y - 10 + (k && Math.abs(y - Y(curvas[0].pico)) < 22 ? 24 : 0), mC + 1, mC + gh - 20);
+        ctx.fillStyle = 'rgba(14,18,22,.88)'; ctx.fillRect(bx, by, w, 19); ctx.strokeStyle = cor; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, w - 1, 18); ctx.fillStyle = '#e6ebf0'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, bx + 6, by + 10); ctx.font = '11px ui-monospace, Consolas, monospace'; });
+      if (!curvas.length) { ctx.fillStyle = '#9fb0c0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '13px Barlow, "Segoe UI", sans-serif'; ctx.fillText('Dê a partida no motor: a curva de corrente aparece aqui.', mE + gw / 2, mC + gh / 2); }
+    }
+    /** chamado a cada quadro da tela */
+    function quadro() { if (!est.aberto) return; const r = banc.reg, In = SIM.PLACA.i * (banc.alim.kI || 1) || SIM.PLACA.i;
+      $('#mcAgora').textContent = `agora ${A(banc.iLinha)} · ${br(banc.iLinha / In, 1)} × In · pico ${A(r.pico)}`;
+      if (est.mini) return; if (r.viva || r.n !== nVisto || sujo) { if (r.n !== nVisto || sujo || r.viva) textos(); nVisto = r.n; sujo = false; desenha(); } }
+    if (est.aberto) { el.hidden = false; setTimeout(lugar, 0); }
+    return { get aberto() { return est.aberto; }, mostrar, alternar: () => mostrar(!est.aberto), quadro, resumo: (q) => { const d = document.createElement('i'); d.innerHTML = resumo(banc.reg[q]); return d.textContent; } };
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
 /* ---- js/app.js ---- */
 /* Bancada CFW500 - interface. Tudo roda no navegador; o estado fica no localStorage (sem cadastro, sem nome). */
 (async function (g) {
@@ -3761,7 +3955,7 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
   }
   let salvo = null; try { salvo = JSON.parse(arm.get(kS(SID)) || 'null'); } catch (_) { /* dado estragado: começa do zero */ }
   const est = { feitas: (salvo && salvo.feitas) || {}, mem: {}, aba: 'missoes', aberta: null, resp: {} };
-  let tGravar = null, banc = null, cena = null, ex = null, vrTela = null;      // ex: ocultar e reexibir o que fica sobre a cena · vrTela: janela do QR Code e espelho do óculos
+  let tGravar = null, banc = null, cena = null, ex = null, vrTela = null, monCor = null;      // ex: ocultar e reexibir o que fica sobre a cena · vrTela: janela do QR Code e espelho do óculos
   let semGravar = false;
   function gravarJa() { clearTimeout(tGravar); tGravar = null; if (!semGravar) arm.set(kS(SID), JSON.stringify({ t: Date.now(), b: banc.salvar(), feitas: est.feitas })); }
   function gravar() { clearTimeout(tGravar); tGravar = setTimeout(gravarJa, 500); }
@@ -3899,10 +4093,14 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
   restauraPrefMotor();
   SIM.cena = cena;
   // ---- Exibir: tudo que fica sobre a cena 3D pode ser ocultado e reexibido (o "×" de cada grupo, o botão Exibir no topo e a tecla P)
+  // monitor de corrente de partida: janela sobre a bancada, que compara a partida direta com a partida pelo inversor
+  if (SIM.criarMonitorCorrente && $('#btnCorrente')) { monCor = SIM.criarMonitorCorrente({ banc, br, toast, chave: BASE + '/corrente', montar: (n) => montarPronta(n), aoMudar: (v) => { $('#btnCorrente').classList.toggle('destaque', v); if (ex) ex.atualiza(); } });
+    $('#btnCorrente').onclick = () => monCor.alternar(); $('#btnCorrente').classList.toggle('destaque', monCor.aberto); }
   if (SIM.criarExibir && $('#btExibir')) ex = SIM.criarExibir({ botao: $('#btExibir'), chave: BASE + '/exibir', itens: [
     { id: 'vistas', nome: 'Botões de vista e Realidade virtual', alvo: '#vistas' },
     { id: 'ferr', nome: 'Cor do próximo fio e + Componente', alvo: '#ferr' },
     { id: 'etiqueta', nome: 'Etiqueta do motor (rpm e corrente)', conta: true, limpar: true, ler: () => rotMotorVis, por: (v) => rotMotorSet(v) },
+    { id: 'corrente', nome: 'Monitor de corrente de partida', conta: true, limpar: true, ler: () => !!monCor && monCor.aberto, por: (v) => monCor && monCor.mostrar(v) },
     { id: 'motor', nome: 'Janela do motor aberto', alvo: '#barraMotor', semX: true },
     { id: 'sel', nome: 'Barra do fio ou componente selecionado', alvo: '#barraSel', semX: true },
     { id: 'alerta', nome: 'Avisos da bancada (proteção desarmada, atenção)', alvo: '#alerta', semX: true },
@@ -3930,7 +4128,12 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
       eco.liga(); publica(''); try { sessionStorage.setItem(kAtiva, '1'); } catch (_) { /* sem armazenamento */ }
       setInterval(() => { eco.quadro(); if (nVR > 0 && SIM.assinaturaMontagem(banc) !== sigPub) publica(''); }, 400);      // mudou a montagem aqui: o óculos recebe a bancada nova
     };
-    vrTela = SIM.ligarVR({ cena, chave: 'bcfw', parametros: () => 's=' + sala, contagem: () => nVR, aoAbrir: ligaEco });
+    // núcleo da realidade virtual do HUB (pasta vr-nucleo/, módulos): o teclado e o mouse deste PC andam, viram e clicam no óculos; a mesa de comandos leva as teclas do inversor para dentro dele.
+    // Esta tela carrega scripts comuns, por isso os módulos chegam por import(); até chegarem, os botões da janela esperam.
+    const pcVR = { real: null, n: 0, ligar(m) { if (this.real) this.real.ligar(m); }, configurar() { if (this.real) this.real.configurar(); }, oculos(n) { this.n = n; if (this.real) this.real.oculos(n); } };
+    import('../vr-nucleo/comando-pc.js').then((m) => { pcVR.real = m.criarComandoPC({ onde: $('#espBarra').parentElement, chave: 'bcfwPC', sala }); pcVR.real.oculos(pcVR.n); }).catch(() => { /* sem o núcleo: fica só o comando pelo olhar */ });
+    import('../vr-nucleo/comandos.js').then((m) => SIM.ligarMesaVR(m, { banc, sala, br, monCor })).catch(() => { /* idem */ });
+    vrTela = SIM.ligarVR({ cena, comandoPC: pcVR, chave: 'bcfw', parametros: () => 's=' + sala, contagem: () => nVR, aoAbrir: ligaEco });
     let jaUsava = false; try { jaUsava = sessionStorage.getItem(kAtiva) === '1'; } catch (_) { /* sem armazenamento */ }
     if (jaUsava) ligaEco();                                      // a aba foi recarregada no meio da aula: o óculos continua ligado a esta bancada
     SIM.vrSala = () => ({ sala, oculos: nVR });
@@ -4154,7 +4357,8 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
   $('#bMontagem').innerHTML = Object.keys(SIM.MONTAGENS).map((k) => `<option value="${k}">${esc(SIM.MONTAGENS[k].nome)}</option>`).join('');
   $('#bTipo').innerHTML = SIM.PALETA.map(([t, cor, nome], i) => `<option value="${i}">${esc(nome)}</option>`).join('');
   $('#bCor').onchange = (e) => corProx(e.target.value);
-  $('#bMontar').onclick = () => { const r = banc.montagem($('#bMontagem').value); if (r.novos) cena.reconstruir(); else cena.sincFios(); gravar(); toast('Fios montados'); };
+  const montarPronta = (nome) => { const r = banc.montagem(nome); if (r.novos) cena.reconstruir(); else cena.sincFios(); gravar(); if ($('#bMontagem')) $('#bMontagem').value = nome; toast('Fios montados: ' + SIM.MONTAGENS[nome].nome); };
+  $('#bMontar').onclick = () => montarPronta($('#bMontagem').value);
   $('#bLimpar').onclick = () => { banc.limparFios(); cena.sincFios(); toast('Todos os fios foram removidos'); };
   $('#bAdd').onclick = () => { const [t, cor] = SIM.PALETA[+$('#bTipo').value]; acrescenta(t, cor); };
   // ---- rede 220/380 V e atalho do fechamento do motor
@@ -4212,6 +4416,7 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
   function quadro(agora) {
     const dt = Math.min(0.25, (agora - ult) / 1000); ult = agora; acum += dt; let n = 0;          // PC lento: a simulação continua em tempo real até ~4 quadros/s
     while (acum >= 0.002 && n < 140) { banc.passo(0.002); acum -= 0.002; n++; } if (n >= 140) acum = 0;
+    if (monCor) monCor.quadro();
     if (pecas.aberto) pecas.quadro(dt);
     else { if (!campo.aberto || campo.popup) cena.quadro(dt);   // em tela cheia a bancada não precisa ser redesenhada
       if (campo.aberto) campo.quadro(dt); }

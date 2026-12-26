@@ -42,6 +42,7 @@ const { ServidorModbus } = require('./src/modbus/server');
 const { ScannerEIP } = require('./src/scanner/scanner');
 const { IHMModbus } = require('./src/ihm/ihm-modbus');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
 // ------------------------- argumentos -------------------------------
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : (process.env[n.toUpperCase()] || d); };
@@ -115,6 +116,7 @@ async function comandoVR(d) {
 }
 function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;                         // /api/vr e /api/vr/pose
   if (url === '/api/eventos') {                                 // estado ao vivo para a página do celular (?vr=1 conta o celular na janela do QR Code)
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });

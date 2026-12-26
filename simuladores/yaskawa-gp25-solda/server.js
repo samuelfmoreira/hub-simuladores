@@ -90,12 +90,14 @@ function guardaPose(d) {
   if (!Array.isArray(d.p) || d.p.length !== 3 || !Array.isArray(d.q) || d.q.length !== 4) return false;
   if (poses.size >= 40 && !poses.has(id)) return false;        // uma sala inteira de óculos, com folga
   poses.set(id, { id, t: Date.now(), p: d.p.map((v) => num(v, -60, 60)), q: d.q.map((v) => num(v, -1, 1)), fov: num(d.fov, 30, 120) || 70, modo: d.modo === 'mono' ? 'mono' : 'vr',
-    ponto: txtCurto(d.ponto, 60), comando: d.comando === 'controle' ? 'controle' : 'olhar', mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando });
+    ponto: txtCurto(d.ponto, 60), comando: d.comando === 'pc' ? 'pc' : 'olhar', mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando });
   return true;
 }
 function posesVivas() { const agora = Date.now(), l = []; for (const [id, p] of poses) { if (agora - p.t > 3000) poses.delete(id); else l.push({ id: p.id, p: p.p, q: p.q, fov: p.fov, modo: p.modo, ponto: p.ponto, comando: p.comando, mascara: p.mascara, painel: p.painel, menu: p.menu, andando: p.andando }); } return l; }
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => posesVivas() });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (url === '/api/vr') return json(res, 200, estadoVR());
   if (url === '/api/vr/pose' && req.method === 'POST') {
     let corpo = ''; req.on('data', (c) => { corpo += c; if (corpo.length > 2000) req.destroy(); });

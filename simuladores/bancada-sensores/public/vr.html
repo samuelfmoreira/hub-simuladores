@@ -23,12 +23,12 @@
       <li id="stCena" class="esp">Carregando a bancada 3D…</li>
       <li id="stCmd" class="esp">Comandos: esperando a bancada do PC</li>
       <li id="stGiro" class="esp">Giroscópio: toque em Entrar para ligar</li>
-      <li id="stCtl" class="esp">Controle: mexa o joystick ou aperte um botão para testar</li>
+      <li id="stCtl" class="esp">Comando: aguardando a escolha</li>
     </ul>
     <div class="comando" role="radiogroup" aria-label="Como você vai comandar">
       <span>Como você vai comandar</span>
-      <label><input type="radio" name="comando" value="olhar"><b>Pelo olhar</b><small>sem controle</small></label>
-      <label><input type="radio" name="comando" value="controle"><b>Pelo controle</b><small>Bluetooth</small></label>
+      <label><input type="radio" name="comando" value="olhar"><b>Pelo olhar</b><small>sem nada na mão</small></label>
+      <label><input type="radio" name="comando" value="pc"><b>Pelo computador</b><small>teclado ou mouse do PC</small></label>
     </div>
     <div class="botoes">
       <button id="btEntrar" class="grande" disabled>Entrar com o óculos</button>
@@ -40,18 +40,18 @@
       <li>Toque em <b>Entrar com o óculos</b> e deixe o celular deitado.</li>
       <li>Encaixe o celular no óculos e olhe em volta: a cena acompanha a cabeça.</li>
       <li data-so="olhar"><b>Pelo olhar:</b> olhe para os seus pés. Aparece um menu. Fique olhando um botão por 1 segundo para escolher: Próximo ponto, Painel, Andar, Recentrar, Etiquetas ou Multímetro.</li>
-      <li data-so="controle"><b>Pelo controle:</b> o joystick anda na direção do olhar e gira para os lados. Botões: A próximo ponto · B painel · C aciona o que está na mira · D recentrar.</li>
+      <li data-so="pc"><b>Pelo computador:</b> no PC, clique em <b>Usar só o teclado</b> ou <b>Usar o teclado e o mouse</b>. <kbd>↑</kbd><kbd>↓</kbd> andam para onde você olha · <kbd>←</kbd><kbd>→</kbd> viram o corpo · <kbd>V</kbd> vira de costas · <kbd>Espaço</kbd> clica · <kbd>Enter</kbd> próximo ponto · <kbd>C</kbd> abre a mesa de comandos. No mouse: direito anda, mexer para o lado vira, apertar a rodinha clica.</li>
+      <li><b>Mesa de comandos:</b> os botões do equipamento dentro do óculos. Pelo olhar, baixe um pouco a cabeça e fique olhando <b>Comandos</b>. Pelo computador, aperte <b>C</b>.</li>
       <li><b>Para mexer na bancada:</b> vá a um ponto de perto (painel elétrico ou estações) e fique olhando 1 segundo para o botão B1 ou B2, para o disjuntor Q1 ou para um sensor. No sensor abre um quadro com os ajustes dele. Para medir, olhe 1 segundo para o multímetro amarelo pendurado no painel (ou escolha Multímetro no menu). Com ele na mão, olhe para os pontos azuis dos bornes: primeiro vai a ponta vermelha, depois a preta; daí em diante a preta fica e a vermelha muda de ponto.</li>
       <li>Tocar na tela mostra <b>Próximo ponto</b>, <b>Recentrar</b> e <b>Sair</b>.</li>
     </ol>
     <details>
-      <summary>Ajustes do óculos e do controle</summary>
+      <summary>Ajustes do óculos</summary>
       <label>Distância entre as lentes <output id="oLentes"></output><input type="range" id="cLentes" min="54" max="72" step="1"></label>
       <label>Campo de visão <output id="oFov"></output><input type="range" id="cFov" min="60" max="110" step="1"></label>
       <label>Altura dos olhos <output id="oAlt"></output><input type="range" id="cAlt" min="1.2" max="1.9" step="0.05"></label>
       <label class="lin"><input type="checkbox" id="cLeve"> Imagem leve (celular mais fraco; recarrega a página)</label>
-      <label class="lin"><input type="checkbox" id="cIcade"> Meu controle manda letras (modo iCade)</label>
-      <p class="quieto" id="diagCtl">Nenhum sinal do controle ainda.</p>
+      <p class="quieto" id="diagCtl">Nenhum comando do computador ainda.</p>
     </details>
     <p class="quieto">Você vê a mesma bancada que está aberta no PC, ao vivo. O que você aciona aqui (botoeiras, disjuntor e ajuste dos sensores) acontece de verdade na bancada do PC. O professor pode desligar esses comandos na janela do QR Code: aí você continua vendo tudo e o multímetro continua funcionando. As ligações dos fios e o programa do CLP só se mudam na tela do PC.</p>
   </main>

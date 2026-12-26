@@ -7,6 +7,8 @@ import { criarLadder } from './ladder.js';
 import { criarEstudio } from './estudio.js';
 import { preferenciaImagem, gravarPreferenciaImagem } from './render3d.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
 const $ = (s, p = document) => p.querySelector(s);
 const $$ = (s, p = document) => [...p.querySelectorAll(s)];
@@ -358,7 +360,7 @@ const traj = (() => {
 //   - recebe do servidor as poses dos óculos (espelho) e os comandos que o óculos pode dar (lista fechada, conferida lá e de novo aqui).
 // Com o arquivo aberto por dois cliques (sem o servidor do simulador) não há realidade virtual: o botão explica.
 const telaVR = (() => {
-  const vr = ligarVR({ cena: p3d, chave: 'ep' });
+  const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'epPC' }), cena: p3d, chave: 'ep' }); ligarMesaVR();
   const semServidor = location.protocol === 'file:', minhaTela = Math.random().toString(36).slice(2, 12).padEnd(6, 'x');
   let celulares = 0, kitNoServidor = -1, indo = false, interage = guarda.ler('ep.vrInterage', true) !== false, avisouOutra = 0, desde409 = 0;
   const posta = (rota, obj) => fetch(rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });

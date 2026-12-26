@@ -32,6 +32,7 @@ Para quem vai aprender ou ensinar a instalação do inversor: força, comando po
 | Multímetro | Clique no seletor para trocar a função. Arraste cada ponta até o borne, ou toque na ponta e depois no borne. |
 | Osciloscópio | Arraste as ponteiras até os bornes: amarelas = CH1, azuis = CH2; a de corpo colorido é o + e a preta com anel é o −. Os botões e as teclas do osciloscópio em 3D funcionam (os mesmos ajustes estão na aba Medições). Clicar na tela do osciloscópio abre essa aba. |
 | Câmera | Arraste o fundo para girar; botão direito ou dois dedos para deslocar; roda do mouse ou pinça para aproximar. Os botões embaixo levam a cada parte. |
+| Corrente de partida | Botão **Corrente de partida**, no topo: janela com o gráfico da corrente de linha em cada partida. Compara a partida direta com a partida pelo inversor. O **×** fecha; dá para arrastar pelo título. |
 | Campo girante | Botão **Campo girante**, no topo: tela à parte com o motor em corte, o escorregamento e o memorial de cálculo. **Voltar à bancada** ou Esc fecha. |
 | Motor por dentro | Clique no motor (ou botão **Motor por dentro**, no topo): ele abre no ar, com vista explodida, corte e as peças girando na rotação do inversor. |
 | Explicação de um componente | Botão direito nele (em tela de toque, um toque rápido). |
@@ -531,7 +532,23 @@ Passo a passo:
 
 **O que observar:** Medido na bancada: com o volante e P0101 = 1 s o motor leva cerca de **5,5 s** para parar e o link DC chega a **396 V**, sem falha. Se subir P0151 para 600 V (regulação fora de ação), a mesma parada dá **F0022**.
 
-### 15. Ver a onda da saída no osciloscópio
+### 15. Corrente de partida: direta × inversor
+
+Abra o monitor "Corrente de partida" (botão no topo). Parta o motor direto da rede, pela contatora, e veja o pico de corrente. Depois monte a partida pelo inversor, leve a referência a 60 Hz e compare as duas curvas: com o inversor a corrente mal passa da nominal.
+
+![Ligação: Partida direta com contatora e selo (fonte U1, S1 liga, S2 desliga, KM1)](guia/montagem-contatora.png)
+
+Passo a passo:
+
+1. Botão "Corrente de partida", no topo
+2. Montagem com contatora: Q1 e chave geral ligados, aperte S1. Pico perto de 7 × In (a placa diz Ip/In = 7,2)
+3. S2 desliga. Espere o motor parar
+4. Montagem "Só a força": na HMI, referência em 60 Hz e tecla I
+5. Compare os picos, o tempo de aceleração e o aquecimento. Repita com o volante de inércia
+
+**O que observar:** Medido na bancada, com 30 % de carga: na partida direta o pico é de **21,5 A (7,2 × In)** e o motor acelera em cerca de **0,1 s** (com o volante de inércia, **0,9 s**). Pelo inversor, com P0100 = 10 s, o pico fica perto de **2,0 A (0,7 × In)** e a aceleração leva **9 s**. O pico da direta sai cerca de **10 vezes** maior. Com o eixo travado a corrente fica em 7,2 × In e a proteção da bancada desarma em 4 s.
+
+### 16. Ver a onda da saída no osciloscópio
 
 Ponha o CH1 do osciloscópio entre duas saídas do inversor (U e V) e gire o motor a 30 Hz. Sem filtro aparecem os pulsos do PWM entre +Ud e −Ud; com o filtro ligado aparece a senoide que o motor aproveita. Compare o valor eficaz dos dois casos com P0007.
 
@@ -751,6 +768,42 @@ A tela mostra, para cada canal, a frequência, o valor eficaz e o pico a pico. C
 
 ![Dois canais: saída filtrada a 30 Hz e rede a 60 Hz](guia/aba-osciloscopio.png)
 
+### Monitor de corrente de partida
+
+O botão **Corrente de partida**, no topo, abre uma janela com o gráfico da **corrente eficaz de linha** do motor, a mesma que um alicate amperímetro mostraria. Ele serve para ver o pico de corrente de cada partida e comparar a **partida direta** (rede, contatora, motor) com a **partida pelo inversor**.
+
+![Monitor de corrente: partida direta em vermelho e partida pelo inversor em azul](guia/corrente-comparacao.jpg)
+
+Como comparar:
+
+1. Abra o monitor e clique em **Como comparar**. Em "Partida direta", clique em **Montar os fios** (é a montagem com contatora).
+2. Ligue o disjuntor Q1 e a chave geral e aperte **S1**. A curva vermelha aparece na hora, com o pico marcado.
+3. Desligue com **S2** e espere o motor parar.
+4. Em "Pelo inversor", clique em **Montar os fios**. Na aba Inversor, leve a referência a 60 Hz e aperte **I**. A curva azul sobe junto com a rampa.
+5. Leia os dois cartões e a frase de comparação. Repita com o **volante de inércia** ou com mais **carga** (aba Bancada).
+
+| Na janela | O que é |
+|---|---|
+| Linha do topo | a corrente de agora, em ampères e em múltiplos da nominal (× In), e o maior pico já visto. **Zerar pico** apaga esse valor |
+| Curva cheia | a corrente. A linha tracejada âmbar é a corrente nominal do motor (In) |
+| Curva tracejada | a rotação do motor (eixo da direita). **Rotação** liga e desliga |
+| Cartões | de cada partida: pico, tempo de aceleração (até 95 % da rotação final), corrente e rotação de regime, rampa, carga e volante. O **×** do cartão apaga só aquela curva |
+| Frase de comparação | quantas vezes o pico da direta foi maior, e o aquecimento dos enrolamentos na aceleração, ∫(I/In)² dt |
+| Tempo | automático ou fixo (0,5 a 20 s). Use 1 ou 2 s para ver o começo da partida direta de perto |
+| Em × In | mostra o eixo da corrente em múltiplos da nominal |
+| CSV | salva as curvas num arquivo que abre no Excel |
+
+![O começo das duas partidas, com o tempo fixo em 2 s](guia/corrente-zoom.jpg)
+
+A curva começa sozinha quando passa corrente com o motor **parado**. Trocar os fios não apaga as curvas: cada partida nova substitui só a do mesmo tipo. Um toque curto, que nem chega a formar curva, não conta.
+
+O que observar:
+
+- **Partida direta:** o motor recebe a tensão toda de uma vez, parado. A corrente vai a **7,2 × In** (o Ip/In da placa: 21,5 A em triângulo, 220 V) e só cai quando ele chega perto da rotação nominal.
+- **Pelo inversor:** tensão e frequência sobem juntas (V/f). O escorregamento fica pequeno o tempo todo, então a corrente fica perto da nominal ou abaixo dela.
+- **Inércia e carga:** não mudam o pico da partida direta, mas aumentam o tempo com corrente alta. É isso que aquece o motor e derruba a tensão da rede.
+- **Rampa curta demais no inversor** (P0100 pequeno com o volante): a corrente sobe até a limitação (P0135) e o inversor estica a rampa.
+
 ## 10. Falhas, alarmes e CONF que a bancada provoca
 
 | Código | Nome | Como aparece na bancada |
@@ -836,6 +889,8 @@ A lista tem os **504 parâmetros** da referência rápida do manual V3.9X, todos
 | DO1, DO2, AO1 com as funções de fábrica e as de comparação (Fx, Ix, Tx) | AI2, AI3, entrada e saída em frequência, DI5 a DI8, DO3 a DO5 (não existem no plug-in IOS) |
 | F0021, F0022, F0033, F0048, F0070, F0072, F0074, F0076, F0079, F0091; A0046, A0047, A0090, A0163; histórico de falhas; auto-reset | Relógio, HMI remota, função Copy |
 
+O monitor de corrente mostra a corrente **eficaz**. O transitório assimétrico dos primeiros ciclos da partida direta (o pico instantâneo, que chega a passar de 10 × In) e a queda de tensão da rede durante a partida **não** são simulados. A corrente de partida segue o Ip/In da placa; a curva entre a partida e a rotação nominal é aproximada.
+
 Pontos em que o comportamento é dedução, e não leitura direta do manual:
 
 - **DI 37 e 38** (Liga / Ac. E.P. e De. E.P. / Desl.): 37 liga no pulso e acelera enquanto apertada; 38, com contato NF, desacelera enquanto aberta e desliga ao chegar na mínima.
@@ -883,13 +938,13 @@ Com o celular num óculos simples (tipo VR Box), você entra no laboratório e f
 - o simulador iniciado pelo HUB ou pelo **INICIAR_SIMULADOR.bat** (o arquivo único de `dist/` não tem a realidade virtual);
 - um celular com navegador (Chrome no Android, Safari no iPhone) no **mesmo Wi-Fi** do PC;
 - um óculos de encaixar o celular (VR Box, Cardboard e parecidos);
-- controle Bluetooth: **opcional**. Sem ele, tudo se faz pelo olhar.
+- Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 ### Como entrar
 
 1. **Monte a bancada no PC** como sempre (ou use uma montagem pronta da aba Bancada).
 2. Clique em **Realidade virtual**, embaixo, junto dos botões de vista. Abre uma janela com um QR Code.
-3. Escolha na janela **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth.
+3. Escolha na janela **como a pessoa vai comandar**: pelo olhar (sem nada na mão) ou pelo teclado ou mouse deste PC.
 4. Aponte a câmera do celular para o QR Code e abra o endereço.
 5. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular.
 6. Na tela de preparo, confira a primeira linha: **"Sua bancada do PC está aqui"**, com o número de componentes e de fios.
@@ -899,7 +954,7 @@ Com o celular num óculos simples (tipo VR Box), você entra no laboratório e f
 
 ![A tela de preparo no celular](guia/vr-preparo.png)
 
-### Comando pelo olhar (sem controle)
+### Comando pelo olhar (sem nada na mão)
 
 Uma **mira** (um anel) acompanha o seu olhar. Quando ela chega perto de um comando, gruda nele e aparece o nome. Pare o olhar: **o anel enche em 1 segundo e aciona**. O tempo é ajustável na tela de preparo (0,6 a 2,5 s).
 
@@ -934,22 +989,23 @@ Uma **mira** (um anel) acompanha o seu olhar. Quando ela chega perto de um coman
 
 ![O menu do olhar](guia/vr-menu.jpg)
 
-### Comando pelo controle Bluetooth
+### Comando pelo teclado ou mouse deste PC
 
-Você aponta a mira com a cabeça e **aperta o botão para acionar**. Com o controle escolhido, só olhar não aciona nada e o menu dos pés não abre.
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. Você aponta a mira com a cabeça e **aperta Espaço para acionar**: nesse modo, só olhar não aciona nada e o menu dos pés não abre.
 
-| No controle | O que faz |
+| No computador | O que faz |
 |---|---|
-| Joystick para a frente e para trás | Anda na direção do olhar |
-| Joystick para os lados | Gira o corpo em saltos de 30° |
-| Botão 0 (em geral o A) | Aciona o que está na mira. Segurado, mantém o botão pulsador ou a tecla apertados. |
-| Botão 1 (em geral o B) | Próximo ponto de observação |
-| Botão 2 (em geral o C ou X) | Abre e fecha o motor |
-| Botão 3 (em geral o D ou Y) | Recentrar |
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
 
-No computador (prévia): setas ou W A S D andam, **Enter**, espaço ou um clique acionam, N troca de ponto, M abre o motor, P liga o painel, R recentra, E liga as etiquetas.
+Na prévia aberta no próprio computador (sem óculos): setas ou W A S D andam, **F** ou um clique acionam, N troca de ponto, M abre o motor, P liga o painel, R recentra, E liga as etiquetas.
 
-Os controles baratos se apresentam ao celular de jeitos diferentes. Na tela de preparo, em **Ajustes do óculos e do controle**, a última linha mostra o que o seu controle manda quando você aperta um botão. Se ele manda letras, marque **Meu controle manda letras (modo iCade)**.
+**Mesa de comandos:** as teclas da HMI do inversor e os ajustes da bancada (carga, volante, eixo travado, chave S1.1) sempre à mão. Tecla **C** no computador, ou baixar um pouco a cabeça e olhar **Comandos**.
 
 ### O motor aberto na sua frente
 

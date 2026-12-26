@@ -3,6 +3,8 @@ import { criarCena } from './cena3d.js';
 import { criaFrontPanel, criaT20 } from './paineis.js';
 import { MISSOES } from './missoes.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB
+import { ligarMesaI4L } from './vr-mesa.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -35,8 +37,9 @@ const cena = criarCena($('#cena'), { captura: /[?&]captura=1/.test(location.sear
   if (a === 'fpEstop') return cmd({ tipo: 'fp', acao: 'estop' });
   return undefined;
 } });
-// realidade virtual: janela do QR Code e espelho do óculos (public/js/tela-vr.js). O celular só observa.
-const vrTela = ligarVR({ cena, chave: 'i4l' });
+// realidade virtual: janela do QR Code e espelho do óculos (public/js/tela-vr.js). 
+const vrTela = ligarVR({ cena, chave: 'i4l', comandoPC: criarComandoPC({ onde: $('#cenaBox'), chave: 'i4lPC' }) });   // o óculos pode ser comandado pelo teclado e pelo mouse deste PC
+ligarMesaI4L();   // a mesa de comandos do óculos (aperta os botões desta tela)
 $$('#vistas [data-v]').forEach((b) => { b.onclick = () => { vrTela.sairDoEspelho(); cena.vista(b.dataset.v); }; });
 $$('#vistas [data-t]').forEach((b) => { b.onclick = () => { const on = !b.classList.contains('ativa'); b.classList.toggle('ativa', on); cena.alterna(b.dataset.t, on); if (b.dataset.t === 'rotulos') guarda.set('rotulos', on); if (b.dataset.t === 'locs' && on) cena.poeLocs(vars.filter((v) => v.t === 'loc')); }; });
 // etiquetas do 3D começam desligadas (v1.2.0); o botão Etiquetas religa e a escolha fica gravada no navegador

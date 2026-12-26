@@ -34,6 +34,7 @@ const { LogicaCLP } = require("./clp-logica");
 const { LigacaoCVX } = require("./ligacao-cvx");
 const { localizar: localizarCvx, ehPadraoLocal } = require("./localizar-cvx");
 const { criarVR } = require("./vr-servidor");
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
 const { BITS_MAQUINA, BITS_CLP, REGS_MAQUINA, REGS_CLP, PRODUTOS } = COMUM;
 const PORTA_HTTP = Number(process.env.SIM_HTTP_PORT) || 3062;
@@ -109,7 +110,8 @@ function salvarConfig() {
 // ---------------------------------------------------------------------
 const app = express();
 // realidade virtual: /api/vr (janela do QR Code) e /api/vr/pose (espelho do óculos). Não passa pela máquina.
-app.use((req, res, next) => { if (vr.tratar(req, res, decodeURIComponent((req.url || "/").split("?")[0]))) return; next(); });
+app.use((req, res, next) => { if (fluxoVR.tratar(req, res, decodeURIComponent((req.url || "/").split("?")[0]))) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
+  if (vr.tratar(req, res, decodeURIComponent((req.url || "/").split("?")[0]))) return; next(); });
 const semCache = { setHeaders: (res) => res.setHeader("Cache-Control", "no-store") };
 app.use(express.static(path.join(__dirname, "public"), semCache));
 app.use("/vendor/three", express.static(path.join(__dirname, "node_modules", "three"), semCache));

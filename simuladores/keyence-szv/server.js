@@ -23,6 +23,7 @@ const { criarEip } = require('./src/eip/fachada-szv');
 const { ServidorModbus } = require('./src/modbus/servidor');
 const { VirtualScanner } = require('./src/eip/scanner');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
 // ---------------------------------------------------------------- contrato do HUB
 const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3240);
@@ -149,6 +150,7 @@ function corpoJSON(req) {
 async function atender(req, res) {                 // o mesmo tratador serve à tela (HTTP) e ao celular de óculos (HTTPS, src/vr-servidor.js)
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/api/vr/botao' && req.method === 'POST') { try { return json(res, 200, botaoDoOculos(await corpoJSON(req))); } catch (e) { return json(res, 400, { ok: false, erro: 'pedido inválido' }); } }
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;            // /api/vr e /api/vr/pose
   if (url === '/api/estado') return json(res, 200, retrato());
   if (url === '/api/config') return json(res, 200, nucleo.configAtual());

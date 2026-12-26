@@ -10,6 +10,7 @@ const { ESCRITA, LEITURA } = require('./src/mapa');
 const { criarPonte } = require('./src/modbus');
 const { criarClpDemo } = require('./src/clp-demo');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 const { ClpVirtual, criarRotas } = require('./src/clpv');
 const pacote = require('./package.json');
 
@@ -120,7 +121,8 @@ async function atender(req, res) {
   try {
     const url = decodeURIComponent((req.url || '/').split('?')[0]);
     if (rotasClpv(req, res, url)) return;                              // S7-1200 virtual: /api/clpv/…
-    if (vr.tratar(req, res, url)) return;                              // /api/vr e /api/vr/pose (a pose não passa pelo núcleo: o óculos não comanda nada)
+    if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
+  if (vr.tratar(req, res, url)) return;                              // /api/vr e /api/vr/pose (a pose não passa pelo núcleo: o óculos não comanda nada)
     if (url === '/api/eventos') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write(`data: ${quadro()}\n\n`); res.write(vr.linhaPoses()); vr.assinante(req); clientes.add(res); req.on('close', () => clientes.delete(res)); return;

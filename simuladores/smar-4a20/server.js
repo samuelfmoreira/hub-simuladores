@@ -27,6 +27,7 @@ const { FORMATOS, maParaRegistro, registroParaMa } = require('./src/formatos');
 const { ClienteModbus } = require('./src/modbus/cliente');
 const { ClpDeTeste } = require('./src/clp-teste');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 const { ClpVirtual, criarRotas } = require('./src/clpv');
 
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -287,6 +288,7 @@ function comandoVR(d) {
 function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (rotasClpv(req, res, url)) return;               // S7-1200 virtual: /api/clpv/…
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;               // /api/vr e /api/vr/pose
   if (req.method === 'POST' && url === '/api/vr/comando') {
     let corpo = '';

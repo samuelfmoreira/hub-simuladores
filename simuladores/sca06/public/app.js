@@ -530,8 +530,9 @@
     if (semServidor || !bench) { for (const id of ['#btVR', '#btEspelho']) { const e = $(id); if (e) e.hidden = true; } return; }
     const cena = bench.cenaVR(), MOTOR = / · motor aberto$/; let lista = [], vr = null;
     const acompanhar = () => { if (!vr || !vr.espelhando() || !lista.length) return; const p = lista.find((x) => x.id === $('#espQual').value) || lista[0]; cena.motorAberto(MOTOR.test(p.ponto)); };
-    import('./tela-vr.js').then(({ ligarVR }) => {
-      vr = ligarVR({
+    Promise.all([import('./tela-vr.js'), import('./vr-nucleo/comando-pc.js'), import('./vr-mesa.js')]).then(([{ ligarVR }, { criarComandoPC }, { ligarMesaVR }]) => {   // núcleo da realidade virtual do HUB: teclado e mouse do PC, e a mesa de comandos
+      ligarMesaVR();
+      vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'sca06PC' }),
         cena: { espelho(p) { cena.espelho(p ? Object.assign({}, p, { ponto: String(p.ponto || '').replace(MOTOR, '') }) : null); } },
         chave: 'sca06', aoEspelhar: (on) => { if (on) setTimeout(acompanhar, 0); else cena.motorAberto(false); },
       });

@@ -21,6 +21,7 @@ const { Nucleo } = require('./src/nucleo');
 const { ServidorModbus } = require('./src/modbus/servidor');
 const { criaEip } = require('./src/eip/fachada');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
 // ---------------------------------------------------------------- contrato do HUB
 const PORTA_WEB = Number(process.env.SIM_HTTP_PORT || process.env.PORT || 3480);   // [HUB] 3460 é a tela do KMP 600P: no HUB o i4L usa a 3480 (e a realidade virtual, a 8480)
@@ -82,6 +83,7 @@ function json(res, cod, obj) { res.writeHead(cod, { 'Content-Type': MIME['.json'
 
 function atender(req, res) {          // serve as duas portas: a da tela (HTTP) e a da realidade virtual (HTTPS)
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;                   // /api/vr e /api/vr/pose (o celular não comanda nada)
   if (url === '/api/estado') return json(res, 200, nucleo.retrato());
   if (url === '/api/progs') return json(res, 200, nucleo.retratoProgs());

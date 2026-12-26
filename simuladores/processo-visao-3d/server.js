@@ -21,6 +21,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 const ModbusRTU = require('modbus-serial');
 const { criarVR } = require('./src/vr-servidor');
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
 const PORTA_HTTP = Number(process.env.SIM_HTTP_PORT) || 3000;   // [HUB] porta definida pelo HUB
 const UNIT_ID = 1;
@@ -116,6 +117,7 @@ const assinantesVR = new Set();                                 // celulares (e 
 const evento = (nome, dado) => `event: ${nome}\ndata: ${JSON.stringify(dado)}\n\n`;
 function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;                         // /api/vr e /api/vr/pose
   if (url === '/api/geometria') { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(G)); return; }
   if (url === '/api/eventos') {                                 // corrente de eventos do celular: a mesma informação que a tela do PC recebe pelo Socket.IO

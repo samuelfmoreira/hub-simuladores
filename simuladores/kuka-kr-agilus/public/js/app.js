@@ -2,6 +2,8 @@
 import { criarSmartPad } from './smartpad.js';
 import { criarCena } from './cena3d.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -23,11 +25,11 @@ const pad = criarSmartPad($('#smartpad'), { cmd, dica });
 const cena = criarCena($('#cena3d'), { acao });
 
 // ---------------------------------------------------------------- realidade virtual: janela do QR Code e espelho do óculos (o celular só observa)
-const vr = ligarVR({
+const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'kukaPC' }),
   cena, chave: 'kuka', textoRecurso: 'alcance do robô visível',
   aoRecurso: (on) => cena.opcao('envelope', on || $('#opEnvelope').checked),          // a pessoa de óculos ligou "Alcance": a tela do PC mostra o mesmo envelope
   filtroForte: (p) => { const A = cena.geo().alcance; return !/^Carona/.test(p.ponto) && p.p[1] < 2.3 && Math.hypot(p.p[0] - A.c[0] / 1000, p.p[2] + A.c[1] / 1000) < A.r / 1000; },   // ela pisou dentro do círculo de alcance (pose em metros da cena): tom vermelho, igual ao do óculos
-});
+}); ligarMesaVR({ estado: () => ({ R, L }), cmd, dica });
 { const v = $('#vistas'), pos = () => { $('#demoFaixa').style.top = (v.offsetTop + v.offsetHeight + 6) + 'px'; }; new ResizeObserver(pos).observe(v); pos(); }   // a faixa da demonstração fica logo abaixo da barra de vistas, com uma ou duas linhas de botões
 let vrPorta = 0; fetch('api/vr').then((r) => r.json()).then((j) => { if (j.ok) vrPorta = j.porta; }).catch(() => {});
 

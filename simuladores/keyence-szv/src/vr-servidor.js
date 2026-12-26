@@ -80,7 +80,7 @@ function criarVR(op) {
     if (!Array.isArray(d.p) || d.p.length !== 3 || !Array.isArray(d.q) || d.q.length !== 4) return false;
     if (poses.size >= 40 && !poses.has(id)) return false;                         // uma sala inteira de óculos, com folga
     poses.set(id, { id, t: Date.now(), p: d.p.map((v) => num(v, -200, 200)), q: d.q.map((v) => num(v, -1, 1)), fov: num(d.fov, 30, 120) || 70, modo: d.modo === 'mono' ? 'mono' : 'vr',
-      ponto: txtCurto(d.ponto, 60), comando: d.comando === 'controle' ? 'controle' : 'olhar', mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando, pessoa: !!d.pessoa,
+      ponto: txtCurto(d.ponto, 60), comando: d.comando === 'pc' ? 'pc' : 'olhar', mascara: !!d.mascara, painel: !!d.painel, menu: !!d.menu, andando: !!d.andando, pessoa: !!d.pessoa,
       corpo: d.corpo !== false, botao: /^[a-z]{1,12}$/.test(d.botao || '') ? d.botao : '', prog: num(d.prog, 0, 1) });   // ACRÉSCIMO DO SZ-V (1.5.2), só para o espelho: se o corpo aparece e qual botão da coluna está na mira
     if (op.aoPose) try { op.aoPose(poses.get(id), false); } catch (_) { /* o simulador cuida do erro dele */ }
     return true;

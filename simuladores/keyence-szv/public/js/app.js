@@ -3,6 +3,8 @@ import { criarDisplay } from './display.js';
 import { criarConfigurator } from './configurator.js';
 import { criarProcesso3D } from './processo3d.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 const SZV = window.SZV, ERR = window.SZV_ERROS.E;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -55,11 +57,11 @@ $('#btAndar').onclick = () => { vr.sairDoEspelho(); p3d.andar(); };   // liga ou
 // é feita aqui, antes de escanear, e vai dentro do QR Code. "Pessoa" é o normal e não acrescenta nada ao endereço (QR Code mais simples de ler
 // de longe); "só câmera" acrescenta &pessoa=0.
 let vrPessoa = true; try { if (localStorage.getItem('szv-vr-pessoa') === '0') vrPessoa = false; } catch (_) { /* */ }
-const vr = ligarVR({
+const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'szvPC' }),
   cena: p3d, chave: 'szv',
   extraUrl: () => (vrPessoa ? '' : '&pessoa=0'),
   resumo: (p) => [p.pessoa ? 'como pessoa: o SZ-V enxerga' : p.p && p.p[1] >= 2.2 ? 'do alto: o SZ-V não enxerga' : 'só câmera', p.botao && window.SZV_COLISAO.BOTOEIRAS[p.botao] ? 'mirando ' + window.SZV_COLISAO.BOTOEIRAS[p.botao].nome + ' na coluna' : ''],
-});
+}); ligarMesaVR();
 document.querySelectorAll('input[name=vrQuem]').forEach((r) => { r.checked = (r.value === '1') === vrPessoa; r.onchange = () => { if (!r.checked) return; vrPessoa = r.value === '1'; try { localStorage.setItem('szv-vr-pessoa', vrPessoa ? '1' : '0'); } catch (_) { /* */ } vr.atualizar(); }; });
 
 // ------------------------------------------------------------------ SZ-V Configurator (janela flutuante)

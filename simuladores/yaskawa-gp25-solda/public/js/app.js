@@ -2,6 +2,8 @@
 import { criarPendant } from './pendant.js';
 import { criarCena } from './cena3d.js';
 import { criarExibir } from './exibir.js';
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -88,7 +90,7 @@ function desGaveta(forcar) {
       <h3>Só no Modbus: input registers</h3><table class="es">${r.mapa.ir.map((t) => `<tr><td style="width:150px">${t.n}</td><td style="width:auto" colspan="2">input register ${t.end} · ${esc(t.pt)}</td></tr>`).join('')}</table>`;
   } else {
     tit = 'Como usar';
-    h = `<h3>Realidade virtual</h3><p>O botão roxo <b>Realidade virtual</b>, no alto da cena, mostra um QR Code. Com o celular no mesmo Wi-Fi deste computador, leia o código, aceite o aviso de conexão (o simulador usa um certificado próprio), toque em <b>Entrar com o óculos</b> e encaixe o celular num óculos do tipo VR Box. Você vê a célula em tamanho real, com as informações ao vivo. Sem controle, olhe para os pés: aparece um menu, e ficar olhando um botão por 1 segundo escolhe (próximo ponto, painel, andar, máscara de solda). Com controle Bluetooth, o joystick anda e os botões fazem o mesmo. Você escolhe olhar ou controle na janela do QR Code, antes de entrar. Quando alguém está de óculos, o botão <b>Ver o que o óculos vê</b> mostra nesta tela, ao vivo, o que a pessoa está vendo. O celular só observa: não comanda o robô.</p>
+    h = `<h3>Realidade virtual</h3><p>O botão roxo <b>Realidade virtual</b>, no alto da cena, mostra um QR Code. Com o celular no mesmo Wi-Fi deste computador, leia o código, aceite o aviso de conexão (o simulador usa um certificado próprio), toque em <b>Entrar com o óculos</b> e encaixe o celular num óculos do tipo VR Box. Você vê a célula em tamanho real, com as informações ao vivo. Pelo olhar, olhe para os pés: aparece um menu, e ficar olhando um botão por 1 segundo escolhe (próximo ponto, painel, andar, máscara de solda). Pelo teclado ou mouse deste PC, as setas andam e viram, V dá meia-volta, Espaço clica e C abre a mesa de comandos, com o pendant dentro do óculos. Você escolhe olhar ou PC na janela do QR Code, antes de entrar. Quando alguém está de óculos, o botão <b>Ver o que o óculos vê</b> mostra nesta tela, ao vivo, o que a pessoa está vendo. O celular só observa: não comanda o robô.</p>
       <h3>Dois jeitos de usar</h3><p><b>Treinamento (o jeito real):</b> você opera o pendant, ensina e programa os jobs, programa o CLP no CODESYS (Ladder ou ST) e liga os dois pela rede (EtherNet/IP ou Modbus TCP). É para isso que servem as Missões e o botão Rede.<br><b>Demonstração:</b> o botão verde <b>▶ Demonstração</b>, no alto da cena, faz tudo sozinho em um clique: prepara a célula, põe a chave em REMOTE e liga o CLP virtual. A estação solda uma carroceria atrás da outra e a câmera acompanha. Seus jobs e ajustes ficam guardados e voltam quando você sai. Durante a demonstração dá para apertar a emergência, abrir a porta ou cortar o gás e ver a reação; <b>Normalizar e continuar</b> desfaz.</p>
       <h3>Ligar e mover (TEACH)</h3><p>1. Chave de modo em <b>TEACH</b> (clique no nome, no alto do pendant).<br>2. Aperte <kbd>SERVO ON READY</kbd>: a lâmpada SERVO ON pisca.<br>3. Na faixa abaixo do pendant, clique em <b>Meio</b> (enable switch): a lâmpada fica acesa.<br>4. <kbd>COORD</kbd> escolhe JOINT, XYZ, TOOL ou USER. Segure uma tecla de eixo. <kbd>FAST</kbd> e <kbd>SLOW</kbd> mudam a velocidade manual.</p>
       <h3>Teclas que no robô se apertam juntas</h3><p>Com o mouse não dá para apertar duas teclas: <kbd>SHIFT</kbd> e <kbd>INTERLOCK</kbd> ficam <b>travadas</b> (contorno laranja) até a próxima tecla. Ex.: <kbd>INTERLOCK</kbd> e depois segurar <kbd>TEST START</kbd>.</p>
@@ -160,7 +162,7 @@ cena.canvas.addEventListener('pointerdown', camManual); cena.canvas.addEventList
 
 // ---------------------------------------------------------------- realidade virtual: janela com o QR Code que o celular lê
 // A página do celular (vr.html) sai por HTTPS, numa porta própria do simulador: o giroscópio só funciona em página segura.
-let vrTimer = null, vrUrlAnt = '', vrComando = 'olhar'; try { if (localStorage.getItem('gp25vrComando') === 'controle') vrComando = 'controle'; } catch (e) { /* sem armazenamento */ }
+let vrTimer = null, vrUrlAnt = '', vrComando = 'olhar'; try { if (localStorage.getItem('gp25vrComando') === 'pc') vrComando = 'pc'; } catch (e) { /* sem armazenamento */ }
 for (const r of document.querySelectorAll('input[name=vrComando]')) { r.checked = r.value === vrComando; r.onchange = () => { if (!r.checked) return; vrComando = r.value; try { localStorage.setItem('gp25vrComando', vrComando); } catch (e) { /* sem armazenamento */ } vrAtualiza(); }; }
 async function vrAtualiza() {
   let v; try { v = await (await fetch('api/vr')).json(); } catch (e) { v = { ok: false, erro: 'o simulador não respondeu', ips: [], conectados: 0 }; }
@@ -168,12 +170,16 @@ async function vrAtualiza() {
   const lista = ips.map((x) => x.ip).join(); if (sel.dataset.lista !== lista) { sel.dataset.lista = lista; sel.innerHTML = ips.map((x) => `<option value="${esc(x.ip)}">${esc(x.ip)} · ${esc(x.placa)}${x.virtual ? ' (rede virtual do HUB)' : ''}</option>`).join(''); if (aqui && ips.some((x) => x.ip === aqui)) sel.value = aqui; }
   $('#vrLabIp').hidden = ips.length < 2; const ip = sel.value || (ips[0] && ips[0].ip) || '', erro = $('#vrErro');
   erro.hidden = v.ok && !!ip; if (!v.ok) erro.textContent = 'A realidade virtual não iniciou neste simulador: ' + (v.erro || 'motivo desconhecido') + '.'; else if (!ip) erro.textContent = 'Este computador não está em nenhuma rede. Ligue o Wi-Fi (ou o cabo de rede) e abra esta janela de novo.';
+  for (const b of [$('#vrPC'), $('#vrPCm'), $('#vrPCconf')]) b.hidden = vrComando !== 'pc';
   const url = v.ok && ip ? `https://${ip}:${v.porta}/vr.html?comando=${vrComando}` : '';      // a escolha do comando vai no próprio QR Code
   if (url !== vrUrlAnt) { vrUrlAnt = url; $('#vrUrl').textContent = url; if (url && window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('#vrQr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 12, scalable: true }); } else $('#vrQr').textContent = ''; }
   const n = v.conectados || 0, lg = $('#vrLigados'); lg.textContent = n ? (n === 1 ? '1 celular ligado agora' : n + ' celulares ligados agora') : 'Nenhum celular ligado ainda'; lg.classList.toggle('on', n > 0);
 }
 function vrAbre(on) { $('#vrFundo').hidden = !on; clearInterval(vrTimer); vrTimer = null; if (on) { vrUrlAnt = ''; vrAtualiza(); vrTimer = setInterval(vrAtualiza, 2000); } }
 $('#btVR').onclick = () => vrAbre(true); $('#vrFechar').onclick = () => vrAbre(false); $('#vrIp').onchange = vrAtualiza;
+// núcleo da realidade virtual do HUB: o teclado e o mouse deste PC andam, viram e clicam no óculos; a mesa de comandos leva o pendant para dentro dele
+const comandoPC = criarComandoPC({ onde: $('#espBarra').parentElement, chave: 'gp25PC' }); ligarMesaVR();
+$('#vrPC').onclick = () => { vrAbre(false); comandoPC.ligar(); }; $('#vrPCm').onclick = () => { vrAbre(false); comandoPC.ligar(true); }; $('#vrPCconf').onclick = () => comandoPC.configurar();
 // ---- espelho do óculos: a cena desta tela passa a ser desenhada da cabeça de quem está em realidade virtual
 let vrPoses = [], espOn = false, espId = '';
 function espAtualiza() {
@@ -184,11 +190,11 @@ function espAtualiza() {
   const sel = $('#espQual'); sel.hidden = n < 2; if (n >= 2) { const l = vrPoses.map((x) => x.id).join(); if (sel.dataset.l !== l) { sel.dataset.l = l; sel.innerHTML = vrPoses.map((x, i) => `<option value="${esc(x.id)}">Óculos ${i + 1}</option>`).join(''); } sel.value = espId; }
   $('#espBarra').classList.toggle('sem', !p);
   if (!p) { $('#espTxt').textContent = 'o óculos parou de mandar sinal: esperando voltar'; $('#espMascara').hidden = true; return; }
-  cena.espelho(p); $('#espTxt').textContent = [p.ponto, p.comando === 'olhar' ? 'comando pelo olhar' : 'comando pelo controle', p.andando ? 'andando' : '', p.menu ? 'menu aberto' : '', p.mascara ? 'máscara abaixada' : '', p.modo === 'mono' ? 'sem óculos' : ''].filter(Boolean).join(' · ');
+  cena.espelho(p); $('#espTxt').textContent = [p.ponto, p.comando === 'olhar' ? 'comando pelo olhar' : 'comando por este PC', p.andando ? 'andando' : '', p.menu ? 'menu aberto' : '', p.mascara ? 'máscara abaixada' : '', p.modo === 'mono' ? 'sem óculos' : ''].filter(Boolean).join(' · ');
   const m = $('#espMascara'); m.hidden = !p.mascara; m.classList.toggle('arco', !!(R && R.cel.arco));
 }
 function espLiga(on) { espOn = !!on && (vrPoses.length > 0 || espOn); if (!espOn) { cena.espelho(null); espId = ''; } else { vrAbre(false); camManual(); } espAtualiza(); }
-ev.addEventListener('v', (m) => { vrPoses = JSON.parse(m.data); espAtualiza(); });
+ev.addEventListener('v', (m) => { vrPoses = JSON.parse(m.data); comandoPC.oculos(vrPoses.filter((p) => p.comando === 'pc').length); espAtualiza(); });
 $('#btEspelho').onclick = () => espLiga(!espOn); $('#vrEspelho').onclick = () => espLiga(true); $('#espSair').onclick = () => espLiga(false); $('#espQual').onchange = (e) => { espId = e.target.value; espAtualiza(); };
 $('#vrFundo').addEventListener('pointerdown', (e) => { if (e.target === $('#vrFundo')) vrAbre(false); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#vrFundo').hidden) vrAbre(false); });

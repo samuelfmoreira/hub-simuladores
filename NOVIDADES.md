@@ -2,6 +2,76 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.96.0
+- **Bancada didática WEG CFW500 1.12.1.3: monitor de corrente de partida.**
+  - Botão **Corrente de partida**, no topo: janela com o gráfico ao vivo da corrente eficaz de linha do motor. Guarda a última **partida direta** (vermelha) e a última **partida pelo inversor** (azul), uma por cima da outra, com o pico de cada uma marcado.
+  - Cartões com pico (em A e em × In), tempo de aceleração, corrente e rotação de regime; frase de comparação ("o pico foi 9,8 vezes maior") e aquecimento dos enrolamentos na aceleração.
+  - Rotação no mesmo gráfico, escala de tempo automática ou fixa (para ver o começo da partida de perto), eixo em × In e exportação em CSV.
+  - **Como comparar** monta os fios das duas partidas com um clique. A janela pode ser arrastada, diminuída e ocultada (botão Exibir e tecla P).
+  - **Corrente de partida do motor corrigida:** com rotor parado e tensão plena o modelo dava 3,5 × In; agora dá **7,2 × In**, o Ip/In da placa (21,5 A). A corrente nominal (2,98 A a 1725 rpm) não mudou.
+  - Missão nova (15): **Corrente de partida: direta × inversor**. Na realidade virtual, a mesa de comandos ganhou a página **Corrente de partida**.
+
+## 1.95.0
+- **Robô industrial KUKA KR AGILUS 1.7.0.3: mesa de comandos da realidade virtual refeita.**
+  - **Defeito corrigido:** de óculos, o botão **Demonstração** não fazia nada. Ele apertava o botão da tela do PC, que só abre um menu; quem está de óculos não vê esse menu. Agora cada processo tem o seu botão e começa direto.
+  - **O smartPAD entrou no óculos.** Antes a mesa só tinha a demonstração e três opções de visualização. Agora são cinco páginas: **Demonstração**, **smartPAD** (T1, T2, AUT, AUT EXT, habilitação, emergência, acionamentos, START, STOP, POV, All OK), **Jog** (as doze teclas, sistema de coordenadas, HOV e passo), **Programa** (selecionar, START para trás, modo de execução, Reset e Cancel) e **Célula** (garra, esteira, vácuo, porta, morsa, porta da célula, RESET PROTEÇÃO, emergência, repor peças, trocar palete).
+  - As regras do robô continuam valendo, e quando ele recusa um comando a mesa mostra o motivo (por exemplo: "segure o botão de habilitação"). O visor diz qual é o próximo passo.
+- **Robô Yaskawa GP25 · solda MAG 1.4.0.3: teclas de eixo da mesa corrigidas.** Na realidade virtual, toda tecla "−" (S−, L−, U−, R−, B−, T−) movia o eixo para o "+": os dois botões de cada eixo ficavam com o mesmo nome interno.
+- As outras mesas foram conferidas: nenhuma tem botão com nome repetido nem botão que só abre menu.
+
+## 1.94.0
+- **Planta piloto de controle PID 1.1.0: a planta agora fica dentro de um galpão industrial.**
+  - **Estrutura:** pórticos e pilares metálicos, fechamento de telha trapezoidal com barrado de bloco, faixa translúcida, telhado com zenitais e luminárias, ponte rolante de 5 t.
+  - **Utilidades:** pipe rack com as linhas nas cores da NBR 6493 (água, ar comprimido, vapor, gás, incêndio), eletrocalhas até o painel da planta, descida do ar de instrumentos, central de ar comprimido (compressor, reservatório e secador) e um CCM de seis colunas.
+  - **Vizinhança:** dois tanques de inox com plataforma, guarda-corpo e escada; pátio com tambores, contentor IBC, caixas e paleteira; posto do operador com dois monitores; bancada de manutenção.
+  - **Segurança:** chuveiro e lava-olhos, extintores, hidrante, sprinklers, saída de emergência, corredor de pedestres verde, rota de empilhadeira e canaleta com grelha.
+  - Girando a câmera para fora, a parede ou o telhado que ficaria na frente some sozinho. Na realidade virtual a pessoa anda por dentro do galpão.
+  - É cenário: nada disso entra na simulação nem muda os números da planta.
+
+## 1.93.0
+- **Novo simulador: Planta piloto de controle PID** (1.0.0, tela na porta 3490). Junta num processo só os equipamentos que o HUB já tinha: sensor ultrassônico VEGA, transmissores Smar (LD301, TT301, FY301), válvula de controle, PT100 TR66 e o inversor CFW500 por EtherNet/IP. Mais os sensores novos: medidor de vazão eletromagnético, chaves de nível vibratórias, chave de fluxo e termostato de segurança.
+  - **Quatro malhas PID:** vazão (FIC-01), pressão (PIC-01), nível (LIC-01) e temperatura (TIC-01), com manual/automático, Kc, Ti, Td, anti-windup e troca sem tranco.
+  - **Seis estratégias:** vazão pela válvula ou pelo inversor, pressão constante, nível direto e **nível em cascata**.
+  - **Sintonia como em campo:** ensaio em degrau (curva de reação, com K, τ e θ) e ensaio do relé (Ku e Pu), com as regras de Ziegler-Nichols, CHR, Cohen-Coon, IMC e Tyreus-Luyben, e os índices de desempenho (sobressinal, acomodação, IAE).
+  - **Processo com física:** curva da bomba, válvula de igual porcentagem, tanque de acrílico com nível de verdade, aquecedor de 12 kW com tempo morto, termostato e chave de fluxo.
+  - **Aula:** 8 missões conferidas, 11 falhas para diagnóstico (válvula agarrando, eco falso no ultrassom, PT100 aberto...), tendência com exportação em CSV, sinótico P&ID vivo, Raio-X e tempo acelerado até × 20.
+  - **Com CLP:** instrumentos por Modbus TCP (o simulador é cliente; endereços opcionais) e inversor por EtherNet/IP (EDS do CFW500). O PID passa a ser o do programa do aluno; vai um exemplo em texto estruturado.
+  - **Realidade virtual** com teclado e mouse do PC e mesa de comandos (Malhas, Planta e Inversor CFW500).
+
+## 1.92.0
+- **Realidade virtual nova em todos os simuladores** (menos os de Sistema de Visão, que não têm). O que estava só na Estação de bombeamento agora vale para os 23:
+  - **Teclado e mouse do PC:** ↑ ↓ andam, ← → viram o corpo 30° (segurando, repete), **V** dá meia-volta para quem está sentado, Espaço clica, Enter troca de ponto. No mouse: direito anda, esquerdo volta, mexer para o lado vira, a rodinha clica.
+  - **O rosto manda:** a cabeça sempre gira a câmera; o mouse só vira o corpo e espera enquanto a cabeça está virando.
+  - **Mesa de comandos (tecla C):** os botões do equipamento dentro do óculos, em qualquer ponto. O que se aperta lá é apertado na tela do PC.
+  - **O controle Bluetooth saiu de todos:** não funcionou no uso de verdade. A janela do QR Code agora oferece **Pelo olhar** ou **Pelo teclado ou mouse deste PC**.
+- **O que cada mesa tem:**
+  - **Sistema de Incêndio 2.3.0:** as bombas, a jockey e as duas **soft-starters SSW-05** (trimpots, chaves DIP, RESET e tampa).
+  - **CFW500 1.3.0** e **Bancada CFW500:** o display e as teclas do inversor; na bancada, também carga, volante e eixo travado.
+  - **Yaskawa GP25:** o pendant (modo, SERVO ON, START, HOLD, enable, eixos) e a demonstração. **UR5e:** ligar, executar, pausar, parar, freedrive, velocidade. **KUKA KR AGILUS, Omron i4L, AMR KMP 600P e Célula robótica:** partida, parada, reset, emergência, cenário e demonstração.
+  - **Unidade hidráulica:** S0 a S7, Q0, válvula de alívio, carga e relé térmico. **Bancada SSW-05:** chave geral, rearme, emergência e carga no eixo. **Scanner SZ-V:** coluna de comando, zonas e sujeira na janela. **SCA06:** conectar, habilitar, velocidade e torque.
+  - **Instrumentação Smar, válvula de controle, VEGA, PT100 TR66, TBEN-L, processo 3D, sensores e eletropneumática:** os comandos e ajustes da tela de cada um.
+- **Estação de bombeamento 0.20.1:** a barra "Comandando o óculos" não some mais quando a vista 3D está oculta.
+- Os guias de todos os simuladores trocaram a seção do controle pela do teclado, mouse e mesa de comandos.
+
+## 1.91.0
+- **Estação de bombeamento 0.20.0: mesa de comandos dentro do óculos, com o inversor CFW500.** De óculos, em qualquer lugar da estação, abre-se um painel com os botões de verdade do equipamento.
+  - **Inversor CFW500:** o display (valor, parâmetro, LOC, REM, RUN) e as nove teclas. Dá para navegar nos parâmetros, passar de LOC para REM, ligar e parar.
+  - **Painel:** S1, S2, S3, emergência S0, seletor S4, disjuntor Q1, velocidade e setpoint da IHM e a válvula HV-01.
+  - Abre pela tecla **C** (computador) ou olhando **Comandos** (pelo olhar). Aciona com Espaço, com a rodinha do mouse ou olhando 0,9 s.
+  - O que se aperta na mesa é apertado na tela do PC: a janela do simulador precisa estar aberta no computador.
+
+## 1.90.0
+- **Estação de bombeamento 0.19.0: o mouse voltou para a realidade virtual, junto com o teclado.** Botão direito anda para a frente, esquerdo anda para trás, mexer para o lado vira o corpo, apertar a rodinha clica.
+  - **O rosto manda:** o mouse só gira o corpo, nunca o olhar. Enquanto a cabeça vira, o mouse não gira nada, e movimento pequeno da mão não conta.
+  - Dois botões na janela: **Usar só o teclado** (o mouse fica livre no PC) ou **Usar o teclado e o mouse**.
+
+## 1.89.0
+- **Estação de bombeamento 0.18.0: realidade virtual só pelo olhar ou pelo teclado do PC.** O controle da VR Box foi retirado: não funcionou bem no uso de verdade.
+  - Saíram também o mouse, o controle ligado no PC, a tela Testar o controle e o Ensinar os botões.
+  - **Virar de costas sem torcer o pescoço:** a tecla V dá meia-volta no corpo. As setas ← e → viram para os lados e, segurando, continuam virando.
+  - O resto do teclado continua igual: ↑ e ↓ andam, Espaço clica, Enter vai ao próximo ponto. A cabeça gira a câmera.
+  - Quem já tinha trocado as teclas não perde a escolha.
+
 ## 1.88.0
 - **Estação de bombeamento 0.17.0: o controle da VR Box funciona como vem de fábrica, sem configurar nada.** Escolheu Android ou iPhone, é só empurrar o joystick para a frente.
   - A página reconhece sozinha em qual modo o controle está: jogo (@ + B), em pé (@ + C) ou mouse, e acerta o joystick e os botões A, B, C, D e os gatilhos.

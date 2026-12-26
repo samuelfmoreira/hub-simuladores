@@ -12,6 +12,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { ligarModelo } from './modelo3d.js';
 import { desenharAoVivo, desenharVisao } from './camera.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from './vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
 // cenário 3D escolhido pelo aluno: realista ou tradicional, o escuro das primeiras aulas (os dois recebem o mesmo estado do processo)
 const { Cena3D } = await import(ligarModelo('processovisao') === 'tradicional' ? './cena3d-tradicional.js' : './cena3d.js');
@@ -220,10 +222,10 @@ function atualizarChips() {
 // ---------- estado da máquina (~30 Hz)
 // ---------- realidade virtual: janela do QR Code e espelho do óculos (a cena só existe depois do primeiro 'config_update')
 const CAMPO_VR = / · campo à vista$/;                                              // marca que o celular põe no nome do ponto quando o campo da câmera está à vista
-const vr = ligarVR({
+const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'procvisaoPC' }),
   cena: { espelho(p) { if (!cena || !cena.espelho) return; cena.espelho(p ? { ...p, ponto: p.ponto.replace(CAMPO_VR, '') } : null); cena.campoVisao(!!p && CAMPO_VR.test(p.ponto)); } },
   chave: 'procvisao',
-});
+}); ligarMesaVR();
 socket.on('vr_poses', lista => vr.poses(lista));
 
 socket.on('estado', est => {

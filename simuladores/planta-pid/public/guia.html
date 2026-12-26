@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guia · Planta piloto de controle PID</title><link rel="icon" href="/icone.svg">
+<style>
+body { margin: 0; background: #f4f6f8; color: #1b2125; font: 16px/1.55 system-ui, "Segoe UI", Arial, sans-serif; } main { max-width: 900px; margin: 0 auto; padding: 22px 18px 60px; background: #fff; min-height: 100vh; box-shadow: 0 0 30px rgba(0,0,0,.06); }
+h1 { font-size: 28px; margin: 6px 0 10px; } h2 { font-size: 21px; margin: 30px 0 8px; padding-top: 12px; border-top: 2px solid #e3e8ec; } h3 { font-size: 17px; margin: 20px 0 6px; }
+img { max-width: 100%; border: 1px solid #d5dbe0; border-radius: 8px; margin: 8px 0; display: block; } table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14.5px; } th, td { border: 1px solid #d5dbe0; padding: 5px 8px; text-align: left; vertical-align: top; } th { background: #eef2f5; }
+code { background: #eef2f5; padding: 1px 5px; border-radius: 4px; font-size: 14px; } pre { background: #10161c; color: #dbe6ef; padding: 12px; border-radius: 8px; overflow: auto; font-size: 13.5px; } pre code { background: none; padding: 0; color: inherit; } blockquote { margin: 10px 0; padding: 6px 14px; border-left: 4px solid #0e8f6a; background: #eef8f4; }
+</style></head><body><main id="g">Carregando o guia…</main>
+<script>
+(async () => {
+  const md = await (await fetch('/GUIA.md')).text(), esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const inl = (s) => esc(s).replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img alt="$1" src="/$2">').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+  const L = md.split(/\r?\n/), out = []; let i = 0;
+  while (i < L.length) { const l = L[i];
+    if (/^```/.test(l)) { const b = []; i++; while (i < L.length && !/^```/.test(L[i])) b.push(esc(L[i++])); i++; out.push('<pre><code>' + b.join('\n') + '</code></pre>'); continue; }
+    if (/^#{1,4} /.test(l)) { const n = l.match(/^#+/)[0].length; out.push(`<h${n}>${inl(l.slice(n + 1))}</h${n}>`); i++; continue; }
+    if (/^\|/.test(l) && /^\|[\s:|-]+\|$/.test(L[i + 1] || '')) { const cel = (x) => x.replace(/^\||\|$/g, '').split('|').map((c) => inl(c.trim())); let t = '<table><tr>' + cel(l).map((c) => `<th>${c}</th>`).join('') + '</tr>'; i += 2; while (i < L.length && /^\|/.test(L[i])) t += '<tr>' + cel(L[i++]).map((c) => `<td>${c}</td>`).join('') + '</tr>'; out.push(t + '</table>'); continue; }
+    if (/^\d+\. /.test(l)) { const b = []; while (i < L.length && /^\d+\. /.test(L[i])) b.push('<li>' + inl(L[i++].replace(/^\d+\. /, '')) + '</li>'); out.push('<ol>' + b.join('') + '</ol>'); continue; }
+    if (/^[-*] /.test(l)) { const b = []; while (i < L.length && /^[-*] /.test(L[i])) b.push('<li>' + inl(L[i++].slice(2)) + '</li>'); out.push('<ul>' + b.join('') + '</ul>'); continue; }
+    if (/^> /.test(l)) { out.push('<blockquote>' + inl(l.slice(2)) + '</blockquote>'); i++; continue; }
+    if (!l.trim()) { i++; continue; }
+    const b = []; while (i < L.length && L[i].trim() && !/^(#|\||```|> |\d+\. |[-*] )/.test(L[i])) b.push(inl(L[i++])); out.push('<p>' + b.join(' ') + '</p>');
+  }
+  document.getElementById('g').innerHTML = out.join('\n');
+})();
+</script></body></html>

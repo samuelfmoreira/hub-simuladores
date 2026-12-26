@@ -71,5 +71,5 @@ Formato do registro (aba Rede): µA (4000 a 20000, padrão) ou contagem 0…2764
 ## Realidade virtual no celular
 
 **Para que serve:** ver o skid por dentro do galpão, com o celular num óculos tipo VR Box, e treinar o ajuste local dos instrumentos Smar sem sair do lugar.
-**Como ligar:** clique em "Realidade virtual" na tela do simulador, escolha o comando (pelo olhar ou pelo controle Bluetooth) e aponte a câmera do celular para o QR Code. O celular precisa estar no mesmo Wi-Fi do PC. O endereço é https na porta 8470; o aviso de "conexão não é particular" é esperado.
+**Como ligar:** clique em "Realidade virtual" na tela do simulador, escolha o comando (pelo olhar ou pelo teclado ou mouse deste PC) e aponte a câmera do celular para o QR Code. O celular precisa estar no mesmo Wi-Fi do PC. O endereço é https na porta 8470; o aviso de "conexão não é particular" é esperado.
 **Como mexer:** olhar para os pés abre o menu. Perto de um instrumento aparecem o visor ampliado e os botões "Girar plaqueta", "Chave em Z" e "Chave em S"; ficar olhando 1 segundo aciona. No painel local, olhe para LIGA, DESLIGA ou EMERGÊNCIA. A caixa "O que o óculos pode fazer", na janela do QR Code, desliga a interação: aí o óculos só observa.

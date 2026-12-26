@@ -84,13 +84,13 @@ A diferença para os outros simuladores do HUB: aqui **quem está de óculos é 
 
 - Um celular com giroscópio, no **mesmo Wi-Fi** do PC do simulador.
 - Um óculos do tipo VR Box ou Cardboard.
-- Controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.
+- Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 ### Como entrar
 
 1. Na tela do simulador, clique em **Realidade virtual**. Abre uma janela com um QR Code.
 2. Escolha **quem entra de óculos**: *Uma pessoa* (o SZ-V enxerga e para o robô) ou *Só câmera* (passeio, nada percebe).
-3. Escolha **como a pessoa vai andar e escolher**: *Pelo olhar* (sem controle) ou *Pelo controle Bluetooth*.
+3. Escolha **como a pessoa vai andar e escolher**: *Pelo olhar* (sem nada na mão) ou *pelo teclado ou mouse deste PC*.
 4. Aponte a câmera do celular para o QR Code e abra o endereço. As duas escolhas já vão dentro dele.
 5. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android: **Avançado** e depois **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por celular.
 6. Espere as duas primeiras luzes ficarem verdes (ligado ao simulador, célula carregada) e toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação** quando ele perguntar.
@@ -135,7 +135,7 @@ Quem está de óculos como **pessoa** aperta as botoeiras da coluna de comando: 
 2. Vá até a coluna de comando. Dá para ir andando, ou trocar de ponto até **Coluna de comando** (o ponto 3), que já deixa você a menos de 1 m da porta.
 3. Olhe para a coluna: aparece uma **mira** (um anel pequeno) no centro do olhar.
 4. Leve a mira até o botão **RESET** (o azul). Aparece um **aro branco** em volta do botão e uma plaqueta com o nome dele.
-5. **Pelo olhar:** continue olhando. Um **arco verde** se fecha em volta do aro em 1,2 s e o botão é apertado. **Pelo controle:** aperte o botão **A**.
+5. **Pelo olhar:** continue olhando. Um **arco verde** se fecha em volta do aro em 1,2 s e o botão é apertado. **Pelo computador:** aperte **Espaço**.
 6. O aviso no olhar confirma: **RESET apertado**. O SZ-V sai do interlock e a OSSD liga.
 7. Faça o mesmo com a **PARTIDA** (o verde). O robô volta ao ciclo.
 
@@ -170,13 +170,23 @@ O botão **Zonas** é o recurso desta célula. No equipamento real ninguém enxe
 
 ![Menu do olhar: aparece ao olhar para os pés, junto do próprio corpo](guia/vr-menu.png)
 
-### Com controle Bluetooth
+### Pelo teclado e mouse do computador
 
-O joystick para a frente anda na direção do olhar (1,4 m/s; com o gatilho, corre). Para os lados, gira o corpo em saltos de 30°. Os quatro botões principais fazem: próximo ponto, painel, zonas e recentrar.
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica. Serve para quem está sentado, com o óculos no rosto e a mão no teclado.
 
-Junto da coluna de comando, com um botão da coluna na mira (aro branco em volta dele), o botão **A** aperta esse botão em vez de trocar de ponto.
+| No computador | O que faz |
+|---|---|
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
 
-Controles baratos se apresentam ao celular de jeitos diferentes. Nos **Ajustes do óculos e do controle**, na tela de preparo, a última linha mostra o sinal que o seu controle manda: é por ali que se confere se ele foi reconhecido.
+Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique. O botão **Configurar teclas e mouse** troca as teclas.
+
+**Mesa de comandos:** os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla **C**. Pelo olhar, baixar um pouco a cabeça e ficar olhando **Comandos**. O que a pessoa aperta lá é apertado na tela do PC, de verdade.
 
 ### Pontos de observação
 
@@ -217,11 +227,11 @@ O espelho mostra o corpo da pessoa como ela mesma o vê no óculos: olhando para
 | A janela diz que a realidade virtual não iniciou | a porta 8240 está em uso por outro programa; a janela mostra o motivo |
 | Entrei na zona e o robô não parou | o SZ-V está sem configuração, em erro ou com a zona pequena (é o comportamento real); ou a entrada foi como "Só câmera"; ou você está no ponto "Do alto" |
 | O robô não volta depois que saí da zona | falta o RESET e a PARTIDA na coluna de comando: vá até ela e olhe para cada botão (ou peça a quem está na tela do PC), ou ligue o Operador automático |
-| Olho para o botão da coluna e ele não aperta | chegue mais perto (até 1,3 m, do lado da porta) e espere o aro branco aparecer em volta do botão; no modo *Pelo controle*, aperte o botão A; quem entrou como *Só câmera* não aperta. Se você já apertou, tire o olhar do botão e olhe de novo |
+| Olho para o botão da coluna e ele não aperta | chegue mais perto (até 1,3 m, do lado da porta) e espere o aro branco aparecer em volta do botão; comandando pelo computador, aperte Espaço; quem entrou como *Só câmera* não aperta. Se você já apertou, tire o olhar do botão e olhe de novo |
 
 ### O que é aproximação na realidade virtual
 
-- A cabeça só gira (3 graus de liberdade): inclinar o corpo ou dar um passo de verdade não move a câmera. Anda-se pelo menu do olhar ou pelo controle.
+- A cabeça só gira (3 graus de liberdade): inclinar o corpo ou dar um passo de verdade não move a câmera. Anda-se pelo menu do olhar ou pelo teclado ou mouse deste PC.
 - O corpo acompanha a direção do olhar e fica na mesma pose (não anima o passo). O laser enxerga duas pernas de Ø110 mm.
 - Os botões da coluna são apertados pelo olhar (ou pelo botão A do controle), não com a mão: o braço não se mexe. O alcance de 1,3 m faz o papel do braço.
 - Não há correção da distorção das lentes, e o campo de visão é estimado pelo tamanho da tela (há ajuste manual).

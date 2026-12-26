@@ -99,12 +99,12 @@ Com o celular num óculos tipo VR Box, o aluno fica **dentro do galpão**, ao la
 as peças andando, o disparo da câmera, o cilindro e o robô. Dá para pegar **carona numa peça** e passar por baixo da câmera.
 O óculos **só observa**: nada do que se faz lá dentro comanda a máquina nem o CLP.
 
-**O que precisa:** celular com giroscópio, óculos tipo VR Box (ou Cardboard) e o celular no **mesmo Wi-Fi** do PC. Controle Bluetooth é opcional.
+**O que precisa:** celular com giroscópio, óculos tipo VR Box (ou Cardboard) e o celular no **mesmo Wi-Fi** do PC. Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 ### Como entrar
 
 1. Na tela do simulador, clique em **Realidade virtual**. Abre uma janela com um QR Code.
-2. Escolha **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth.
+2. Escolha **como a pessoa vai comandar**: pelo olhar (sem nada na mão) ou pelo teclado ou mouse deste PC.
 3. Aponte a câmera do celular para o QR Code e abra o endereço.
 4. O celular avisa que **a conexão não é particular**. É esperado (o certificado é do próprio simulador). Android: **Avançado** e **Continuar**. iPhone: **Mostrar detalhes** e **visitar este site**. No iPhone, permita **Movimento e orientação**.
 5. Toque em **Entrar com o óculos**, deite o celular e encaixe no óculos.
@@ -117,7 +117,7 @@ Para a linha estar andando, aperte **LIGA** na tela do PC antes de pôr o óculo
 
 ![Os dois olhos](guia/04-vr-dois-olhos.jpg)
 
-### Menu do olhar (sem controle)
+### Menu do olhar (sem nada na mão)
 
 Olhe para os seus pés: aparece o menu. Ficar olhando um botão por 1 segundo escolhe.
 
@@ -144,17 +144,23 @@ Serve para o aluno entender por que a peça precisa parar no lugar certo (S2) an
 
 ![Campo do Sistema de Visão com uma peça reprovada](guia/06-vr-campo.jpg)
 
-### Pelo controle Bluetooth
+### Pelo teclado e mouse do computador
 
-| Comando | O que faz |
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica. Serve para quem está sentado, com o óculos no rosto e a mão no teclado.
+
+| No computador | O que faz |
 |---|---|
-| Joystick | anda na direção do olhar; para os lados, gira aos saltos de 30° |
-| Botão A | próximo ponto |
-| Botão B | painel de informações |
-| Botão C | campo do Sistema de Visão |
-| Botão D | recentrar |
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
 
-A letra de cada botão depende do controle. Em **Ajustes do óculos e do controle** há um diagnóstico que mostra o que o controle manda.
+Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique. O botão **Configurar teclas e mouse** troca as teclas.
+
+**Mesa de comandos:** os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla **C**. Pelo olhar, baixar um pouco a cabeça e ficar olhando **Comandos**. O que a pessoa aperta lá é apertado na tela do PC, de verdade.
 
 ### Pontos de observação
 

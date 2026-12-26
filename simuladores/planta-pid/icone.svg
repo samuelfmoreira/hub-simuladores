@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Planta piloto de controle PID: tanque de acrílico com nível, bomba, válvula de controle e curva de resposta">
+  <defs>
+    <linearGradient id="aco" x1="0" x2="1"><stop offset="0" stop-color="#8f99a3"/><stop offset=".45" stop-color="#e6ebef"/><stop offset="1" stop-color="#7c8690"/></linearGradient>
+    <linearGradient id="agua" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7cc8f5"/><stop offset="1" stop-color="#1f6fb8"/></linearGradient>
+    <linearGradient id="vidro" x1="0" x2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".12"/><stop offset="1" stop-color="#ffffff" stop-opacity=".4"/></linearGradient>
+    <linearGradient id="verde" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#35b87a"/><stop offset="1" stop-color="#0e7a52"/></linearGradient>
+    <linearGradient id="azul" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a8be0"/><stop offset="1" stop-color="#174a8f"/></linearGradient>
+    <radialGradient id="som" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="160" cy="218" rx="140" ry="14" fill="url(#som)"/>
+  <!-- tubulação -->
+  <path d="M62 176 H40 V200 H232 V170" fill="none" stroke="url(#verde)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M96 176 H150 M176 176 H196 V52 H232 V70" fill="none" stroke="url(#verde)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- bomba -->
+  <circle cx="78" cy="176" r="21" fill="url(#azul)" stroke="#0f3466" stroke-width="2"/><circle cx="78" cy="176" r="8" fill="#dfe6ec"/><rect x="60" y="196" width="36" height="8" rx="2" fill="#2c3238"/>
+  <!-- válvula de controle -->
+  <path d="M146 164 L180 188 V164 L146 188 Z" fill="url(#aco)" stroke="#59636d" stroke-width="2"/>
+  <rect x="160" y="140" width="6" height="26" fill="#cfd6dc"/><path d="M140 140 Q163 106 186 140 Z" fill="url(#verde)" stroke="#0b5c3e" stroke-width="2"/><rect x="138" y="138" width="50" height="6" rx="3" fill="#0b5c3e"/>
+  <!-- tanque de acrílico com nível -->
+  <rect x="206" y="64" width="62" height="6" rx="2" fill="url(#aco)"/><rect x="206" y="166" width="62" height="6" rx="2" fill="url(#aco)"/>
+  <rect x="212" y="110" width="50" height="56" fill="url(#agua)"/><rect x="212" y="70" width="50" height="96" fill="url(#vidro)" stroke="#aeb9c3" stroke-width="2"/>
+  <path d="M212 110 q12 -5 25 0 t25 0" fill="none" stroke="#d9f1ff" stroke-width="2"/>
+  <!-- transmissor de nível (ultrassom) -->
+  <rect x="226" y="48" width="22" height="16" rx="4" fill="#e9ecee" stroke="#8d97a0"/><rect x="224" y="42" width="26" height="8" rx="4" fill="#f2c300"/>
+  <!-- curva de resposta (PV chegando ao SP) -->
+  <rect x="22" y="24" width="150" height="86" rx="8" fill="#0d141b" stroke="#2c3a47" stroke-width="2"/>
+  <path d="M32 58 H162" stroke="#ffd479" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M32 96 C56 96 58 44 80 46 C96 48 98 66 112 62 C124 59 128 57 162 58" fill="none" stroke="#3df0a6" stroke-width="4" stroke-linecap="round"/>
+  <text x="34" y="42" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#9fd0ff">PID</text>
+  <circle cx="162" cy="58" r="4.5" fill="#3df0a6"/>
+</svg>

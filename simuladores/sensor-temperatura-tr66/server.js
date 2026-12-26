@@ -37,8 +37,9 @@ const { ClpVirtual } = require('./src/clp-virtual');
 const { ClpVirtual: S7Virtual, criarRotas } = require('./src/clpv');   // S7-1200 virtual · Ladder: treino sem CLP externo
 const { MAPA_ENTRADAS_CLP, MAPA_SAIDAS_CLP, montarRegistros, lerComandos } = require('./src/mapa-modbus');
 const { criarVR } = require('./src/vr-servidor');   // realidade virtual no celular (porta HTTPS = porta da tela + 5000)
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
-const VERSAO = '1.6.0';   // [HUB] 1.4.0 (1.3.1.2 + realidade virtual no celular, com interação pelo olhar) + ajustes do HUB
+const VERSAO = '1.6.0.1';   // [HUB] 1.4.0 (1.3.1.2 + realidade virtual no celular, com interação pelo olhar) + ajustes do HUB
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- Argumentos de linha de comando ----------------------------------------
@@ -456,6 +457,7 @@ const clientesSSE = new Set();
 
 function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (fluxoVR.tratar(req, res, url)) return;   // núcleo: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;               // /api/vr e /api/vr/pose
   if (rotasClpv(req, res, url)) return;               // S7-1200 virtual: /api/clpv/…
   if (req.method === 'POST' && url === '/api/vr/comando') {

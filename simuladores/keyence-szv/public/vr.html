@@ -25,7 +25,7 @@
       <li id="stSim" class="esp">Ligando ao simulador…</li>
       <li id="stCena" class="esp">Carregando a célula 3D…</li>
       <li id="stGiro" class="esp">Giroscópio: toque em Entrar para ligar</li>
-      <li id="stCtl" class="esp">Controle: mexa o joystick ou aperte um botão para testar</li>
+      <li id="stCtl" class="esp">Comando: aguardando a escolha</li>
     </ul>
     <div class="comando" role="radiogroup" aria-label="Quem você é na célula">
       <span>Quem você é na célula</span>
@@ -34,8 +34,8 @@
     </div>
     <div class="comando" role="radiogroup" aria-label="Como você vai comandar">
       <span>Como você vai andar e escolher</span>
-      <label><input type="radio" name="comando" value="olhar"><b>Pelo olhar</b><small>sem controle</small></label>
-      <label><input type="radio" name="comando" value="controle"><b>Pelo controle</b><small>Bluetooth</small></label>
+      <label><input type="radio" name="comando" value="olhar"><b>Pelo olhar</b><small>sem nada na mão</small></label>
+      <label><input type="radio" name="comando" value="pc"><b>Pelo computador</b><small>teclado ou mouse do PC</small></label>
     </div>
     <div class="botoes">
       <button id="btEntrar" class="grande" disabled>Entrar com o óculos</button>
@@ -47,19 +47,19 @@
       <li>Toque em <b>Entrar com o óculos</b> e deixe o celular deitado.</li>
       <li>Encaixe o celular no óculos e olhe em volta: a cena acompanha a cabeça.</li>
       <li data-so="olhar"><b>Pelo olhar:</b> olhe para os seus pés. Aparece um menu. Fique olhando um botão por 1 segundo para escolher: Próximo ponto, Painel, Andar, Recentrar, Etiquetas ou Zonas. <b>Andar</b> leva você para onde olhar, até escolher <b>Parar</b>.</li>
-      <li data-so="controle"><b>Pelo controle:</b> o joystick anda na direção do olhar e gira para os lados. Botões: A próximo ponto · B painel · C zonas · D recentrar.</li>
+      <li data-so="pc"><b>Pelo computador:</b> no PC, clique em <b>Usar só o teclado</b> ou <b>Usar o teclado e o mouse</b>. <kbd>↑</kbd><kbd>↓</kbd> andam para onde você olha · <kbd>←</kbd><kbd>→</kbd> viram o corpo · <kbd>V</kbd> vira de costas · <kbd>Espaço</kbd> clica · <kbd>Enter</kbd> próximo ponto · <kbd>C</kbd> abre a mesa de comandos. No mouse: direito anda, mexer para o lado vira, apertar a rodinha clica.</li>
+      <li><b>Mesa de comandos:</b> os botões do equipamento dentro do óculos. Pelo olhar, baixe um pouco a cabeça e fique olhando <b>Comandos</b>. Pelo computador, aperte <b>C</b>.</li>
       <li><b>Ande até a frente do SZ-V.</b> Como pessoa, ao entrar na zona de aviso (amarela) o scanner sinaliza; na zona de proteção (vermelha) ele desliga a OSSD e o robô para.</li>
-      <li><b>Para o robô voltar:</b> saia da zona e vá até a <b>coluna de comando</b> (ande até ela ou troque de ponto até <i>Coluna de comando</i>). Bem perto, olhe para o botão <b>RESET</b> (azul): aparece um aro em volta dele. <span data-so="olhar">Continue olhando até o arco verde fechar: o botão é apertado.</span><span data-so="controle">Aperte o botão <b>A</b> do controle: o botão é apertado.</span> Depois faça o mesmo com a <b>PARTIDA</b> (verde).</li>
+      <li><b>Para o robô voltar:</b> saia da zona e vá até a <b>coluna de comando</b> (ande até ela ou troque de ponto até <i>Coluna de comando</i>). Bem perto, olhe para o botão <b>RESET</b> (azul): aparece um aro em volta dele. <span data-so="olhar">Continue olhando até o arco verde fechar: o botão é apertado.</span><span data-so="pc">Aperte <b>Espaço</b> no teclado do PC (ou a rodinha do mouse): o botão é apertado.</span> Depois faça o mesmo com a <b>PARTIDA</b> (verde).</li>
       <li>Tocar na tela mostra <b>Próximo ponto</b>, <b>Recentrar</b> e <b>Sair</b>.</li>
     </ol>
     <details>
-      <summary>Ajustes do óculos e do controle</summary>
+      <summary>Ajustes do óculos</summary>
       <label>Distância entre as lentes <output id="oLentes"></output><input type="range" id="cLentes" min="54" max="72" step="1"></label>
       <label>Campo de visão <output id="oFov"></output><input type="range" id="cFov" min="60" max="110" step="1"></label>
       <label>Altura dos olhos <output id="oAlt"></output><input type="range" id="cAlt" min="1.2" max="1.9" step="0.05"></label>
       <label class="lin"><input type="checkbox" id="cLeve"> Imagem leve (celular mais fraco; recarrega a página)</label>
-      <label class="lin"><input type="checkbox" id="cIcade"> Meu controle manda letras (modo iCade)</label>
-      <p class="quieto" id="diagCtl">Nenhum sinal do controle ainda.</p>
+      <p class="quieto" id="diagCtl">Nenhum comando do computador ainda.</p>
     </details>
     <p class="quieto">Como pessoa, você faz na célula o que uma pessoa de verdade faz: o SZ-V detecta as suas pernas e, junto da coluna de comando, você aperta as botoeiras (RESET, PARTIDA, PARADA e emergência) olhando para elas. Parâmetros, o display e o SZ-V Configurator continuam só na tela do PC. As informações vêm do simulador em tempo real.</p>
   </main>

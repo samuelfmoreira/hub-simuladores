@@ -1,0 +1,8 @@
+#!/bin/bash
+# t.sh <sim> : copia o projeto para a pasta de trabalho e roda o teste geral naquele simulador
+I=$1; [ "$1" = ur5e-sim ] && I=ur5e; bash /home/claude/nucleo/copia.sh >/dev/null 2>&1; curl -s -m 3 localhost:4010/api/estado >/dev/null || { cd /home/claude/wtudo/HUB-Simuladores; (nohup node hub/server.js --sem-navegador > /tmp/hubw.log 2>&1 & echo $! > /tmp/hubw.pid); sleep 8; }
+W=/home/claude/wtudo/HUB-Simuladores/simuladores/$1; if [ -f $W/tools/montar.js ] && grep -q "vr-nucleo" $W/public/js/vr.js 2>/dev/null; then   # tela em arquivo unico: o gancho do teste entra na copia de trabalho e a pagina e remontada la
+  node -e "const s=require('fs').readFileSync('/home/claude/nucleo/teste-geral.js','utf8'); const m=s.match(/const GANCHO = \`([\s\S]*?)\`;/); require('fs').appendFileSync('$W/public/js/vr.js', m[1]);"; (cd $W && NODE_PATH=/opt/npm-tools/node_modules node tools/montar.js >/dev/null 2>&1 || echo "montar falhou"); fi
+if [ -f $W/vr.html ] && grep -q "import('./vr-nucleo/celular.js')" $W/vr.html; then   # pagina do celular em arquivo unico, escrita a mao: o gancho entra no fim do ultimo script
+  node -e "const fs=require('fs'); const g=fs.readFileSync('/home/claude/nucleo/teste-geral.js','utf8').match(/const GANCHO = \`([\s\S]*?)\`;/)[1]; let h=fs.readFileSync('$W/vr.html','utf8'); const i=h.lastIndexOf('\n})();'); h=h.slice(0,i)+'\nconst __iv = setInterval(() => { if (!nucleo) return; clearInterval(__iv);'+g+' }, 50);\n'+h.slice(i); fs.writeFileSync('$W/vr.html',h);"; fi
+cd /tmp; (timeout ${T:-300} node /home/claude/nucleo/teste-geral.js $I /tmp/geral 2>&1) | grep -v "agent\|allow\|accounts\|Read tool\|host that\|^$\|^If a host\|^Allowed dom\|^Use the Read" | cut -c1-${C:-420}

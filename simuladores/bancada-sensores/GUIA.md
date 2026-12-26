@@ -615,7 +615,7 @@ A turma acompanha pelo projetor, com o botão **Ver o que o óculos vê**.
 - O celular no **mesmo Wi-Fi** do computador.
 - O simulador aberto pelo **HUB** ou pelo **`INICIAR_REALIDADE_VIRTUAL.bat`**. Esse arquivo precisa do Node.js: rode o `INSTALAR.bat` uma vez.
 - As portas **3360** e **8360** liberadas no firewall do Windows (o `INSTALAR.bat` pergunta).
-- Controle Bluetooth é opcional. Sem ele, tudo se faz pelo olhar.
+- Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 Aberto com dois cliques no arquivo (`INICIAR_SIMULADOR.bat`), o simulador funciona como sempre, mas não há servidor para o celular se ligar: o botão **Realidade virtual** só mostra um aviso.
 A bancada guardada num jeito de abrir não aparece no outro (o navegador guarda cada endereço separado).
@@ -623,7 +623,7 @@ A bancada guardada num jeito de abrir não aparece no outro (o navegador guarda 
 ### 9.2 Como entrar
 
 1. No PC, clique em **Realidade virtual**, na barra de vistas da cena 3D. Abre uma janela com um QR Code.
-2. Escolha como a pessoa vai comandar: **pelo olhar** (sem controle) ou **pelo controle Bluetooth**.
+2. Escolha como a pessoa vai comandar: **pelo olhar** (sem nada na mão) ou **pelo teclado ou mouse deste PC**.
 3. Aponte a câmera do celular para o QR Code e abra o endereço.
 4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com certificado próprio. No Android, toque em **Avançado** e **Continuar**. No iPhone, **Mostrar detalhes** e **visitar este site**. Aparece uma vez.
 5. Na tela de preparo, confira os avisos (bancada ligada, cena carregada, comandos liberados) e toque em **Entrar com o óculos**.
@@ -639,7 +639,7 @@ Sem óculos também funciona: toque em **Ver sem óculos** e mova o celular para
 
 ### 9.3 Andar e escolher
 
-**Pelo olhar (sem controle):** olhe para os seus pés. Aparece um menu com seis botões. Ficar olhando um botão por 1 segundo escolhe.
+**Pelo olhar (sem nada na mão):** olhe para os seus pés. Aparece um menu com seis botões. Ficar olhando um botão por 1 segundo escolhe.
 
 | Botão | O que faz |
 |---|---|
@@ -652,7 +652,7 @@ Sem óculos também funciona: toque em **Ver sem óculos** e mova o celular para
 
 ![O menu do olhar, aos pés](guia/vr-menu.jpg)
 
-**Pelo controle Bluetooth:** o joystick anda na direção do olhar e gira para os lados.
+**Pelo teclado ou mouse deste PC:** ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos. A cabeça continua girando a câmera.
 
 | Botão (nos controles mais comuns) | O que faz |
 |---|---|

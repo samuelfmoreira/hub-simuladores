@@ -7,6 +7,8 @@ let conectadoRede = false;
 import { Cena } from './cena.js';
 import { criarCanal } from './canal.js';
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from './vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 import { PASSOS } from './aula.js';
 
 const socket = criarCanal();          // on()/emit() sobre SSE + POST
@@ -94,7 +96,7 @@ function acompanharOculos() {
   if (tag && cena.inst[tag]) { const ab = /plaqueta aberta/.test(p.ponto); if (!!plaquetas[tag] !== ab && !(est?.inst[tag]?.chave)) { plaquetas[tag] = ab; cena.definirPlaqueta(tag, ab); } }
 }
 ligarClpv({ botao: $('#btClpv'), externoLigado: () => conectadoRede });      // S7-1200 virtual · Ladder (public/clpv/)
-const vr = ligarVR({ cena, chave: 'smar4a20', aoEspelhar: on => { if (on) setTimeout(acompanharOculos, 0); else { cena.raioX($('#chkRaioX').checked); $$('.vistas button[data-vista]').forEach(x => x.classList.remove('ativo')); } } });
+const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'smar4a20PC' }), cena, chave: 'smar4a20', aoEspelhar: on => { if (on) setTimeout(acompanharOculos, 0); else { cena.raioX($('#chkRaioX').checked); $$('.vistas button[data-vista]').forEach(x => x.classList.remove('ativo')); } } }); ligarMesaVR();
 socket.on('v', lista => { posesVR = lista; vr.poses(lista); acompanharOculos(); });
 $('#vrInterage').addEventListener('change', e => socket.emit('set_vr', { interage: e.target.checked }));
 

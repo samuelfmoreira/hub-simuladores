@@ -577,12 +577,12 @@ Programe do zero, um bloco por vez. O gabarito é o `PRG_AMR.st`.
 
 O aluno entra na fábrica com o celular num óculos de encaixe (tipo VR Box). Lá dentro ele olha em volta, troca de ponto, anda, entra na frente do AMR e aperta as botoeiras pelo olhar. O professor vê na tela do PC o que o aluno está vendo.
 
-**O que precisa:** um celular com giroscópio, um óculos de encaixe e o celular no **mesmo Wi-Fi** do computador. Controle Bluetooth é opcional: sem ele, tudo se faz pelo olhar.
+**O que precisa:** um celular com giroscópio, um óculos de encaixe e o celular no **mesmo Wi-Fi** do computador. Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 ### Como entrar
 
 1. Na tela do simulador, clique em **Realidade virtual**, no alto da cena. Abre a janela com o QR Code.
-2. Escolha **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth.
+2. Escolha **como a pessoa vai comandar**: pelo olhar (sem nada na mão) ou pelo teclado ou mouse deste PC.
 3. Aponte a câmera do celular para o QR Code e abra o endereço.
 4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com um certificado próprio. No Android toque em **Avançado** e depois em **Continuar**. No iPhone, **Mostrar detalhes** e **visitar este site**. Esse aviso aparece na primeira vez em cada celular e não tem como ser retirado numa rede local.
 5. Na tela de preparo do celular, espere as linhas ficarem verdes e toque em **Entrar com o óculos**. No iPhone, permita "Movimento e orientação" quando ele perguntar.
@@ -613,18 +613,23 @@ Tocar na tela do celular mostra **Próximo ponto**, **Recentrar** e **Sair**.
 
 ![O menu do olhar, aos seus pés](guia/vr-04-menu.jpg)
 
-### Com controle Bluetooth
+### Pelo teclado e mouse do computador
 
-| No controle | O que faz |
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica. Serve para quem está sentado, com o óculos no rosto e a mão no teclado.
+
+| No computador | O que faz |
 |---|---|
-| joystick ou direcional | anda na direção do olhar; para os lados, gira em saltos de 30° |
-| gatilho | corre |
-| botão 0 (em geral o A) | próximo ponto |
-| botão 1 | painel de informações |
-| botão 2 | aperta o botão que está na mira |
-| botão 3 | recentrar |
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
 
-**Nada disso foi testado com um controle de verdade.** Esses controles se apresentam de jeitos diferentes conforme a marca. Em **Ajustes do óculos e do controle**, na tela de preparo, uma linha mostra o que o seu controle manda: é por ali que se confere. No teclado do PC (modo "Ver sem óculos") valem W A S D, as setas, Shift para correr, **F** para apertar o botão na mira e **M** para os campos.
+Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique. O botão **Configurar teclas e mouse** troca as teclas.
+
+**Mesa de comandos:** os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla **C**. Pelo olhar, baixar um pouco a cabeça e ficar olhando **Comandos**. O que a pessoa aperta lá é apertado na tela do PC, de verdade.
 
 ### Mexer no processo de dentro do óculos
 

@@ -3,6 +3,8 @@
    ===================================================================== */
 import { criarCena } from "./cena.js";
 import { ligarVR } from "./tela-vr.js";
+import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
 const { BITS_MAQUINA, BITS_CLP, REGS_MAQUINA, REGS_CLP, ETAPAS_ROBO, PRODUTOS, GEO } = window.COMUM;
 const $ = (s) => document.querySelector(s);
@@ -23,7 +25,7 @@ const socket = io();
 const cena = criarCena($("#tela3d"));
 let cfg = null, ult = null, versao = "", editando = false;
 // realidade virtual: janela do QR Code e "espelho do óculos" (a cena desta tela desenhada da cabeça de quem está de óculos)
-const vrTela = ligarVR({ cena, chave: "celula" });
+const vrTela = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'celulaPC' }), cena, chave: "celula" }); ligarMesaVR();
 socket.on("v", (poses) => vrTela.poses(poses));
 
 // ---------------------------------------------------------------------

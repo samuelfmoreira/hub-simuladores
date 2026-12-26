@@ -34,6 +34,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 
 function atender(req, res) {                                // o mesmo tratador serve às duas portas: a da tela (HTTP) e a da realidade virtual (HTTPS)
   let url; try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch (_) { res.writeHead(400); return res.end('endereço inválido'); }
+  if (fluxoVR.tratar(req, res, url)) return;      // núcleo da realidade virtual do HUB: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (par.tratar(req, res, url) || vr.tratar(req, res, url)) return;      // /api/vr/par/... (pareamento PC + óculos) e /api/vr, /api/vr/pose
   const arq = path.resolve(PUB, '.' + (url === '/' ? '/index.html' : url));          // só dentro de public/
   if (!arq.startsWith(PUB) || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404); return res.end('não encontrado'); }
@@ -44,10 +45,11 @@ const srv = http.createServer(atender);
 const vr = criarVR({ atender, portaTela: PORTA_WEB, pastaDados: PASTA_DADOS, log, ipSim: process.env.SIM_IP || '0.0.0.0', nome: 'Bancada didática WEG CFW500 (HUB de Simuladores)',
   porta: Number(process.env.SIM_VR_PORT) || undefined, semGravar: process.env.SIM_SEM_GRAVAR === '1', desligada: process.env.SIM_SEM_VR === '1' });
 const par = criarPar({ vr, log });
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // pasta vr-nucleo/ (igual em todos os simuladores do HUB)
 srv.on('error', (e) => { log(e.code === 'EADDRINUSE' ? `a porta ${PORTA_WEB} da tela já está em uso` : `erro na tela: ${e.message}`); process.exit(1); });
 srv.listen(PORTA_WEB, '0.0.0.0', () => {
   log(`Bancada CFW500 pronta: http://localhost:${PORTA_WEB}${NO_HUB ? ' (iniciada pelo HUB)' : ''}`);
   if (!NO_HUB && process.env.OPEN_BROWSER === '1') require('child_process').exec(`start "" http://localhost:${PORTA_WEB}`, { shell: 'cmd.exe' });   // só no Windows
 });
-function encerrar() { log('encerrando'); par.fechar(); vr.fechar(); srv.close(); setTimeout(() => process.exit(0), 200); }
+function encerrar() { log('encerrando'); fluxoVR.fechar(); par.fechar(); vr.fechar(); srv.close(); setTimeout(() => process.exit(0), 200); }
 process.on('SIGINT', encerrar); process.on('SIGTERM', encerrar);

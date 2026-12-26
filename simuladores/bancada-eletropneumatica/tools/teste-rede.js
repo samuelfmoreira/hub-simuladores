@@ -32,8 +32,8 @@ const cmd = (d) => posta(https, VR, '/api/vr/comando', d, inseguro);
     ok(pg.cod === 200 && /realidade virtual/.test(pg.txt) && /id="cenaVR"/.test(pg.txt) && /127\.0\.0\.1/.test(alt) && ate > new Date(), 'vr.html sai por HTTPS com o certificado próprio (vale para 127.0.0.1 e está dentro da validade)');
     const tela = await pega(http, `http://127.0.0.1:${PORTA}/`), telaS = await pega(https, `https://127.0.0.1:${VR}/`, inseguro);
     ok(tela.cod === 200 && /id="vrFundo"/.test(tela.txt) && /id="vrInterage"/.test(tela.txt) && telaS.cod === 200 && telaS.txt.length === tela.txt.length, 'a tela do simulador continua saindo pela porta de sempre (e também pela HTTPS), com a janela da realidade virtual');
-    ok(!/window\.__ep\b/.test(tela.txt) && (pg.txt.match(/method:\s*["']POST["']/g) || []).length === 2 && /api\/vr\/pose/.test(pg.txt) && /api\/vr\/comando/.test(pg.txt) && !/api\/vr\/(estado|fixos|trava)["'`][^)]*POST/.test(pg.txt),
-      'a página do celular só manda duas coisas (a pose e api/vr/comando); a tela entregue não tem gancho de teste');
+    ok(!/window\.__ep\b/.test(tela.txt) && (pg.txt.match(/method:\s*["']POST["']/g) || []).length === 3 && /api\/vr\/pose/.test(pg.txt) && /api\/vr\/comando/.test(pg.txt) && /api\/vr\/acao/.test(pg.txt) && !/api\/vr\/(estado|fixos|trava)["'`][^)]*POST/.test(pg.txt),
+      'a página do celular só manda três coisas (a pose, api/vr/comando e api/vr/acao, que é o aperto na mesa de comandos); a tela entregue não tem gancho de teste');
 
     console.log('\nSem a tela do PC aberta, o celular espera');
     ok((await pega(https, `https://127.0.0.1:${VR}/api/vr/fixos`, inseguro)).cod === 503, 'sem a tela do simulador aberta, o kit de peças ainda não existe (503): a página do celular fica esperando');

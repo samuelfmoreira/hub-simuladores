@@ -138,6 +138,7 @@ function comandoVR(d) {
 }
 function atender(req, res) {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (fluxoVR.tratar(req, res, url)) return;          // núcleo da realidade virtual do HUB: teclado e mouse do PC → óculos; mesa de comandos do óculos → tela do PC
   if (vr.tratar(req, res, url)) return;               // /api/vr, /api/vr/pose, /api/vr/estado e /api/vr/eventos
   if (url === '/api/vr/comando' && req.method === 'POST') {
     let corpo = '';
@@ -180,6 +181,7 @@ function atender(req, res) {
   res.writeHead(404); res.end('não encontrado');
 }
 const srv = http.createServer(atender);
+const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // pasta vr-nucleo/ (igual em todos os simuladores do HUB)
 const vr = criarVR({
   atender, portaTela: PORTA_WEB, pastaDados: DIR_DADOS, log, ipSim: process.env.SIM_IP,
   nome: 'Unidade hidráulica (HUB de Simuladores)',

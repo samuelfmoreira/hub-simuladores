@@ -358,12 +358,12 @@ A mesma ligação, de frente. Dá para arrastar de um borne até o outro. O mult
 
 - Celular com giroscópio e óculos tipo VR Box.
 - Celular e PC no **mesmo Wi-Fi**.
-- Controle Bluetooth é opcional.
+- Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 ### Como entrar
 
 1. No PC, clique em **Realidade virtual**, no topo.
-2. Escolha como a pessoa vai comandar: **pelo olhar** ou **pelo controle**.
+2. Escolha como a pessoa vai comandar: **pelo olhar** ou **pelo teclado ou mouse deste PC**.
 3. Aponte a câmera do celular para o QR Code e abra o endereço.
 4. O celular avisa que **a conexão não é particular**. É esperado: o certificado é do próprio simulador. No Android, toque em **Avançado** e **Continuar**. No iPhone, **Mostrar detalhes** e **visitar este site**.
 5. Toque em **Entrar com o óculos**, deite o celular e encaixe no óculos.
@@ -387,13 +387,23 @@ Olhe para os seus pés: aparece um menu. Fique olhando um botão por 1 segundo p
 | Etiquetas | Mostra ou oculta as etiquetas |
 | Corte | Abre ou fecha o corte da válvula |
 
-### Comando pelo controle Bluetooth
+### Pelo teclado e mouse do computador
 
-| Controle | Faz |
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica. Serve para quem está sentado, com o óculos no rosto e a mão no teclado.
+
+| No computador | O que faz |
 |---|---|
-| Joystick para a frente | Anda na direção do olhar |
-| Joystick para o lado | Gira 30° por toque |
-| A / B / C / D | Próximo ponto / Painel / Corte / Recentrar |
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
+
+Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique. O botão **Configurar teclas e mouse** troca as teclas.
+
+**Mesa de comandos:** os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla **C**. Pelo olhar, baixar um pouco a cabeça e ficar olhando **Comandos**. O que a pessoa aperta lá é apertado na tela do PC, de verdade.
 
 ### Pontos de observação
 

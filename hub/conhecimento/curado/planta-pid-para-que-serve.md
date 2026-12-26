@@ -1,0 +1,60 @@
+<!-- simuladores: planta-pid -->
+# Para que serve cada parte da Planta piloto de controle PID
+
+Explicação didática da planta piloto com quatro malhas PID (vazão, pressão, nível e temperatura). Os valores são os do guia do simulador; o tamanho dos tanques, a curva da bomba e a potência do aquecedor são valores de exemplo.
+
+## O que é controle PID
+
+Para que serve: manter uma medição (PV) igual ao valor desejado (SP) mexendo numa saída (MV). O **P** reage ao erro de agora, o **I** soma o erro que sobrou até zerar, o **D** freia quando a medição muda depressa. Kc é o ganho, Ti o tempo integral e Td o tempo derivativo.
+
+Como usar: na aba Malhas, passe o controlador para AUTO e mude o SP. Veja a resposta na Tendência.
+
+## FIC-01, a malha de vazão
+
+Para que serve: mantém a vazão medida pelo FIT-01 (0 a 25 L/min) abrindo e fechando a válvula FV-01. É a malha mais rápida: constante de tempo perto de 1,4 s. Sintonia de partida: Kc 0,6 e Ti 1,5 s. Em malha de vazão quase nunca se usa a ação derivativa, porque o sinal tem ruído.
+
+## PIC-01, a malha de pressão
+
+Para que serve: mantém a pressão do recalque (PT-01, Smar LD301, 0 a 4 bar) mudando a velocidade da bomba pelo inversor CFW500. Na estratégia 3, a válvula vira o consumo e a pressão fica constante. Sintonia de partida: Kc 0,8 e Ti 0,6 s.
+
+## LIC-01, a malha de nível
+
+Para que serve: mantém o nível do tanque de acrílico TQ-02 (0 a 80 cm). Pode ler o ultrassom LT-01 (VEGASON 61) ou o hidrostático LT-02 (Smar LD301). É lenta: use Tempo × 10. Sintonia de partida: Kc 6 e Ti 120 s.
+
+## Controle em cascata
+
+Para que serve: o LIC-01 (mestre) não mexe na válvula; ele pede uma vazão ao FIC-01 (escravo), e o escravo cuida da válvula. Se a bomba mudar de velocidade, o escravo corrige a vazão antes de o nível sentir. Estratégias 5 e 6. Regra: sintonize primeiro o escravo, depois o mestre.
+
+## TIC-01, a malha de temperatura
+
+Para que serve: mantém a temperatura na saída do aquecedor (TT-01, PT100 TR66 com transmissor Smar TT301, 0 a 100 °C) pela potência do aquecedor de 12 kW. Tem **tempo morto**: a água leva um tempo para ir do aquecedor ao sensor, e esse tempo cresce quando a vazão cai. Sintonia de partida: Kc 3, Ti 30 s e Td 4 s.
+
+## Válvula de controle FV-01 e posicionador FY-01
+
+Para que serve: é o elemento final das malhas de vazão e de nível. Globo DN25, igual porcentagem, com posicionador Smar FY301 de 4 a 20 mA. É **ar para abrir**: sem ar de instrumentos, ela fecha.
+
+## Bomba B-01 e inversor SC-01 (CFW500)
+
+Para que serve: a bomba centrífuga faz a água circular; o inversor WEG CFW500 muda a velocidade de 0 a 60 Hz. A pressão cai com o quadrado da velocidade e a vazão com a velocidade (leis de afinidade).
+
+Como ligar: com CLP, o inversor é um adapter EtherNet/IP no IP do simulador (arquivo EDS na aba CLP). Palavra de controle 16#0017 gira; referência 8192 = 60 Hz. Antes, clique em Preparar para a rede na aba Inversor.
+
+## Aquecedor TQ-03 e suas proteções
+
+Para que serve: aquece a água de passagem. Só liga com a chave ligada, com vazão acima de 1,5 L/min (chave de fluxo FSL-01) e com o termostato de segurança TSHH-01 armado. Acima de 85 °C o termostato desarma; rearme depois de esfriar, na aba Processo.
+
+## Ensaio em degrau (curva de reação)
+
+Para que serve: descobrir como o processo responde. Em manual, dá-se um degrau na saída e mede-se o ganho K, a constante de tempo τ e o tempo morto θ. Com eles, as regras de Ziegler-Nichols, CHR, Cohen-Coon e IMC sugerem Kc, Ti e Td. Fica na aba Sintonia.
+
+## Ensaio do relé
+
+Para que serve: sintonizar sem abrir a malha. Em automático, a saída alterna e a medição oscila; da oscilação saem o ganho crítico Ku e o período crítico Pu. Fica na aba Sintonia.
+
+## Como ligar no CLP
+
+Os instrumentos vão por Modbus TCP: o simulador é cliente e o CLP é o servidor, na porta 502. O simulador escreve 14 Holding Registers (FIT_01, PT_01, LT_01, LT_02, TT_01, TT_02, ZT_01, chaves, frequência e corrente) e lê 4 Input Registers (FY_01, TY_01, SY_01, CMD_B01). Criar todos os endereços é opcional. O inversor vai por EtherNet/IP. Com o CLP conectado, o PID é o do programa do CLP: use o exemplo PRG_PID.st.
+
+## Realidade virtual
+
+A planta abre no celular com óculos, pelo QR Code. A mesa de comandos (tecla C no PC) tem três páginas: Malhas, Planta e Inversor CFW500.

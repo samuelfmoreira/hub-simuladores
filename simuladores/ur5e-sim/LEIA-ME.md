@@ -56,7 +56,7 @@ da célula, vendo o mesmo robô da tela, ao vivo.
 
 - **O celular só observa.** Nada do que se faz de óculos comanda o robô, o programa ou a célula.
 - **Sem controle:** olhar para os pés abre um menu; ficar olhando um botão por 1 segundo escolhe (Próximo ponto, Painel, Andar,
-  Recentrar, Etiquetas, Alcance). Com controle Bluetooth também funciona (escolhe-se na janela do QR Code).
+  Recentrar, Etiquetas, Alcance). Também dá para comandar pelo teclado e mouse do PC (escolhe-se na janela do QR Code).
 - **7 pontos de observação por processo** (visão geral, painel do operador, ao lado do robô, entrada e saída da linha, do alto e
   carona na garra).
 - **Alcance:** mostra no ar a esfera de 850 mm que o UR5e alcança.

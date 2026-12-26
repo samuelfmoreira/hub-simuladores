@@ -96,12 +96,12 @@ O botão roxo **Realidade virtual** põe você dentro da célula: o celular, enc
 - Celular com giroscópio (Android com Chrome ou iPhone com Safari).
 - Óculos para celular, do tipo VR Box ou Cardboard.
 - Celular e computador no **mesmo Wi-Fi**.
-- Controle Bluetooth do óculos: opcional. Sem ele, tudo se faz pelo **menu do olhar**.
+- Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 **Como entrar**
 
 1. Na tela do simulador, clique em **Realidade virtual**. Abre uma janela com um QR Code.
-2. Na janela, escolha **como a pessoa vai comandar**: **Pelo olhar** (sem controle) ou **Pelo controle Bluetooth**. A escolha vai dentro do QR Code.
+2. Na janela, escolha **como a pessoa vai comandar**: **Pelo olhar** (sem nada na mão) ou **pelo teclado ou mouse deste PC**. A escolha vai dentro do QR Code.
 3. Aponte a câmera do celular para o QR Code e abra o endereço.
 4. O celular avisa que **a conexão não é particular**. É esperado: o giroscópio do celular só funciona em página segura (https), e o simulador, que roda na sua rede, usa um certificado próprio. Toque em **Avançado** e em **Continuar**. No iPhone: **Mostrar detalhes** e **visitar este site**. Isso é pedido uma vez.
 5. Na tela de preparo do celular, confira as quatro luzes. A escolha do comando aparece marcada e dá para trocar ali mesmo. Toque em **Entrar com o óculos**.
@@ -133,20 +133,23 @@ ${tab(['Botão', 'O que faz'], [
 
 Olhar para baixo, por si só, não escolhe nada: o meio da grade é um vão, e um botão que já esteja na mira quando o menu abre só vale depois que o olhar sai dele e volta.
 
-**Comando pelo controle**
+**Comando pelo teclado ou mouse do computador**
 
-Com "Pelo controle" escolhido, olhar para os pés não abre menu nenhum: tudo vai pelo joystick e pelos botões. Se o controle não der sinal em 25 segundos, aparece um aviso para sair e escolher "Pelo olhar".
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça continua girando a câmera; o computador anda, vira o corpo e clica. Com essa escolha, olhar para os pés não abre o menu.
 
-${tab(['Para', 'Controle do óculos', 'Teclado (prévia no computador)'], [
-  ['Olhar em volta', 'mexa a cabeça', 'arraste com o mouse'],
-  ['Andar para frente e para trás', 'joystick para frente e para trás (anda na direção do olhar, 1,4 m/s)', '↑ ↓ ou W S'],
-  ['Girar o corpo', 'joystick para os lados: um salto de 30° por toque', '← → ou A D'],
-  ['Correr', 'gatilho apertado (3,2 m/s)', 'Shift'],
-  ['Próximo ponto de observação', 'botão A', 'Enter ou Espaço'],
-  ['Painel mostrado ou oculto', 'botão B', 'P'],
-  ['Máscara de solda', 'botão C', 'M'],
-  ['Recentrar (a cena volta para a sua frente)', 'botão D', 'R'],
-])}
+| No computador | O que faz |
+|---|---|
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
+
+Na prévia aberta no próprio computador (sem óculos): arrastar com o mouse olha em volta, P mostra o painel, M abaixa a máscara de solda e R recentra.
+
+**Mesa de comandos:** o pendant dentro do óculos (modo, SERVO ON, START, HOLD, enable, eixos e a demonstração). Tecla **C** no computador, ou baixar um pouco a cabeça e olhar **Comandos**.
 
 No óculos o corpo gira aos saltos, de propósito: girar de forma contínua costuma enjoar.
 
@@ -181,7 +184,6 @@ ${tab(['Item', 'O que mostra'], [
 ${tab(['Sintoma', 'Causa provável', 'O que fazer'], [
   ['O celular não abre o endereço', 'celular em outra rede, Wi-Fi que isola os aparelhos entre si ou firewall do Windows', 'ponha os dois no mesmo Wi-Fi; no computador, rode o INSTALAR.bat e aceite liberar as portas 3310 e 8310; se a janela mostrar mais de um endereço, experimente o outro'],
   ['A cena não acompanha a cabeça', 'a página foi aberta sem https, ou a permissão do giroscópio foi negada (iPhone)', 'abra pelo QR Code; no iPhone, feche a aba, abra de novo e permita o acesso ao movimento'],
-  ['O joystick não anda', 'o controle está num modo que o navegador não entende', 'na tela de preparo, abra Ajustes e mexa o controle: a última linha mostra o que chegou. Troque o modo do controle (veja no manual dele qual é o modo de jogo). Se chegarem letras, marque "Meu controle manda letras"'],
   ['Imagem dupla ou cansaço nos olhos', 'as lentes do óculos e a imagem estão desalinhadas', 'ajuste as lentes do óculos; em Ajustes, mude "Distância entre as lentes" até as duas imagens se juntarem'],
   ['O mundo parece esticar ao virar a cabeça', 'campo de visão diferente do óculos', 'em Ajustes, mude "Campo de visão"'],
   ['Trava ou esquenta', 'celular mais fraco', 'em Ajustes, marque "Imagem leve"'],

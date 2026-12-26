@@ -4,6 +4,8 @@
 //   - o registro dos comandos que chegam do óculos, por cima do 3D;
 //   - o botão que oculta e mostra tudo que fica por cima do 3D (rótulos, registro e faixa do espelho).
 import { ligarVR } from './tela-vr.js';
+import { criarComandoPC } from './vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,14 +30,14 @@ function acompanharOculos() {            // o espelho repete o Raio-X que a pess
   const p = poses.find((x) => x.id === $('#espQual').value) || poses[0];
   window.Cena3D.corte(/· Raio-X/.test(p.ponto || ''));
 }
-const vr = ligarVR({
+const vr = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'tr66PC' }),
   cena: { espelho: (p) => { if (tem3d()) window.Cena3D.espelho(p); } },
   chave: 'tr66.',
   aoEspelhar: (on) => {
     if (on) { const b3d = document.querySelector('#segModo [data-modo="3d"]'); if (b3d && !b3d.classList.contains('on')) b3d.click(); setTimeout(acompanharOculos, 0); }
     else if (tem3d()) window.Cena3D.corte($('#chkCorte').checked);                  // devolve o corte como estava na tela
   },
-});
+}); ligarMesaVR();
 $('#segVista').addEventListener('click', () => vr.sairDoEspelho());                // escolher uma vista da tela tira do espelho
 $('#vrInterage').addEventListener('change', (e) => { fetch('/api/acao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'vr', interage: e.target.checked }) }).catch(() => {}); });
 

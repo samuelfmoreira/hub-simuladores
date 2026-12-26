@@ -22,6 +22,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
   <button class="chip" id="chSessao" title="Sessões independentes: cada aba tem a sua bancada">Sessão</button>
   <button class="botao" id="btExibir" aria-haspopup="true" aria-expanded="false">Exibir</button>
   <button class="botao" id="btnPecas" title="Abre o motor da bancada no ar: vista explodida, corte e as peças girando com a rotação do inversor (ou clique no motor)">Motor por dentro</button>
+  <button class="botao" id="btnCorrente" title="Monitor de corrente: gráfico da corrente de partida, para comparar a partida direta com a partida pelo inversor">Corrente de partida</button>
   <button class="botao" id="btnCampo" title="Tela à parte: campo magnético girante, escorregamento e memorial de cálculo">Campo girante</button>
   <button class="botao" id="btnAjuda">Como usar</button>
 </header>
@@ -202,7 +203,10 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
         <div class="vr-url" id="vrUrl"></div>
         <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
-        <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem controle</label><label><input type="radio" name="vrComando" value="controle"> Pelo controle Bluetooth</label></fieldset>
+        <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem nada na mão</label><label><input type="radio" name="vrComando" value="pc"> Pelo teclado ou mouse deste PC</label></fieldset>
+        <button class="botao destaque" id="vrPC" hidden title="As teclas deste PC passam a andar, virar e clicar no óculos. O mouse continua livre.">Usar só o teclado</button>
+        <button class="botao destaque" id="vrPCm" hidden title="Além das teclas, o mouse anda, vira e clica no óculos. Esc devolve o mouse.">Usar o teclado e o mouse</button>
+        <button class="botao" id="vrPCconf" hidden title="Escolher as teclas e os botões do mouse">Configurar teclas e mouse</button>
         <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
         <button class="botao destaque" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
       </div>
@@ -211,7 +215,8 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
         <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador e escolha ao lado <b>como a pessoa vai comandar</b>. Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
         <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
         <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos.</li>
-        <li><b>Sem controle:</b> pare a mira do olhar sobre um botão, uma chave, o inversor ou o motor: o anel enche e aciona. Olhando para os pés aparece o menu (trocar de ponto, andar, abrir o motor). <b>Com controle:</b> o joystick anda e o botão A aciona o que está na mira.</li>
+        <li><b>Pelo olhar:</b> pare a mira do olhar sobre um botão, uma chave, o inversor ou o motor: o anel enche e aciona. Olhando para os pés aparece o menu (trocar de ponto, andar, abrir o motor). <b>Por este PC:</b> clique em <b>Usar só o teclado</b> ou <b>Usar o teclado e o mouse</b>. A cabeça gira a câmera. No teclado, ↑ e ↓ andam, ← e → viram o corpo, V vira de costas, Espaço aciona o que está na mira e Enter troca de ponto.</li>
+        <li><b>Mesa de comandos:</b> as teclas do inversor e os ajustes da bancada dentro do óculos. Pelo PC, tecla <b>C</b>. Pelo olhar, baixar um pouco a cabeça e olhar <b>Comandos</b>.</li>
       </ol>
     </div>
     <p class="vr-erro" id="vrErro" hidden></p>
@@ -224,7 +229,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <script type="module">
   import * as THREE from './vendor/three/three.module.min.js';
   window.THREE = THREE;
-  for (const s of ['core/params.js', 'core/hmi.js', 'core/cfw500.js', 'core/bancada.js', 'core/missoes.js', 'js/lcd.js', 'js/cena.js', 'js/campo.js', 'js/motorcad.js', 'js/pecas.js', 'js/exibir.js', 'js/vr-eco.js', 'js/tela-vr.js', 'js/app.js']) {
+  for (const s of ['core/params.js', 'core/hmi.js', 'core/cfw500.js', 'core/bancada.js', 'core/missoes.js', 'js/lcd.js', 'js/cena.js', 'js/campo.js', 'js/motorcad.js', 'js/pecas.js', 'js/exibir.js', 'js/corrente.js', 'js/vr-eco.js', 'js/tela-vr.js', 'js/vr-mesa.js', 'js/app.js']) {
     await new Promise((ok, erro) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = erro; document.body.appendChild(e); });
   }
 </script>

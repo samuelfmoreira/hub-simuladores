@@ -362,12 +362,12 @@ A mesma ligação, de frente. Dá para arrastar de um borne até o outro. O mult
 Com o celular num óculos tipo VR Box, o aluno fica **dentro do galpão**, ao lado do skid, vendo tudo ao vivo.
 Neste simulador o óculos também **mexe**: pelo olhar, usa a chave magnética dos instrumentos Smar e os três comandos do painel local.
 
-**O que precisa:** celular com giroscópio, óculos tipo VR Box (ou Cardboard) e o celular no **mesmo Wi-Fi** do PC. Controle Bluetooth é opcional.
+**O que precisa:** celular com giroscópio, óculos tipo VR Box (ou Cardboard) e o celular no **mesmo Wi-Fi** do PC. Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador.
 
 ### Como entrar
 
 1. Na tela do simulador, clique em **Realidade virtual**. Abre uma janela com um QR Code.
-2. Escolha **como a pessoa vai comandar**: pelo olhar (sem controle) ou pelo controle Bluetooth.
+2. Escolha **como a pessoa vai comandar**: pelo olhar (sem nada na mão) ou pelo teclado ou mouse deste PC.
 3. Em **O que o óculos pode fazer**, deixe marcado para o aluno usar a chave magnética e o painel. Desmarcado, o óculos só observa.
 4. Aponte a câmera do celular para o QR Code e abra o endereço.
 5. O celular avisa que **a conexão não é particular**. É esperado (o certificado é do próprio simulador). Android: **Avançado** e **Continuar**. iPhone: **Mostrar detalhes** e **visitar este site**. No iPhone, permita **Movimento e orientação**.
@@ -379,7 +379,7 @@ Neste simulador o óculos também **mexe**: pelo olhar, usa a chave magnética d
 
 ![Os dois olhos](guia/20-vr-dois-olhos.jpg)
 
-### Menu do olhar (sem controle)
+### Menu do olhar (sem nada na mão)
 
 Olhe para os seus pés: aparece o menu. Ficar olhando um botão por 1 segundo escolhe.
 
@@ -394,17 +394,23 @@ Olhe para os seus pés: aparece o menu. Ficar olhando um botão por 1 segundo es
 
 ![Menu do olhar](guia/21-vr-menu.jpg)
 
-### Pelo controle Bluetooth
+### Pelo teclado e mouse do computador
 
-| Comando | O que faz |
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica. Serve para quem está sentado, com o óculos no rosto e a mão no teclado.
+
+| No computador | O que faz |
 |---|---|
-| Joystick | anda na direção do olhar; para os lados, gira aos saltos de 30° |
-| Botão A | próximo ponto |
-| Botão B | painel de informações |
-| Botão C | aciona na hora o que está na mira (botão do painel ou do instrumento) |
-| Botão D | recentrar |
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
 
-A letra de cada botão depende do controle. Em **Ajustes** há um diagnóstico que mostra o que o controle manda.
+Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique. O botão **Configurar teclas e mouse** troca as teclas.
+
+**Mesa de comandos:** os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla **C**. Pelo olhar, baixar um pouco a cabeça e ficar olhando **Comandos**. O que a pessoa aperta lá é apertado na tela do PC, de verdade.
 
 ### Mexer nos instrumentos pelo olhar
 

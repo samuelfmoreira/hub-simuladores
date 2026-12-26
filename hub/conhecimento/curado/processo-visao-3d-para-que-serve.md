@@ -46,6 +46,6 @@ O cartão "Mapa de endereços" da tela troca os endereços. Sem CLP conectado, a
 ## Realidade virtual no celular
 
 **Para que serve:** entrar no galpão e ver a linha trabalhando ao vivo, em tamanho real, com o celular num óculos tipo VR Box. O celular só observa: não comanda a máquina nem o CLP.
-**Como ligar:** aperte LIGA, clique em "Realidade virtual" na barra de vistas, escolha o comando (pelo olhar ou pelo controle Bluetooth) e aponte a câmera do celular para o QR Code. O celular precisa estar no mesmo Wi-Fi do PC. O endereço é https na porta 8000; o aviso de "conexão não é particular" é esperado.
+**Como ligar:** aperte LIGA, clique em "Realidade virtual" na barra de vistas, escolha o comando (pelo olhar ou pelo teclado ou mouse deste PC) e aponte a câmera do celular para o QR Code. O celular precisa estar no mesmo Wi-Fi do PC. O endereço é https na porta 8000; o aviso de "conexão não é particular" é esperado.
 **O que dá para fazer:** olhar para os pés abre o menu (Próximo ponto, Painel, Andar, Recentrar, Etiquetas e Câmera). São oito pontos de observação; no último, "Carona numa peça", o aluno vai pela esteira atrás de uma flange e passa por baixo da câmera. O botão **Câmera** mostra o campo do Sistema de Visão: a pirâmide do que a câmera enxerga e um telão com a imagem, verde na peça aprovada e vermelha na reprovada.
 **Espelho:** com alguém de óculos, o botão "Ver o que o óculos vê" mostra na tela do PC o que a pessoa está vendo.

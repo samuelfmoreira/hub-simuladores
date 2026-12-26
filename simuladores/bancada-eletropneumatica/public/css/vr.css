@@ -25,3 +25,4 @@ details output { float: right; color: #9fd0ff; font-variant-numeric: tabular-num
 #barraVR { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 10px; z-index: 5; } #barraVR[hidden], #avisoDeitar[hidden], #preparo[hidden] { display: none; }
 #barraVR button { background: rgba(20, 26, 32, .92); min-height: 44px; }
 #avisoDeitar { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: #0c0f12; font-size: 22px; font-weight: 700; }
+kbd { display: inline-block; font: 600 13px system-ui; padding: 1px 7px; margin: 0 1px; border: 1px solid #5b6b7c; border-bottom-width: 3px; border-radius: 5px; background: #20303f; }

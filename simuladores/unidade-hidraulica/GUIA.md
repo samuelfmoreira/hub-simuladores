@@ -279,14 +279,14 @@ O botão **Realidade virtual** da tela leva a unidade para dentro de um óculos 
 
 - um celular com giroscópio, no **mesmo Wi-Fi** do PC;
 - um óculos tipo VR Box ou Cardboard;
-- controle Bluetooth: opcional. Sem ele, tudo se faz pelo olhar;
+- Não precisa de controle: comanda-se pelo olhar ou pelo teclado e mouse do computador;
 - o simulador iniciado pelo **HUB** (ou pelo `INICIAR_COM_MODBUS.bat`). Aberto só como arquivo, o botão não aparece;
 - a **tela do simulador aberta no PC** o tempo todo: é ela que simula, o óculos só mostra.
 
 ### Como entrar
 
 1. Na tela do PC, clique em **Realidade virtual**. Abre uma janela com um QR Code.
-2. Escolha como a pessoa vai comandar: **Pelo olhar** (padrão) ou **Pelo controle Bluetooth**.
+2. Escolha como a pessoa vai comandar: **Pelo olhar** (padrão) ou **pelo teclado ou mouse deste PC**.
 3. Aponte a câmera do celular para o QR Code e abra o endereço.
 4. O celular avisa que **a conexão não é particular**. É esperado: o simulador roda na sua rede, com certificado próprio. No Android, toque em **Avançado** e em **Continuar**. No iPhone, **Mostrar detalhes** e **visitar este site**. O aviso aparece uma vez por PC.
 5. Toque em **Entrar com o óculos**. No iPhone, permita **Movimento e orientação**.
@@ -298,7 +298,7 @@ O botão **Realidade virtual** da tela leva a unidade para dentro de um óculos 
 
 A porta usada pelo celular é a da tela mais 5000: **8430**.
 
-### Menu do olhar (sem controle)
+### Menu do olhar (sem nada na mão)
 
 Olhe para os seus pés: aparece um menu. Fique olhando um botão por 1 segundo e ele é escolhido. Levante a cabeça e o menu some.
 
@@ -313,19 +313,23 @@ Olhe para os seus pés: aparece um menu. Fique olhando um botão por 1 segundo e
 | Etiquetas | mostra ou oculta as etiquetas presas à bomba, ao cilindro, ao painel e ao tanque |
 | Raio-X | carcaças transparentes, óleo colorido pela pressão e a válvula direcional em corte |
 
-### Pelo controle Bluetooth
+### Pelo teclado e mouse do computador
 
-| No controle | O que faz |
+Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de quem está de óculos continua girando a câmera; o computador só anda, vira o corpo e clica. Serve para quem está sentado, com o óculos no rosto e a mão no teclado.
+
+| No computador | O que faz |
 |---|---|
-| Joystick para frente e para trás | anda na direção do olhar |
-| Joystick para os lados | gira o corpo 30° por toque |
-| Gatilho | corre |
-| Botão A | próximo ponto |
-| Botão B | painel de informações |
-| Botão C | aciona o que está na mira (na porta do painel) |
-| Botão D | Raio-X |
+| ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
+| ← e → | vira o corpo 30° por toque (segurando, repete) |
+| V | meia-volta, sem precisar virar a cadeira |
+| Espaço | clica no que está na mira |
+| Enter | próximo ponto |
+| C | abre e fecha a mesa de comandos |
+| Mouse (opcional) | botão direito anda, esquerdo volta, mexer para o lado vira 30°, apertar a rodinha clica |
 
-As letras mudam de um controle para outro. A tela de preparo mostra o que o seu controle manda quando você aperta um botão. Se ele manda letras, marque **Meu controle manda letras** em Ajustes.
+Enquanto a cabeça está virando, o mouse não vira o corpo: o rosto manda. Comandando pelo computador, olhar não aciona nada: só o clique. O botão **Configurar teclas e mouse** troca as teclas.
+
+**Mesa de comandos:** os botões do equipamento dentro do óculos, em qualquer ponto. Pelo computador, tecla **C**. Pelo olhar, baixar um pouco a cabeça e ficar olhando **Comandos**. O que a pessoa aperta lá é apertado na tela do PC, de verdade.
 
 ### Acionar a unidade pelo olhar
 
@@ -394,7 +398,7 @@ Com alguém de óculos, aparece na barra da tela o botão **Ver o que o óculos 
 - A oficina em volta (bancada, armário, tambor, quadro, avisos) é cenário: não faz parte da unidade.
 - O óculos recebe o estado da tela do PC 20 vezes por segundo; a haste e o carretel são alisados entre uma amostra e outra.
 - Os tempos do olhar (1 s no menu, 0,9 s para acionar, 0,5 s para soltar a emergência) saíram de teste automático, não de gente usando.
-- Não há mãos nem corpo: aciona-se pelo olhar ou pelo controle.
+- Não há mãos nem corpo: aciona-se pelo olhar ou pelo teclado ou mouse deste PC.
 - Se o celular cair no meio de um AVANÇA, a tela do PC solta o botão sozinha em 0,6 s.
 
 ## 9. Proteções que o simulador respeita
