@@ -3,6 +3,7 @@ import { criarCena } from './cena.js';
 import { criarSinotico } from './sinotico.js';
 import { ligarVR } from './tela-vr.js';
 import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { criarAbaInstrumentos } from './instrumentos-ui.js';   // aba Instrumentos: a configuração de cada equipamento real
 import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -25,8 +26,10 @@ function aoClicar3d(d) {
   const pop = $('#pop');
   if (d.tipo === 'aviso') return aviso(d.txt);
   if (d.tipo !== 'peca' || !d.tag) { pop.hidden = true; return; }
+  if (d.porta) cmd({ t: 'porta' }, true);
   const t = d.id && TX[d.id] ? TX[d.id] : null, o = t && R ? R.tx[d.id] : null;
-  pop.innerHTML = `<h4>${d.tag} · ${d.nome}</h4><p>${d.txt}</p>${o ? `<dl class="par"><dt>Leitura</dt><dd>${br(o.pv, t.casas)} ${t.un}</dd><dt>Sinal</dt><dd>${br(o.mA, 2)} mA</dd><dt>Faixa calibrada</dt><dd>${br(o.lo, 1)} a ${br(o.hi, 1)} ${t.un}</dd></dl>` : ''}`;
+  pop.innerHTML = `<h4>${d.tag} · ${d.nome}</h4><p>${d.txt}</p>${o ? `<dl class="par"><dt>Leitura</dt><dd>${br(o.pv, t.casas)} ${t.un}</dd><dt>Sinal</dt><dd>${br(o.mA, 2)} mA</dd><dt>Escala na sala de controle</dt><dd>${br(o.lo, 1)} a ${br(o.hi, 1)} ${t.un}</dd></dl>` : ''}${d.inst ? `<div class="linha"><button class="pri" id="popInst">Configurar este instrumento</button></div>` : ''}`;
+  if (d.inst) $('#popInst').onclick = () => { pop.hidden = true; abrirInst(d.inst); };
   pop.hidden = false; pop.style.left = Math.min(innerWidth - 350, d.x + 14) + 'px'; pop.style.top = Math.min(innerHeight - 220, d.y + 10) + 'px';
 }
 
@@ -87,24 +90,18 @@ function pintarMalhas() {
 // ================================================================ coluna da direita: instrumentos em 4 a 20 mA e chaves
 const txEl = {};
 { const s = $('#instrumentos'); s.append(h('<div class="cartao" style="padding:6px 8px"><h3 style="margin:0">Instrumentos · 4 a 20 mA</h3></div>'));
-  for (const [k, T] of Object.entries(TX)) { const c = h(`<div class="cartao tx" title="${T.tipo}. Clique para ajustar a faixa e o amortecimento"><div class="tx-topo"><b>${T.tag}</b><span>${T.nome}</span></div><div class="tx-val"><b>—</b><i>${T.un}</i><em>—</em></div><div class="barra"><i></i></div></div>`); s.append(c); txEl[k] = { c, v: $('.tx-val b', c), ma: $('em', c), b: $('.barra i', c) }; c.onclick = (e) => abrirTx(k, e); }
+  for (const [k, T] of Object.entries(TX)) { const c = h(`<div class="cartao tx" title="${T.tipo}. Clique para abrir a configuração do instrumento"><div class="tx-topo"><b>${T.tag}</b><span>${T.nome}</span></div><div class="tx-val"><b>—</b><i>${T.un}</i><em>—</em></div><div class="barra"><i></i></div></div>`); s.append(c); txEl[k] = { c, v: $('.tx-val b', c), ma: $('em', c), b: $('.barra i', c) }; c.onclick = () => abrirInst(k === 'ZT' ? 'FY' : k); }
   s.append(h(`<div class="cartao" id="chaves"><h3>Chaves e intertravamentos</h3>
-    <div><span class="lamp" data-l="lsh"></span>LSH-01 nível alto (70 cm)</div><div><span class="lamp" data-l="lsl"></span>LSL-01 nível baixo (8 cm)</div><div><span class="lamp" data-l="fsl"></span>FSL-01 vazão baixa no aquecedor</div>
-    <div><span class="lamp" data-l="termico"></span>TSHH-01 termostato (85 °C)</div><div><span class="lamp" data-l="k2"></span>K2 contator do aquecedor</div><div><span class="lamp" data-l="vent"></span>Ventilador do resfriador</div></div>`));
+    <div data-i="LSH" class="clic"><span class="lamp" data-l="lsh"></span>LSH-01 nível alto (70 cm)</div><div data-i="LSL" class="clic"><span class="lamp" data-l="lsl"></span>LSL-01 nível baixo (8 cm)</div><div data-i="FSL" class="clic"><span class="lamp" data-l="fsl"></span>FSL-01 sem vazão no aquecedor</div>
+    <div data-i="TSHH" class="clic"><span class="lamp" data-l="termico"></span>TSHH-01 termostato atuado</div><div data-i="TY" class="clic"><span class="lamp" data-l="ty"></span>TY-01 entregando potência</div><div><span class="lamp" data-l="k2"></span>K2 contator do aquecedor</div><div><span class="lamp" data-l="vent"></span>Ventilador do resfriador</div></div>`));
 }
-function abrirTx(k, e) {
-  const T = TX[k], o = R.tx[k], pop = $('#pop');
-  pop.innerHTML = `<h4>${T.tag} · ${T.tipo}</h4><p>${T.nome}. O controlador (ou o CLP) enxerga o que os 4 a 20 mA representam nesta faixa.</p>
-    <div class="linha"><label>LRV (4 mA)</label><input id="txLo" style="width:74px" value="${br(o.lo, 2)}"><label>URV (20 mA)</label><input id="txHi" style="width:74px" value="${br(o.hi, 2)}"><span class="nota">${T.un}</span></div>
-    <div class="linha"><label>Amortecimento</label><input id="txAm" style="width:74px" value="${br(o.amort, 2)}"><span class="nota">s</span><button id="txOk" class="pri" style="margin-left:auto">Aplicar</button><button id="txOr">Original</button></div>`;
-  pop.hidden = false; pop.style.left = Math.max(8, Math.min(innerWidth - 350, e.clientX - 340)) + 'px'; pop.style.top = Math.min(innerHeight - 200, e.clientY) + 'px';
-  for (const i of $$('input', pop)) i.addEventListener('keydown', (ev) => ev.stopPropagation());
-  $('#txOk').onclick = async () => { const r = await cmd({ t: 'tx', id: k, lo: num($('#txLo').value), hi: num($('#txHi').value), amort: num($('#txAm').value) }); if (r.ok) pop.hidden = true; };
-  $('#txOr').onclick = async () => { await cmd({ t: 'tx', id: k, lo: T.lo, hi: T.hi, amort: T.amort }); pop.hidden = true; };
-}
+const irParaAba = (a) => { const b = $(`.abas button[data-aba=${a}]`); if (b) b.click(); document.body.classList.remove('sem-paineis'); };
+const abaInst = criarAbaInstrumentos({ sec: $('#aba-inst'), cmd, aviso, br, num, h, estado: () => R, irParaAba, guarda });
+function abrirInst(k) { irParaAba('inst'); abaInst.escolher(k); }
+for (const d of $$('#chaves [data-i]')) d.onclick = () => abrirInst(d.dataset.i);
 function pintarInstrumentos() {
   for (const [k, T] of Object.entries(TX)) { const o = R.tx[k], e = txEl[k]; e.v.textContent = br(o.pv, T.casas > 1 ? 2 : 1); e.ma.textContent = br(o.mA, 2) + ' mA'; e.b.style.width = Math.max(0, Math.min(100, (o.mA - 4) / 16 * 100)) + '%'; e.c.classList.toggle('falha', o.mA > 20.6 || o.mA < 3.7); }
-  for (const l of $$('#chaves .lamp')) { const k = l.dataset.l, on = !!R[k]; l.className = 'lamp ' + (on ? (k === 'termico' ? 'al' : k === 'k2' || k === 'vent' ? 'on' : 'am') : ''); }
+  for (const l of $$('#chaves .lamp')) { const k = l.dataset.l, on = k === 'ty' ? R.pot > 0.05 : !!R[k]; l.className = 'lamp ' + (on ? (k === 'termico' ? 'al' : k === 'k2' || k === 'vent' || k === 'ty' ? 'on' : 'am') : ''); }
 }
 
 // ================================================================ aba Processo: o que o operador mexe à mão
@@ -184,17 +181,18 @@ function desenharCurva(e) {
 { const s = $('#aba-inv');
   s.append(h(`<div class="cartao"><h3>WEG CFW500 · SC-01</h3><div class="hmi"><div class="hmi-lcd" id="hmiLcd"><div class="hmi-st"><span data-s="loc">LOC</span><span data-s="rem">REM</span><span data-s="conf">CONF</span><span data-s="sub">SUB</span><span data-s="run">RUN</span><span data-s="giro" style="margin-left:auto">↻</span></div><div class="hmi-pr" id="hmiPr"></div><div class="hmi-se"><span id="hmiMenu"></span><span id="hmiSe"></span></div><div class="hmi-barra"><i id="hmiBarra"></i></div></div>
     <div class="hmi-teclas"><button data-k="back">BACK<br>ESC</button><button data-k="up">▲</button><button data-k="down">▼</button><button data-k="enter">MENU<br>ENTER</button><button data-k="giro">↻<br>sentido</button><button data-k="locrem">LOC<br>REM</button><button data-k="jog" style="grid-column:span 2">JOG</button><button data-k="start" class="i">I · gira</button><button data-k="stop" class="o">O · para</button></div></div></div>`));
-  s.append(h(`<div class="cartao"><h3>Leituras</h3><dl class="par" id="invLeit"></dl><div class="linha"><button id="invPrep" title="Deixa o inversor obedecendo à rede: P0220=1, P0222=11, P0226=9, P0227=4, P0228=5 e rampas de 1,0 s">Preparar para a rede</button><button id="invReset">Reset de falha</button><button id="invEnergia">Energia</button></div>
+  s.append(h(`<div class="cartao"><h3>Leituras</h3><dl class="par" id="invLeit"></dl><div class="linha"><button id="invPrep" title="Deixa o inversor obedecendo à rede: P0220=1, P0222=11, P0226=9, P0227=4, P0228=5 e rampas de 1,0 s">Preparar para a rede</button><button id="invReset">Reset de falha</button><button id="invEnergia">Energia</button><button id="invPorta" title="Abre a porta do painel no 3D para ver o inversor montado na placa">Abrir o painel</button></div>
     <div class="linha"><label>Parâmetro P</label><input id="invPn" style="width:62px" placeholder="0100"><label>=</label><input id="invPv" style="width:70px"><button id="invPok">Gravar</button><span class="nota" id="invPat"></span></div>
     <p class="nota">Para estudar controle pelo inversor, as rampas contam: P0100 (aceleração) e P0101 (desaceleração) entram na dinâmica da malha. Experimente 1,0 s e depois 10,0 s.</p></div>`));
   s.append(h('<div class="cartao"><h3>EtherNet/IP</h3><dl class="par" id="eipLeit"></dl><p class="nota">O CLP é o scanner; o inversor é o adapter. Palavras de saída do CLP: controle (P0684) e referência de velocidade (P0685, 8192 = 60 Hz). Palavras de entrada: estado (P0680) e velocidade (P0681). Arquivo EDS na aba CLP.</p></div>'));
   for (const b of $$('.hmi-teclas button')) { const k = b.dataset.k, solta = () => { if (b.dataset.ap) { delete b.dataset.ap; cmd({ t: 'tecla', k, v: false }); } }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.dataset.ap = '1'; cmd({ t: 'tecla', k, v: true }); }); b.addEventListener('pointerup', solta); b.addEventListener('pointerleave', solta); b.addEventListener('pointercancel', solta); }
-  $('#invPrep').onclick = () => cmd({ t: 'inv', acao: 'preparar' }).then((r) => r.ok && aviso('Inversor preparado para a rede.', 'ok')); $('#invReset').onclick = () => cmd({ t: 'inv', acao: 'reset' }); $('#invEnergia').onclick = () => cmd({ t: 'inv', acao: 'energia' });
+  $('#invPrep').onclick = () => cmd({ t: 'inv', acao: 'preparar' }).then((r) => r.ok && aviso('Inversor preparado para a rede.', 'ok')); $('#invReset').onclick = () => cmd({ t: 'inv', acao: 'reset' }); $('#invEnergia').onclick = () => cmd({ t: 'inv', acao: 'energia' }); $('#invPorta').onclick = () => { cmd({ t: 'porta' }, true); cena.vista('painel'); };
   for (const i of [$('#invPn'), $('#invPv')]) i.addEventListener('keydown', (e) => e.stopPropagation());
   $('#invPn').addEventListener('change', async () => { const n = Number($('#invPn').value), ps = await (await fetch('api/params')).json(), p = ps.find((x) => x.n === n); $('#invPat').textContent = p ? `atual ${p.v} · fábrica ${p.def} (${p.min} a ${p.max})` : 'não existe'; });
   $('#invPok').onclick = async () => { const r = await cmd({ t: 'param', n: Number($('#invPn').value), v: num($('#invPv').value) }); if (r.ok) { aviso('Parâmetro gravado.', 'ok'); $('#invPn').dispatchEvent(new Event('change')); } };
 }
 function pintarInversor() {
+  $('#invPorta').textContent = R.porta ? 'Fechar o painel' : 'Abrir o painel';
   const d = R.inv.hmi || {}, lcd = $('#hmiLcd'); lcd.classList.toggle('off', !d.ligado);
   for (const s of $$('.hmi-st span')) s.classList.toggle('on', s.dataset.s === 'giro' ? !!d.giroAtivo : !!d[s.dataset.s]);
   $('#hmiPr').textContent = d.boot ? '8888' : (d.principal ?? ''); $('#hmiPr').classList.toggle('pisca', !!d.piscar); $('#hmiMenu').textContent = d.menu || ''; $('#hmiSe').textContent = `${d.secundario ?? ''} ${d.unidade || ''}`; $('#hmiBarra').style.width = Math.max(0, Math.min(100, d.barra || 0)) + '%';
@@ -302,7 +300,7 @@ window.addEventListener('keydown', (e) => {
 
 // ================================================================ realidade virtual (janela do QR Code, espelho, teclado e mouse do PC, mesa de comandos)
 const vr = ligarVR({ comandoPC: criarComandoPC({ onde: $('#espBarra').parentElement, chave: 'pidPC' }), cena, chave: 'pid', aoEspelhar: (on) => { document.body.classList.toggle('espelhando', on); $('#pop').hidden = true; margens(); } });
-ligarMesaVR({ estado: () => R, cmd, LACOS, TX });
+ligarMesaVR({ estado: () => R, cmd, LACOS, TX, inst: abaInst });
 
 // ================================================================ estado ao vivo
 const es = new EventSource('api/eventos');
@@ -313,7 +311,7 @@ function pintar(agora) {
   requestAnimationFrame(pintar); if (!R || agora - tPinta < 100) return; tPinta = agora;
   poe($('#sTempo'), String(R.tempo));
   const aba = $('.abas button.on').dataset.aba, vis = !document.body.classList.contains('sem-paineis');
-  if (vis) { if (aba === 'malhas') pintarMalhas(); else if (aba === 'sint') pintarSintonia(); else if (aba === 'proc') pintarProcesso(); else if (aba === 'inv') pintarInversor(); else if (aba === 'aula') pintarAula(); else if (aba === 'clp') pintarClp(); pintarInstrumentos(); }
+  if (vis) { if (aba === 'malhas') pintarMalhas(); else if (aba === 'sint') pintarSintonia(); else if (aba === 'proc') pintarProcesso(); else if (aba === 'inv') pintarInversor(); else if (aba === 'inst') abaInst.pintar(); else if (aba === 'aula') pintarAula(); else if (aba === 'clp') pintarClp(); pintarInstrumentos(); }
   if (aba === 'clp' && vis) { for (const m of INFO.escrita) { const td = $(`[data-e=${m.nome}]`); if (td) td.textContent = valorMapa(m); } const lv = { FY_01: R.at.FV.u, TY_01: R.at.TY.u }; for (const m of INFO.leitura) { const td = $(`[data-l=${m.nome}]`); if (td) td.textContent = R.comando === 'clp' && lv[m.nome] != null ? Math.round(lv[m.nome] * m.escala) : '—'; } }
   desenharTendencia(); if (!$('#sin').hidden) sin.atualizar(R);
 }

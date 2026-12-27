@@ -19,7 +19,7 @@ Para que serve: mantém a pressão do recalque (PT-01, Smar LD301, 0 a 4 bar) mu
 
 ## LIC-01, a malha de nível
 
-Para que serve: mantém o nível do tanque de acrílico TQ-02 (0 a 80 cm). Pode ler o ultrassom LT-01 (VEGASON 61) ou o hidrostático LT-02 (Smar LD301). É lenta: use Tempo × 10. Sintonia de partida: Kc 6 e Ti 120 s.
+Para que serve: mantém o nível do vaso de inox TQ-02 (com visor de nível de vidro) (0 a 80 cm). Pode ler o ultrassom LT-01 (VEGASON 61) ou o hidrostático LT-02 (Smar LD301). É lenta: use Tempo × 10. Sintonia de partida: Kc 6 e Ti 120 s.
 
 ## Controle em cascata
 
@@ -27,7 +27,7 @@ Para que serve: o LIC-01 (mestre) não mexe na válvula; ele pede uma vazão ao 
 
 ## TIC-01, a malha de temperatura
 
-Para que serve: mantém a temperatura na saída do aquecedor (TT-01, PT100 TR66 com transmissor Smar TT301, 0 a 100 °C) pela potência do aquecedor de 12 kW. Tem **tempo morto**: a água leva um tempo para ir do aquecedor ao sensor, e esse tempo cresce quando a vazão cai. Sintonia de partida: Kc 3, Ti 30 s e Td 4 s.
+Para que serve: mantém a temperatura na saída do aquecedor (TT-01, Pt100 Omnigrad S TR66 com transmissor de cabeçote iTEMP TMT182, 0 a 100 °C) pela potência do aquecedor de 12 kW. Tem **tempo morto**: a água leva um tempo para ir do aquecedor ao sensor, e esse tempo cresce quando a vazão cai. Sintonia de partida: Kc 3, Ti 30 s e Td 4 s.
 
 ## Válvula de controle FV-01 e posicionador FY-01
 
@@ -58,3 +58,37 @@ Os instrumentos vão por Modbus TCP: o simulador é cliente e o CLP é o servido
 ## Realidade virtual
 
 A planta abre no celular com óculos, pelo QR Code. A mesa de comandos (tecla C no PC) tem três páginas: Malhas, Planta e Inversor CFW500.
+
+
+## Comissionamento dos instrumentos (aba Instrum.)
+
+Para que serve: cada instrumento da planta é um equipamento de verdade, com a configuração dele. O controlador e o CLP só recebem os 4 a 20 mA e convertem com a escala de projeto. Instrumento com a faixa errada dá medição errada na sala de controle.
+
+Como usar: na aba Instrum., clique em Comissionar do zero e confirme. Todos voltam ao estado de fábrica. Escolha um instrumento, veja a lista "O que falta neste instrumento" e ajuste. As missões 9 a 15 conferem. "Deixar tudo pronto" aplica o ajuste de projeto em todos.
+
+## Ajuste de projeto de cada instrumento da planta PID
+
+- PT-01 (Smar LD301): 0 a 4,000 bar, função LINEAR. De fábrica vem com 0 a 25 bar e a sala de controle lê 0,24 bar com 1,5 bar na linha.
+- LT-01 (VEGASON 61): Calibrar mín. 0 % = 1,100 m e Calibração Máx. 100 % = 0,300 m, pelo módulo de ajuste de quatro teclas (ESC, +, ->, OK).
+- LT-02 (Smar LD301 de nível): 0 a 800 mmH2O. Cada centímetro de água vale 10 mmH2O.
+- TT-01 (TR66 com TMT182): Pt100, ligação igual à do inserto (3 fios), 0 a 100 °C, saída 4-20 mA. O código 281 libera a configuração.
+- TT-02 (Smar TT301): 0 a 100 °C, Pt100 a 3 fios.
+- FY-01 (Smar FY301): auto setup, caracterização Lin, ar para abrir, modo Auto.
+- FIT-01 (Proline Promag 10 DN25): Upper range value output 25 dm³/min e On value low flow cutoff 0,3 dm³/min. De fábrica vem com 75 dm³/min e a sala de controle lê um terço da vazão.
+- LSH-01 (VEGASWING 61 de nível alto): chave de modo em A. LSL-01 (nível baixo): chave de modo em B.
+- FSL-01 (ifm SI5000): ajuste de vazão alta com a vazão de trabalho e ponto de comutação no LED 2.
+- TSHH-01 (Danfoss KP 81): escala em 85 °C. Rearme manual.
+- TY-01 (Eurotherm EPack): entrada analógica 4-20 mA e disparo em burst.
+- SC-01 (CFW500): P0220 = 1, P0222 = 11, P0226 = 9, P0227 = 4 e P0228 = 5.
+
+## Por que o aquecedor da planta PID não liga
+
+Para que serve a pergunta: o contator K2 só fecha com quatro coisas em série: a chave do aquecedor ligada, o relé da chave de nível baixo LSL-01 energizado, o contato do monitor de fluxo FSL-01 fechado e o termostato TSHH-01 armado.
+
+Como resolver: na coluna da direita, veja as lâmpadas. LSL-01 acesa com água no tanque: o VEGASWING está no modo A; passe para B. FSL-01 acesa com água passando: faça o ajuste de vazão alta do SI5000 e baixe o ponto de comutação para o LED 2. TSHH-01 acesa: espere esfriar e aperte o rearme. K2 fechado e potência zero: o EPack está com a entrada em tensão; passe para 4-20 mA.
+
+## Chave magnética dos transmissores Smar
+
+Para que serve: fazer o ajuste local sem abrir o transmissor. Há dois furos em cima: Z e S.
+
+Como usar: clique em Z para pôr a chave; as opções passam no visor. Tire a chave na opção desejada e use S para entrar ou mudar o valor. Com o jumper em "simples", Z por 2 s faz o zero e S por 2 s faz o span com a pressão aplicada no momento.

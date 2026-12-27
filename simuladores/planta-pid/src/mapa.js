@@ -3,6 +3,8 @@
 // Uma variável por sinal. Criar todos os endereços no CLP é opcional: o que faltar fica em 0 e a conexão continua.
 //  ESCRITA: o simulador escreve Holding Registers (FC16)  → no CODESYS aparecem como entradas (%IW)
 //  LEITURA: o simulador lê Input Registers (FC04)         → no CODESYS são as saídas (%QW)
+// Endereços 0 a 6: a medição já convertida com a escala de projeto (0 a 25 L/min, 0 a 4 bar, 0 a 80 cm, 0 a 100 °C). Endereços 14 a 19: a corrente crua de cada
+// malha, para quem quiser fazer a escala no programa do CLP. As duas saem dos mesmos 4 a 20 mA: instrumento mal configurado erra nas duas.
 // O inversor CFW500 NÃO passa por aqui: ele fala EtherNet/IP direto com o CLP (arquivo EDS em eds/).
 const ESCRITA = [
   { end: 0, nome: 'FIT_01', desc: 'Vazão de recalque', escala: 100, un: 'L/min', de: (r, n) => n.lido('FIT') },
@@ -19,6 +21,12 @@ const ESCRITA = [
   { end: 11, nome: 'K2_AQUEC', desc: 'Contator do aquecedor fechado', escala: 1, un: '0/1', de: (r) => (r.k2 ? 1 : 0) },
   { end: 12, nome: 'SI_01', desc: 'Frequência de saída do inversor', escala: 10, un: 'Hz', de: (r) => Math.abs(r.inv.f) },
   { end: 13, nome: 'II_01', desc: 'Corrente do motor da bomba', escala: 100, un: 'A', de: (r) => r.inv.i },
+  { end: 14, nome: 'FIT_01_mA', desc: 'Corrente da malha do FIT-01 (o que o cartão analógico do CLP recebe), µA', escala: 1000, un: 'mA', de: (r) => r.tx.FIT.mA },
+  { end: 15, nome: 'PT_01_mA', desc: 'Corrente da malha do PT-01 (o que o cartão analógico do CLP recebe), µA', escala: 1000, un: 'mA', de: (r) => r.tx.PT.mA },
+  { end: 16, nome: 'LT_01_mA', desc: 'Corrente da malha do LT-01 (o que o cartão analógico do CLP recebe), µA', escala: 1000, un: 'mA', de: (r) => r.tx.LT1.mA },
+  { end: 17, nome: 'LT_02_mA', desc: 'Corrente da malha do LT-02 (o que o cartão analógico do CLP recebe), µA', escala: 1000, un: 'mA', de: (r) => r.tx.LT2.mA },
+  { end: 18, nome: 'TT_01_mA', desc: 'Corrente da malha do TT-01 (o que o cartão analógico do CLP recebe), µA', escala: 1000, un: 'mA', de: (r) => r.tx.TT.mA },
+  { end: 19, nome: 'TT_02_mA', desc: 'Corrente da malha do TT-02 (o que o cartão analógico do CLP recebe), µA', escala: 1000, un: 'mA', de: (r) => r.tx.TT2.mA },
 ];
 const LEITURA = [
   { end: 0, nome: 'FY_01', desc: 'Saída para a válvula FV-01 (0 a 100,00 % = 4 a 20 mA)', escala: 100, un: '%' },

@@ -34,11 +34,11 @@
 <aside id="esq" class="painel vidro">
   <div class="abas" role="tablist">
     <button data-aba="malhas" class="on">Malhas</button><button data-aba="sint">Sintonia</button><button data-aba="proc">Processo</button>
-    <button data-aba="inv">Inversor</button><button data-aba="aula">Aula</button><button data-aba="clp">CLP</button>
+    <button data-aba="inst" title="Comissionamento: cada instrumento com a configuração do equipamento real">Instrum.</button><button data-aba="inv">Inversor</button><button data-aba="aula">Aula</button><button data-aba="clp">CLP</button>
   </div>
   <div class="conteudo">
     <section id="aba-malhas"></section><section id="aba-sint" hidden></section><section id="aba-proc" hidden></section>
-    <section id="aba-inv" hidden></section><section id="aba-aula" hidden></section><section id="aba-clp" hidden></section>
+    <section id="aba-inst" hidden></section><section id="aba-inv" hidden></section><section id="aba-aula" hidden></section><section id="aba-clp" hidden></section>
   </div>
 </aside>
 
@@ -74,6 +74,7 @@
     <li>Mexa em <b>Kc</b>, <b>Ti</b> e <b>Td</b> e compare o sobressinal, o tempo de acomodação e o IAE.</li>
     <li>Na aba <b>Sintonia</b>, faça o <b>ensaio em degrau</b> (malha em manual) ou o <b>ensaio do relé</b> (malha em automático) e aplique uma das regras.</li>
     <li>Troque a <b>estratégia</b>: vazão pelo inversor, pressão constante, nível direto, cascata. Nível e temperatura são lentos: use <b>Tempo × 10</b>.</li>
+    <li>Aba <b>Instrum.</b>: cada instrumento é um equipamento de verdade. <b>Comissionar do zero</b> deixa tudo como veio na caixa, para você configurar um por um.</li>
     <li>Com CLP: aba <b>CLP</b>. Os instrumentos vão por Modbus TCP e o inversor por EtherNet/IP.</li>
   </ol>
   <p class="nota">Teclas: <kbd>P</kbd> painéis · <kbd>S</kbd> sinótico · <kbd>T</kbd> tendência · <kbd>X</kbd> Raio-X · <kbd>E</kbd> etiquetas · <kbd>1</kbd> a <kbd>8</kbd> vistas. Clique numa peça do 3D para saber o que ela faz.</p>

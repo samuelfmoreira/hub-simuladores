@@ -15,13 +15,13 @@ const { criarServidor } = require('../src/modbus');
 (async () => {
   const srv = spawn(process.execPath, ['server.js'], { cwd: RAIZ, env: { ...process.env, SIM_HTTP_PORT: String(PORTA), SIM_IP: '127.0.0.1', HUB: '1', SIM_SEM_GRAVAR: '1' }, stdio: 'ignore' });
   const H = `http://127.0.0.1:${PORTA}`, S = `https://127.0.0.1:${PVR}`, cmd = (c) => pede(H + '/api/cmd', c), est = async () => (await pede(H + '/api/estado')).j;
-  const clp = criarServidor({ holding: 8, input: 2 });           // CLP falso com MENOS endereços do que o simulador usa (8 de 14 e 2 de 4)
+  const clp = criarServidor({ holding: 8, input: 2 });           // CLP falso com MENOS endereços do que o simulador usa (8 de 20 e 2 de 4)
   try {
     let pronto = false; for (let i = 0; i < 40 && !pronto; i++) { await dorme(150); pronto = await pede(H + '/api/vr').then((r) => r.j && r.j.ok, () => false); }
     ok(pronto, 'o simulador sobe com a tela e a realidade virtual');
-    for (const [u, t] of [['/', 'text/html'], ['/js/cena.js', 'text/javascript'], ['/js/sinotico.js', 'text/javascript'], ['/js/ambiente.js', 'text/javascript'], ['/vr-nucleo/celular.js', 'text/javascript'], ['/vr-nucleo/comandos.js', 'text/javascript'], ['/modelos/motor-inducao-gaiola.glb', 'model/gltf-binary'], ['/vendor/qrcode-generator/qrcode.js', 'text/javascript'], ['/icone.svg', 'image/svg+xml'], ['/GUIA.md', 'text/markdown'], ['/guia.html', 'text/html'], ['/docs/GVL_SIM.st', 'text/plain'], ['/docs/PRG_PID.st', 'text/plain'], ['/eds/eip_cfw500_ceth2_v11x.eds', 'text/plain']]) { const r = await pede(H + u); ok(r.cod === 200 && String(r.tipo).startsWith(t), `entrega ${u}`, `${r.cod} ${r.tipo}`); }
+    for (const [u, t] of [['/', 'text/html'], ['/js/cena.js', 'text/javascript'], ['/js/sinotico.js', 'text/javascript'], ['/js/ambiente.js', 'text/javascript'], ['/js/instrumentos3d.js', 'text/javascript'], ['/js/instrumentos-ui.js', 'text/javascript'], ['/js/modulo-ajuste.mjs', 'text/javascript'], ['/vr-nucleo/celular.js', 'text/javascript'], ['/vr-nucleo/comandos.js', 'text/javascript'], ['/modelos/motor-inducao-gaiola.glb', 'model/gltf-binary'], ['/vendor/qrcode-generator/qrcode.js', 'text/javascript'], ['/icone.svg', 'image/svg+xml'], ['/GUIA.md', 'text/markdown'], ['/guia.html', 'text/html'], ['/docs/GVL_SIM.st', 'text/plain'], ['/docs/PRG_PID.st', 'text/plain'], ['/eds/eip_cfw500_ceth2_v11x.eds', 'text/plain']]) { const r = await pede(H + u); ok(r.cod === 200 && String(r.tipo).startsWith(t), `entrega ${u}`, `${r.cod} ${r.tipo}`); }
     ok((await pede(H + '/../server.js')).cod !== 200 && (await pede(H + '/%2e%2e/server.js')).cod !== 200, 'não entrega arquivo de fora da pasta pública');
-    const info = (await pede(H + '/api/info')).j; ok(info.escrita.length === 14 && info.leitura.length === 4 && info.falhas.length === 11 && info.missoes.length === 8 && info.estrategias.length === 6 && !('causa' in info.falhas[0]), '/api/info traz o mapa Modbus, as estratégias, as missões e as falhas (sem entregar a causa)');
+    const info = (await pede(H + '/api/info')).j; ok(info.escrita.length === 20 && info.leitura.length === 4 && info.falhas.length === 11 && info.missoes.length === 15 && info.estrategias.length === 6 && !('causa' in info.falhas[0]), '/api/info traz o mapa Modbus, as estratégias, as missões e as falhas (sem entregar a causa)');
     // ---- controladores internos pela API
     await cmd({ t: 'gabarito' }); await cmd({ t: 'tempo', v: 10 }); await cmd({ t: 'laco', id: 'FIC', sp: 12, modo: 'AUTO' }); await dorme(4000); let q = await est();
     ok(Math.abs(q.r.lacos.FIC.pv - 12) < 0.4 && q.r.lacos.FIC.modo === 'AUTO' && q.r.t > 30, `pela API: ponto de partida, tempo × 10 e FIC-01 em automático chegam a 12 L/min (PV ${q.r.lacos.FIC.pv})`);
@@ -36,11 +36,16 @@ const { criarServidor } = require('../src/modbus');
     const onde = await clp.escutar(0, '127.0.0.1'); clp.ir[0] = 6000; clp.ir[1] = 0;
     await pede(H + '/api/rede', { host: '127.0.0.1', porta: onde.port, unidade: 1, ativo: true }); await dorme(2500); q = await est();
     ok(q.clp.estado === 'conectado' && q.r.comando === 'clp' && q.r.clp.online && q.r.lacos.FIC.modo === 'MAN', 'CLP conectado por Modbus TCP: os controladores internos saem do comando', `${q.clp.estado} ${q.clp.msg}`);
-    ok(q.clp.faltaEscrita.length === 6 && q.clp.faltaLeitura.length === 2, `o CLP tem só 8 + 2 endereços: a conexão continua e a tela avisa quais faltam (${q.clp.faltaEscrita.length} + ${q.clp.faltaLeitura.length})`);
+    ok(q.clp.faltaEscrita.length === 12 && q.clp.faltaLeitura.length === 2, `o CLP tem só 8 + 2 endereços: a conexão continua e a tela avisa quais faltam (${q.clp.faltaEscrita.length} + ${q.clp.faltaLeitura.length})`);
     ok(Math.abs(q.r.at.FV.u - 60) < 0.01 && Math.abs(clp.hr[2] - Math.round(q.r.tx.LT1.pv * 10)) < 15 && clp.hr[6] > 0, `o CLP manda FY_01 = 60,00 % e recebe o nível em cm × 10 (LT_01 = ${clp.hr[2]}) e a posição da válvula`);
     clp.ir[0] = 2000; await dorme(1500); ok(Math.abs((await est()).r.at.FV.u - 20) < 0.01, 'mudou a saída no CLP, mudou a válvula');
     ok(!(await cmd({ t: 'laco', id: 'FIC', modo: 'AUTO' })).j.ok, 'com o CLP no comando, o controlador interno recusa o automático');
     await clp.fechar(); await dorme(2500); q = await est(); ok(q.clp.estado !== 'conectado' && !q.r.clp.online && q.r.at.FV.u === 0, 'CLP caiu: a válvula vai para a posição segura (fecha)');
+    // ---- CLP com o mapa inteiro: as correntes das malhas (endereços 14 a 19) e os instrumentos mal configurados
+    { const cheio = criarServidor({ holding: 20, input: 4 }), o2 = await cheio.escutar(0, '127.0.0.1'); cheio.ir[0] = 6000; await pede(H + '/api/rede', { host: '127.0.0.1', porta: o2.port, unidade: 1, ativo: true }); await dorme(2500); let e = await est();
+      ok(e.clp.estado === 'conectado' && e.clp.faltaEscrita.length === 0 && Math.abs(cheio.hr[16] - Math.round(e.r.tx.LT1.mA * 1000)) < 300 && cheio.hr[14] >= 3800, `CLP com os 20 endereços: recebe a corrente de cada malha em µA (LT_01_mA = ${cheio.hr[16]})`);
+      await cmd({ t: 'campo', id: 'LSL', acao: 'cfg', campo: 'modo', valor: 'A' }); await dorme(1800); ok(cheio.hr[8] === 1, 'VEGASWING do nível baixo no modo errado (A): o CLP recebe LSL_01 = 1 mesmo com água no tanque'); await cmd({ t: 'campo', id: 'LSL', acao: 'pronto' });
+      await cheio.fechar(); await dorme(600); }
     await pede(H + '/api/rede', { ativo: false }); await dorme(400); ok((await est()).r.comando === 'interno', 'desligando a comunicação, os controladores internos voltam ao comando');
     // ---- realidade virtual
     const v = (await pede(H + '/api/vr')).j; ok(v.porta === PVR && v.conectados === 0 && v.emVR === 0 && Array.isArray(v.ips), 'realidade virtual: /api/vr informa a porta HTTPS, os endereços do PC e nenhum celular ligado', JSON.stringify(v));

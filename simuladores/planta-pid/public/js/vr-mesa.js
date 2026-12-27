@@ -4,7 +4,7 @@
 import { ligarMesa } from '../vr-nucleo/comandos.js';
 const br = (v, c = 1) => (Number(v) || 0).toFixed(c).replace('.', ',');
 
-export function ligarMesaVR({ estado, cmd, LACOS, TX }) {
+export function ligarMesaVR({ estado, cmd, LACOS, TX, inst }) {
   const R = () => estado() || null, L = (id) => (R() ? R().lacos[id] : null), calado = (c) => cmd(c, true);
   const COR = { FIC: 'azul', PIC: 'cinza', LIC: 'verde', TIC: 'amarelo' }, PASSO = { FIC: 1, PIC: 0.1, LIC: 5, TIC: 1 }, CASAS = { FIC: 1, PIC: 2, LIC: 1, TIC: 1 };
   const malha = (id) => {
@@ -17,6 +17,13 @@ export function ligarMesaVR({ estado, cmd, LACOS, TX }) {
     ];
   };
   const tecla = (k) => `.hmi-teclas [data-k=${k}]`, hmi = () => (R() && R().inv.hmi) || {};
+  // ----- instrumentos: o módulo de ajuste do VEGASON 61, a chave magnética dos Smar e os botões dos demais (os mesmos comandos da aba Instrumentos)
+  const SM = ['PT', 'LT2', 'TT2', 'FY'], NSM = { PT: 'PT-01 LD301', LT2: 'LT-02 LD301', TT2: 'TT-02 TT301', FY: 'FY-01 FY301' }; let qSm = 0;
+  const I = () => (R() ? R().inst : null), sm = () => (I() ? I().smar[SM[qSm]] : null), pend = () => (I() ? Object.values(I().pend).filter((l) => l.length).length : 0);
+  const telaVega = () => { if (!I() || !inst) return ['']; const T = inst.modulo.tela(), L = [`${T.titulo || ''}  ${T.num || ''}`.trim()]; if (T.lista) T.lista.itens.forEach((x, i) => L.push((i === T.lista.sel ? '▶ ' : '   ') + x)); for (const l of T.linhas || []) L.push(l.t); return L.slice(0, 6); };
+  const tv = (k) => ({ id: 'vg_' + k, txt: { esc: 'ESC', mais: '+', seta: '->', ok: 'OK' }[k], clique: () => inst && inst.tecla(k), cor: 'cinza' });
+  const chave = (f) => ({ id: 'ch_' + f, txt: 'Chave em ' + f, val: () => (sm() && sm().chave === f ? 'no furo' : 'fora'), on: () => !!sm() && sm().chave === f, clique: () => calado({ t: 'inst', id: SM[qSm], acao: 'chave', v: sm() && sm().chave === f ? null : f }), cor: 'azul', w: 2 });
+  const cp = (id, v, txt, val, cor) => ({ id: `cp_${id}_${v}`, txt, val, clique: () => cmd({ t: 'campo', id, acao: 'agir', v }), cor, w: 2 });
   return ligarMesa({
     titulo: 'Planta piloto de controle PID',
     paginas: [
@@ -37,6 +44,20 @@ export function ligarMesaVR({ estado, cmd, LACOS, TX }) {
           { id: 'rearme', txt: 'Rearmar termostato', clique: () => cmd({ t: 'rearme' }), hab: () => !!R() && R().termico, cor: 'vermelho', w: 2 },
           { id: 'tempo', txt: 'Tempo da planta', num: { ler: () => (R() ? [1, 2, 5, 10, 20].indexOf(R().tempo) : 0), por: (v) => cmd({ t: 'tempo', v: [1, 2, 5, 10, 20][v] }), min: 0, max: 4 }, passo: 1, fmt: (v) => '× ' + [1, 2, 5, 10, 20][v], w: 2 },
         ] },
+      { nome: 'VEGASON 61', col: 4,
+        visor: telaVega,
+        itens: [tv('esc'), tv('mais'), tv('seta'), tv('ok'),
+          { id: 'vg_fab', txt: 'Reset de fábrica', val: '0 % = 5,000 m', clique: () => cmd({ t: 'vega', c: { tipo: 'reset', qual: 'basico' } }), cor: 'vermelho', w: 2 },
+          { id: 'vg_pro', txt: 'Calibração de projeto', val: '1,100 m e 0,300 m', clique: () => cmd({ t: 'vegaPronto' }), cor: 'verde', w: 2 }] },
+      { nome: 'Instrumentos', col: 4,
+        visor: () => { const x = sm(); if (!x) return ['']; const l = x.lcd || {}; return [`${NSM[SM[qSm]]}:  ${l.num ?? ''}  ${(l.seta ? l.seta + ' ' : '') + (l.alfa ?? '')}`, pend() ? `${pend()} instrumento(s) com ajuste por fazer` : 'Todos os instrumentos de acordo com o projeto']; },
+        itens: [
+          { id: 'sm_qual', txt: 'Transmissor Smar', num: { ler: () => qSm, por: (v) => { qSm = Math.max(0, Math.min(3, Math.round(v))); }, min: 0, max: 3 }, passo: 1, fmt: (v) => NSM[SM[v]], w: 4 },
+          chave('Z'), chave('S'),
+          { id: 'sm_fab', txt: 'Smar de fábrica', clique: () => cmd({ t: 'inst', id: SM[qSm], acao: 'fabrica' }), cor: 'vermelho', w: 2 }, { id: 'sm_pro', txt: 'Smar de projeto', clique: () => cmd({ t: 'inst', id: SM[qSm], acao: 'pronto' }), cor: 'verde', w: 2 },
+          cp('FSL', 'alta', 'SI5000', 'ajuste de vazão alta', 'amarelo'), cp('FSL', 'spMenos', 'SI5000 ◀', 'ponto de comutação', 'amarelo'), cp('FSL', 'spMais', 'SI5000 ▶', 'ponto de comutação', 'amarelo'), cp('TSHH', 'rearme', 'KP 81', 'rearme', 'vermelho'),
+          { id: 'tudo_fab', txt: 'Comissionar do zero', val: 'tudo de fábrica', clique: () => cmd({ t: 'comissionar', v: 'fabrica' }), cor: 'vermelho', w: 2 }, { id: 'tudo_pro', txt: 'Deixar tudo pronto', val: 'ajuste de projeto', clique: () => cmd({ t: 'comissionar', v: 'pronto' }), cor: 'verde', w: 2 },
+        ] },
       { nome: 'Inversor CFW500', col: 4,
         lcd: () => { const h = hmi(), on = (v) => !!(h.ligado && (h.boot || v)); return { apagado: !h.ligado, pri: h.principal, sec: h.secundario, un: h.unidade, pisca: !!h.piscar, barra: h.barra || 0, selos: [['LOC', on(h.loc)], ['REM', on(h.rem)], ['RUN', on(h.run)], ['CONF', on(h.conf)], ['SUB', on(h.sub)], ['↻', on(h.giroAtivo || h.run)], [h.menu || '', on(true)]] }; },
         visor: () => { const r = R(); return r ? [`${br(r.inv.f, 1)} Hz · ${r.inv.rpm} rpm · ${br(r.inv.i, 2)} A · ${r.inv.locRem}${r.inv.falha ? ' · FALHA F' + String(r.inv.falha).padStart(4, '0') : ''}`] : ['']; },
@@ -44,6 +65,7 @@ export function ligarMesaVR({ estado, cmd, LACOS, TX }) {
           { id: 'back', segura: tecla('back'), txt: 'BACK ESC' }, { id: 'up', segura: tecla('up'), txt: '▲' }, { id: 'down', segura: tecla('down'), txt: '▼' }, { id: 'enter', segura: tecla('enter'), txt: 'MENU ENTER' },
           { id: 'giro', segura: tecla('giro'), txt: '↻', val: 'sentido', cor: 'cinza' }, { id: 'locrem', segura: tecla('locrem'), txt: 'LOC REM', cor: 'cinza' }, { id: 'jog', segura: tecla('jog'), txt: 'JOG', cor: 'cinza', w: 2 },
           { id: 'start', segura: tecla('start'), txt: 'I', val: 'gira', cor: 'verde', w: 2 }, { id: 'stop', segura: tecla('stop'), txt: 'O', val: 'para', cor: 'vermelho', w: 2 },
+          { id: 'porta', txt: () => (R() && R().porta ? 'Painel aberto' : 'Painel fechado'), val: 'abrir ou fechar a porta', on: () => !!R() && R().porta, clique: () => calado({ t: 'porta' }), cor: 'cinza', w: 4 },
         ] },
     ],
   });

@@ -31,8 +31,16 @@ const MISSOES = [
   { id: 6, nome: 'Temperatura com tempo morto', texto: 'TIC-01 em automático: de 30 para 45 °C, sobressinal menor que 2 °C, e ±0,5 °C por 60 s.' },
   { id: 7, nome: 'Método do relé', texto: 'Rode o ensaio do relé em qualquer malha e aplique uma das sintonias sugeridas.' },
   { id: 8, nome: 'Diagnóstico', texto: 'Com uma falha surpresa ativa, descubra qual é e aponte na lista.' },
+  { id: 9, nome: 'Calibrar o VEGASON 61', texto: 'Com o LT-01 de fábrica (Reset no menu Serviço), faça a calibração de mínimo e de máximo pelo módulo de ajuste: 0 % = 1,100 m e 100 % = 0,300 m. O nível lido tem de bater com o do tanque.' },
+  { id: 10, nome: 'Transmissores Smar em faixa', texto: 'Com o PT-01, o LT-02 e o TT-02 de fábrica, ajuste a faixa de cada um (pelo ajuste local com a chave magnética ou pelo configurador): 0 a 4 bar, 0 a 800 mmH2O e 0 a 100 °C com Pt100 a 3 fios.' },
+  { id: 11, nome: 'Posicionador FY301', texto: 'Com o FY-01 de fábrica, faça o auto setup e deixe a válvula com ar para abrir, caracterização linear e modo Auto.' },
+  { id: 12, nome: 'PT100 TR66 com TMT182', texto: 'Com o TT-01 como veio na caixa (0 a 400 °C), configure o transmissor de cabeçote: Pt100, ligação igual à do inserto, 0 a 100 °C, saída 4-20 mA.' },
+  { id: 13, nome: 'CFW500 na rede', texto: 'Carregue o padrão de fábrica do inversor (P0204 = 5) e parametrize pela HMI para a rede: P0220 = 1, P0222 = 11, P0226 = 9, P0227 = 4 e P0228 = 5. A bomba tem de obedecer ao controlador.' },
+  { id: 14, nome: 'Medidor de vazão Promag 10', texto: 'Com o FIT-01 como veio na caixa (fim de escala de 75 dm³/min), ajuste a saída de corrente para 0 a 25 dm³/min e o corte de vazão baixa para 0,3 dm³/min. A vazão lida tem de bater com a real.' },
+  { id: 15, nome: 'Segurança do aquecedor', texto: 'Com as chaves de nível VEGASWING 61, o monitor de fluxo SI5000, o termostato KP 81 e o controlador de potência EPack como vieram na caixa, ajuste cada um e faça o aquecedor ligar com segurança.' },
 ];
 
+const { criarInstrumentos } = require('./instrumentos');
 function criarNucleo(salvo, op = {}) {
   // ---------------------------------------------------------------- estado
   let sem = 20261226; const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647 - 0.5; };   // ruído reproduzível
@@ -59,6 +67,7 @@ function criarNucleo(salvo, op = {}) {
   const diz = (m) => { eventos.push({ t: Math.round(E.t * 10) / 10, m }); if (eventos.length > 40) eventos.shift(); if (op.log) op.log(m); };
   drive.on('falha', (f) => diz(`Inversor: falha F${String(f.cod).padStart(4, '0')} (${f.nome})`));
   let ensaio = null, rele = null, missoes = {}, miss = {};
+  const inst = criarInstrumentos(salvo && salvo.v === 1 ? salvo.inst || {} : {}, { log: (m) => diz(m) });   // os instrumentos reais (LD301, VEGASON 61, TR66 + TMT182, TT301, FY301)
 
   function novoInd(sp, pv) { return { t0: 0, sp0: pv, sp, iae: 0, ise: 0, itae: 0, pico: pv, sobre: 0, tSub: null, tAcom: null, fora: 0, dir: Math.sign(sp - pv) || 1 }; }
   const prepararInversor = () => { for (const [n, v] of [[220, 1], [222, 11], [226, 9], [227, 4], [228, 5], [105, 5], [313, 0], [100, 10], [101, 10], [133, 0]]) drive.escrever(n, v, 'ui'); };
@@ -77,13 +86,12 @@ function criarNucleo(salvo, op = {}) {
   const f = (id) => E.falha === id;
   function passoProcesso(dt) {
     const B = CAT.bomba, Ln = CAT.linha, V = CAT.valvula, T2 = CAT.tq2, A = CAT.aquecedor;
-    // --- válvula: posicionador + atuador (constante de tempo, limite de velocidade, banda morta; falha: agarramento, falta de ar)
-    const alvo = (E.ar && !f(2)) ? lim(E.xCmd, 0, 100) : 0;
-    const dx = alvo - E.x;
-    if (f(1)) {                                                     // agarramento: a haste só solta quando o erro vence o atrito, e aí dá um salto até o alvo
+    // --- válvula: a haste segue o posicionador Smar FY301 (instrumentos.js: servo, rampa TIME, auto setup, falta de ar). Falha 1: agarramento na gaxeta
+    const alvo = inst.smar.FY.pos, dx = alvo - E.x;
+    if (f(1)) {                                                     // a haste só solta quando o erro vence o atrito, e aí dá um salto até o alvo
       if (!E.solta && Math.abs(dx) > V.agarra) E.solta = true;
       if (E.solta) { E.x = lim(E.x + lim(dx, -V.taxa * 2 * dt, V.taxa * 2 * dt), 0, 100); if (Math.abs(alvo - E.x) < 0.05) E.solta = false; }
-    } else if (Math.abs(dx) > V.bandaMorta || (alvo <= 0.01 && E.x > 0)) E.x = lim(E.x + lim(dx * dt / V.tau, -V.taxa * dt, V.taxa * dt), 0, 100);
+    } else E.x = alvo;
     // --- hidráulica: curva da bomba (afinidade) contra tubo + válvula + coluna
     const n = Math.abs(pump.w) * 60 / (2 * Math.PI) / B.nNom, p0 = B.p0 * n * n * (f(8) ? 0.7 : 1);
     const aB = B.p0 / (B.qLivre * B.qLivre), fx = E.x <= 0.2 ? 0 : Math.pow(V.R, E.x / 100 - 1), kv = V.kvs * fx;
@@ -102,17 +110,19 @@ function criarNucleo(salvo, op = {}) {
     E.t2 += E.q * dt / 60 * (E.t1 - E.t2) / v2 + (CAT.ambiente - E.t2) * dt / 4000;
     E.h = lim(E.h + dh, 0, T2.altura);
     // --- aquecedor de passagem: intertravamentos e balanço de energia
-    const okVazao = E.qs >= A.qMin, okNivel = E.h > CAT.chaves.lsl;
-    if (E.t3 >= A.tshh && !E.termico) { E.termico = true; diz(`Termostato TSHH-01 atuou em ${A.tshh} °C: aquecedor desligado. Rearme no painel.`); }
+    // a cadeia de segurança é a dos instrumentos reais, em série com a bobina do K2: relé do VEGASWING LSL-01, contato do SI5000 e contato do termostato KP 81
+    const C = inst.campo, okVazao = C.FSL.fechado, okNivel = C.LSL.rele;
+    if (C.TSHH.atuado && !E.termico) diz(`Termostato TSHH-01 atuou em ${C.TSHH.cfg.ajuste} °C: aquecedor desligado. Rearme no botão do termostato.`);
+    E.termico = C.TSHH.atuado;
     E.k2 = E.aquecedor && !E.termico && okVazao && okNivel;
-    const uTY = at.TY.u, pMax = A.potencia * (f(7) ? 2 / 3 : 1);
-    E.pot = E.k2 ? pMax * uTY / 100 : 0;
+    const pMax = A.potencia * (f(7) ? 2 / 3 : 1);
+    E.pot = E.k2 ? pMax * C.TY.passo(dt, at.TY.u) : (C.TY.passo(dt, at.TY.u), 0);
     const qsLs = E.qs / 60;                                         // L/s ≈ kg/s
     E.t3 += (qsLs * (E.t2 - E.t3) + (E.pot - A.ua * (E.t3 - CAT.ambiente)) / 4.186) * dt / A.volume;
+    if (E.t3 >= 100) { E.t3 = 100; if (!E.ferveu) { E.ferveu = true; diz('A água FERVEU dentro do aquecedor (100 °C): vapor saindo pelo alívio. Nenhuma segurança desligou as resistências.'); } } else if (E.t3 < 90) E.ferveu = false;
     // tempo morto: a água leva vTubo/Q para chegar ao sensor
     if (qsLs > 0) { tubo.push({ v: qsLs * dt, T: E.t3 }); let sai = qsLs * dt, soma = 0, vol = 0; while (sai > 1e-9 && tubo.length > 1) { const pz = tubo[0], u = Math.min(pz.v, sai); soma += u * pz.T; vol += u; pz.v -= u; sai -= u; if (pz.v <= 1e-9) tubo.shift(); } if (vol > 0) E.tSaida = soma / vol; }
     else E.tSaida += (CAT.ambiente - E.tSaida) * dt / 600;
-    E.tPoco += (E.tSaida - E.tPoco) * dt / A.tauPoco;
     // --- resfriador e reservatório
     E.vent = E.ventilador === 'auto' ? (E.vent ? E.tSaida > CAT.resfriador.liga - 2 : E.tSaida > CAT.resfriador.liga) : !!E.ventilador;
     const ef = E.vent ? CAT.resfriador.efic : CAT.resfriador.eficSemVent, tRet = E.tSaida - ef * (E.tSaida - CAT.ambiente);
@@ -122,23 +132,20 @@ function criarNucleo(salvo, op = {}) {
 
   // ---------------------------------------------------------------- transmissores (100 ms)
   function passoTx(dt) {
-    const real = { FIT: E.q, PT: E.p, LT1: E.h, LT2: E.h + (f(10) ? 5 : 0), TT: E.tPoco, TT2: E.t1, ZT: E.x };
+    // instrumentos reais: cada um devolve a corrente da sua malha, conforme a própria configuração
+    inst.passo(dt, { p: E.p, h: E.h, tSaida: E.tSaida, t1: E.t1, q: E.q, qs: E.qs, t3: E.t3, xCmd: E.xCmd, wBomba: Math.abs(pump.w), ruidoQ: (E.q > 0.05 ? TX.FIT.ruido * E.ruido * 0.25 * (f(3) ? 12 : 1) * 2 * rnd() : 0) }, dt / (E.tempo || 1), E.falha, E.ruido, E.ar);
+    const mA = inst.mA(), real = { FIT: E.q, PT: E.p, LT1: E.h, LT2: E.h, TT: E.tSaida, TT2: E.t1, ZT: E.x };
     for (const k of Object.keys(TX)) {
-      const o = tx[k], T = TX[k]; let v = real[k]; o.real = real[k]; o.falha = '';
-      let ruido = T.ruido * E.ruido * (TX[k].hi - TX[k].lo) / 100;
-      if (k === 'FIT') { if (f(3)) ruido *= 12; if (E.q < 0.25) { v = 0; ruido = 0; } }        // corte de vazão baixa
-      if (k === 'LT1') { ruido *= 1 + E.q / 8; if (f(4)) { if (o.preso == null) o.preso = o.pv; v = o.preso; ruido = 0; o.falha = 'eco'; } else o.preso = null; }
-      if (k === 'PT') { ruido *= 0.4 + Math.abs(pump.w) / 180; if (f(6)) { if (o.preso == null) o.preso = o.pv; v = o.preso; ruido = 0; } else o.preso = null; }
-      v += ruido * 2 * rnd();
-      o.pv += (v - o.pv) * dt / (Math.max(0.05, o.amort) + dt);
-      let mA = 4 + 16 * (o.pv - o.lo) / (o.hi - o.lo); mA = lim(mA, 3.8, 20.5);           // NAMUR NE 43: 3,8 a 20,5 mA em medição
-      if (k === 'TT' && f(5)) { mA = 21.0; o.falha = 'aberto'; }                              // burnout para cima
-      o.mA = mA;
+      const o = tx[k], T = TX[k]; o.real = real[k]; o.falha = '';
+      o.mA = k === 'ZT' ? 4 + 0.16 * E.x : mA[k];           // ZT-01: a realimentação mostra a haste de verdade (com agarramento ela fica atrás do posicionador)
+      o.pv = lido(k);
     }
-    E.lsh = E.h >= CAT.chaves.lsh; E.lsl = E.h <= CAT.chaves.lsl;
+    if (inst.vega.m.status === 'falso') tx.LT1.falha = 'eco'; else if (inst.vega.m.erro) tx.LT1.falha = inst.vega.m.erro;
+    if (inst.tr.s.falhaSensor) tx.TT.falha = 'aberto';
+    E.lsh = !inst.campo.LSH.rele; E.lsl = !inst.campo.LSL.rele; E.fsl = !inst.campo.FSL.fechado;          // sinal = relé desenergizado ou contato aberto (segurança: fio partido também alarma)
   }
-  /** O que o controlador (ou o CLP) enxerga: o valor que os 4 a 20 mA representam na faixa calibrada. */
-  const lido = (k) => tx[k].lo + (tx[k].hi - tx[k].lo) * (tx[k].mA - 4) / 16;
+  /** O que o controlador (ou o CLP) enxerga: os 4 a 20 mA convertidos com a escala de PROJETO do sistema de controle (o cartão analógico não sabe como o instrumento foi configurado). */
+  const lido = (k) => TX[k].lo + (TX[k].hi - TX[k].lo) * (tx[k].mA - 4) / 16;
 
   // ---------------------------------------------------------------- controladores internos (100 ms)
   function passoControle(dt) {
@@ -219,6 +226,15 @@ function criarNucleo(salvo, op = {}) {
   // ---------------------------------------------------------------- missões
   const ganha = (id) => { if (!missoes[id]) { missoes[id] = true; diz(`Missão ${id} concluída: ${MISSOES[id - 1].nome}.`); } };
   function passoMissoes(dt) {
+    if (E.invPendFab && !drive.pwm) { E.invPendFab = false; const r = drive.padraoFabrica(5); if (!(r && r.erro)) { E.invFabrica = true; diz('Inversor com o padrão de fábrica (P0204 = 5): parametrize pela HMI para a rede.'); } }   // comissionamento do zero: espera a bomba parar
+    { const P = inst.pendencias(), F = inst.fabrica, ok = (k) => F[k] && !P[k].length, pr = (n) => drive.ler ? drive.ler(n) : drive.v.get(n);
+      if (ok('LT1') && Math.abs(lido('LT1') - E.h) < 1) ganha(9);
+      if (ok('PT') && ok('LT2') && ok('TT2')) ganha(10);
+      if (ok('FY')) ganha(11);
+      if (ok('TT')) ganha(12);
+      if (ok('FIT') && Math.abs(lido('FIT') - E.q) < 0.4 && E.q > 3) ganha(14);
+      if (ok('LSH') && ok('LSL') && ok('FSL') && ok('TSHH') && ok('TY') && E.k2 && E.pot > 0.5) ganha(15);
+      if (E.invFabrica && pr(220) === 1 && pr(222) === 11 && pr(226) === 9 && pr(227) === 4 && pr(228) === 5 && E.bomba && Math.abs(pump.w) > 60) ganha(13); }
     const F = lacos.FIC, P = lacos.PIC, L = lacos.LIC, T = lacos.TIC, auto = (l) => l.modo !== 'MAN' && E.comando === 'interno';
     if (auto(F) && Math.abs(F.ind.sp - 14) < 0.05 && Math.abs(F.ind.sp0 - 8) < 1 && F.ind.tAcom != null && F.ind.tAcom < 20 && F.ind.sobre < 10 && E.t - F.ind.t0 > F.ind.tAcom + 5) ganha(2);
     if (auto(P) && Math.abs(P.sp - 1.2) < 0.01) { if (Math.abs(P.pv - 1.2) > 0.10) miss.p = { t: 0, min: 101, max: -1 }; else if (miss.p) { miss.p.t += dt; miss.p.min = Math.min(miss.p.min, at.FV.u); miss.p.max = Math.max(miss.p.max, at.FV.u); if (miss.p.t > 30 && miss.p.min <= 32 && miss.p.max >= 78) ganha(3); } else miss.p = { t: 0, min: 101, max: -1 }; } else miss.p = null;
@@ -279,15 +295,18 @@ function criarNucleo(salvo, op = {}) {
       }
       case 'clp': { if (typeof c.online === 'boolean') E.clp.online = c.online; for (const q of ['fv', 'ty', 'sy']) if (c[q] != null) E.clp[q] = num(c[q], 0, 100, 0); if (c.di1 != null) E.clp.di1 = !!c.di1; return { ok: true }; }
       case 'bomba': if (E.comando !== 'interno') return { ok: false, msg: 'Com o CLP no comando, a bomba liga pelo CLP ou pelas teclas do inversor.' }; E.bomba = !!c.v; if (E.bomba && at.SC.man < 5 && at.SC.fonte === 'MAN') at.SC.man = 85; return { ok: true };
+      case 'porta': E.porta = c.v == null ? !E.porta : !!c.v; return { ok: true };   // porta do painel (só visual: a mesma para a tela e para o óculos)
       case 'hv': E.hv = num(c.v, 0, 100, E.hv); return { ok: true };
       case 'ar': E.ar = !!c.v; return { ok: true };
       case 'aquecedor': E.aquecedor = !!c.v; return { ok: true };
       case 'ventilador': E.ventilador = c.v === 'auto' ? 'auto' : !!c.v; return { ok: true };
-      case 'rearme': if (E.t3 >= CAT.aquecedor.tshh - 10) return { ok: false, msg: 'Ainda está quente demais para rearmar o termostato.' }; E.termico = false; return { ok: true };
+      case 'rearme': { const e = inst.campo.TSHH.agir('rearme'); if (e) return { ok: false, msg: e }; E.termico = false; return { ok: true }; }
       case 'ltSel': if (c.v !== 'LT1' && c.v !== 'LT2') return { ok: false, msg: 'transmissor inválido' }; E.ltSel = c.v; return { ok: true };
       case 'ruido': E.ruido = num(c.v, 0, 5, 1); return { ok: true };
       case 'tempo': E.tempo = [1, 2, 5, 10, 20].includes(Number(c.v)) ? Number(c.v) : 1; return { ok: true };
-      case 'tx': { const o = tx[c.id]; if (!o) return { ok: false, msg: 'transmissor desconhecido' }; const T = TX[c.id], faixa = T.hi - T.lo; if (c.lo != null) o.lo = num(c.lo, T.lo - faixa, T.hi, o.lo); if (c.hi != null) o.hi = num(c.hi, T.lo, T.hi + faixa, o.hi); if (o.hi - o.lo < faixa * 0.05) { o.lo = T.lo; o.hi = T.hi; return { ok: false, msg: 'Faixa pequena demais: voltou ao original.' }; } if (c.amort != null) o.amort = num(c.amort, 0, 32, o.amort); return { ok: true }; }
+      case 'tx': return { ok: false, msg: 'Este instrumento é configurado nele mesmo: aba Instrumentos.' };
+      case 'inst': case 'vega': case 'vegaPronto': case 'tr66': case 'campo': { const r = inst.comando(c); return r || { ok: false, msg: 'comando desconhecido' }; }
+      case 'comissionar': { const r = inst.comando(c); if (c.v === 'fabrica') { E.bomba = false; for (const l of Object.values(lacos)) modoLaco(l, 'MAN'); E.invPendFab = true; } else { E.invPendFab = false; prepararInversor(); } return r; }
       case 'falha': { const id = Number(c.v) || 0; if (id && !FALHAS.find((x) => x.id === id)) return { ok: false, msg: 'falha desconhecida' }; E.falha = id; E.surpresa = !!c.surpresa && id > 0; for (const o of Object.values(tx)) o.preso = null; return { ok: true }; }
       case 'palpite': if (!E.surpresa) return { ok: false, msg: 'Não há falha surpresa ativa.' }; if (Number(c.v) === E.falha) { const fa = FALHAS.find((x) => x.id === E.falha); E.surpresa = false; E.falha = 0; ganha(8); return { ok: true, msg: `Certo: ${fa.nome}. ${fa.causa}` }; } return { ok: false, msg: 'Não é essa. Observe as tendências e compare os instrumentos.' };
       case 'ensaio': {
@@ -313,7 +332,7 @@ function criarNucleo(salvo, op = {}) {
       case 'aplicar': { const l = lacos[c.id]; if (!l) return { ok: false, msg: 'malha desconhecida' }; l.pid.kc = num(c.kc, 0, 100, l.pid.kc); l.pid.ti = num(c.ti, 0, 3600, l.pid.ti); l.pid.td = num(c.td, 0, 600, l.pid.td); if (rele && rele.feito && rele.laco === l.id) ganha(7); diz(`${LACOS[l.id].tag}: Kc = ${l.pid.kc} · Ti = ${l.pid.ti} s · Td = ${l.pid.td} s`); return { ok: true }; }
       case 'tecla': hmi.tecla(String(c.k), !!c.v); return { ok: true };
       case 'param': { const r = drive.escrever(Number(c.n), Number(c.v), 'ui'); return r ? { ok: false, msg: r.msg } : { ok: true }; }
-      case 'inv': if (c.acao === 'preparar') { prepararInversor(); E.invRede = true; diz('Inversor preparado: comando e referência pela rede (P0220=1, P0222=11, P0226=9, P0227=4, P0228=5), rampas de 1,0 s.'); return { ok: true }; } if (c.acao === 'reset') { drive.resetFalha('ui'); return { ok: true }; } if (c.acao === 'energia') { if (drive.ligado) drive.desligar(); else drive.ligar(); return { ok: true }; } return { ok: false, msg: 'ação desconhecida' };
+      case 'inv': if (c.acao === 'fabrica') { const r = drive.padraoFabrica(5); if (r && r.erro) return { ok: false, msg: r.erro }; E.invFabrica = true; diz('Inversor com o padrão de fábrica (P0204 = 5): comando e referência voltaram para a HMI. Parametrize para a rede.'); return { ok: true }; } if (c.acao === 'preparar') { E.invPendFab = false; prepararInversor(); E.invRede = true; diz('Inversor preparado: comando e referência pela rede (P0220=1, P0222=11, P0226=9, P0227=4, P0228=5), rampas de 1,0 s.'); return { ok: true }; } if (c.acao === 'reset') { drive.resetFalha('ui'); return { ok: true }; } if (c.acao === 'energia') { if (drive.ligado) drive.desligar(); else drive.ligar(); return { ok: true }; } return { ok: false, msg: 'ação desconhecida' };
       case 'gabarito': {                                           // ponto de partida calmo para aula: bomba ligada, vazão em automático
         comando({ t: 'comando', v: 'interno' }); comando({ t: 'estrategia', v: 1 }); E.falha = 0; E.surpresa = false; E.ar = true; E.hv = 40; E.bomba = true; at.SC.man = 85; at.FV.man = 58;
         comando({ t: 'laco', id: 'FIC', sp: 10 }); return { ok: true };
@@ -332,20 +351,20 @@ function criarNucleo(salvo, op = {}) {
     return {
       t: r2(E.t), tempo: E.tempo, comando: E.comando, clp: { online: E.clp.online }, estrategia: E.estrategia,
       q: r3(E.q), p: r3(E.p), x: r2(E.x), h: r3(E.h), qs: r3(E.qs), qLadrao: r2(E.qLadrao), t1: r2(E.t1), t2: r2(E.t2), t3: r2(E.t3), tSaida: r2(E.tSaida), pot: r3(E.pot),
-      hv: E.hv, ar: E.ar && E.falha !== 2, arChave: E.ar, bomba: E.bomba, aquecedor: E.aquecedor, k2: E.k2, termico: E.termico, vent: E.vent, ventilador: E.ventilador,
-      lsh: !!E.lsh, lsl: !!E.lsl, fsl: E.qs < CAT.aquecedor.qMin, ltSel: E.ltSel, ruido: E.ruido, falha: E.surpresa ? -1 : E.falha, surpresa: E.surpresa,
+      porta: !!E.porta, hv: E.hv, ar: E.ar && E.falha !== 2, arChave: E.ar, bomba: E.bomba, aquecedor: E.aquecedor, k2: E.k2, termico: E.termico, vent: E.vent, ventilador: E.ventilador,
+      lsh: !!E.lsh, lsl: !!E.lsl, fsl: !!E.fsl, ltSel: E.ltSel, ruido: E.ruido, falha: E.surpresa ? -1 : E.falha, surpresa: E.surpresa,
       tx: txs, lacos: ls, at: ats,
       inv: { ligado: d.ligado, f: r2(d.f), rpm: Math.round(d.rpm), i: r2(d.i), torque: Math.round(d.torque), pot: r3(d.pot), falha: d.falha, alarmes: d.alarmes, locRem: d.locRem, gira: !!d.giraCmd, ud: Math.round(d.ud), hmi: hmi.display(), p680: d.p680, p681: d.p681, p684: d.p684, p685: d.p685 },
       ensaio: ensaio && { laco: ensaio.laco, estado: ensaio.estado, t: r2(ensaio.t), delta: ensaio.delta, u0: ensaio.u0, u1: ensaio.u1, modelo: ensaio.modelo, regras: ensaio.regras, curva: ensaio.estado === 'pronto' ? ensaio.amostras.filter((_, i, a) => i % Math.ceil(a.length / 240) === 0) : null },
       rele: rele && { laco: rele.laco, estado: rele.estado, t: r2(rele.t), d: rele.d, ciclos: rele.picos.length, amp: rele.amp, resultado: rele.resultado },
-      missoes, eventos,
+      inst: inst.retrato(), missoes, eventos,
     };
   }
   function guardar() {
     const ls = {}; for (const l of Object.values(lacos)) ls[l.id] = { sp: l.sp, saida: l.saida, kc: l.pid.kc, ti: l.pid.ti, td: l.pid.td, acao: l.pid.acao };
     const txs = {}; for (const [kx, o] of Object.entries(tx)) txs[kx] = { lo: o.lo, hi: o.hi, amort: o.amort };
-    return { v: 1, hv: E.hv, ltSel: E.ltSel, estrategia: E.estrategia, ventilador: E.ventilador, h: Math.round(E.h * 10) / 10, comando: E.comando, lacos: ls, tx: txs, missoes, invPronto: true };
+    return { v: 1, hv: E.hv, ltSel: E.ltSel, estrategia: E.estrategia, ventilador: E.ventilador, h: Math.round(E.h * 10) / 10, comando: E.comando, lacos: ls, tx: txs, missoes, invPronto: true, inst: inst.guardar() };
   }
-  return { comando, passo, retrato, guardar, drive, hmi, tempo: () => E.tempo, lido, _E: E, _at: at, _lacos: lacos, _tx: tx };
+  return { inst, comando, passo, retrato, guardar, drive, hmi, tempo: () => E.tempo, lido, _E: E, _at: at, _lacos: lacos, _tx: tx };
 }
 module.exports = { criarNucleo, DT, ESTRATEGIAS, MISSOES };

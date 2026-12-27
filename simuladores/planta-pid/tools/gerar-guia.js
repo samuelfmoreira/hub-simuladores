@@ -13,7 +13,7 @@ const est = async () => (await (await fetch(H + '/api/estado')).json()).r;
     for (let i = 0; i < 40; i++) { await dorme(200); if (await fetch(H + '/api/info').then((r) => r.ok, () => false)) break; }
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }), p = await ctx.newPage(); p.setDefaultTimeout(90000); p.on('pageerror', (e) => console.log('ERRO DE PÁGINA', e.message));
     await p.addInitScript(() => { try { localStorage.setItem('pid.ajuda', '1'); } catch (e) { /* sem armazenamento */ } });
-    await p.route(/\/js\/app\.js/, async (r) => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()) + '\nwindow.__cam = (pos, alvo) => { const t = cena.tres; t.controles.target.set(...alvo); t.camera.position.set(...pos); t.controles.update(); cena.desenhar(); };' }); });   // só na geração do guia: câmera livre para as fotos do galpão
+    await p.route(/\/js\/app\.js/, async (r) => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()) + '\nwindow.__cam = (pos, alvo) => { const t = cena.tres; t.controles.target.set(...alvo); t.camera.position.set(...pos); t.controles.update(); cena.marcar(); };' }); });   // só na geração do guia: câmera livre para as fotos do galpão
     const foto = async (nome, espera = 3500) => { await dorme(espera); await p.screenshot({ path: path.join(G, nome + '.jpg'), type: 'jpeg', quality: 82 }); console.log('  ' + nome); };
     const clica = (q) => p.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, q);
     // ponto de partida e uma mudança de SP para a tendência ter o que mostrar
@@ -34,10 +34,16 @@ const est = async () => (await (await fetch(H + '/api/estado')).json()).r;
     await clica('[data-vista="valvula"]'); await clica('#bRaio'); await foto('07-raio-x', 6000); await clica('[data-vista="geral"]'); await foto('07-raio-x-geral', 6000); await clica('#bRaio');
     await clica('#bPaineis'); await clica('#bTend');
     // abas
-    await clica('[data-aba="proc"]'); await foto('11-processo', 2000); await cmd({ t: 'inv', acao: 'preparar' }); await clica('[data-aba="inv"]'); await clica('[data-vista="painel"]'); await foto('12-inversor', 5000);
+    await clica('[data-aba="proc"]'); await foto('11-processo', 2000); await cmd({ t: 'inv', acao: 'preparar' }); await clica('[data-aba="inv"]'); await clica('[data-vista="painel"]'); await cmd({ t: 'porta', v: true }); await p.evaluate(() => window.__cam([2.75, 1.3, 1.5], [2.4, 1.05, 0])); await foto('12-inversor', 6000); await cmd({ t: 'porta', v: false });
     await clica('[data-vista="geral"]'); await clica('[data-aba="aula"]'); await foto('13-aula', 4000); await clica('[data-aba="clp"]'); await foto('14-clp', 2000);
+    // aba Instrumentos: cada equipamento, com a câmera nele
+    await clica('#bTend'); await clica('[data-aba="inst"]');
+    for (const [k, n, pos, alvo] of [['LT1', '23-inst-vegason', [1.75, 2.05, 0.95], [1.2, 1.78, 0.15]], ['PT', '24-inst-ld301', [-0.6, 1.5, 1.05], [-0.85, 1.38, 0.45]], ['FY', '25-inst-fy301', [0.9, 1.42, 1.0], [0.6, 1.32, 0.47]], ['TT', '26-inst-tr66', [0.5, 1.22, 0.12], [0.05, 0.98, -0.42]],
+      ['FIT', '27-inst-promag', [0.12, 1.42, 1.0], [-0.1, 1.28, 0.45]], ['FSL', '28-inst-si5000', [1.62, 0.85, -0.5], [1.15, 0.6, -0.17]], ['LSL', '29-inst-vegaswing', [1.55, 1.15, -0.62], [1.15, 0.99, -0.05]], ['TSHH', '30-inst-kp81', [0.48, 0.92, 0.08], [0.35, 0.7, -0.4]], ['TY', '31-inst-epack', [2.7, 1.1, 0.8], [2.45, 1.0, -0.1]], ['SC', '32-inst-cfw500', [2.5, 1.15, 0.7], [2.18, 1.07, -0.1]]]) { if (k === 'TY') { await cmd({ t: 'porta', v: true }); await dorme(2500); }
+      await clica(`#instChips [data-i=${k}]`); await p.evaluate(([a, b]) => window.__cam(a, b), [pos, alvo]); if (k === 'PT') { await cmd({ t: 'inst', id: 'PT', acao: 'chave', v: 'Z' }); await dorme(2500); } await foto(n, 3500); if (k === 'PT') await cmd({ t: 'inst', id: 'PT', acao: 'chave', v: null }); }
+    await cmd({ t: 'porta', v: false }); await clica('#instChips [data-i=LT1]'); await clica('[data-vista="geral"]'); await cmd({ t: 'comissionar', v: 'fabrica' }); await foto('33-de-fabrica', 6000); await cmd({ t: 'comissionar', v: 'pronto' }); await cmd({ t: 'gabarito' }); await dorme(3000); await clica('#bTend');
     // cascata de nível: tendência com duas malhas
-    await clica('[data-aba="malhas"]'); await cmd({ t: 'estrategia', v: 5 }); await cmd({ t: 'tempo', v: 20 }); await cmd({ t: 'laco', id: 'FIC', modo: 'AUTO' }); await cmd({ t: 'laco', id: 'LIC', sp: 40, modo: 'AUTO' }); await dorme(25000); await cmd({ t: 'tempo', v: 2 }); await cmd({ t: 'atuador', id: 'SC', man: 65 }); await foto('15-cascata', 14000); await cmd({ t: 'tempo', v: 1 });
+    await clica('[data-aba="malhas"]'); await cmd({ t: 'estrategia', v: 5 }); await cmd({ t: 'tempo', v: 20 }); await cmd({ t: 'laco', id: 'FIC', modo: 'AUTO' }); await cmd({ t: 'laco', id: 'LIC', sp: 40, modo: 'AUTO' }); await dorme(25000); await cmd({ t: 'tempo', v: 2 }); await cmd({ t: 'atuador', id: 'SC', v: 65 }); await foto('15-cascata', 14000); await cmd({ t: 'tempo', v: 1 });
     // realidade virtual: janela, celular e mesa de comandos
     await clica('#btVR'); await dorme(1200); await clica('input[name=vrComando][value=pc]'); await foto('16-vr-janela', 1500);
     const url = new URL((await p.evaluate(() => document.querySelector('#vrUrl').textContent)).trim()); url.hostname = '127.0.0.1';

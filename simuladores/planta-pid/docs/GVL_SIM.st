@@ -14,13 +14,20 @@ VAR_GLOBAL
     TT_01    AT %IW4  : UINT;   // temperatura na saída do aquecedor, °C x 100
     TT_02    AT %IW5  : UINT;   // temperatura do reservatório, °C x 100
     ZT_01    AT %IW6  : UINT;   // posição da válvula FV-01, % x 100
-    LSH_01   AT %IW7  : UINT;   // 1 = nível alto
-    LSL_01   AT %IW8  : UINT;   // 1 = nível baixo
-    FSL_01   AT %IW9  : UINT;   // 1 = vazão baixa no aquecedor
+    LSH_01   AT %IW7  : UINT;   // 1 = relé do VEGASWING 61 de nível alto desenergizado (alarme)
+    LSL_01   AT %IW8  : UINT;   // 1 = relé do VEGASWING 61 de nível baixo desenergizado (alarme)
+    FSL_01   AT %IW9  : UINT;   // 1 = contato do SI5000 aberto (sem vazão no aquecedor)
     TSHH_01  AT %IW10 : UINT;   // 1 = termostato de segurança atuado
     K2_AQUEC AT %IW11 : UINT;   // 1 = contator do aquecedor fechado
     SI_01    AT %IW12 : UINT;   // frequência de saída do inversor, Hz x 10
     II_01    AT %IW13 : UINT;   // corrente do motor, A x 100
+    // ---- corrente crua de cada malha, em µA (4000 a 20000). Para fazer a escala no programa: PV := LRV + (URV - LRV) * (mA - 4000) / 16000
+    FIT_01_mA AT %IW14 : UINT;  // malha do FIT-01 (Promag 10)
+    PT_01_mA  AT %IW15 : UINT;  // malha do PT-01 (LD301)
+    LT_01_mA  AT %IW16 : UINT;  // malha do LT-01 (VEGASON 61)
+    LT_02_mA  AT %IW17 : UINT;  // malha do LT-02 (LD301)
+    TT_01_mA  AT %IW18 : UINT;  // malha do TT-01 (TMT182)
+    TT_02_mA  AT %IW19 : UINT;  // malha do TT-02 (TT301)
     // ---- saídas (o simulador lê)
     FY_01    AT %QW0  : UINT;   // válvula FV-01, % x 100 (0 a 10000)
     TY_01    AT %QW1  : UINT;   // potência do aquecedor, % x 100 (0 a 10000)

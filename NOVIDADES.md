@@ -2,6 +2,15 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.97.0
+- **Planta piloto de controle PID 1.2.0: instrumentos de verdade, comissionados pelo aluno.** A planta passou a usar os mesmos modelos dos simuladores do HUB: Smar LD301, TT301 e FY301 (visor e chave magnética), VEGASON 61 (módulo de ajuste de quatro teclas) e Omnigrad S TR66 com iTEMP TMT182. Os instrumentos que eram genéricos viraram equipamentos reais, com os ajustes de cada um: medidor de vazão Proline Promag 10, chaves de nível VEGASWING 61, monitor de fluxo ifm SI5000, termostato Danfoss KP 81 e controlador de potência Eurotherm EPack.
+- **Aba Instrum.**: cada instrumento com a tela de configuração do equipamento, a lista do que falta ajustar, e os botões **Comissionar do zero** (tudo como veio na caixa, inclusive o inversor) e **Deixar tudo pronto**. Instrumento mal configurado dá medição errada na sala de controle e no CLP.
+- **Cadeia de segurança do aquecedor pelos equipamentos:** relé do VEGASWING de nível baixo, contato do SI5000 e termostato KP 81 em série com o contator K2. Sem segurança ajustada, a água chega a ferver.
+- **7 missões novas (9 a 15):** VEGASON 61, transmissores Smar, FY301, TR66 com TMT182, CFW500 na rede, Promag 10 e segurança do aquecedor.
+- **Rede:** o mapa Modbus ganhou os endereços 14 a 19, com a corrente de cada malha em µA, para fazer a escala no programa do CLP. A missão 13 pede o CFW500 parametrizado pela HMI depois do padrão de fábrica.
+- **3D refeito nos instrumentos e na planta:** cada instrumento com a cara do equipamento e o visor ao vivo (a chave magnética aparece no transmissor); **VEGASON 61 com as cotas do desenho dimensional e CFW500 mecânica A em tamanho real, com a HMI do produto**; painel fechado como o de verdade, com a **porta que abre** (clique nela ou botão Abrir o painel) e, por dentro, placa de montagem, canaletas, disjuntores, fonte, switch, bornes e fiação; TQ-02 como vaso de inox com visor de nível; leitos de cabos, eletrodutos, coletor de ar de instrumentos com filtro regulador, caixa de junção, isolamento térmico na linha quente, termômetro local, válvula de retenção e contator K2 no painel.
+- **Realidade virtual:** a mesa de comandos ganhou as páginas **VEGASON 61** (as quatro teclas e o visor) e **Instrumentos** (chave magnética, SI5000, rearme, comissionar).
+
 ## 1.96.0
 - **Bancada didática WEG CFW500 1.12.1.3: monitor de corrente de partida.**
   - Botão **Corrente de partida**, no topo: janela com o gráfico ao vivo da corrente eficaz de linha do motor. Guarda a última **partida direta** (vermelha) e a última **partida pelo inversor** (azul), uma por cima da outra, com o pico de cada uma marcado.

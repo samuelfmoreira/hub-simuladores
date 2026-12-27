@@ -7,13 +7,14 @@ import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { criarAmbiente } from './ambiente.js';
 import { criarIndustria } from './industria3d.js';
 import { criarMotor } from './motor.js';
+import { criarInstrumentos3D } from './instrumentos3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const br = (v, c = 1) => (Number(v) || 0).toFixed(c).replace('.', ',');
 export const VISTAS = {
   geral: [[0.2, 1.9, 5.4], [0.45, 0.95, 0]], bomba: [[-1.75, 0.95, 1.75], [-1.2, 0.35, 0.45]], linha: [[-0.1, 1.55, 1.9], [-0.05, 1.1, 0.45]],
   valvula: [[0.62, 1.55, 1.45], [0.52, 1.25, 0.45]], tanque: [[1.9, 1.75, 1.9], [1.15, 1.25, 0.2]], aquecedor: [[0.9, 1.25, -2.0], [0.35, 0.55, -0.45]],
-  painel: [[2.35, 1.45, 1.9], [2.35, 1.2, 0]], cima: [[0.4, 5.2, 0.6], [0.4, 0, 0]],
+  painel: [[2.5, 1.3, 1.45], [2.38, 1.12, 0]], cima: [[0.4, 5.2, 0.6], [0.4, 0, 0]],
 };
 
 export function criarCena(canvas, aoClicar = () => {}, vr = null) {
@@ -65,6 +66,9 @@ export function criarCena(canvas, aoClicar = () => {}, vr = null) {
   }
   const lcd = (linhas) => (g, W, H, R) => { if (!R) return ''; const tx = linhas(R), s = tx.join('|'); g.fillStyle = '#b9c7a3'; g.fillRect(0, 0, W, H); g.fillStyle = '#1c2418'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(H * 0.46)}px "Consolas", monospace`; g.fillText(tx[0], W / 2, H * 0.36); g.font = `600 ${Math.round(H * 0.2)}px Arial`; g.fillText(tx[1] || '', W / 2, H * 0.8); return s; };
 
+  const D3 = criarInstrumentos3D(THREE, I, { m, malha, cx, cil, emXe, emZe, em, visor });   // os instrumentos com a cara do equipamento real
+  const cabos = [];                                                 // de onde sai o cabo de cada instrumento: [objeto, ponto local, 'frente' ou 'fundo']
+  const smarLcd = (k) => (R) => { const l = (R.inst && R.inst.smar[k].lcd) || {}; return { num: l.num, alfa: (l.seta ? l.seta + ' ' : '') + (l.alfa || ''), apagado: l.apagado }; };
   // ================================================================ galpão industrial (cenário em volta da planta: ver ambiente.js)
   const amb = criarAmbiente(THREE, scene, I, { leve: !!(vr && vr.leve) });
   // ================================================================ skid (base e estrutura)
@@ -111,51 +115,44 @@ export function criarCena(canvas, aoClicar = () => {}, vr = null) {
   // filtro Y
   { const f = I.filtroY(25, {}).g; f.position.set(X.filtro, YL, BZ); f.scale.setScalar(0.72); skid.add(f); clic(f, { tag: 'FY', nome: 'Filtro Y', txt: 'Segura partículas antes do medidor e da válvula. Entupido, aumenta a perda de carga da linha (falha 11).' }); }
 
-  // ================================================================ transmissor Smar (carcaça de dois compartimentos, azul)
-  function transmissorSmar(linhas, dados) {
-    const g = new THREE.Group(), corpo = emZe(cil(0.047, 0.11, m.azulSmar, 36)); g.add(corpo);
-    for (const s of [-1, 1]) { const t = emZe(I.torno([[0, 0], [0.05, 0], [0.052, 0.006], [0.052, 0.02], [0.046, 0.026], [0, 0.026]], m.azulSmar, 36)); t.rotation.x = s > 0 ? Math.PI / 2 : -Math.PI / 2; t.position.z = s * 0.055; g.add(t); }
-    const vd = emZe(cil(0.036, 0.003, m.vidro, 28)); vd.position.z = 0.0825; g.add(vd);
-    const tela = visor(0.05, 0.028, lcd(linhas), 200); tela.position.z = 0.081; g.add(tela, em(emZe(cil(0.04, 0.002, m.preto, 28)), 0, 0, 0.0795));
-    const pesc = cil(0.016, 0.05, m.inox, 20); pesc.position.y = -0.07; g.add(pesc);
-    for (const sx of [-1, 1]) { const b = emXe(cil(0.011, 0.02, m.inox, 6)); b.position.set(sx * 0.055, 0.005, 0); g.add(b); }                // entradas de eletroduto 1/2" NPT
-    const pl = I.placa(['smar'], 0.03, 0.012, '#e8ebee'); pl.rotation.x = -Math.PI / 2; pl.position.set(0, 0.0475, 0); g.add(pl);
-    return clic(g, dados);
-  }
-  // PT-01: LD301 manométrico numa tomada com válvula de bloqueio
-  { const g = new THREE.Group(); g.position.set(X.pt, YL, BZ); skid.add(g);
-    g.add(em(cil(0.008, 0.14, m.inox, 14), 0, 0.085, 0), em(cx(0.03, 0.03, 0.03, m.inox), 0, 0.09, 0), em(cx(0.05, 0.006, 0.012, m.preto), 0.02, 0.112, 0));
-    const cel = cx(0.07, 0.06, 0.05, m.inox, 0, 0.185, 0); g.add(cel); const tx = transmissorSmar((R) => [br(R.tx.PT.pv, 2), 'bar'], { tag: 'PT-01', id: 'PT', nome: 'Transmissor de pressão Smar LD301', txt: 'Mede a pressão no recalque da bomba, 0 a 4 bar = 4 a 20 mA. É a PV do PIC-01.' }); tx.position.set(0, 0.285, 0); g.add(tx);
+  // ================================================================ PT-01: Smar LD301 manométrico numa tomada com válvula de bloqueio
+  { const g = new THREE.Group(); g.position.set(X.pt, YL + R1, BZ); skid.add(g); const t = D3.smarLD301('M', smarLcd('PT')); g.add(t.g); vivo.smPT = t; cabos.push([g, t.cabo, 'frente']);
+    clic(g, { tag: 'PT-01', id: 'PT', inst: 'PT', nome: 'Transmissor de pressão Smar LD301', txt: 'Sensor capacitivo: mede a pressão no recalque da bomba. Faixa de projeto 0 a 4 bar = 4 a 20 mA. O visor é o do próprio transmissor (mostra também o ajuste local com a chave magnética). É a PV do PIC-01.' });
     etq('PT-01', V(X.pt, YL + 0.42, BZ), (R) => `${br(R.tx.PT.pv, 2)} bar`, 'PT'); }
   // manômetro local no recalque
-  const mano = I.manometro(0.04, true, { fim: 4, un: 'bar' }); mano.g.position.set(X.pt + 0.17, YL + R1, BZ); skid.add(mano.g);
+  const mano = I.manometro(0.04, true, { fim: 4, un: 'bar' }); mano.g.position.set(X.pt + 0.22, YL + R1, BZ); skid.add(mano.g);
 
-  // ================================================================ FIT-01 medidor de vazão eletromagnético (corpo flangeado + cabeça)
-  { const g = new THREE.Group(); g.position.set(X.fit, YL, BZ); skid.add(g); const az = F({ color: 0x1763b8, metalness: 0.25, roughness: 0.42, clearcoat: 0.4 });
-    g.add(emXe(cil(0.058, 0.12, az, 36)), emXe(cil(R1 * 1.05, 0.2, m.inox, 24)));
-    for (const s of [-1, 1]) { const fl = I.flange(25, M.inox, { solto: true }); fl.rotation.z = s * Math.PI / 2; fl.position.x = s * 0.09; g.add(fl); }
-    g.add(em(cil(0.018, 0.07, az, 18), 0, 0.09, 0)); const cab = cx(0.12, 0.1, 0.09, az, 0, 0.175, 0); g.add(cab);
-    const tela = visor(0.085, 0.05, lcd((R) => [br(R.tx.FIT.pv, 1), 'L/min']), 256); tela.position.set(0, 0.18, 0.0455); g.add(tela, em(cx(0.095, 0.06, 0.002, m.preto), 0, 0.18, 0.0445));
-    g.add(em(emXe(cil(0.011, 0.02, m.inox, 6)), 0.065, 0.15, 0));
-    const seta = I.placa(['FIT-01  →'], 0.09, 0.022, '#f2f4f5'); seta.position.set(0, 0, 0.0585); g.add(seta);
-    clic(g, { tag: 'FIT-01', id: 'FIT', nome: 'Medidor de vazão eletromagnético', txt: 'A água (condutora) atravessa um campo magnético e gera uma tensão proporcional à velocidade (lei de Faraday). Sem partes móveis. 0 a 25 L/min = 4 a 20 mA. PV do FIC-01.' });
+  // ================================================================ FIT-01: Endress+Hauser Proline Promag 10, DN25
+  { const g = new THREE.Group(); g.position.set(X.fit, YL, BZ); skid.add(g);
+    const f = D3.promag10((R) => { const d = R.inst.campo.FIT.v; return { num: br(d.q, 2), alfa: 'dm³/min', linha2: br(d.mA, 2) + ' mA', ok: d.ok }; }); g.add(f.g); cabos.push([g, f.cabo, 'frente']);
+    clic(g, { tag: 'FIT-01', id: 'FIT', inst: 'FIT', nome: 'Medidor de vazão eletromagnético Proline Promag 10', txt: 'A água (condutora) atravessa um campo magnético e gera nos eletrodos uma tensão proporcional à velocidade (lei de Faraday). Sem partes móveis e sem perda de carga. A saída de 4 a 20 mA depende do fim de escala configurado no transmissor. PV do FIC-01.' });
     etq('FIT-01', V(X.fit, YL + 0.3, BZ), (R) => `${br(R.tx.FIT.pv, 1)} L/min`, 'FIT'); }
 
   // ================================================================ FV-01 válvula de controle globo com atuador de diafragma e posicionador FY-01
   const fv = I.valvulaControle(25, { cor: 0x2e7d5b });
   { const g = new THREE.Group(); g.position.set(X.fv, YL, BZ); g.add(fv.g); skid.add(g);
-    const pos = cx(0.09, 0.11, 0.07, m.azulSmar, 0.075, fv.yPos, 0.02); g.add(pos); const tela = visor(0.06, 0.032, lcd((R) => [br(R.x, 1), '% aberta']), 200); tela.position.set(0.075, fv.yPos + 0.02, 0.0556); g.add(tela);
-    for (const dy of [-0.03, 0.0]) g.add(em(cil(0.012, 0.004, m.inox, 20), 0.075, fv.yPos + dy - 0.02, 0.0565).rotateX(Math.PI / 2));
-    // tubo de ar do posicionador ao atuador e filtro regulador
-    const ar = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.12, fv.yPos + 0.03, 0.02), V(0.16, fv.yPos + 0.1, 0.02), V(0.12, fv.h - 0.09, 0.0), V(0.05, fv.h - 0.07, 0)]), 24, 0.004, 8), m.cobre); ar.castShadow = true; g.add(ar);
-    clic(g, { tag: 'FV-01', id: 'FV', nome: 'Válvula de controle com posicionador Smar FY301', txt: 'Globo DN25 com interno reduzido (Kvs 1,6 m³/h), característica igual porcentagem, atuador de diafragma ar para abrir: sem ar ou sem sinal, fecha. O posicionador recebe 4 a 20 mA e leva a haste à posição pedida.' });
+    const fy = D3.smarFY301(smarLcd('FY')); fy.g.position.set(0.082, fv.yPos, 0.03); g.add(fy.g); vivo.fy = fy; cabos.push([fy.g, fy.cabo, 'frente']);
+    g.add(em(cx(0.05, 0.012, 0.03, m.inox), 0.03, fv.yPos, 0.012), em(cx(0.022, 0.014, 0.014, D3.mt.ima), 0.012, fv.yPos + 0.012, 0.02));                       // suporte NAMUR e o ímã do sensor de posição, na haste
+    // ar de instrumentos: tubo do posicionador ao atuador; filtro regulador com manômetro; tubo vindo do coletor de ar
+    g.add(D3.conduite([fy.g.position.clone().add(fy.saida), V(0.03, fv.yPos + 0.06, -0.04), V(0.045, fv.h - 0.1, -0.03), V(0.03, fv.h - 0.075, 0)], 0.004, m.cobre, 24));
+    const fr = new THREE.Group(); fr.position.set(0.19, fv.yPos - 0.06, -0.02); g.add(fr); fr.add(cx(0.04, 0.035, 0.04, m.inox), em(cil(0.017, 0.06, m.vidro, 20), 0, -0.047, 0), em(cil(0.018, 0.012, m.preto, 20), 0, -0.083, 0), em(cil(0.014, 0.03, m.preto, 16), 0, 0.032, 0));
+    vivo.manoAr = I.manometro(0.017, false, { fim: 4, un: 'bar' }); vivo.manoAr.g.position.set(0, 0, 0.022); fr.add(vivo.manoAr.g);
+    g.add(D3.conduite([V(0.17, fv.yPos - 0.06, -0.02), V(0.13, fv.yPos - 0.055, -0.02), fy.g.position.clone().add(fy.ar)], 0.004, m.cobre, 16));
+    g.add(D3.conduite([V(0.21, fv.yPos - 0.06, -0.02), V(0.26, fv.yPos - 0.1, 0.05), V(0.26, 0.42 - YL, 0.2), V(0.26, 0.3 - YL, 0.27)], 0.004, m.cobre, 24));
+    clic(g, { tag: 'FV-01', id: 'FV', inst: 'FY', nome: 'Válvula de controle com posicionador Smar FY301', txt: 'Globo DN25 com interno reduzido (Kvs 1,6 m³/h), característica igual porcentagem, atuador de diafragma ar para abrir: sem ar ou sem sinal, fecha. O posicionador recebe 4 a 20 mA e leva a haste à posição pedida.' });
     etq('FV-01', V(X.fv, YL + fv.h + 0.08, BZ), (R) => `${br(R.x, 1)} %`, 'FV'); }
 
-  // ================================================================ TQ-02 tanque de processo (acrílico, Ø 300 × 800 mm) com estrutura
+  // ================================================================ TQ-02 vaso de processo (inox com visor de nível, Ø 300 × 800 mm) com estrutura
   { const g = new THREE.Group(); g.position.set(TQ2.x, 0, TQ2.z); skid.add(g);
-    const tub = malha(new THREE.CylinderGeometry(TQ2.r, TQ2.r, TQ2.h, 48, 1, true), m.acrilico, false); tub.position.y = TQ2.y0 + TQ2.h / 2; tub.renderOrder = 3; g.add(tub);
+    // vaso de processo em aço inox com um visor de nível de vidro em toda a altura, na frente (abertura de 70°)
+    const AB = 0.61, costado = raioX(m.inoxEsc), casco = malha(new THREE.CylinderGeometry(TQ2.r, TQ2.r, TQ2.h, 48, 1, true, AB, 2 * Math.PI - 2 * AB), costado); casco.position.y = TQ2.y0 + TQ2.h / 2; g.add(casco);
+    const tub = malha(new THREE.CylinderGeometry(TQ2.r - 0.001, TQ2.r - 0.001, TQ2.h, 16, 1, true, -AB, 2 * AB), m.acrilico, false); tub.position.y = TQ2.y0 + TQ2.h / 2; tub.renderOrder = 3; g.add(tub);
+    for (const sg of [-1, 1]) { const b = cx(0.022, TQ2.h, 0.01, m.inox, Math.sin(sg * AB) * (TQ2.r + 0.003), TQ2.y0 + TQ2.h / 2, Math.cos(sg * AB) * (TQ2.r + 0.003)); b.rotation.y = sg * AB; g.add(b);                    // moldura aparafusada do visor
+      for (let i = 0; i < 9; i++) g.add(em(emZe(cil(0.004, 0.006, m.base, 6)), Math.sin(sg * AB) * (TQ2.r + 0.009), TQ2.y0 + 0.05 + i * 0.0875, Math.cos(sg * AB) * (TQ2.r + 0.009))); }
+    for (const y of [TQ2.y0 + 0.27, TQ2.y0 + 0.54]) { const sol = malha(new THREE.TorusGeometry(TQ2.r + 0.0008, 0.0022, 6, 40, 2 * Math.PI - 2 * AB), costado, false); sol.rotation.x = Math.PI / 2; sol.rotation.z = -(Math.PI / 2 - AB) - (2 * Math.PI - 2 * AB) + Math.PI; sol.position.y = y; g.add(sol); }   // cordões de solda das virolas
+    { const pl2 = I.placa(['TQ-02', 'Vaso de processo', 'Ø 300 × 800 · AISI 304'], 0.11, 0.06); pl2.rotation.y = 1.25; pl2.position.set(Math.sin(1.25) * (TQ2.r + 0.003), TQ2.y0 + 0.62, Math.cos(1.25) * (TQ2.r + 0.003)); g.add(pl2); }
     for (const y of [TQ2.y0 - 0.012, yTopo + 0.012]) { const fl = cil(TQ2.r + 0.035, 0.024, m.inox, 48); fl.position.y = y; g.add(fl); }
-    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.26, t = cil(0.006, TQ2.h + 0.07, m.inox, 10); t.position.set(Math.cos(a) * (TQ2.r + 0.022), TQ2.y0 + TQ2.h / 2, Math.sin(a) * (TQ2.r + 0.022)); g.add(t); }   // tirantes
+    for (const y of [TQ2.y0 - 0.03, yTopo + 0.03]) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.26, t = cil(0.0055, 0.012, m.base, 6); t.position.set(Math.cos(a) * (TQ2.r + 0.022), y, Math.sin(a) * (TQ2.r + 0.022)); g.add(t); }   // parafusos dos flanges do tampo e do fundo
     for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; g.add(cx(0.05, TQ2.y0 - 0.1, 0.05, m.estrutura, Math.cos(a) * 0.2, (TQ2.y0 - 0.1) / 2 + 0.08, Math.sin(a) * 0.2)); }
     g.add(cx(0.46, 0.04, 0.46, m.estrutura, 0, TQ2.y0 - 0.044, 0), cx(0.46, 0.04, 0.46, m.estrutura, 0, 0.42, 0));
     const ag = malha(new THREE.CylinderGeometry(TQ2.r - 0.004, TQ2.r - 0.004, 1, 44), m.agua, false); ag.renderOrder = 1; g.add(ag); TQ2.agua = ag;
@@ -166,26 +163,22 @@ export function criarCena(canvas, aoClicar = () => {}, vr = null) {
     reg.position.set(-0.055, TQ2.y0 + TQ2.h / 2, TQ2.r + 0.003); g.add(reg);
     // ladrão (extravasor) em 78 cm, voltando ao reservatório
     const yLad = TQ2.y0 + 0.78; tubos.add(I.tubo([V(TQ2.x, yLad, TQ2.z - TQ2.r + 0.005), V(TQ2.x, yLad, -0.62), V(TQ2.x, 0.62, -0.62), V(TQ1.x + 0.1, 0.62, -0.62), V(TQ1.x + 0.1, TQ1.y0 + TQ1.h + 0.12, -0.62), V(TQ1.x + 0.1, TQ1.y0 + TQ1.h + 0.12, TQ1.z - 0.12), V(TQ1.x + 0.1, TQ1.y0 + TQ1.h + 0.02, TQ1.z - 0.12)], R1 * 0.9, mTubo));
-    clic(tub, { tag: 'TQ-02', nome: 'Tanque de processo', txt: 'Coluna de acrílico Ø 300 × 800 mm: 0,707 L por centímetro. Entra a vazão da FV-01 e sai por gravidade pela HV-01. É o processo da malha de nível.' });
+    clic(tub, { tag: 'TQ-02', nome: 'Tanque de processo', txt: 'Vaso de aço inox Ø 300 × 800 mm com visor de nível de vidro na frente: 0,707 L por centímetro. Entra a vazão da FV-01 e sai por gravidade pela HV-01. É o processo da malha de nível.' });
     etq('TQ-02', V(TQ2.x + 0.3, TQ2.y0 + 0.4, TQ2.z), (R) => `${br(R.h, 1)} cm`, 'tq2'); }
-  // LT-01 VEGASON 61 (ultrassom) na tampa
+  // LT-01: VEGASON 61 num bocal da tampa
   { const g = new THREE.Group(); g.position.set(TQ2.x + 0.05, yTopo + 0.024, TQ2.z); skid.add(g);
-    g.add(em(cil(0.037, 0.06, m.cinzaVega, 28), 0, -0.02, 0), em(cil(0.03, 0.03, m.inox, 6), 0, 0.022, 0));
-    const corpo = cil(0.043, 0.075, m.plasticoClaro, 32); corpo.position.y = 0.075; g.add(corpo); const tp = I.torno([[0.045, 0], [0.045, 0.012], [0.038, 0.024], [0, 0.026]], m.amareloVega, 32); tp.position.y = 0.1125; g.add(tp);
-    const tela = visor(0.045, 0.026, lcd((R) => [br(R.tx.LT1.pv, 1), 'cm']), 200); tela.rotation.x = -Math.PI / 2; tela.position.y = 0.1395; g.add(tela);
-    g.add(em(emXe(cil(0.011, 0.022, m.cinzaVega, 6)), 0.05, 0.07, 0));
-    const feixe = malha(new THREE.ConeGeometry(0.075, 0.82, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }), false); feixe.position.y = -0.46; g.add(feixe); vivo.feixe = feixe;
-    clic(g, { tag: 'LT-01', id: 'LT1', nome: 'Transmissor de nível ultrassônico VEGASON 61', txt: 'Mede a distância até a superfície pelo tempo de voo do pulso de ultrassom. Sem contato com o líquido. 0 a 80 cm = 4 a 20 mA. Sente a turbulência da superfície quando a vazão de entrada é alta.' });
+    const v = D3.vegason61((R) => { const d = R.inst.vega.med; return { num: br(d.pct, 1) + ' %', alfa: d.erro ? d.erro : 'LT-01', barra: d.pct / 100 }; }); g.add(v.g); cabos.push([g, v.cabo, 'fundo']);
+    const feixe = malha(new THREE.ConeGeometry(0.075, 0.82, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }), false); feixe.position.y = -0.088 - 0.41; g.add(feixe); vivo.feixe = feixe;
+    clic(v.g, { tag: 'LT-01', id: 'LT1', inst: 'LT1', nome: 'Transmissor de nível ultrassônico VEGASON 61', txt: 'Mede a distância até a superfície pelo tempo de voo do pulso de ultrassom, sem tocar no líquido. O nível sai da calibração de mínimo e de máximo feita no módulo de ajuste (as quatro teclas sob a tampa).' });
     etq('LT-01', V(TQ2.x + 0.05, yTopo + 0.27, TQ2.z), (R) => `${br(R.tx.LT1.pv, 1)} cm`, 'LT1'); }
-  // LT-02 LD301 hidrostático no fundo
-  { const g = new THREE.Group(); g.position.set(TQ2.x + TQ2.r + 0.11, TQ2.y0 + 0.01, TQ2.z); skid.add(g);
-    g.add(em(emXe(cil(0.009, 0.1, m.inox, 14)), -0.06, 0, 0), cx(0.07, 0.06, 0.05, m.inox, 0, 0, 0)); const tx = transmissorSmar((R) => [br(R.tx.LT2.pv, 1), 'cm'], { tag: 'LT-02', id: 'LT2', nome: 'Transmissor de nível Smar LD301 (pressão hidrostática)', txt: 'Mede o peso da coluna de água: p = ρ·g·h. Cada centímetro de água vale 0,98 mbar. Não sente espuma nem turbulência, mas depende da densidade.' }); tx.position.y = 0.1; g.add(tx);
+  // LT-02: Smar LD301 de nível, flangeado no bocal do fundo
+  { const g = new THREE.Group(); g.position.set(TQ2.x + TQ2.r + 0.11, TQ2.y0 + 0.012, TQ2.z); skid.add(g); const t = D3.smarLD301('L', smarLcd('LT2')); g.add(t.g); vivo.smLT2 = t; cabos.push([g, t.cabo, 'fundo']);
+    clic(g, { tag: 'LT-02', id: 'LT2', inst: 'LT2', nome: 'Transmissor de nível Smar LD301 (pressão hidrostática)', txt: 'Mede o peso da coluna de água: p = ρ·g·h. Cada centímetro de água vale 10 mmH2O. Não sente espuma nem turbulência, mas depende da densidade.' });
     etq('LT-02', V(TQ2.x + TQ2.r + 0.11, TQ2.y0 + 0.25, TQ2.z), (R) => `${br(R.tx.LT2.pv, 1)} cm`, 'LT2'); }
-  // chaves de nível tipo lâmina vibratória LSH-01 (70 cm) e LSL-01 (8 cm)
-  function chaveNivel(cm, tag, info) { const g = new THREE.Group(); g.position.set(TQ2.x, TQ2.y0 + cm / 100, TQ2.z - TQ2.r); g.add(em(emZe(cil(0.011, 0.07, m.inox, 16)), 0, 0, 0.0), em(cx(0.004, 0.012, 0.05, m.inox), -0.007, 0, 0.06), em(cx(0.004, 0.012, 0.05, m.inox), 0.007, 0, 0.06), em(emZe(cil(0.026, 0.07, m.cinzaVega, 24)), 0, 0, -0.07));
-    const led = em(malha(new THREE.SphereGeometry(0.007, 12, 8), S({ color: 0x402a00, emissive: 0xffb000, emissiveIntensity: 0 }), false), 0, 0.027, -0.07); g.add(led); skid.add(g); clic(g, info); return led; }
-  vivo.lsh = chaveNivel(70, 'LSH-01', { tag: 'LSH-01', nome: 'Chave de nível alto (lâminas vibratórias)', txt: 'As lâminas vibram no ar; cobertas pelo líquido, a vibração amortece e o contato comuta. Atua em 70 cm.' });
-  vivo.lsl = chaveNivel(8, 'LSL-01', { tag: 'LSL-01', nome: 'Chave de nível baixo (lâminas vibratórias)', txt: 'Atua abaixo de 8 cm. Com nível baixo o aquecedor não liga.' });
+  // chaves de nível VEGASWING 61 (garfo vibratório): LSH-01 em 70 cm e LSL-01 em 8 cm
+  function chaveNivel(cm, k, info) { const g = new THREE.Group(); g.position.set(TQ2.x, TQ2.y0 + cm / 100, TQ2.z - TQ2.r); const c = D3.vegaswing61(info.tag); g.add(c.g); skid.add(g); clic(g, info); cabos.push([g, c.cabo, 'fundo']); return c; }
+  vivo.lsh = chaveNivel(70, 'LSH', { tag: 'LSH-01', inst: 'LSH', nome: 'Chave de nível alto VEGASWING 61', txt: 'O garfo vibra a cerca de 1200 Hz no ar; coberto pelo líquido, a frequência cai e a eletrônica comuta o relé. Em 70 cm. A lâmpada sob a tampa fica verde com o relé energizado e vermelha com ele desenergizado.' });
+  vivo.lsl = chaveNivel(8, 'LSL', { tag: 'LSL-01', inst: 'LSL', nome: 'Chave de nível baixo VEGASWING 61', txt: 'Em 8 cm. O relé dela está em série com o contator do aquecedor: sem água, o aquecedor não liga. O modo (A ou B) é uma chave DIL dentro do invólucro.' });
 
   // ================================================================ saída do TQ-02 → HV-01 → TQ-03 aquecedor → TT-01 → resfriador → TQ-01
   const AQ = { x: 0.45, y: 0.5, z: -0.42, r: 0.085, L: 0.6 }, RS = { x: -0.42, y: 0.62, z: -0.5 };
@@ -204,16 +197,20 @@ export function criarCena(canvas, aoClicar = () => {}, vr = null) {
     a.add(cx(0.14, 0.16, 0.16, m.armario, AQ.L / 2 + 0.1, 0.02, 0)); const pl = I.placa(['TQ-03', 'Aquecedor 12 kW', '3 × 4 kW · 380 V'], 0.13, 0.07); pl.position.set(AQ.L / 2 + 0.1, 0.03, 0.081); a.add(pl);
     for (const sx of [-0.2, 0.2]) a.add(cx(0.04, AQ.y - AQ.r - 0.08, 0.16, m.estrutura, sx, -(AQ.y - AQ.r - 0.08) / 2 - AQ.r, 0));
     // termostato de segurança TSHH-01 (bulbo no casco)
-    const ts = cx(0.06, 0.07, 0.05, m.cinzaVega, -0.12, AQ.r + 0.045, 0); a.add(ts, em(cil(0.006, 0.03, m.inox, 10), -0.12, AQ.r + 0.005, 0)); vivo.ledTs = em(malha(new THREE.SphereGeometry(0.007, 12, 8), S({ color: 0x400a06, emissive: 0xff2a18, emissiveIntensity: 0 }), false), -0.12, AQ.r + 0.09, 0); a.add(vivo.ledTs);
-    clic(a, { tag: 'TQ-03', id: 'TY', nome: 'Aquecedor de passagem 12 kW', txt: 'Três resistências de 4 kW comandadas pela unidade de potência TY-01 (4 a 20 mA = 0 a 100 %). Só liga com vazão mínima (FSL-01) e nível (LSL-01). O termostato TSHH-01 desarma em 85 °C.' });
+    { const kp = D3.kp81((R) => R.inst.campo.TSHH.v); kp.g.position.set(-0.1, AQ.r + 0.115, 0.03); a.add(kp.g, em(cx(0.07, 0.006, 0.05, m.inox), -0.1, AQ.r + 0.07, 0.01), em(cx(0.006, 0.07, 0.05, m.inox), -0.1, AQ.r + 0.035, -0.012)); vivo.kp = kp; cabos.push([kp.g, kp.cabo, 'fundo']);
+      a.add(em(cil(0.0075, 0.05, m.inox, 12), -0.22, AQ.r + 0.02, 0), em(cil(0.011, 0.012, m.inox, 6), -0.22, AQ.r + 0.002, 0));                                      // bainha do bulbo no casco
+      const pc = kp.g.position.clone().add(kp.capilar), esp = []; for (let i = 0; i <= 26; i++) { const t = i / 26, an = t * Math.PI * 5; esp.push(V(pc.x - 0.035 - t * 0.02 + Math.cos(an) * 0.014, pc.y - 0.012 - t * 0.012, pc.z - 0.02 + Math.sin(an) * 0.014)); }
+      a.add(D3.conduite([pc, ...esp, V(-0.2, AQ.r + 0.075, 0.0), V(-0.22, AQ.r + 0.046, 0)], 0.0013, m.cobre, 90));                                                     // capilar com as espiras de sobra
+      clic(kp.g, { tag: 'TSHH-01', inst: 'TSHH', nome: 'Termostato de segurança Danfoss KP 81', txt: 'Bulbo e capilar cheios de fluido: quando o bulbo aquece, o fole abre o contato, que está em série com a bobina do contator K2. Não depende do CLP. Depois de atuar, só volta pelo botão de rearme.' }); }
+    clic(a, { tag: 'TQ-03', id: 'TY', nome: 'Aquecedor de passagem 12 kW', txt: 'Três resistências de 4 kW alimentadas pelo controlador de potência TY-01 (4 a 20 mA = 0 a 100 %). O contator K2 só fecha com vazão (FSL-01), nível (LSL-01) e o termostato TSHH-01 armado.' });
+    { const pq = I.placa(['⚠ SUPERFÍCIE QUENTE'], 0.16, 0.03, '#f0c000'); pq.position.set(0.12, 0, AQ.r + 0.002); a.add(pq); }
     etq('TQ-03', V(AQ.x, AQ.y + 0.26, AQ.z), (R) => `${br(R.pot, 1)} kW · ${br(R.t3, 1)} °C`, 'TY');
     // saída do aquecedor (por cima), trecho do tempo morto, TT-01 e resfriador
     const xs = AQ.x - AQ.L / 2 + 0.07; T([V(xs, AQ.y + AQ.r - 0.005, AQ.z), V(xs, RS.y + 0.24, AQ.z), V(RS.x + 0.36, RS.y + 0.24, AQ.z), V(RS.x + 0.36, RS.y + 0.24, RS.z), V(RS.x + 0.22, RS.y + 0.24, RS.z)]);
-    // TT-01: poço termométrico + cabeçote TR66 + TT301 de cabeça
-    const xt = 0.02, tt = new THREE.Group(); tt.position.set(xt, RS.y + 0.24, AQ.z); skid.add(tt);
-    tt.add(em(cil(0.009, 0.09, m.inox, 14), 0, 0.045, 0), em(cil(0.014, 0.02, m.inox, 6), 0, 0.03, 0)); const cab = I.torno([[0.012, 0], [0.036, 0.008], [0.04, 0.03], [0.04, 0.05], [0.03, 0.062], [0, 0.066]], m.azulSmar, 30); cab.position.y = 0.09; tt.add(cab);
-    const telaT = visor(0.05, 0.028, lcd((R) => [br(R.tx.TT.pv, 1), '°C']), 200); telaT.position.set(0, 0.125, 0.0405); tt.add(telaT, em(cx(0.058, 0.036, 0.002, m.preto), 0, 0.125, 0.0395));
-    clic(tt, { tag: 'TT-01', id: 'TT', nome: 'PT100 TR66 com transmissor Smar TT301', txt: 'Termorresistência PT100 dentro de um poço termométrico: o poço protege, mas atrasa a leitura (cerca de 6 s). O trecho de tubo entre o aquecedor e o sensor é o tempo morto da malha. 0 a 100 °C = 4 a 20 mA. PV do TIC-01.' });
+    // TT-01: Omnigrad S TR66 (poço de barra) com o transmissor iTEMP TMT182 dentro do cabeçote
+    const xt = 0.02, tt = new THREE.Group(); tt.position.set(xt, RS.y + 0.24 + R1, AQ.z); skid.add(tt); { const t = D3.tr66(); tt.add(t.g); cabos.push([tt, t.cabo, 'fundo']); }
+    clic(tt, { tag: 'TT-01', id: 'TT', inst: 'TT', nome: 'Omnigrad S TR66 com transmissor iTEMP TMT182', txt: 'Pt100 dentro de um poço usinado de barra: o poço protege, mas atrasa a leitura (t90 de dezenas de segundos). O transmissor fica dentro do cabeçote e não tem visor: configura-se por HART. O trecho de tubo entre o aquecedor e o sensor é o tempo morto da malha. PV do TIC-01.' });
+    { const tb = I.manometro(0.032, true, { fim: 120, un: '°C' }); tb.g.position.set(xt + 0.115, RS.y + 0.24 + R1 * 1.9 + 0.055, AQ.z); skid.add(tb.g); vivo.termo = tb; }                                                // termômetro bimetálico local
     etq('TT-01', V(xt, RS.y + 0.5, AQ.z), (R) => `${br(R.tx.TT.pv, 1)} °C`, 'TT');
     // resfriador: serpentina aletada com ventilador axial
     const r = new THREE.Group(); r.position.set(RS.x, RS.y, RS.z); skid.add(r);
@@ -223,39 +220,109 @@ export function criarCena(canvas, aoClicar = () => {}, vr = null) {
     for (const sx of [-0.19, 0.19]) r.add(cx(0.04, RS.y - 0.33, 0.1, m.estrutura, sx, -(RS.y - 0.33) / 2 - 0.25, 0));
     clic(r, { tag: 'E-01', nome: 'Resfriador a ar', txt: 'Serpentina aletada com ventilador: devolve a água quase à temperatura ambiente para o reservatório não aquecer durante a aula. O ventilador liga sozinho acima de 30 °C.' });
     T([V(RS.x - 0.22, RS.y - 0.2, RS.z), V(RS.x - 0.42, RS.y - 0.2, RS.z), V(RS.x - 0.42, TQ1.y0 + TQ1.h + 0.14, RS.z), V(TQ1.x, TQ1.y0 + TQ1.h + 0.14, RS.z), V(TQ1.x, TQ1.y0 + TQ1.h + 0.14, TQ1.z - 0.05), V(TQ1.x, TQ1.y0 + TQ1.h + 0.02, TQ1.z - 0.05)]);
-    // TT-02 no reservatório
-    const t2 = new THREE.Group(); t2.position.set(TQ1.x + 0.16, TQ1.y0 + TQ1.h + 0.02, TQ1.z + 0.1); skid.add(t2); t2.add(em(cil(0.007, 0.06, m.inox, 12), 0, 0.03, 0)); const c2 = I.torno([[0.012, 0], [0.034, 0.008], [0.038, 0.03], [0.038, 0.046], [0.028, 0.058], [0, 0.062]], m.azulSmar, 28); c2.position.y = 0.06; t2.add(c2);
-    clic(t2, { tag: 'TT-02', id: 'TT2', nome: 'PT100 TR66 com transmissor Smar TT301', txt: 'Temperatura da água do reservatório: é a temperatura que entra no processo.' });
+    // TT-02: Pt100 na tampa do reservatório, ligado ao Smar TT301 montado num tubo de 2"
+    const t2 = new THREE.Group(); t2.position.set(TQ1.x + 0.16, TQ1.y0 + TQ1.h + 0.02, TQ1.z + 0.1); skid.add(t2); t2.add(em(cil(0.006, 0.05, m.inox, 12), 0, 0.025, 0), em(cil(0.011, 0.012, m.inox, 6), 0, 0.02, 0));
+    { const c2 = I.torno([[0.009, 0], [0.024, 0.006], [0.027, 0.026], [0.02, 0.036], [0, 0.038]], D3.mt.cinzaEH, 24); c2.position.y = 0.05; t2.add(c2);
+      const post = new THREE.Group(); post.position.set(TQ1.x + 0.46, 0.08, TQ1.z + 0.3); skid.add(post); const tx = D3.smarTT301(smarLcd('TT2'), 0.92); post.add(tx.g); vivo.smTT2 = tx; cabos.push([post, tx.cabo, 'frente']);
+      skid.add(D3.conduite([V(TQ1.x + 0.185, TQ1.y0 + TQ1.h + 0.09, TQ1.z + 0.1), V(TQ1.x + 0.3, TQ1.y0 + TQ1.h + 0.1, TQ1.z + 0.16), V(TQ1.x + 0.4, 1.02, TQ1.z + 0.32), V(TQ1.x + 0.4, 1.068, TQ1.z + 0.369)], 0.0045, D3.mt.conduite, 22));
+      clic(post, { tag: 'TT-02', id: 'TT2', inst: 'TT2', nome: 'Transmissor de temperatura Smar TT301', txt: 'Recebe o Pt100 do reservatório (3 fios) e manda 4 a 20 mA. Faixa de projeto 0 a 100 °C. Tem ajuste local com a chave magnética.' });
+      etq('TT-02', V(TQ1.x + 0.46, 1.25, TQ1.z + 0.3), (R) => `${br(R.tx.TT2.pv, 1)} °C`, 'TT2'); }
+    clic(t2, { tag: 'TE-02', id: 'TT2', inst: 'TT2', nome: 'Pt100 do reservatório', txt: 'Termorresistência Pt100 de 3 fios na tampa do TQ-01, ligada ao transmissor TT-02 (Smar TT301).' });
+    // FSL-01: monitor de fluxo ifm SI5000 num tê, entre a HV-01 e o aquecedor
+    { const g = new THREE.Group(); g.position.set(TQ2.x, AQ.y, -0.17); skid.add(g); const f = D3.si5000(); g.add(f.g); vivo.fsl = f; cabos.push([g, f.cabo, 'fundo']);
+      clic(g, { tag: 'FSL-01', inst: 'FSL', nome: 'Monitor de fluxo ifm SI5000', txt: 'Princípio calorimétrico: a ponta é aquecida e a água que passa rouba calor; quanto mais vazão, mais esfria. Os 10 LEDs mostram a vazão e o ponto de comutação. O contato dele está em série com o contator do aquecedor.' });
+      etq('FSL-01', V(TQ2.x + 0.16, AQ.y + 0.14, -0.17), (R) => (R.fsl ? 'sem vazão' : 'vazão ok'), 'FSL'); }
+    // isolamento térmico (chapa de alumínio) no trecho quente, do aquecedor ao resfriador
+    { const iso = I.tubo([V(xs, AQ.y + AQ.r + 0.03, AQ.z), V(xs, RS.y + 0.24, AQ.z), V(xt + 0.05, RS.y + 0.24, AQ.z)], R1 * 1.9, raioX(m.isol)); tubos.add(iso, I.tubo([V(xt - 0.03, RS.y + 0.24, AQ.z), V(RS.x + 0.36, RS.y + 0.24, AQ.z), V(RS.x + 0.36, RS.y + 0.24, RS.z), V(RS.x + 0.24, RS.y + 0.24, RS.z)], R1 * 1.9, raioX(m.isol))); for (const x of [xs - 0.06, xt + 0.05, xt - 0.03]) tubos.add(em(emXe(cil(R1 * 1.96, 0.008, m.inox, 20)), x, RS.y + 0.24, AQ.z)); }
   }
 
   // ================================================================ painel elétrico com o CFW500, a unidade de potência TY-01 e os indicadores
   const PN = { x: 2.35, z: -0.05, w: 0.8, h: 1.3, d: 0.28, y0: 0.55 };
   { const g = new THREE.Group(); g.position.set(PN.x, 0, PN.z); scene.add(g);
-    g.add(cx(PN.w, PN.h, PN.d, m.armario, 0, PN.y0 + PN.h / 2, 0), cx(PN.w - 0.1, PN.y0, PN.d - 0.06, m.base, 0, PN.y0 / 2, 0));
-    const zf = PN.d / 2 + 0.002, porta = cx(PN.w - 0.06, PN.h - 0.06, 0.004, S({ color: 0xe3e5e2, metalness: 0.3, roughness: 0.45 }), 0, PN.y0 + PN.h / 2, zf); g.add(porta);
-    // janela com o inversor CFW500 (corpo cinza, HMI preta) e a unidade de potência
-    const inv = new THREE.Group(); inv.position.set(-0.2, PN.y0 + 0.45, zf + 0.004); g.add(inv);
-    inv.add(cx(0.16, 0.36, 0.05, S({ color: 0x3a3f44, metalness: 0.3, roughness: 0.55 }), 0, 0, 0.025), cx(0.14, 0.1, 0.012, S({ color: 0x24282c, roughness: 0.5 }), 0, 0.1, 0.056));
-    const telaI = visor(0.11, 0.06, (q, W, H, R) => { const d = R ? R.inv.hmi : null, a = d && d.ligado ? String(d.principal) : '', b = d && d.ligado ? `${d.rem ? 'REM' : 'LOC'}${d.run ? ' RUN' : ''} ${d.unidade || ''}` : ''; q.fillStyle = d && d.ligado ? '#101d12' : '#0a0c0d'; q.fillRect(0, 0, W, H); q.fillStyle = '#9dff8a'; q.textAlign = 'right'; q.textBaseline = 'middle'; q.font = `700 ${H * 0.58}px Consolas, monospace`; q.fillText(a, W - 10, H * 0.42); q.font = `600 ${H * 0.2}px Arial`; q.textAlign = 'left'; q.fillText(b, 8, H * 0.86); return a + b; }, 256); telaI.position.set(0, 0.11, 0.0625); inv.add(telaI);
-    for (let i = 0; i < 9; i++) inv.add(cx(0.03, 0.022, 0.006, S({ color: i === 7 ? 0x1c7a43 : i === 8 ? 0xb3261e : 0x4b5258, roughness: 0.5 }), -0.045 + (i % 3) * 0.045, 0.02 - Math.floor(i / 3) * 0.034, 0.054));
-    const plI = I.placa(['WEG CFW500', 'SC-01 · B-01', 'EtherNet/IP'], 0.13, 0.06); plI.position.set(0, -0.14, 0.0515); inv.add(plI);
-    clic(inv, { tag: 'SC-01', id: 'SC', nome: 'Inversor de frequência WEG CFW500', txt: 'Aciona o motor da bomba. Recebe comando e referência de velocidade pela EtherNet/IP (ou pelas teclas, em LOC). É o elemento final das malhas de pressão e de vazão pelo inversor.' });
-    const ty = new THREE.Group(); ty.position.set(0.18, PN.y0 + 0.42, zf + 0.004); g.add(ty);
-    ty.add(cx(0.14, 0.26, 0.06, S({ color: 0x8b9298, metalness: 0.7, roughness: 0.4 }), 0, 0, 0.03)); for (let i = 0; i < 9; i++) ty.add(cx(0.004, 0.24, 0.03, m.aleta, -0.06 + i * 0.015, 0, 0.075));
-    const plT = I.placa(['TY-01', 'Unidade de potência', '4–20 mA · 12 kW'], 0.13, 0.06); plT.position.set(0, -0.17, 0.004); ty.add(plT);
-    vivo.ledTy = em(malha(new THREE.SphereGeometry(0.008, 12, 8), S({ color: 0x3a1a00, emissive: 0xff7a1a, emissiveIntensity: 0 }), false), 0, 0.15, 0.03); ty.add(vivo.ledTy);
-    clic(ty, { tag: 'TY-01', id: 'TY', nome: 'Unidade de potência tiristorizada', txt: 'Recebe 4 a 20 mA do controlador e entrega de 0 a 100 % da potência às resistências, por controle de ângulo de fase.' });
+    // armário de chapa (RAL 7035), oco: fundo, laterais, teto e piso; a porta tem um visor de policarbonato por onde se vê a placa de montagem
+    const yc = PN.y0 + PN.h / 2, zf = PN.d / 2 + 0.002, zi = -PN.d / 2 + 0.014, mPorta = S({ color: 0xe3e5e2, metalness: 0.3, roughness: 0.45 }), galvP = S({ color: 0xc9ced1, metalness: 0.75, roughness: 0.42 }), canal = S({ color: 0x9aa1a8, roughness: 0.7 });
+    g.add(cx(PN.w, PN.h, 0.004, m.armario, 0, yc, -PN.d / 2), cx(0.004, PN.h, PN.d, m.armario, -PN.w / 2, yc, 0), cx(0.004, PN.h, PN.d, m.armario, PN.w / 2, yc, 0), cx(PN.w, 0.004, PN.d, m.armario, 0, PN.y0 + PN.h, 0), cx(PN.w, 0.004, PN.d, m.armario, 0, PN.y0, 0), cx(PN.w - 0.1, PN.y0, PN.d - 0.06, m.base, 0, PN.y0 / 2, 0));
+    // porta inteiriça de chapa, com dobradiças à esquerda: abre para fora (clique nela, ou o botão da aba Inversor)
+    const porta = new THREE.Group(); porta.position.set(-PN.w / 2, 0, zf); g.add(porta); const pf = new THREE.Group(); pf.position.set(PN.w / 2, 0, -zf); porta.add(pf); vivo.porta = porta;
+    const folha = cx(PN.w - 0.012, PN.h - 0.012, 0.016, mPorta, 0, yc, zf - 0.004); pf.add(folha, cx(PN.w - 0.06, PN.h - 0.06, 0.004, S({ color: 0xcfd3d0, metalness: 0.3, roughness: 0.5 }), 0, yc, zf - 0.013));
+    for (const y of [PN.y0 + 0.2, yc, PN.y0 + PN.h - 0.2]) g.add(em(cil(0.009, 0.07, m.inox, 12), -PN.w / 2 - 0.004, y, zf + 0.008));                                // dobradiças
+    pf.add(cx(0.03, 0.13, 0.012, m.preto, PN.w / 2 - 0.05, PN.y0 + 0.62, zf + 0.01), em(emZe(cil(0.012, 0.016, m.inox, 16)), PN.w / 2 - 0.05, PN.y0 + 0.66, zf + 0.016));   // fecho com maçaneta
+    { const pe = I.placa(['⚡ 380 V', 'Só pessoal autorizado'], 0.16, 0.06, '#f0c000'); pe.position.set(0, PN.y0 + 0.5, zf + 0.0045); pf.add(pe);
+      const bolsa = cx(0.24, 0.3, 0.02, S({ color: 0x3a3f44, roughness: 0.7 }), 0.1, PN.y0 + 0.45, zf - 0.025); pf.add(bolsa, cx(0.2, 0.26, 0.004, S({ color: 0xf2f2ec, roughness: 0.8 }), 0.1, PN.y0 + 0.47, zf - 0.0345));   // bolsa porta-documentos com o diagrama, por dentro
+      pf.add(D3.conduite([V(-0.3, PN.y0 + 0.98, zf - 0.02), V(-0.34, PN.y0 + 0.9, zf - 0.04), V(-0.37, PN.y0 + 0.8, zf - 0.03)], 0.012, D3.mt.conduite, 14)); }       // chicote da porta, em espiral plástica
+    clic(folha, { tag: 'Painel', porta: true, nome: 'Painel de comando e força', txt: 'Armário de chapa com os indicadores e os sinaleiros na porta. Por dentro: inversor CFW500, controlador de potência EPack, contator K2, disjuntores, fonte de 24 Vcc, switch de rede e a régua de bornes do campo. Clique na porta para abrir ou fechar.' });
+    g.add(cx(PN.w - 0.08, 0.68, 0.003, galvP, 0, PN.y0 + 0.44, zi - 0.004));                                                                                         // placa de montagem
+    for (const y of [PN.y0 + 0.73, PN.y0 + 0.3, PN.y0 + 0.14]) { g.add(cx(PN.w - 0.14, 0.04, 0.05, canal, 0, y, zi + 0.025)); for (let i = 0; i < 26; i++) g.add(cx(0.006, 0.026, 0.002, m.preto, -0.31 + i * 0.025, y + 0.003, zi + 0.0505)); }   // canaletas com rasgos
+    for (const sx of [-1, 1]) g.add(cx(0.04, 0.6, 0.05, canal, sx * 0.34, PN.y0 + 0.44, zi + 0.025));
+    g.add(cx(0.5, 0.007, 0.035, galvP, 0.06, PN.y0 + 0.215, zi + 0.004));                                                                                            // trilho DIN dos bornes
+    for (let i = 0; i < 22; i++) g.add(cx(0.0058, 0.045, 0.04, S({ color: i % 7 === 6 ? 0x2f9e4f : i % 5 === 4 ? 0x2a6fb5 : 0xb9bec2, roughness: 0.6 }), -0.17 + i * 0.0062, PN.y0 + 0.215, zi + 0.028));   // régua de bornes X1
+    { const pb = I.placa(['X1 · campo'], 0.07, 0.014); pb.position.set(-0.1, PN.y0 + 0.252, zi + 0.02); g.add(pb); }
+    { const luz = new THREE.PointLight(0xfff4e0, 0.5, 1.6, 1.6); luz.position.set(0, PN.y0 + 0.8, 0.06); g.add(luz, cx(0.4, 0.012, 0.02, new THREE.MeshBasicMaterial({ color: 0xfff6e0 }), 0, PN.y0 + 0.81, 0.1)); }   // luminária de LED do painel
+    // inversor CFW500 (mecânica A, tamanho real) na placa de montagem
+    const inv = new THREE.Group(); inv.position.set(-0.2, PN.y0 + 0.52, zi); g.add(inv);
+    { const c5 = D3.cfw500((R) => R.inv.hmi); inv.add(c5.g); const plI = I.placa(['SC-01', 'B-01 · 1,5 kW'], 0.06, 0.022); plI.position.set(0, -0.115, 0.002); inv.add(plI); }
+    clic(inv, { tag: 'SC-01', id: 'SC', inst: 'SC', nome: 'Inversor de frequência WEG CFW500', txt: 'Mecânica A (75 × 189 × 150 mm), montado na placa do painel. Aciona o motor da bomba. Recebe comando e referência de velocidade pela EtherNet/IP (ou pelas teclas, em LOC). É o elemento final das malhas de pressão e de vazão pelo inversor.' });
+    // fonte de 24 Vcc, switch de rede (EtherNet/IP) e barra de terra
+    { const fo = cx(0.05, 0.11, 0.1, S({ color: 0xc8ccd0, metalness: 0.6, roughness: 0.45 }), 0.3, PN.y0 + 0.44, zi + 0.05); const pfo = I.placa(['G1', '24 Vcc · 5 A'], 0.04, 0.02); pfo.position.set(0.3, PN.y0 + 0.44, zi + 0.1005); g.add(fo, pfo, em(D3.led(0.003, 0x2dff6e), 0.3, PN.y0 + 0.475, zi + 0.101));
+      const sw = cx(0.04, 0.1, 0.08, S({ color: 0x2b3036, roughness: 0.5 }), -0.3, PN.y0 + 0.62, zi + 0.04); g.add(sw); for (let i = 0; i < 5; i++) g.add(cx(0.014, 0.011, 0.004, S({ color: 0xbfc4c6, metalness: 0.8, roughness: 0.4 }), -0.3, PN.y0 + 0.655 - i * 0.017, zi + 0.081)); const psw = I.placa(['SW1'], 0.03, 0.011); psw.position.set(-0.3, PN.y0 + 0.563, zi + 0.02); g.add(psw);
+      g.add(D3.conduite([V(-0.3, PN.y0 + 0.655, zi + 0.085), V(-0.27, PN.y0 + 0.69, zi + 0.11), V(-0.2, PN.y0 + 0.66, zi + 0.12), V(-0.184, PN.y0 + 0.625, zi + 0.1)], 0.003, S({ color: 0x2a6fb5, roughness: 0.6 }), 20));     // cabo de rede do switch ao CFW500
+      g.add(cx(0.4, 0.012, 0.004, I.M.cobre, 0.02, PN.y0 + 0.165, zi + 0.004)); for (let i = 0; i < 8; i++) g.add(em(emZe(cil(0.004, 0.006, m.inox, 6)), -0.15 + i * 0.05, PN.y0 + 0.165, zi + 0.008));                    // barra de terra
+      const fio = (pts, cor, r = 0.003) => g.add(D3.conduite(pts, r, S({ color: cor, roughness: 0.6 }), 14));
+      for (let i = 0; i < 3; i++) { fio([V(0.05 + i * 0.01, PN.y0 + 0.575, zi + 0.06), V(0.05 + i * 0.01, PN.y0 + 0.74, zi + 0.045)], 0x15181b); fio([V(-0.215 + i * 0.012, PN.y0 + 0.615, zi + 0.11), V(-0.215 + i * 0.012, PN.y0 + 0.72, zi + 0.06)], 0x15181b); fio([V(-0.21 + i * 0.012, PN.y0 + 0.418, zi + 0.11), V(-0.21 + i * 0.012, PN.y0 + 0.31, zi + 0.055)], 0x15181b);                 // potência: Q1 → canaleta → CFW500 → canaleta → motor
+        fio([V(0.07 + i * 0.008, PN.y0 + 0.34, zi + 0.06), V(0.07 + i * 0.008, PN.y0 + 0.31, zi + 0.055)], 0x15181b); }
+      fio([V(-0.19, PN.y0 + 0.42, zi + 0.1), V(-0.18, PN.y0 + 0.36, zi + 0.09), V(-0.19, PN.y0 + 0.31, zi + 0.055)], 0x9bc51f); for (let i = 0; i < 10; i++) fio([V(-0.165 + i * 0.012, PN.y0 + 0.24, zi + 0.04), V(-0.165 + i * 0.012, PN.y0 + 0.29, zi + 0.05)], i % 2 ? 0x2a6fb5 : 0xd8dde0, 0.0018); }
+    // disjuntor-motor Q1 e disjuntor do aquecedor Q2, num trilho DIN
+    g.add(cx(0.3, 0.007, 0.035, galvP, 0.17, PN.y0 + 0.62, zi + 0.004));
+    for (const [x, w, n] of [[0.06, 0.045, 'Q1'], [0.125, 0.054, 'Q2'], [0.2, 0.018, 'F1'], [0.222, 0.018, 'F2']]) { g.add(cx(w, 0.09, 0.07, S({ color: 0xdfe2e4, roughness: 0.5 }), x, PN.y0 + 0.62, zi + 0.04), cx(w * 0.5, 0.02, 0.012, S({ color: n[0] === 'Q' ? 0x15181b : 0x2a6fb5, roughness: 0.5 }), x, PN.y0 + 0.625, zi + 0.08)); const pq = I.placa([n], 0.022, 0.011); pq.position.set(x, PN.y0 + 0.652, zi + 0.0755); g.add(pq); }
+    const ty = new THREE.Group(); ty.position.set(0.08, PN.y0 + 0.43, zi); g.add(ty);
+    { const e = D3.epack((R) => ({ num: Math.round(R.inst.campo.TY.v.dem * 100) + ' %', alfa: R.k2 ? br(R.pot, 1) + ' kW' : 'K2 aberto' })); ty.add(e.g); vivo.epack = e;
+      const k2 = cx(0.045, 0.075, 0.07, S({ color: 0x23272b, roughness: 0.5 }), 0.12, -0.01, 0.035); ty.add(k2, em(cx(0.03, 0.02, 0.004, S({ color: 0xd8dde0, roughness: 0.5 })), 0.12, 0.0, 0.072)); const plK = I.placa(['K2'], 0.03, 0.012); plK.position.set(0.12, -0.058, 0.004); ty.add(plK);
+      vivo.k2 = em(cx(0.012, 0.012, 0.006, S({ color: 0x15181b, roughness: 0.5 })), 0.12, 0.018, 0.074); ty.add(vivo.k2); }
+    clic(ty, { tag: 'TY-01', id: 'TY', inst: 'TY', nome: 'Controlador de potência Eurotherm EPack', txt: 'Tiristores em antiparalelo. Recebe 4 a 20 mA do TIC-01 e entrega a potência às resistências em trens de ciclos inteiros (burst). O tipo da entrada analógica e o modo de disparo são configurados no próprio aparelho. Ao lado, o contator K2 da cadeia de segurança.' });
     // quatro indicadores digitais de painel (PV de cada malha) e sinaleiros
     const ind = [['FIC-01', (R) => br(R.tx.FIT.pv, 1), 'L/min'], ['PIC-01', (R) => br(R.tx.PT.pv, 2), 'bar'], ['LIC-01', (R) => br(R.tx[R.ltSel].pv, 1), 'cm'], ['TIC-01', (R) => br(R.tx.TT.pv, 1), '°C']];
-    ind.forEach(([tag, f, un], i) => { const xx = -0.27 + i * 0.18, yy = PN.y0 + 1.08; g.add(cx(0.15, 0.1, 0.012, m.preto, xx, yy, zf + 0.008));
-      const tl = visor(0.13, 0.07, (q, W, H, R) => { const v = R ? f(R) : '--'; q.fillStyle = '#120505'; q.fillRect(0, 0, W, H); q.fillStyle = '#ff3b2a'; q.textAlign = 'right'; q.textBaseline = 'middle'; q.font = `700 ${H * 0.6}px Consolas, monospace`; q.fillText(v, W - 10, H * 0.4); q.fillStyle = '#d7dde2'; q.font = `600 ${H * 0.2}px Arial`; q.textAlign = 'left'; q.fillText(tag, 8, H * 0.86); q.textAlign = 'right'; q.fillText(un, W - 8, H * 0.86); return v; }, 256); tl.position.set(xx, yy, zf + 0.0145); g.add(tl); });
-    const lamp = (x, cor, emi) => { const l = em(malha(new THREE.SphereGeometry(0.018, 16, 12), S({ color: cor, emissive: emi, emissiveIntensity: 0, roughness: 0.3 }), false), x, PN.y0 + 0.92, zf + 0.012); l.scale.z = 0.6; g.add(l, em(emZe(cil(0.022, 0.01, m.inox, 20)), x, PN.y0 + 0.92, zf + 0.005)); return l; };
-    vivo.lBomba = lamp(-0.27, 0x0c3d1c, 0x22ff66); vivo.lAquec = lamp(-0.09, 0x4a2a00, 0xff9a1a); vivo.lAlarme = lamp(0.09, 0x4a0c08, 0xff2a18); vivo.lClp = lamp(0.27, 0x0a2a4a, 0x2a9bff);
-    const leg = I.placa(['BOMBA    AQUEC.    ALARME    CLP'], 0.66, 0.03, '#f0f2f3'); leg.position.set(0, PN.y0 + 0.87, zf + 0.006); g.add(leg);
-    const tit = I.placa(['PLANTA PILOTO PID', 'Painel de comando e força'], 0.5, 0.07, '#e9ecee'); tit.position.set(0, PN.y0 + 1.22, zf + 0.006); g.add(tit);
+    ind.forEach(([tag, f, un], i) => { const xx = -0.27 + i * 0.18, yy = PN.y0 + 1.08; pf.add(cx(0.15, 0.1, 0.012, m.preto, xx, yy, zf + 0.008));
+      const tl = visor(0.13, 0.07, (q, W, H, R) => { const v = R ? f(R) : '--'; q.fillStyle = '#120505'; q.fillRect(0, 0, W, H); q.fillStyle = '#ff3b2a'; q.textAlign = 'right'; q.textBaseline = 'middle'; q.font = `700 ${H * 0.6}px Consolas, monospace`; q.fillText(v, W - 10, H * 0.4); q.fillStyle = '#d7dde2'; q.font = `600 ${H * 0.2}px Arial`; q.textAlign = 'left'; q.fillText(tag, 8, H * 0.86); q.textAlign = 'right'; q.fillText(un, W - 8, H * 0.86); return v; }, 256); tl.position.set(xx, yy, zf + 0.0145); pf.add(tl); });
+    { const be = new THREE.Group(); be.position.set(0.3, PN.y0 + 0.92, zf + 0.006); pf.add(be); be.add(emZe(cil(0.03, 0.006, m.faixa, 24)), em(emZe(cil(0.02, 0.02, I.M.vermelho, 24)), 0, 0, 0.012), em(emZe(cil(0.026, 0.008, I.M.vermelho, 24)), 0, 0, 0.026)); clic(be, { tag: 'BE-01', nome: 'Botão de emergência', txt: 'Botão cogumelo com trava: abre a cadeia de segurança do painel. Nesta planta é só indicativo.' });
+      for (let i = 0; i < 5; i++) { const pc = D3.prensa(); pc.rotation.x = Math.PI; pc.position.set(-0.24 + i * 0.12, PN.y0 + 0.001, 0); g.add(pc); } }
+    const lamp = (x, cor, emi) => { const l = em(malha(new THREE.SphereGeometry(0.018, 16, 12), S({ color: cor, emissive: emi, emissiveIntensity: 0, roughness: 0.3 }), false), x, PN.y0 + 0.92, zf + 0.012); l.scale.z = 0.6; pf.add(l, em(emZe(cil(0.022, 0.01, m.inox, 20)), x, PN.y0 + 0.92, zf + 0.005)); return l; };
+    vivo.lBomba = lamp(-0.27, 0x0c3d1c, 0x22ff66); vivo.lAquec = lamp(-0.09, 0x4a2a00, 0xff9a1a); vivo.lAlarme = lamp(0.09, 0x4a0c08, 0xff2a18); vivo.lClp = lamp(0.19, 0x0a2a4a, 0x2a9bff);
+    const leg = I.placa(['BOMBA      AQUEC.      ALARME    CLP      EMERG.'], 0.7, 0.03, '#f0f2f3'); leg.position.set(0.015, PN.y0 + 0.862, zf + 0.006); pf.add(leg);
+    const tit = I.placa(['PLANTA PILOTO PID', 'Painel de comando e força'], 0.5, 0.07, '#e9ecee'); tit.position.set(0, PN.y0 + 1.22, zf + 0.006); pf.add(tit);
     etq('Painel', V(PN.x, PN.y0 + PN.h + 0.12, PN.z), (R) => (R.comando === 'clp' ? (R.clp.online ? 'CLP no comando' : 'CLP fora do ar') : 'controladores internos'), 'painel');
     // eletrocalha do painel até o skid
     scene.add(cx(0.1, 0.05, 0.1, m.eletroduto, PN.x - 0.45, 0.2, PN.z), cx(0.6, 0.04, 0.08, m.eletroduto, 1.95, 0.12, PN.z)); }
+
+  // ================================================================ infraestrutura de planta: leitos de cabos, conduítes dos instrumentos, ar de instrumentos, caixa de junção
+  { const inf = new THREE.Group(); scene.add(inf); const ZT = 0.8, YT = 0.2, galv = m.eletroduto, furo = S({ color: 0x6f777c, metalness: 0.7, roughness: 0.5 });
+    const leito = (x0, x1, z0, z1) => { const emX = Math.abs(x1 - x0) > Math.abs(z1 - z0), L = emX ? Math.abs(x1 - x0) : Math.abs(z1 - z0), cxm = (x0 + x1) / 2, czm = (z0 + z1) / 2, w = 0.1;
+      inf.add(cx(emX ? L : w, 0.004, emX ? w : L, galv, cxm, YT, czm)); for (const s2 of [-1, 1]) inf.add(cx(emX ? L : 0.004, 0.04, emX ? 0.004 : L, galv, cxm + (emX ? 0 : s2 * w / 2), YT + 0.02, czm + (emX ? s2 * w / 2 : 0)));
+      const n = Math.floor(L / 0.12); for (let i = 0; i < n; i++) inf.add(cx(emX ? 0.05 : 0.03, 0.0045, emX ? 0.03 : 0.05, furo, emX ? x0 + Math.sign(x1 - x0) * (i + 0.5) * 0.12 : cxm, YT, emX ? czm : z0 + Math.sign(z1 - z0) * (i + 0.5) * 0.12));                      // rasgos da chapa perfurada
+      const k = Math.max(2, Math.round(L / 0.8)); for (let i = 0; i < k; i++) { const t = (i + 0.5) / k; inf.add(cx(0.03, YT, 0.03, m.estrutura, emX ? x0 + (x1 - x0) * t : cxm, YT / 2, emX ? czm : z0 + (z1 - z0) * t)); } };
+    leito(-1.6, 1.87, ZT, ZT); leito(-1.6, 1.87, -ZT, -ZT); leito(1.82, 1.82, -ZT, ZT); leito(1.82, PN.x - 0.3, PN.z, PN.z);
+    // cabos de sinal dentro dos leitos (par trançado blindado, capa azul de instrumentação)
+    const azulCabo = S({ color: 0x2a6fb5, roughness: 0.6 }); for (const z of [ZT, -ZT]) for (let i = 0; i < 4; i++) inf.add(em(emXe(cil(0.004, 3.3, azulCabo, 8)), 0.12, YT + 0.007, z - 0.03 + i * 0.012));
+    for (let i = 0; i < 6; i++) inf.add(em(emZe(cil(0.004, 1.55, azulCabo, 8)), 1.795 + i * 0.01, YT + 0.007, 0));
+    // conduíte flexível de cada instrumento até o leito mais próximo
+    scene.updateMatrixWorld(true);
+    for (const [obj, local, lado] of cabos) { const p = obj.localToWorld(local.clone()), sg = lado === 'frente' ? 1 : -1, zt = sg * ZT, q = V(p.x + (sg > 0 ? 0.06 : 0.12), p.y - 0.07, p.z + sg * 0.09);
+      inf.add(D3.conduite([p, V(p.x + 0.03, p.y - 0.005, p.z + sg * 0.02), V(q.x - 0.004, q.y + 0.035, q.z - sg * 0.01), q], 0.0052, D3.mt.conduite, 18), em(cil(0.0095, 0.014, m.inox, 6), q.x, q.y - 0.004, q.z));       // trecho flexível e o conector
+      inf.add(I.tubo([V(q.x, q.y - 0.008, q.z), V(q.x, 0.27, q.z), V(q.x, 0.27, zt), V(q.x, YT + 0.006, zt)], 0.0075, galv)); }                                                      // eletroduto rígido até o leito
+    // ar de instrumentos: coletor azul (NBR 6493) com válvula de bloqueio, tomada para o filtro regulador da FV-01
+    const azulAr = I.tinta(0x1f5fae, { bumpScale: 0.1 }); inf.add(I.tubo([V(-1.55, 0.3, 0.72), V(1.05, 0.3, 0.72)], 0.0105, azulAr), em(emXe(cil(0.013, 0.012, m.inox, 12)), 1.056, 0.3, 0.72), em(cil(0.007, 0.03, I.M.latao, 10), 0.78, 0.315, 0.72));
+    { const vb = I.valvulaEsfera(25, {}); vb.g.scale.setScalar(0.36); vb.g.position.set(-1.2, 0.3, 0.72); inf.add(vb.g); const pa = I.placa(['AR DE INSTRUMENTOS · 6 bar  →'], 0.3, 0.026, '#1f5fae'); pa.position.set(-0.4, 0.3, 0.7315); inf.add(pa);
+      for (const x of [-1.4, -0.3, 0.9]) inf.add(cx(0.02, 0.22, 0.02, m.estrutura, x, 0.19, 0.72)); }
+    // identificação da tubulação e do sentido de fluxo
+    for (const [x, y, z, txt] of [[0.22, YL, BZ + R1 + 0.0015, 'ÁGUA  →'], [-0.68, YL, BZ + R1 + 0.0015, 'ÁGUA  →']]) { const pa = I.placa([txt], 0.13, 0.024, '#1f8a4c'); pa.position.set(x, y, z); inf.add(pa); }
+    // válvula de retenção na subida do recalque
+    { const vr2 = I.valvulaRetencao(25, {}); vr2.g.scale.setScalar(0.62); vr2.g.rotation.z = Math.PI / 2; vr2.g.position.set(BX, 0.82, BZ); skid.add(vr2.g); clic(vr2.g, { tag: 'VR-01', nome: 'Válvula de retenção', txt: 'Deixa a água passar só no sentido do recalque: quando a bomba para, a coluna não volta girando o rotor ao contrário.' }); }
+    // caixa de junção dos sinais de campo
+    { const jb = new THREE.Group(); jb.position.set(1.55, 0.52, -0.83); inf.add(jb); jb.add(cx(0.26, 0.3, 0.1, m.armario), em(cx(0.24, 0.28, 0.004, S({ color: 0xe3e5e2, metalness: 0.3, roughness: 0.45 })), 0, 0, 0.051), cx(0.03, 0.4, 0.03, m.estrutura, -0.09, -0.32, 0), cx(0.03, 0.4, 0.03, m.estrutura, 0.09, -0.32, 0));
+      const pj = I.placa(['JB-01', 'Sinais 4–20 mA', '24 Vcc'], 0.14, 0.07); pj.position.set(0, 0.04, 0.054); jb.add(pj); for (let i = 0; i < 5; i++) { const pc = D3.prensa(); pc.rotation.x = Math.PI; pc.position.set(-0.09 + i * 0.045, -0.15, 0); jb.add(pc); }
+      jb.rotation.y = Math.PI; clic(jb, { tag: 'JB-01', nome: 'Caixa de junção', txt: 'Reúne os pares dos transmissores (4 a 20 mA a dois fios, 24 Vcc) e os contatos das chaves num cabo múltiplo que vai para o painel.' }); }
+    // equalização de potencial do medidor eletromagnético (cabo verde e amarelo até a estrutura)
+    inf.add(D3.conduite([V(X.fit + 0.062, YL - 0.03, BZ + 0.02), V(X.fit + 0.1, YL - 0.2, BZ + 0.05), V(X.fit + 0.1, 0.2, BZ + 0.1), V(X.fit + 0.1, 0.1, 0.7)], 0.003, S({ color: 0x9bc51f, roughness: 0.6 }), 20));
+  }
 
   // ================================================================ água em movimento (aparece no Raio-X): partículas ao longo das linhas
   const caminho = (pts) => new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.05);
@@ -281,10 +348,13 @@ export function criarCena(canvas, aoClicar = () => {}, vr = null) {
     const cai = yTopo + 0.03 - (TQ2.y0 + h); TQ2.jato.visible = R.q > 0.15; TQ2.jato.scale.set(0.5 + R.q / 22, Math.max(0.01, cai), 0.5 + R.q / 22); TQ2.jato.position.y = TQ2.y0 + h + cai / 2;
     const v1 = Math.max(0.05, (150 - R.h * 0.7069 - 4) / 1000 / (Math.PI * TQ1.r * TQ1.r)); TQ1.agua.scale.y = Math.min(TQ1.h, v1); TQ1.agua.position.y = TQ1.y0 + Math.min(TQ1.h, v1) / 2;
     fv.curso(1 - R.x / 100); vivo.alavanca.rotation.y = (1 - R.hv / 100) * Math.PI / 2; mano.valor(R.p);
-    m.resist.emissiveIntensity = Math.min(2.6, R.pot / 12 * 2.6); vivo.ledTy.material.emissiveIntensity = R.k2 ? 0.6 + R.at.TY.u / 50 : 0; vivo.ledTs.material.emissiveIntensity = R.termico ? 2.6 : 0;
-    vivo.lsh.material.emissiveIntensity = R.lsh ? 2.6 : 0; vivo.lsl.material.emissiveIntensity = R.lsl ? 2.6 : 0;
+    m.resist.emissiveIntensity = Math.min(2.6, R.pot / 12 * 2.6); 
+    if (R.inst) { const sm = R.inst.smar, cp = R.inst.campo; vivo.smPT.porChave(sm.PT.chave); vivo.smLT2.porChave(sm.LT2.chave); vivo.smTT2.porChave(sm.TT2.chave); vivo.fy.porChave(sm.FY.chave);
+      vivo.lsh.acende(cp.LSH.v.rele ? 'verde' : 'vermelho'); vivo.lsl.acende(cp.LSL.v.rele ? 'verde' : 'vermelho'); vivo.fsl.pinta(cp.FSL.barra); vivo.kp.pinta(cp.TSHH.v.atuado); vivo.epack.pinta(R.pot > 0.05);
+      vivo.fy.mano[0].valor(R.ar ? 1.4 : 0); vivo.fy.mano[1].valor(R.ar ? 0.2 + 0.8 * R.x / 100 : 0); vivo.manoAr.valor(R.ar ? 1.4 : 0); vivo.termo.valor(R.tSaida); vivo.k2.position.z = R.k2 ? 0.071 : 0.074; }
     vivo.lBomba.material.emissiveIntensity = R.inv.rpm > 30 ? 2.2 : 0; vivo.lAquec.material.emissiveIntensity = R.k2 ? 2.2 : 0; vivo.lAlarme.material.emissiveIntensity = (R.termico || R.lsh || R.inv.falha) ? 2.4 : 0; vivo.lClp.material.emissiveIntensity = R.comando === 'clp' && R.clp.online ? 2.2 : 0;
     vivo.feixe.visible = op.raioX;
+    { const alvo = R.porta ? -1.95 : 0, d = alvo - vivo.porta.rotation.y; if (Math.abs(d) > 0.002) { vivo.porta.rotation.y += Math.sign(d) * Math.min(Math.abs(d), dt * 2.2); mexe = true; } }
     if (R.inv.rpm > 5) { vivo.giro += dt * R.inv.rpm / 60 * 2 * Math.PI * 0.12; bomba.giraDe(vivo.giro); if (vivo.motor) vivo.motor.girar(vivo.giro); mexe = true; }
     if (R.vent) { vivo.helice.rotation.z += dt * 14; mexe = true; }
     if (op.raioX) { let k = 0; for (const ro of rotas) { const q = ro.q(R); ro.fase = (ro.fase + dt * q * 0.012) % 1; for (let i = 0; i < ro.n; i++) { const p = ro.c.getPoint((i / ro.n + ro.fase) % 1); dm.position.copy(p); dm.scale.setScalar(q > 0.1 ? 1 : 0.0001); dm.updateMatrix(); parts.setMatrixAt(k++, dm.matrix); } if (q > 0.1) mexe = true; } parts.instanceMatrix.needsUpdate = true; }

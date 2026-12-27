@@ -78,24 +78,24 @@ ok(r.missoes[7] && perto(r.lacos.FIC.pv, 14, 0.2), `sintonia do relé aplicada: 
 console.log('\n6. Proteções e intertravamentos');
 nu = novo(); nu.comando({ t: 'aquecedor', v: true }); nu.comando({ t: 'atuador', id: 'TY', v: 100 }); nu.comando({ t: 'hv', v: 0 }); nu.roda(30); r = nu.retrato();
 ok(!r.k2 && r.pot === 0 && r.fsl, 'sem vazão pelo aquecedor (HV-01 fechada) o contator K2 não fecha: chave FSL-01');
-nu.comando({ t: 'hv', v: 9 }); { let k = 0; while (!nu.retrato().termico && k++ < 600) nu.roda(1); } r = nu.retrato(); ok(r.termico && r.pot === 0, `pouca vazão com 100 % de potência: o termostato TSHH-01 desarma em ${CAT.aquecedor.tshh} °C`);
+nu.comando({ t: 'hv', v: 13 }); { let k = 0; while (!nu.retrato().termico && k++ < 900) nu.roda(1); } r = nu.retrato(); ok(r.termico && r.pot === 0, `pouca vazão com 100 % de potência: o termostato TSHH-01 desarma em 85 °C (ajuste do KP 81)`);
 ok(!nu.comando({ t: 'rearme' }).ok, 'rearme recusado enquanto ainda está quente'); nu.comando({ t: 'atuador', id: 'TY', v: 0 }); nu.comando({ t: 'hv', v: 60 }); nu.roda(200); ok(nu.comando({ t: 'rearme' }).ok && !nu.retrato().termico, 'depois de esfriar, o rearme funciona');
 nu = novo(); nu.comando({ t: 'ar', v: false }); nu.roda(15); ok(nu.retrato().x < 0.5 && nu.retrato().q === 0, 'sem ar de instrumentos a válvula vai para a posição de falha (fecha)');
 
 console.log('\n7. Falhas para diagnóstico');
 for (const [id, prova, txt] of [
   [2, (a, b) => b.x < 0.5 && b.q === 0, 'falta de ar: válvula fechada com saída em 45 %'],
-  [5, (a, b) => b.tx.TT.mA === 21 && b.tx.TT.falha === 'aberto', 'PT100 aberto: TT-01 em 21,0 mA (burnout)'],
+  [5, (a, b) => b.tx.TT.mA >= 21 && b.tx.TT.falha === 'aberto' && b.lacos.TIC.pv > 100, 'PT100 aberto: o TMT182 do TT-01 manda 21 mA ou mais (falha para cima)'],
   [8, (a, b) => b.q < a.q * 0.93 && b.p < a.p * 0.8, 'rotor desgastado: menos pressão e menos vazão'],
-  [10, (a, b) => perto(b.tx.LT2.pv - b.tx.LT1.pv, 5, 0.6), 'zero do LT-02: +5 cm em relação ao LT-01'],
+  [10, (a, b) => perto(b.tx.LT2.pv - b.tx.LT1.pv, 6.1, 0.8), 'deriva de zero do LD301 do LT-02: +6 cm em relação ao LT-01'],
   [11, (a, b) => b.q < a.q * 0.9 && b.p > a.p, 'filtro entupido: menos vazão e mais pressão'],
 ]) { nu = novo(); nu.comando({ t: 'atuador', id: 'FV', v: 70 }); nu.roda(25); const a = nu.retrato(); nu.comando({ t: 'falha', v: id }); nu.roda(25); ok(prova(a, nu.retrato()), `falha ${id} · ${txt}`); }
-nu = novo(); nu.roda(20); nu.comando({ t: 'falha', v: 4 }); const preso = nu.retrato().tx.LT1.pv; nu.comando({ t: 'atuador', id: 'FV', v: 90 }); nu.roda(120); r = nu.retrato();
-ok(perto(r.tx.LT1.pv, preso, 0.01) && r.tx.LT2.pv > preso + 3, 'falha 4 · eco falso: LT-01 travado enquanto o LT-02 sobe');
+nu = novo(); nu.roda(20); const antesEco = nu.retrato().tx.LT2.pv; nu.comando({ t: 'falha', v: 4 }); nu.comando({ t: 'atuador', id: 'FV', v: 90 }); nu.roda(60); r = nu.retrato();
+ok(perto(r.tx.LT1.pv, 55, 1) && r.tx.LT1.falha === 'eco' && r.tx.LT2.pv > antesEco + 2 && r.tx.LT2.pv < 50, `falha 4 · eco falso: o VEGASON 61 trava em 55 cm (o suporte a 0,55 m do sensor) enquanto o LT-02 sobe (${r.tx.LT2.pv.toFixed(1)} cm)`);
 nu = novo(); nu.comando({ t: 'laco', id: 'FIC', sp: 10, modo: 'AUTO' }); nu.roda(30); nu.comando({ t: 'falha', v: 1 }); nu.comando({ t: 'laco', id: 'FIC', sp: 11 }); nu.roda(20); let mi = 1e9, ma = -1e9; for (let i = 0; i < 600; i++) { nu.roda(0.1); const x = nu.retrato().x; mi = Math.min(mi, x); ma = Math.max(ma, x); }
 ok(ma - mi > 2, `falha 1 · válvula agarrando: a malha oscila (a haste varia ${(ma - mi).toFixed(1)} %)`);
 nu = novo(); nu.comando({ t: 'falha', v: 7, surpresa: true }); ok(nu.retrato().falha === -1 && !nu.comando({ t: 'palpite', v: 3 }).ok && nu.comando({ t: 'palpite', v: 7 }).ok && nu.retrato().missoes[8], 'falha surpresa: a tela não mostra qual é; o palpite certo conclui a missão 8');
-ok(FALHAS.length === 11 && MISSOES.length === 8 && ESTRATEGIAS.length === 6, '11 falhas, 8 missões e 6 estratégias cadastradas');
+ok(FALHAS.length === 11 && MISSOES.length === 15 && ESTRATEGIAS.length === 6, '11 falhas, 15 missões e 6 estratégias cadastradas');
 
 console.log('\n8. Inversor CFW500 e CLP da rede');
 nu = novo(); nu.roda(10); nu.comando({ t: 'tecla', k: 'locrem', v: true }); nu.comando({ t: 'tecla', k: 'locrem', v: false }); nu.roda(2);
@@ -107,7 +107,52 @@ ok(perto(r.inv.f, 45, 0.2) && perto(r.x, 60, 1) && r.q > 2, `CLP escreve FV-01 =
 ok(!nu.comando({ t: 'laco', id: 'FIC', modo: 'AUTO' }).ok, 'com o CLP no comando, os controladores internos não entram em automático');
 nu = novo(); const g1 = nu.guardar(); nu.comando({ t: 'laco', id: 'TIC', kc: 7.5, ti: 77 }); nu.comando({ t: 'hv', v: 55 }); const nu2 = criarNucleo(nu.guardar()); const r2 = nu2.retrato();
 ok(r2.lacos.TIC.kc === 7.5 && r2.lacos.TIC.ti === 77 && r2.hv === 55 && !r2.bomba && r2.lacos.FIC.modo === 'MAN' && g1.v === 1, 'ao reabrir: a sintonia e os ajustes voltam, mas a planta abre parada e em manual');
-const a1 = novo(), a2 = novo(); for (const x of [a1, a2]) { x.comando({ t: 'laco', id: 'FIC', sp: 12, modo: 'AUTO' }); x.roda(30); } ok(JSON.stringify(a1.retrato()) === JSON.stringify(a2.retrato()), 'núcleo determinístico: duas execuções iguais dão exatamente o mesmo resultado');
+const umaVez = () => { const x = novo(); x.comando({ t: 'laco', id: 'FIC', sp: 12, modo: 'AUTO' }); x.roda(30); return JSON.stringify(x.retrato()); };   // uma planta de cada vez: o ruído dos instrumentos recomeça a cada planta criada
+const a1 = umaVez(), a2 = umaVez(); ok(a1 === a2, 'núcleo determinístico: duas execuções iguais dão exatamente o mesmo resultado');
+
+console.log('\n9. Instrumentos reais: como vêm na caixa, o erro na sala de controle e o comissionamento');
+nu = novo(); nu.comando({ t: 'atuador', id: 'FV', v: 70 }); nu.roda(40); r = nu.retrato();
+ok(perto(r.tx.FIT.pv, r.q, 0.25) && perto(r.tx.PT.pv, r.p, 0.03) && perto(r.tx.LT1.pv, r.h, 0.8) && perto(r.tx.LT2.pv, r.h, 0.8) && Object.values(r.inst.pend).every((l) => !l.length), 'com tudo comissionado, a sala de controle lê o processo e não há pendência em nenhum instrumento');
+nu.comando({ t: 'comissionar', v: 'fabrica' }); nu.comando({ t: 'inv', acao: 'preparar' }); nu.comando({ t: 'bomba', v: true }); nu.comando({ t: 'atuador', id: 'FV', v: 70 }); nu.roda(40); r = nu.retrato();
+ok(perto(r.tx.FIT.pv, r.q / 3, 0.3), `Promag 10 de fábrica (20 mA = 75 dm³/min): a sala de controle lê ${r.tx.FIT.pv.toFixed(2)} L/min para ${r.q.toFixed(2)} reais (um terço)`);
+ok(r.tx.PT.pv < r.p * 0.3 && Math.abs(r.tx.LT1.pv - r.h) > 5 && r.x < 68, `LD301 e VEGASON 61 de fábrica leem errado (PT ${r.tx.PT.pv.toFixed(2)} bar para ${r.p.toFixed(2)}) e a válvula sem auto setup não chega aos 70 % (${r.x.toFixed(1)} %)`);
+ok(Object.entries(r.inst.pend).every(([k, l]) => l.length > 0 || k === 'LSH'), 'cada instrumento de fábrica lista o que falta ajustar (só o VEGASWING do nível alto já vem no modo certo, A)');
+nu.comando({ t: 'aquecedor', v: true }); nu.comando({ t: 'atuador', id: 'TY', v: 60 }); nu.roda(30); r = nu.retrato();
+ok(!r.k2 && r.fsl && r.lsl, 'de fábrica o aquecedor não liga: SI5000 com a faixa de 5 a 100 cm/s não vê a vazão e o VEGASWING do nível baixo está no modo A');
+const cp = (id, campo, valor) => nu.comando({ t: 'campo', id, acao: 'cfg', campo, valor }), ag = (id, v) => nu.comando({ t: 'campo', id, acao: 'agir', v });
+ok(!cp('FIT', 'urv', 5).ok && cp('FIT', 'urv', 25).ok && cp('FIT', 'corte', 0.3).ok && cp('FIT', 'amortVazao', 0.5).ok, 'Promag 10: recusa fim de escala fora de 9 a 300 dm³/min (DN25) e aceita 25 dm³/min, corte de 0,3 e Flow damping de 0,5 s');
+nu.roda(15); r = nu.retrato(); ok(perto(r.tx.FIT.pv, r.q, 0.3) && r.missoes[14], `Promag 10 ajustado: ${r.tx.FIT.pv.toFixed(2)} L/min lidos para ${r.q.toFixed(2)} reais · missão 14`);
+ok(cp('LSL', 'modo', 'B').ok && !cp('LSL', 'modo', 'C').ok, 'VEGASWING 61 do nível baixo: chave de modo em B'); nu.roda(3);
+ok(nu.inst.campo.LSL.rele && nu.inst.campo.LSH.rele && !nu.retrato().lsl, 'com água no garfo de baixo e o de cima descoberto, os dois relés ficam energizados (lâmpada verde)');
+ok(!ag('FSL', 'baixa').ok, 'SI5000: recusa o ajuste de vazão baixa com a vazão de trabalho na linha'); ok(ag('FSL', 'alta').ok, 'SI5000: ajuste de vazão alta com a vazão de trabalho'); r = nu.retrato();
+ok(nu.inst.campo.FSL.cfg.sp === 7 && r.inst.pend.FSL.length === 1, 'depois do ajuste de vazão alta o ponto de comutação fica no LED 7: alto demais para esta planta');
+for (let i = 0; i < 5; i++) ag('FSL', 'spMenos'); nu.roda(10); r = nu.retrato();
+ok(!r.inst.pend.FSL.length && !r.fsl, `SI5000: ponto de comutação no LED 2 (comuta perto de ${(nu.inst.campo.FSL.vComuta() * 5.07 * 60 / 1000).toFixed(1)} L/min); contato fechado com vazão`);
+ok(r.k2 && r.pot === 0, 'K2 fecha, mas o EPack com a entrada em 0-10 V não entende os 4 a 20 mA: potência zero');
+ok(cp('TY', 'entrada', '0-20 mA').ok, 'EPack em 0-20 mA'); nu.comando({ t: 'atuador', id: 'TY', v: 0 }); nu.roda(2); ok(perto(nu.retrato().pot, 12 * 0.2, 0.05), `EPack em 0-20 mA com o controlador em 0 % (4 mA): sobram 20 % de potência (${nu.retrato().pot.toFixed(2)} kW)`);
+cp('TY', 'entrada', '4-20 mA'); cp('TY', 'modo', 'Lógico (liga/desliga)'); nu.comando({ t: 'atuador', id: 'TY', v: 60 }); nu.roda(2); ok(perto(nu.retrato().pot, 12, 0.01) && nu.retrato().inst.pend.TY.length === 1, 'EPack no modo lógico: 60 % de sinal viram 100 % de potência (liga/desliga)');
+cp('TY', 'modo', 'Burst variável (16 ciclos)'); nu.roda(2); ok(perto(nu.retrato().pot, 7.2, 0.05), 'EPack em 4-20 mA e burst: 60 % = 7,2 kW');
+ok(!cp('TSHH', 'ajuste', 60).ok && cp('TSHH', 'ajuste', 85).ok && cp('LSH', 'modo', 'A').ok, 'KP 81: a escala só vai de 80 a 150 °C; ajuste em 85 °C'); nu.roda(5);
+ok(nu.retrato().missoes[15], 'missão 15: segurança do aquecedor comissionada e o aquecedor ligado');
+// --- VEGASWING: tabela de função
+{ const S = nu.inst.campo.LSH; const est = (h, modo) => { S.cfg.modo = modo; for (let i = 0; i < 20; i++) S.passo(0.1, h); return S.rele; };
+  ok(est(75, 'A') === false && est(40, 'A') === true && est(75, 'B') === true && est(40, 'B') === false, 'VEGASWING 61, tabela de função: modo A desenergiza coberto, modo B desenergiza descoberto'); S.cfg.modo = 'A'; }
+// --- os demais: comandos de comissionamento, como o aluno faria pelo configurador
+const cf = (id, campo, valor) => nu.comando({ t: 'inst', id, acao: 'cfg', campo, valor });
+ok(cf('PT', 'unidade', 'bar').ok && cf('PT', 'urv', 4).ok && cf('PT', 'lrv', 0).ok && cf('LT2', 'urv', 800).ok && cf('TT2', 'lrv', 0).ok && cf('TT2', 'urv', 100).ok && cf('TT2', 'fios', 3).ok, 'Smar: faixa do PT-01 (0 a 4 bar), do LT-02 (0 a 800 mmH2O) e do TT-02 (0 a 100 °C, 3 fios)');
+nu.roda(3); ok(nu.retrato().missoes[10], 'missão 10: transmissores Smar em faixa');
+const vg = (id, v) => nu.comando({ t: 'vega', c: { tipo: 'param', id, v } });
+ok(vg('calMin', 1.10).ok && vg('calMax', 0.30).ok, 'VEGASON 61: calibração de mínimo (1,100 m) e de máximo (0,300 m)'); nu.roda(8); r = nu.retrato();
+ok(perto(r.tx.LT1.pv, r.h, 1) && r.missoes[9], `LT-01 calibrado: ${r.tx.LT1.pv.toFixed(1)} cm para ${r.h.toFixed(1)} reais · missão 9`);
+const tx = (campo, valor) => nu.comando({ t: 'tr66', acao: 'tx', campo, valor });
+ok(tx('fim', 100).ok && tx('conexao', 3).ok, 'TMT182: fim de faixa em 100 °C e ligação a 3 fios'); nu.roda(2); ok(nu.retrato().missoes[12], 'missão 12: TR66 com TMT182');
+ok(cf('FY', 'setup', true).ok || nu.comando({ t: 'inst', id: 'FY', acao: 'pronto' }).ok, 'FY301: auto setup'); nu.roda(60);
+ok(nu.retrato().inst.smar.FY.cfg.setupFeito && perto(nu.retrato().x, 70, 1.5), `depois do auto setup a válvula chega aos 70 % pedidos (${nu.retrato().x.toFixed(1)} %)`);
+{ const g = nu.guardar(), n2 = criarNucleo(g); ok(n2.inst.campo.FIT.cfg.urv === 25 && n2.inst.campo.FSL.cfg.sp === 2 && n2.inst.campo.LSL.cfg.modo === 'B', 'ao reabrir, o ajuste de cada instrumento volta como ficou'); }
+// --- rede: o inversor de fábrica não obedece à rede; parametrizado, obedece
+nu = novo(); nu.roda(10); ok(!nu.comando({ t: 'inv', acao: 'fabrica' }).ok, 'CFW500: o padrão de fábrica é recusado com o motor girando, como no inversor real'); nu.comando({ t: 'bomba', v: false }); nu.roda(8); nu.comando({ t: 'inv', acao: 'fabrica' }); nu.comando({ t: 'bomba', v: true }); nu.roda(10); ok(nu.retrato().inv.f === 0 && nu.retrato().q === 0, 'CFW500 com o padrão de fábrica (P0204 = 5): não obedece à rede, a bomba para');
+for (const [n, v] of [[220, 1], [222, 11], [226, 9], [227, 4], [228, 5]]) nu.comando({ t: 'param', n, v }); nu.roda(15);
+ok(nu.retrato().inv.f > 40 && nu.retrato().missoes[13], `parametrizado para a rede (P0220, P0222, P0226, P0227 e P0228): bomba a ${nu.retrato().inv.f.toFixed(1)} Hz · missão 13`);
 
 console.log(`\n${n} verificações, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);

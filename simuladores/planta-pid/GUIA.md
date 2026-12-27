@@ -11,20 +11,22 @@ Uma planta piloto didática para aprender **controle PID de verdade**: quatro ma
 | TQ-01 | Reservatório de inox, 200 L | de onde a água sai e para onde volta |
 | B-01 + SC-01 | Bomba centrífuga, motor de 1,5 kW e **inversor WEG CFW500** | velocidade variável (0 a 60 Hz), por **EtherNet/IP** |
 | PT-01 | Transmissor de pressão **Smar LD301** | pressão no recalque, 0 a 4 bar |
-| FIT-01 | Medidor de vazão eletromagnético | vazão, 0 a 25 L/min |
+| FIT-01 | Medidor de vazão eletromagnético **Endress+Hauser Proline Promag 10**, DN25 | vazão, 0 a 25 L/min |
 | FV-01 + FY-01 | Válvula de controle globo DN25 com posicionador **Smar FY301** | igual porcentagem, ar para abrir |
-| TQ-02 | Tanque de acrílico Ø 300 × 800 mm | o nível que se controla |
+| TQ-02 | Vaso de aço inox Ø 300 × 800 mm, com visor de nível de vidro | o nível que se controla |
 | LT-01 | Sensor ultrassônico **VEGASON 61** | nível por cima, 0 a 80 cm |
 | LT-02 | **Smar LD301** hidrostático | nível pelo fundo, 0 a 80 cm |
-| LSH-01 / LSL-01 | Chaves de nível vibratórias | alto (70 cm) e baixo (8 cm) |
+| LSH-01 / LSL-01 | Chaves de nível de garfo vibratório **VEGASWING 61** | alto (70 cm) e baixo (8 cm) |
 | HV-01 | Válvula manual na saída do tanque | é o "consumo": o distúrbio do nível |
-| TQ-03 + TY-01 | Aquecedor de passagem de 12 kW com unidade de potência | aquece a água |
-| TT-01 | **PT100 TR66** com transmissor **Smar TT301** | temperatura na saída do aquecedor, 0 a 100 °C |
-| TSHH-01 / FSL-01 | Termostato de segurança (85 °C) e chave de fluxo | protegem o aquecedor |
+| TQ-03 + TY-01 | Aquecedor de passagem de 12 kW com controlador de potência **Eurotherm EPack** | aquece a água |
+| TT-01 | Pt100 **Omnigrad S TR66** com transmissor de cabeçote **iTEMP TMT182** | temperatura na saída do aquecedor, 0 a 100 °C |
+| TSHH-01 / FSL-01 | Termostato **Danfoss KP 81** (85 °C) e monitor de fluxo **ifm SI5000** | protegem o aquecedor |
 | E-01 | Resfriador a ar | devolve a água fria ao reservatório |
-| TT-02 | PT100 no reservatório | temperatura da água de entrada |
+| TT-02 | Pt100 no reservatório com transmissor **Smar TT301** | temperatura da água de entrada |
 
 Todos os transmissores são de 4 a 20 mA. A coluna da direita mostra a medição e os miliampères de cada um.
+
+**Cada instrumento é um equipamento de verdade, com a configuração dele.** A planta abre com tudo ajustado. Na aba **Instrum.**, o botão **Comissionar do zero** deixa todos como vieram na caixa, para o aluno configurar um por um (seção 8).
 
 ## 2. Primeiros passos (5 minutos)
 
@@ -127,11 +129,128 @@ Intertravamentos do aquecedor: só liga com a chave ligada, com vazão acima de 
 
 ![Aba Inversor](guia/12-inversor.jpg)
 
+O inversor fica **dentro do painel**, na placa de montagem, em tamanho real (mecânica A, 75 × 189 × 150 mm). O botão **Abrir o painel** (ou um clique na porta, no 3D) abre a porta: aparecem o CFW500 com a HMI viva, o controlador de potência EPack, o contator K2, os disjuntores, a fonte de 24 Vcc, o switch de rede e a régua de bornes. Clique de novo para fechar.
+
 A aba **Inversor** tem a HMI do CFW500, as leituras (frequência, corrente, torque, barramento CC) e a gravação de parâmetros. **Preparar para a rede** grava o que o comando pela rede precisa: P0220 = 1, P0222 = 11, P0226 = 9, P0227 = 4, P0228 = 5 e rampas de 1,0 s.
 
 Com os controladores internos, o próprio simulador escreve a palavra de controle (P0684) e a referência (P0685) do inversor. Experimente trocar a rampa P0100 de 1,0 s para 10 s e veja a malha de pressão piorar: a rampa do inversor entra na dinâmica da malha.
 
-## 8. Missões e falhas
+## 8. Instrumentos: comissionamento
+
+![Aba Instrumentos](guia/33-de-fabrica.jpg)
+
+O controlador (e o CLP) só recebe os **4 a 20 mA** de cada malha e converte com a escala de projeto: 0 a 25 L/min, 0 a 4 bar, 0 a 80 cm, 0 a 100 °C. Se o instrumento estiver com outra faixa, **a sala de controle lê errado**, como na planta de verdade.
+
+1. Abra a aba **Instrum.**. Cada botão é um instrumento: **✓** está de acordo com o projeto, **!** tem ajuste por fazer.
+2. Clique em **Comissionar do zero** e confirme. Todos voltam ao estado de fábrica, as malhas vão para manual e o inversor recebe o padrão de fábrica assim que a bomba para.
+3. Escolha um instrumento. Em **O que falta neste instrumento** está a lista do que ajustar.
+4. Faça o ajuste pelo próprio equipamento (teclas, chave magnética, botões) ou pelo configurador.
+5. As missões 9 a 15 conferem cada grupo. **Deixar tudo pronto** aplica o ajuste de projeto em todos de uma vez.
+
+Clicar num instrumento no 3D e depois em **Configurar este instrumento** abre a mesma tela.
+
+| Instrumento | Como vem de fábrica | O que acontece | Ajuste de projeto |
+|---|---|---|---|
+| PT-01 · LD301 | faixa inteira do sensor (0 a 25 bar) | lê 0,24 bar com 1,5 bar na linha | 0 a 4,000 bar, função LINEAR |
+| LT-01 · VEGASON 61 | 0 % = 5,000 m e 100 % = 0,000 m | o nível lido não tem relação com o tanque | 0 % = 1,100 m e 100 % = 0,300 m |
+| LT-02 · LD301 | 0 a 5099 mmH2O | lê cerca de um sexto do nível | 0 a 800 mmH2O |
+| TT-01 · TR66 + TMT182 | 0 a 400 °C | lê um quarto da temperatura | Pt100, 3 fios, 0 a 100 °C |
+| TT-02 · TT301 | −200 a 850 °C, 2 fios | lê errado e soma a resistência do cabo | 0 a 100 °C, 3 fios |
+| FY-01 · FY301 | sem auto setup | a válvula não chega à posição pedida | auto setup, Lin, ar para abrir, Auto |
+| FIT-01 · Promag 10 | 20 mA = 75 dm³/min, corte de 1 dm³/min | lê um terço da vazão | 20 mA = 25 dm³/min, corte de 0,3 dm³/min |
+| LSH-01 · VEGASWING 61 | modo A | já é o certo para nível alto | modo A |
+| LSL-01 · VEGASWING 61 | modo A | o relé cai com água no garfo: o aquecedor não liga | modo B |
+| FSL-01 · SI5000 | faixa de 5 a 100 cm/s, comutação no LED 7 | não enxerga a vazão da planta: o aquecedor não liga | ajuste de vazão alta e comutação no LED 2 |
+| TSHH-01 · KP 81 | escala em 150 °C | a água ferve antes de o termostato abrir | 85 °C |
+| TY-01 · EPack | entrada em 0-10 V | não entende os 4 a 20 mA: potência zero | 4-20 mA, disparo em burst |
+| SC-01 · CFW500 | comando e referência pela HMI | não obedece ao controlador | P0220 = 1, P0222 = 11, P0226 = 9, P0227 = 4, P0228 = 5 |
+
+### VEGASON 61 (LT-01): módulo de ajuste
+
+![VEGASON 61](guia/23-inst-vegason.jpg)
+
+É o mesmo módulo do simulador **Sensor ultrassônico VEGA**, com as quatro teclas.
+
+1. **OK** abre o menu. **->** anda, **OK** entra, **ESC** volta.
+2. Ajuste básico ▸ **Calibrar mín.**: 0,00 % = **1,100 m** (distância do sensor ao fundo). **->** escolhe o dígito, **+** muda, **OK** grava.
+3. **Calibração Máx.**: 100,00 % = **0,300 m** (distância do sensor à água com 80 cm).
+4. Confira em **Nível de verdade** e **Na sala de controle**.
+
+A falha 4 (eco falso) se resolve aqui: Serviço ▸ **Supressão de sinais de interferência**, com o nível baixo.
+
+### Smar LD301, TT301 e FY301: visor e chave magnética
+
+![LD301 com a chave magnética no furo Z](guia/24-inst-ld301.jpg)
+
+São os mesmos transmissores do simulador **Instrumentação 4–20 mA Smar**.
+
+1. Clique em **Z**: a chave magnética entra no furo e as opções passam no visor.
+2. Na opção que você quer, clique em **Z** de novo (tira a chave) e em **S** para entrar.
+3. Num valor (LRV, URV, DAMP), **S** aumenta ou diminui conforme a seta.
+4. Quem preferir usa o **Configurador**, como num programador HART: unidade, LRV, URV, amortecimento, função.
+
+No 3D, a chave aparece espetada em cima do transmissor, e o visor mostra o mesmo que a tela.
+
+![FY301 na válvula](guia/25-inst-fy301.jpg)
+
+No **FY-01**, o botão **Auto setup** faz o posicionador percorrer o curso da válvula (25 s aqui; uns 4 minutos no real).
+
+### TR66 com TMT182 (TT-01)
+
+![TR66 com TMT182](guia/26-inst-tr66.jpg)
+
+O transmissor fica dentro do cabeçote e não tem visor. Configure o tipo de sensor, a ligação (igual à do inserto), a faixa e a saída. O código **281** libera a configuração; qualquer outro bloqueia. Trocar o **poço** muda o atraso da malha de temperatura.
+
+### Promag 10 (FIT-01)
+
+![Promag 10](guia/27-inst-promag.jpg)
+
+Os parâmetros têm o nome do aparelho, em inglês. Vazão em dm³/min, que é o mesmo que L/min.
+
+| Parâmetro | Para que serve |
+|---|---|
+| Upper range value output | vazão que corresponde a 20 mA |
+| Flow damping | filtro da medição; ajuda na falha 3 (ruído), mas atrasa a malha |
+| On value low flow cutoff | abaixo deste valor o medidor mostra zero |
+| Installation direction | sentido da seta do medidor |
+| Fixed current | prende a saída num valor, para testar a malha |
+
+Para DN25 o fim de escala vai de 9 a 300 dm³/min: fora disso o medidor recusa.
+
+### SI5000 (FSL-01)
+
+![SI5000](guia/28-inst-si5000.jpg)
+
+No aparelho só há 10 LEDs e dois botões.
+
+1. Ligue a bomba e deixe a vazão de trabalho passar pelo aquecedor (HV-01 em 40 %).
+2. **Ajuste de vazão alta** (no real, ▶ por 5 s): os LEDs passam a mostrar de zero até a vazão de agora.
+3. Leve o **ponto de comutação** para o LED 2 com ◀.
+4. Feche a HV-01: o LED do ponto fica vermelho e o aquecedor desliga.
+
+O ajuste de vazão baixa só é aceito depois do de vazão alta, e com a vazão no mínimo.
+
+### VEGASWING 61, KP 81 e EPack
+
+![VEGASWING 61](guia/29-inst-vegaswing.jpg)
+
+- **VEGASWING 61:** duas chaves DIL. Modo **A** para nível alto (o relé cai com o garfo coberto) e **B** para nível baixo (o relé cai com o garfo descoberto). Lâmpada verde = relé energizado.
+- **KP 81:** ajuste da escala em **85 °C**. Depois de atuar, o botão de rearme só arma com o bulbo 9 °C abaixo do ajuste.
+- **EPack:** entrada analógica em **4-20 mA** e disparo em **burst**. Em 0-20 mA sobram 20 % de potência com o controlador em zero. No modo lógico o aquecedor só liga e desliga.
+
+![KP 81 no aquecedor](guia/30-inst-kp81.jpg)
+
+![EPack e contator K2 no painel](guia/31-inst-epack.jpg)
+
+A cadeia do contator **K2** é a dos equipamentos: chave do aquecedor, relé do LSL-01, contato do FSL-01 e contato do TSHH-01, em série. Se nenhuma segurança desligar, a água chega a 100 °C e o simulador avisa que ferveu.
+
+### CFW500 (SC-01)
+
+![CFW500](guia/32-inst-cfw500.jpg)
+
+A tabela mostra os parâmetros que a rede precisa e o valor de agora. O padrão de fábrica (P0204 = 5) só é aceito com o motor parado. Depois, parametrize pela HMI na aba **Inversor**.
+
+## 9. Missões e falhas
 
 ![Aba Aula](guia/13-aula.jpg)
 
@@ -145,6 +264,13 @@ Com os controladores internos, o próprio simulador escreve a palavra de control
 | 6 | Temperatura com tempo morto | de 30 para 45 °C, sobressinal < 2 °C; ±0,5 °C por 60 s |
 | 7 | Método do relé | ensaio do relé e uma sintonia aplicada |
 | 8 | Diagnóstico | acertar a falha surpresa |
+| 9 | Calibrar o VEGASON 61 | depois do Reset: 0 % = 1,100 m e 100 % = 0,300 m; nível lido igual ao do tanque |
+| 10 | Transmissores Smar em faixa | PT-01, LT-02 e TT-02 de fábrica ajustados para o projeto |
+| 11 | Posicionador FY301 | auto setup, Lin, ar para abrir, Auto |
+| 12 | PT100 TR66 com TMT182 | Pt100, ligação certa, 0 a 100 °C, 4-20 mA |
+| 13 | CFW500 na rede | padrão de fábrica e os cinco parâmetros pela HMI; a bomba obedece |
+| 14 | Medidor de vazão Promag 10 | 25 dm³/min e corte de 0,3; leitura igual à vazão real |
+| 15 | Segurança do aquecedor | VEGASWING, SI5000, KP 81 e EPack ajustados e o aquecedor ligado |
 
 Falhas para diagnóstico (o professor escolhe uma, ou sorteia uma **surpresa**):
 
@@ -153,7 +279,7 @@ Falhas para diagnóstico (o professor escolhe uma, ou sorteia uma **surpresa**):
 | 1 | Válvula FV-01 agarrando | a vazão anda em degraus e a malha oscila em dente de serra |
 | 2 | Falta de ar no posicionador | a saída vai a 100 % e a vazão fica em zero |
 | 3 | Ruído no medidor de vazão | o FIT-01 treme e a válvula não para |
-| 4 | Eco falso no LT-01 | o ultrassom trava num valor; o LT-02 continua mudando |
+| 4 | Eco falso no LT-01 | abaixo de 50 cm o ultrassom trava em 55 cm; o LT-02 continua mudando |
 | 5 | PT100 do TT-01 aberto | a temperatura salta para o fim da escala (21,0 mA) |
 | 6 | Tomada do PT-01 entupida | a pressão não muda quando a bomba muda |
 | 7 | Uma resistência queimada | com 100 %, aquece menos do que antes |
@@ -162,7 +288,7 @@ Falhas para diagnóstico (o professor escolhe uma, ou sorteia uma **surpresa**):
 | 10 | Zero do LT-02 deslocado | LT-01 e LT-02 discordam sempre do mesmo tanto |
 | 11 | Filtro Y entupido | a vazão máxima caiu e a pressão subiu |
 
-## 9. Com o CLP (CODESYS)
+## 10. Com o CLP (CODESYS)
 
 Sem CLP, os quatro controladores são do simulador. Com o CLP conectado, **o PID passa a ser o do seu programa**: o simulador só entrega as medições e obedece às saídas.
 
@@ -184,13 +310,16 @@ Há duas redes ao mesmo tempo, como numa planta real:
 | 4 | TT_01 | temperatura na saída do aquecedor, °C × 100 |
 | 5 | TT_02 | temperatura do reservatório, °C × 100 |
 | 6 | ZT_01 | posição da válvula, % × 100 |
-| 7 | LSH_01 | 1 = nível alto |
-| 8 | LSL_01 | 1 = nível baixo |
-| 9 | FSL_01 | 1 = vazão baixa no aquecedor |
+| 7 | LSH_01 | 1 = relé da chave de nível alto desenergizado (alarme) |
+| 8 | LSL_01 | 1 = relé da chave de nível baixo desenergizado (alarme) |
+| 9 | FSL_01 | 1 = contato do monitor de fluxo aberto (sem vazão) |
 | 10 | TSHH_01 | 1 = termostato atuado |
 | 11 | K2_AQUEC | 1 = contator do aquecedor fechado |
 | 12 | SI_01 | frequência do inversor, Hz × 10 |
 | 13 | II_01 | corrente do motor, A × 100 |
+| 14 a 19 | FIT_01_mA, PT_01_mA, LT_01_mA, LT_02_mA, TT_01_mA, TT_02_mA | corrente de cada malha, em µA (4000 a 20000) |
+
+Os endereços 0 a 6 já vêm convertidos com a escala de projeto. Os endereços 14 a 19 trazem a corrente crua, para quem quiser fazer a escala no programa do CLP. Os dois saem dos mesmos 4 a 20 mA: instrumento mal configurado erra nos dois.
 
 ### O simulador lê do CLP (Input Registers)
 
@@ -216,7 +345,7 @@ Palavra de controle do inversor (P0684): bit 0 Gira, bit 1 Habilita geral, bit 2
 
 Se o CLP cair, a válvula fecha e o aquecedor desliga (posição segura).
 
-## 10. Realidade virtual no celular
+## 11. Realidade virtual no celular
 
 Precisa de um celular, um óculos tipo VR Box e o celular no **mesmo Wi-Fi** do computador.
 
@@ -249,13 +378,15 @@ Com **Usar o teclado e o mouse**, o mouse vira só o corpo, em passos de 30°. O
 
 ### Mesa de comandos
 
-A tecla **C** (ou o botão **Comandos** do menu do olhar, olhando para os pés) abre uma mesa na frente da pessoa. Ela tem três páginas:
+A tecla **C** (ou o botão **Comandos** do menu do olhar, olhando para os pés) abre uma mesa na frente da pessoa. Ela tem cinco páginas:
 
 | Página | O que dá para fazer |
 |---|---|
 | Malhas | SP, manual/automático e saída dos quatro controladores |
 | Planta | ponto de partida, bomba, estratégia, HV-01, velocidade da bomba, válvula FV-01, aquecedor, rearme do termostato e tempo da planta |
-| Inversor CFW500 | as teclas e o visor da HMI do inversor |
+| VEGASON 61 | o visor e as quatro teclas do módulo de ajuste, reset de fábrica e calibração de projeto |
+| Instrumentos | chave magnética em Z ou S do transmissor Smar escolhido, ajustes do SI5000, rearme do KP 81, comissionar do zero e deixar tudo pronto |
+| Inversor CFW500 | as teclas e o visor da HMI do inversor, e abrir ou fechar a porta do painel |
 
 ![Mesa de comandos dentro do óculos](guia/19-vr-mesa.jpg)
 
@@ -283,26 +414,28 @@ O botão **Ver nesta tela o que o óculos vê** mostra para a turma, no projetor
 | A imagem não acompanha a cabeça | a página foi aberta por `http://`. Use o QR Code. No iPhone, permita "Movimento e orientação" |
 | Vejo duas imagens que não fecham | ajuste a distância entre as lentes do óculos |
 
-## 11. O que é fiel e o que foi simplificado
+## 12. O que é fiel e o que foi simplificado
 
+- **Instrumentos reais:** LD301, TT301, FY301, VEGASON 61 e TR66 com TMT182 usam o mesmo modelo dos simuladores deles no HUB (menus, parâmetros e limites). Promag 10, VEGASWING 61, SI5000, KP 81 e EPack foram modelados para esta planta com os elementos de ajuste e os valores de fábrica dos manuais; a lista do que veio de documento e do que é valor de exemplo está em `docs/fontes.md`.
 - **De catálogo:** 4 a 20 mA e limites NAMUR dos transmissores Smar, ar para abrir do FY301, parâmetros, HMI e palavras de rede do CFW500, dados de placa do motor de 1,5 kW, flanges ASME classe 150.
 - **Calculado:** leis de afinidade da bomba, válvula de igual porcentagem (R = 50), balanço de massa do tanque, balanço de energia do aquecedor, tempo morto pelo volume do tubo.
 - **Valor de exemplo:** o tamanho dos tanques, a curva da bomba, o Kvs da válvula, a potência do aquecedor e os ruídos. É uma planta didática, não a cópia de um skid de catálogo. A lista completa está em `docs/fontes.md`.
 - **Cenário:** o galpão e tudo que está fora da base azul da planta (ponte rolante, pipe rack, compressor, CCM, tanques TQ-101 e TQ-102, pátio) são ambientação. Não entram na simulação e não têm modelo de fabricante.
-- **Não simulado:** comunicação HART dos transmissores (aqui eles só entregam o 4 a 20 mA), cavitação, golpe de aríete, perda de calor para o ambiente nos tubos.
-- **Novos neste simulador, genéricos:** o medidor de vazão eletromagnético, as chaves de nível vibratórias, a chave de fluxo e a unidade de potência do aquecedor não copiam um modelo de fabricante.
+- **Não simulado:** comunicação HART pela rede (os parâmetros HART são ajustados na tela; para o CLP só vai o 4 a 20 mA), cavitação, golpe de aríete, perda de calor para o ambiente nos tubos.
+- **Simplificado nos instrumentos novos:** o Promag 10 não tem o menu do visor (só a lista de parâmetros), nem totalizador, pulso ou detecção de tubo vazio atuando; o SI5000 aceita o ajuste com um clique (no real, segurar o botão 5 s); o EPack só tem a entrada, o modo de disparo e o modo de controle, sem limite de corrente nem medições; o diferencial do KP 81 (9 °C) e o atraso do SI5000 (3 s) são valores de exemplo.
+- **3D dos instrumentos:** o VEGASON 61 tem as cotas do desenho dimensional (as mesmas do simulador do sensor) e o CFW500 é a mecânica A em tamanho real (75 × 189 × 150 mm), com o desenho da Bancada CFW500. Os outros foram proporcionados pelas fotos de catálogo, com cores aproximadas. Nenhum é modelo CAD do fabricante. Leitos de cabos, eletrodutos, coletor de ar e caixa de junção são ambientação.
 
-## 12. Guardar e restaurar
+## 13. Guardar e restaurar
 
 O simulador guarda em `data/` as sintonias, a estratégia, as missões feitas e os parâmetros do inversor. **Restaurar original**, no HUB, apaga tudo e volta ao estado de fábrica.
 
-## 13. Fora do HUB
+## 14. Fora do HUB
 
 1. Rode `INSTALAR.bat` uma vez (instala o Node.js se faltar e libera as portas 3490, 8490, 44818 e 2222 no firewall).
 2. Rode `INICIAR_SIMULADOR.bat`.
 3. Abra `http://localhost:3490`.
 
-## 14. Problemas comuns
+## 15. Problemas comuns
 
 | O que acontece | O que fazer |
 |---|---|
