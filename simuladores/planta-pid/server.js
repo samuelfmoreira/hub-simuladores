@@ -30,6 +30,7 @@ const gravarJson = (arq, o) => { if (SEM_GRAVAR) return; try { fs.mkdirSync(DADO
 let nucleo = criarNucleo(lerJson(ARQ_ESTADO), { log });
 let rede = Object.assign({ host: '192.168.100.10', porta: 502, unidade: 1, ativo: false }, lerJson(ARQ_REDE) || {});
 const ponte = criarPonte({ escrita: ESCRITA, leitura: LEITURA, log });
+if (rede.demo) { rede.ativo = false; rede.demo = false; rede.host = '192.168.100.10'; rede.porta = 502; }                 // o CLP virtual não volta sozinho ao reabrir
 if (rede.ativo && nucleo.retrato().comando === 'clp') ponte.configurar(rede); else rede.ativo = false;
 
 // ---------- EtherNet/IP do inversor ----------
@@ -73,7 +74,25 @@ async function cicloClp() {
   setTimeout(cicloClp, 100);
 }
 cicloClp();
+// ---------- CLP virtual de demonstração e "zerar tudo" ----------
+const { criarClpDemo } = require('./src/clp-demo');
+const clpDemo = criarClpDemo({ log, tempo: () => nucleo.tempo(), drive: () => nucleo.drive, hostEip: () => (eip ? (eip.bindIp && eip.bindIp !== '0.0.0.0' ? eip.bindIp : '127.0.0.1') : null) });
+async function demonstrar() {                                          // deixa tudo pronto e põe o CLP virtual para controlar: é só olhar o processo rodando
+  nucleo.comando({ t: 'falha', v: 0 }); nucleo.comando({ t: 'comissionar', v: 'pronto' });
+  const e = await clpDemo.ligar(); clpDemo.operar({ bomba: true, autoFIC: true, autoPIC: true, autoLIC: true, autoTIC: true, spVazao: 10, spPressao: 1.2, spNivel: 40, spTemp: 40 });
+  aplicarRede({ host: e.host, porta: e.porta, unidade: 1, ativo: true, demo: true });
+  nucleo.comando({ t: 'hv', v: 40 }); nucleo.comando({ t: 'aquecedor', v: true }); nucleo.comando({ t: 'rearme' });
+  log('DEMONSTRAÇÃO: instrumentos e inversor configurados; o CLP virtual controla pressão (inversor), nível em cascata com a vazão (válvula) e temperatura (aquecedor).');
+}
+async function zerarTudo() {                                           // do zero: instrumentos e inversor como vieram na caixa, sem CLP, missões por fazer
+  await clpDemo.desligar(); rede = { host: '192.168.100.10', porta: 502, unidade: 1, ativo: false }; ponte.configurar(null); gravarJson(ARQ_REDE, rede);
+  if (eip) { try { eip.parar(); } catch (e) { /* segue */ } eip = null; }
+  nucleo = criarNucleo(null, { log }); guardado = ''; ligarEip(); nucleo.comando({ t: 'comissionar', v: 'fabrica' });
+  log('TUDO ZERADO: instrumentos e inversor de fábrica, malhas em manual, bomba parada, sem CLP. Configure cada instrumento, parametrize o inversor, ligue o seu CLP e teste.');
+}
 function aplicarRede(c) {
+  if (!c.demo && clpDemo.ligado()) clpDemo.desligar().then(() => { if (!rede.ativo) nucleo.drive.erroComunicacao(false, '', 'eip'); });   // qualquer mudança feita à mão tira o CLP virtual; os controladores internos assumem sem alarme de rede
+  rede.demo = !!c.demo;
   rede.host = String(c.host == null ? rede.host : c.host).trim().slice(0, 64); rede.porta = Math.max(1, Math.min(65535, Number(c.porta) || 502));
   rede.unidade = Math.max(0, Math.min(255, Number(c.unidade) || 1)); rede.ativo = !!c.ativo;
   gravarJson(ARQ_REDE, rede);
@@ -97,7 +116,7 @@ function arquivo(res, base, rel) {
   });
 }
 function situacaoEip() { if (!eip) return { ligado: false }; try { const e = eip.estado(); return { ligado: true, ip: e.ipEfetivo, estado: e.estadoIf, leds: e.leds, conexoes: e.conexoes.map((c) => ({ ip: c.ip, rpi: c.rpiOT, tipo: c.tipo })), saidas: e.saidas, entradas: e.entradas, p0801: e.p0801 }; } catch (e) { return { ligado: false }; } }
-const quadro = () => JSON.stringify({ r: nucleo.retrato(), clp: ponte.situacao(), eip: situacaoEip(), rede });
+const quadro = () => JSON.stringify({ r: nucleo.retrato(), clp: ponte.situacao(), eip: situacaoEip(), rede, demo: clpDemo.situacao() });
 setInterval(() => { if (!clientes.size) return; const q = `data: ${quadro()}\n\n`; for (const c of clientes) c.write(q); }, 100);
 setInterval(() => { if (!clientes.size) return; const v = vr.eventoPoses(); if (v) for (const c of clientes) c.write(v); }, 33);   // espelho do óculos
 
@@ -115,8 +134,10 @@ async function atender(req, res) {
     if (url === '/api/params') return json(res, PARAMS.filter((p) => !p.oculto).map((p) => ({ n: p.n, nome: p.nome || p.d || '', v: nucleo.drive.get(p.n), def: p.def, min: p.min, max: p.max, ro: !!p.ro })));
     if (req.method === 'POST' && url === '/api/cmd') return json(res, nucleo.comando(await corpo(req)));
     if (req.method === 'POST' && url === '/api/rede') { aplicarRede(await corpo(req)); return json(res, { ok: true }); }
+    if (req.method === 'POST' && url === '/api/demo') { const c = await corpo(req); if (c.acao === 'ligar') { await demonstrar(); return json(res, { ok: true }); } if (c.acao === 'desligar') { aplicarRede({ ativo: false }); return json(res, { ok: true }); } if (c.acao === 'operar') return json(res, clpDemo.ligado() ? clpDemo.operar(c) : { ok: false, msg: 'O CLP virtual está desligado.' }); return json(res, { ok: false, msg: 'ação desconhecida' }); }
+    if (req.method === 'POST' && url === '/api/zerar') { await zerarTudo(); return json(res, { ok: true }); }
     if (req.method === 'POST' && url === '/api/restaurar') {
-      rede.ativo = false; ponte.configurar(null);
+      await clpDemo.desligar(); rede.ativo = false; rede.demo = false; ponte.configurar(null);
       for (const a of [ARQ_ESTADO, ARQ_REDE, path.join(DADOS, 'eeprom.json')]) { try { fs.rmSync(a, { force: true }); } catch (e) { /* segue */ } }
       if (eip) { try { eip.parar(); } catch (e) { /* segue */ } eip = null; }
       nucleo = criarNucleo(null, { log }); guardado = ''; ligarEip(); log('Simulador restaurado ao original.'); return json(res, { ok: true });

@@ -35,11 +35,6 @@ body.sem-tend #tend, body.sem-paineis #tend, body.espelhando #tend, body.sem-pai
 .tx-val { display: flex; align-items: baseline; gap: 5px; } .tx-val b { font: 600 18px var(--mono); color: #b9f5c8; } .tx-val i { font-style: normal; color: var(--txt2); font-size: 11.5px; } .tx-val em { margin-left: auto; font: 12px var(--mono); font-style: normal; color: #ffd479; } .tx.falha .tx-val em { color: #ff8a7c; }
 .tx .barra { height: 6px; margin-top: 3px; }
 /* HMI do inversor */
-.hmi { background: #2b3036; border: 1px solid #4a535c; border-radius: 12px; padding: 10px; max-width: 290px; margin: 0 auto; }
-.hmi-lcd { background: #101d12; border: 2px solid #050806; border-radius: 6px; padding: 6px 9px; color: #9dff8a; font-family: var(--mono); min-height: 74px; } .hmi-lcd.off { background: #0a0c0d; color: transparent; }
-.hmi-st { display: flex; gap: 7px; font-size: 10.5px; } .hmi-st span { opacity: .18; } .hmi-st span.on { opacity: 1; } .hmi-pr { font-size: 30px; font-weight: 700; text-align: right; line-height: 1.05; } .hmi-pr.pisca { animation: pisca 0.7s steps(2) infinite; } @keyframes pisca { 50% { opacity: .25; } }
-.hmi-se { display: flex; justify-content: space-between; font-size: 12px; } .hmi-barra { height: 4px; background: #17301b; margin-top: 3px; } .hmi-barra i { display: block; height: 100%; background: #9dff8a; }
-.hmi-teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 9px; } .hmi-teclas button { padding: 8px 2px; font-size: 11.5px; background: #454d56; border-color: #5d6771; user-select: none; touch-action: none; } .hmi-teclas .i { background: #17603a; grid-column: span 2; } .hmi-teclas .o { background: #7a2019; grid-column: span 2; }
 .regras td, .regras th { padding: 3px 4px; font-size: 12px; } .regras button { padding: 1px 7px; font-size: 11.5px; } .regras td:not(:first-child) { font-family: var(--mono); text-align: right; }
 canvas.curva { width: 100%; height: 130px; display: block; background: #0b1016; border: 1px solid #26303b; border-radius: 8px; margin: 5px 0; }
 .mapa td:nth-child(1) { font-family: var(--mono); color: var(--txt2); width: 34px; } .mapa td:nth-child(2) { font-family: var(--mono); color: #9fd0ff; } .mapa td:nth-child(3) { color: var(--txt2); font-size: 11.5px; } .mapa td:nth-child(4) { font-family: var(--mono); text-align: right; }
@@ -78,3 +73,87 @@ details.dica { margin-top: 7px; border-top: 1px solid #26303b; padding-top: 5px;
 .si-barra i::before { content: ''; position: absolute; left: 50%; top: 0; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: #5c4a1a; border: 1px solid #40330f; } .si-barra i.verde::before { background: #3dff7a; box-shadow: 0 0 6px #3dff7a; } .si-barra i.laranja::before { background: #ff9a1f; box-shadow: 0 0 7px #ffb347; } .si-barra i.vermelho::before { background: #ff3b30; box-shadow: 0 0 7px #ff3b30; }
 .cp-leds { display: flex; gap: 12px; margin: 6px 0; font-size: 12.5px; } .cp-leds i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 6px; vertical-align: -2px; border: 1px solid #111; } .cp-leds i.verde { background: #3dff7a; box-shadow: 0 0 7px #3dff7a; } .cp-leds i.vermelho { background: #ff3b30; box-shadow: 0 0 7px #ff3b30; }
 .cp-acoes { flex-wrap: wrap; } .cp-acoes button { font-size: 12px; padding: 4px 8px; }
+
+/* frente do CFW500: a mesma do simulador "Inversor CFW500" (carcaça A, moldura azul-marinho, LCD amarelo-esverdeado de 7 segmentos, teclado nas posições do produto) */
+.inversor {
+  --corpo: #c9d3e5; --corpo-cl: #dfe6f1; --corpo-esc: #aab6cc; --marinho: #1d2b5c; --tecla: #cfd4dc;
+  width: min(100%, 310px); margin: 0 auto; position: relative; color: #3d4757;
+  filter: drop-shadow(0 10px 14px rgba(40, 48, 60, .28));
+}
+/* aba de fixação com os 2 furos tipo fechadura e a trava central */
+.inversor .inv-topo { position: relative; height: 54px; margin: 0 6%; background: linear-gradient(#d3dbe8, #c4cee0); border-radius: 6px 6px 0 0; box-shadow: inset 0 -3px 0 #b3bfd3; }
+.inversor .inv-topo .furo { position: absolute; top: 12px; width: 26px; height: 32px; background: #f2f4f1; border-radius: 13px 13px 9px 9px; box-shadow: inset 0 2px 3px rgba(0,0,0,.25); }
+.inversor .inv-topo .furo::after { content: ""; position: absolute; left: 9px; top: 14px; width: 8px; height: 16px; background: #f2f4f1; border-radius: 0 0 4px 4px; }
+.inversor .inv-topo .furo.e { left: 9%; } .inv-topo .furo.d { right: 9%; }
+.inversor .inv-topo .trava { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: 64px; height: 40px; background: linear-gradient(#e3e8f0, #cbd3e2); border-radius: 3px; box-shadow: inset 0 0 0 1px #b5c0d4; }
+.inversor .inv-topo .trava::before { content: ""; position: absolute; left: 10px; right: 10px; top: 5px; height: 9px; background: #f6f7f9; border-radius: 1px; }
+.inversor .inv-topo .trava::after { content: ""; position: absolute; left: 22px; right: 22px; top: 25px; height: 3px; background: #9eabc2; border-radius: 2px; }
+/* grade de ventilação */
+.inversor .inv-grade { height: 34px; background: var(--corpo); border-radius: 4px 4px 0 0; display: grid; grid-template-columns: repeat(13, 1fr); gap: 7px; padding: 9px 14px; box-shadow: inset 0 2px 0 var(--corpo-cl); }
+.inversor .inv-grade i { background: #4b5568; border-radius: 1px; box-shadow: inset 0 3px 2px #2c3443; }
+/* frente */
+.inversor .inv-frente { background: linear-gradient(90deg, var(--corpo-esc) 0, var(--corpo) 4%, var(--corpo) 96%, var(--corpo-esc) 100%); padding: 14px 14px 0; border-radius: 0 0 6px 6px; }
+.inversor .hmi { background: var(--marinho); border-radius: 14px 14px 16px 16px; padding: 10px 10px 12px; box-shadow: inset 0 0 0 1px #2c3d76, 0 1px 0 #e7ecf4; }
+/* LCD */
+.inversor .lcd { position: relative; aspect-ratio: 1.62; background: #d6e24a; border-radius: 7px; box-shadow: inset 0 0 0 2px #a9b83a, inset 0 8px 14px rgba(0,0,0,.10); transition: background .3s; font-family: Arial, "Helvetica Neue", sans-serif; }
+.inversor .lcd.apagado { background: #8f9673; box-shadow: inset 0 0 0 2px #747b5c; }
+.inversor .lcd.sem-luz { background: #b7bf6c; }
+.inversor .lcd-menu { position: absolute; left: 5%; top: 7%; display: flex; flex-direction: column; font: 700 .7rem/1.1 Arial, sans-serif; color: #1b1d10; }
+.inversor .lcd-menu span { display: none; }
+.inversor .lcd-menu span.on { display: block; }
+.inversor .lcd-estados { position: absolute; left: 28%; top: 7%; display: grid; grid-template-columns: auto auto; column-gap: .45rem; row-gap: .05rem; font: 700 .66rem/1.15 Arial, sans-serif; color: transparent; }
+.inversor .lcd-estados span.on { color: #1b1d10; }
+.inversor .lcd-estados .giro { font-size: .95rem; line-height: .9; display: inline-block; }
+.inversor .lcd-estados .giro.ah { transform: scaleX(-1); }
+.inversor .seg-sec { position: absolute; right: 4%; top: 6%; width: 44%; height: auto; }
+.inversor .seg-pri { position: absolute; left: 14%; top: 33%; width: 70%; height: auto; }
+.inversor .lcd-un { position: absolute; right: 4%; top: 38%; font: 700 .62rem Arial, sans-serif; color: #1b1d10; }
+.inversor .lcd-barra { position: absolute; left: 7%; right: 7%; bottom: 15%; display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; height: 6px; }
+.inversor .lcd-barra i { background: transparent; }
+.inversor .lcd-barra i.on { background: #1b1d10; }
+.inversor .lcd-escala { position: absolute; left: 7%; right: 7%; bottom: 4%; display: flex; justify-content: space-between; font: 700 .5rem Arial, sans-serif; color: #1b1d10; }
+.inversor .lcd.apagado .lcd-escala { visibility: hidden; }
+.inversor .seg { display: block; }
+.inversor .seg .p { fill: rgba(27, 29, 16, .045); }
+.inversor .seg .p.on { fill: #1b1d10; }
+/* piscar legível: na fase "apagada" o valor só esmaece (continua dá para ler) e todos os
+   segmentos piscam juntos; quem alterna a classe .fraco é o app.js (um relógio para o display inteiro) */
+.inversor .seg.piscar.fraco .p.on { fill: rgba(27, 29, 16, .45); }
+
+/* teclado (posições tiradas da foto) */
+.inversor .teclado { position: relative; aspect-ratio: 1.62; margin-top: 10px; background: var(--tecla); border-radius: 10px 10px 46% 46% / 10px 10px 34% 34%; box-shadow: inset 0 2px 0 #e6e9ee, inset 0 -2px 0 #aeb5c1; }
+.inversor .tc { position: absolute; border: 0; padding: 0; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
+.inversor .tc-back, .inversor .tc-enter { top: 6%; width: 27%; height: 27%; background: linear-gradient(#c0c6cf, #b3bac5); color: #e8ebef; font: 800 .74rem/1 Arial, sans-serif; letter-spacing: .02em; text-shadow: 0 -1px 0 rgba(0,0,0,.18); box-shadow: inset 0 1px 0 #d9dde3, 0 2px 0 #959daa; }
+.inversor .tc-back { left: 4%; border-radius: 16px 6px 6px 22px; }
+.inversor .tc-enter { right: 4%; border-radius: 6px 16px 22px 6px; }
+.inversor .tc-setas { position: absolute; left: 33%; top: 3%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: #c5cad3; box-shadow: inset 0 0 0 5px #e4e7ec, 0 2px 0 #959daa; overflow: hidden; }
+.inversor .tc-setas::after { content: ""; position: absolute; left: 8%; right: 8%; top: calc(50% - 4px); height: 8px; background: #e4e7ec; pointer-events: none; }
+.inversor .tc-up, .inversor .tc-down { left: 0; width: 100%; height: 50%; background: transparent; color: #eef0f3; font-size: 1.05rem; text-shadow: 0 -1px 0 rgba(0,0,0,.2); }
+.inversor .tc-up { top: 0; padding-top: 8%; } .tc-down { bottom: 0; padding-bottom: 8%; }
+.inversor .tc-red { width: 15%; aspect-ratio: 1; border-radius: 50%; background: var(--marinho); color: #fff; font: 800 .58rem/1.05 Arial, sans-serif; box-shadow: 0 0 0 3px #eef0f4, 0 3px 0 3px #9aa2ae; }
+.inversor .tc-giro { left: 5%; top: 42%; font-size: 1.15rem; }
+.inversor .tc-locrem { left: 24%; top: 63%; }
+.inversor .tc-jog { left: 43%; top: 70%; font-size: .66rem; }
+.inversor .tc-start, .inversor .tc-stop { width: 16.5%; aspect-ratio: 1; border-radius: 50%; color: #fff; font: 800 1.15rem/1 Arial, sans-serif; box-shadow: 0 0 0 3px #eef0f4, 0 3px 0 3px #9aa2ae; }
+.inversor .tc-start { right: 5%; top: 40%; background: radial-gradient(circle at 40% 35%, #34c25a, #1d9a40); }
+.inversor .tc-stop { right: 23%; top: 62%; background: radial-gradient(circle at 40% 35%, #ee3b3b, #c71f24); }
+.inversor .tc-stop::before { content: ""; position: absolute; inset: 22%; border: 3px solid #fff; border-radius: 50%; }
+.inversor .tc-stop { font-size: 0; }
+.inversor .tc:active, .inversor .tc.apertada { transform: translateY(2px); }
+.inversor .tc-up:active, .inversor .tc-down:active, .inversor .tc-up.apertada, .inversor .tc-down.apertada { transform: none; background: rgba(0,0,0,.08); }
+/* tampa frontal com marca e aviso */
+.inversor .inv-tampa { margin: 12px -14px 0; padding: 18px 20px 16px; border-top: 2px solid #b8c3d6; border-radius: 50% 50% 0 0 / 14px 14px 0 0; background: linear-gradient(var(--corpo-cl), var(--corpo) 30%); }
+.inversor .inv-marca { display: flex; align-items: baseline; gap: .7rem; color: #4f596b; }
+.inversor .inv-marca .fab { font: 800 1.25rem/1 Arial, sans-serif; border: 2px solid #4f596b; padding: 1px 5px; letter-spacing: .04em; }
+.inversor .inv-marca .mod { font: 400 1.75rem/1 Arial, sans-serif; letter-spacing: .14em; }
+.inversor .inv-marca small { display: block; font-size: .5rem; letter-spacing: .3em; text-align: right; margin-top: 2px; }
+.inversor .inv-aviso { display: grid; grid-template-columns: 2.6rem 1fr; gap: .6rem; margin-top: 1.1rem; font: 400 .52rem/1.35 Arial, sans-serif; color: #6c7686; }
+.inversor .inv-aviso .tri { width: 2.4rem; height: 2.1rem; }
+.inversor .inv-aviso b { display: block; font-weight: 700; margin-top: 2px; }
+/* base com prensa-cabos e aterramento */
+.inversor .inv-base { height: 30px; margin: 0 4%; background: linear-gradient(#bfc9db, #aeb9ce); border-radius: 0 0 5px 5px; display: flex; justify-content: center; align-items: center; gap: 18px; }
+.inversor .inv-base i { width: 15px; height: 15px; border-radius: 50%; background: #f3f5f2; box-shadow: inset 0 2px 3px rgba(0,0,0,.3); }
+.inversor { width: min(100%, 270px); } .inversor button.tc { min-height: 0; line-height: 1; } .inversor .tc-back, .inversor .tc-enter { font-size: 10.5px; } .inversor .tc-red { font-size: 8.5px; } .inversor .tc-jog { font-size: 9.5px; } .inversor .tc-giro { font-size: 16px; } .inversor .tc-start { font-size: 17px; } .inversor .tc-up, .inversor .tc-down { font-size: 14px; border-radius: 0; }
+.inversor .lcd-menu { font-size: 10px; } .inversor .lcd-estados { font-size: 9.5px; } .inversor .lcd-estados .giro { font-size: 13px; } .inversor .lcd-un { font-size: 9px; } .inversor .lcd-escala { font-size: 7.5px; } .inversor .inv-marca .fab { font-size: 17px; } .inversor .inv-marca .mod { font-size: 24px; } .inversor .inv-marca small { font-size: 7px; } .inversor .inv-aviso { font-size: 7.5px; grid-template-columns: 34px 1fr; } .inversor .inv-aviso .tri { width: 32px; height: 28px; }
+.hmi-ajuda { font-size: 12.5px; color: var(--txt2); min-height: 2.6em; margin: 8px 2px 0; text-align: center; } .hmi-ajuda b { color: #9fd0ff; }
+table.mapa.demo td, table.mapa.demo th { font-size: 12px; padding: 3px 3px; } table.mapa.demo td:last-child { font-family: inherit; } table.mapa.demo button { padding: 2px 7px; font-size: 11.5px; } table.mapa.demo input { padding: 2px 4px; }

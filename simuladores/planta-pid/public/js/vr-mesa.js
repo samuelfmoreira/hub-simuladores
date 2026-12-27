@@ -16,7 +16,7 @@ export function ligarMesaVR({ estado, cmd, LACOS, TX, inst }) {
       { id: id + 'mv', txt: 'Saída', num: { ler: () => (L(id) ? L(id).u : 0), por: (v) => calado({ t: 'laco', id, mv: v }), min: 0, max: 100 }, passo: 5, fmt: (v) => br(v, 0) + ' %', hab: () => interno() && !!L(id) && L(id).modo === 'MAN' },
     ];
   };
-  const tecla = (k) => `.hmi-teclas [data-k=${k}]`, hmi = () => (R() && R().inv.hmi) || {};
+  const tecla = (k) => `.inversor .tc[data-k=${k}]`, hmi = () => (R() && R().inv.hmi) || {};
   // ----- instrumentos: o módulo de ajuste do VEGASON 61, a chave magnética dos Smar e os botões dos demais (os mesmos comandos da aba Instrumentos)
   const SM = ['PT', 'LT2', 'TT2', 'FY'], NSM = { PT: 'PT-01 LD301', LT2: 'LT-02 LD301', TT2: 'TT-02 TT301', FY: 'FY-01 FY301' }; let qSm = 0;
   const I = () => (R() ? R().inst : null), sm = () => (I() ? I().smar[SM[qSm]] : null), pend = () => (I() ? Object.values(I().pend).filter((l) => l.length).length : 0);

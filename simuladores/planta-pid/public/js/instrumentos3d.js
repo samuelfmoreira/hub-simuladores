@@ -2,6 +2,8 @@
 // Escala: 1 unidade = 1 metro. Cada função devolve um grupo com a origem na conexão ao processo. O que é medida de catálogo e o que foi
 // proporcionado pela foto do catálogo está em docs/fontes.md (seção "3D").
 //   smarLD301 · smarTT301 · smarFY301 · vegason61 · tr66 · promag10 · vegaswing61 · si5000 · kp81 · epack
+import { MAPA } from './lcd7.js';   // tabela dos 7 segmentos do visor do CFW500
+
 export function criarInstrumentos3D(THREE, I, K) {
   const { m, malha, cx, cil, emXe, emZe, em, visor } = K;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -205,41 +207,81 @@ export function criarInstrumentos3D(THREE, I, K) {
     return { g, pinta: (on) => acende(l, on ? 'laranja' : 'apagado') };
   }
 
-  // ================================================================ WEG CFW500 mecânica A (75 × 189 × 150 mm), com o desenho da Bancada CFW500:
-  // carcaça cinza-azulada, aba de fixação, grade de ventilação, HMI com moldura azul-marinho, LCD verde-amarelado e as nove teclas.
+  // ================================================================ WEG CFW500 mecânica A (75 × 189 × 150 mm), com a frente do simulador "Inversor CFW500":
+  // carcaça cinza-azulada, aba de fixação com os furos de fechadura e a trava, grade de ventilação, HMI de moldura azul-marinho,
+  // LCD amarelo-esverdeado de 7 segmentos (os apagados aparecem de leve) e as nove teclas nas posições do produto.
   // Origem: fundo, no centro da altura, encostado na placa de montagem; frente para +Z. ler(R) → o display da HMI (hmi.display()).
+  const GRUPOS_HMI = ['PARAM', 'READ', 'MODIF', 'BASIC', 'MOTOR', 'I/O', 'NET', 'HMI', 'SPLC', 'STARTUP'], TINTA = '#1b1d10';
+  function seg7(x, txt, n, o, k, ox, oy, sinal) {                                                 // os mesmos polígonos do lcd7.js, desenhados no canvas
+    txt = String(txt ?? ''); let neg = false; if (sinal && txt.startsWith('-') && txt.length > 1) { neg = true; txt = txt.slice(1); }
+    const cel = []; for (const ch of txt) { if ((ch === '.' || ch === ',') && cel.length) cel[cel.length - 1].dp = true; else cel.push({ ch, dp: false }); }
+    const vis = cel.slice(-n), off = n - vis.length, { w, h, t, passo, x0, y0 } = o, pol = (pts, on) => { x.fillStyle = on ? TINTA : 'rgba(27,29,16,.05)'; x.beginPath(); pts.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); x.fill(); };
+    const hor = (y) => [[t / 2 + 1, y], [t + 1, y - t / 2], [w - t - 1, y - t / 2], [w - t / 2 - 1, y], [w - t - 1, y + t / 2], [t + 1, y + t / 2]], ver = (xx, y1, y2) => [[xx, y1 + t / 2 + 1], [xx + t / 2, y1 + t + 1], [xx + t / 2, y2 - t - 1], [xx, y2 - t / 2 - 1], [xx - t / 2, y2 - t - 1], [xx - t / 2, y1 + t + 1]];
+    const S7 = { a: hor(t / 2), g: hor(h / 2), d: hor(h - t / 2), b: ver(w - t / 2, 0, h / 2), c: ver(w - t / 2, h / 2, h), e: ver(t / 2, h / 2, h), f: ver(t / 2, 0, h / 2) };
+    x.save(); x.translate(ox, oy); x.scale(k, k);
+    if (sinal) pol([[2, y0 + h / 2], [5, y0 + h / 2 - t / 2], [x0 - 6, y0 + h / 2 - t / 2], [x0 - 3, y0 + h / 2], [x0 - 6, y0 + h / 2 + t / 2], [5, y0 + h / 2 + t / 2]], neg);
+    for (let i = 0; i < n; i++) { const it = i >= off ? vis[i - off] : { ch: ' ', dp: false }, on = MAPA[it.ch] ?? MAPA[String(it.ch).toUpperCase()] ?? ''; x.save(); x.transform(1, 0, Math.tan(-7 * Math.PI / 180), 1, x0 + i * passo, y0); for (const [q, pts] of Object.entries(S7)) pol(pts, on.includes(q)); x.fillStyle = it.dp ? TINTA : 'rgba(27,29,16,.05)'; x.beginPath(); x.arc(w + t * 0.35, h - t / 2, t * 0.55, 0, 7); x.fill(); x.restore(); }
+    x.restore(); }
   function cfw500(ler) {
-    const g = new THREE.Group(), C = { corpo: '#c9d3e5', cl: '#dfe6f1', esc: '#aab6cc', mar: '#1d2b5c', tecla: '#cfd4dc', tinta: '#4f596b' }, lado = S({ color: 0xb4bfd3, roughness: 0.55 }), topo = S({ color: 0xc9d3e5, roughness: 0.55 });
+    const g = new THREE.Group(), C = { corpo: '#c9d3e5', cl: '#dfe6f1', esc: '#aab6cc', mar: '#1d2b5c', tecla: '#cfd4dc', tinta: '#4f596b' }, corpo = F({ color: 0xc9d3e5, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.5 }), esc = S({ color: 0xaab6cc, roughness: 0.55 }), fenda = S({ color: 0x2c3443, roughness: 0.8 }), marinho = F({ color: 0x1d2b5c, roughness: 0.38, clearcoat: 0.4 });
     const fixa = (des) => { let ok = false; return (q, W, H) => { if (ok) return 'x'; ok = true; des(q, W, H); return 'x'; }; };
-    g.add(em(cx(0.066, 0.189, 0.008, S({ color: 0xc4cee0, roughness: 0.6 })), 0, 0, 0.004), em(cx(0.075, 0.165, 0.142, lado), 0, 0, 0.079), em(cx(0.0752, 0.001, 0.142, topo), 0, 0.083, 0.079));
-    for (const px of [-0.022, 0.022]) g.add(em(emZe(cil(0.003, 0.002, mt.inox, 12)), px, 0.0885, 0.009)); for (const px of [-0.0135, -0.0045, 0.0045, 0.0135]) g.add(em(emZe(cil(0.0022, 0.002, mt.inox, 10)), px, -0.089, 0.009));   // parafusos das abas
-    for (let i = 0; i < 9; i++) g.add(em(cx(0.0765, 0.0022, 0.09, S({ color: 0x8f9bb1, roughness: 0.6 })), 0, 0.066 - i * 0.0052, 0.07));                          // frestas laterais
-    const ZF = 0.1502;
-    const frente = visor(0.075, 0.165, fixa((x, W, H) => { const k = W / 75; x.save(); x.scale(k, k); x.translate(37.5, 82.5); const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
-      const gd = x.createLinearGradient(-37.5, 0, 37.5, 0); gd.addColorStop(0, C.esc); gd.addColorStop(0.05, C.corpo); gd.addColorStop(0.95, C.corpo); gd.addColorStop(1, C.esc); x.fillStyle = gd; x.fillRect(-37.5, -82.5, 75, 165);
-      for (let i = 0; i < 13; i++) { x.fillStyle = '#4b5568'; x.fillRect(-34 + i * 5.3, -80, 4, 6.5); x.fillStyle = '#2c3443'; x.fillRect(-34 + i * 5.3, -80, 4, 1.6); }                                       // grade de ventilação
-      x.fillStyle = '#e7ecf4'; rr(-34.3, -69.2, 68.6, 92, 5); x.fillStyle = C.mar; rr(-33.5, -68.5, 67, 90.5, 4.5);                                                                                          // moldura da HMI
-      // teclado (60 × 37 mm, logo abaixo do LCD): fundo claro em forma de escudo e as nove teclas nas posições do produto
-      x.save(); x.translate(-30, -23); x.fillStyle = C.tecla; x.beginPath(); x.moveTo(0, 2); x.quadraticCurveTo(0, 0, 2, 0); x.lineTo(58, 0); x.quadraticCurveTo(60, 0, 60, 2); x.lineTo(60, 22.5); x.bezierCurveTo(60, 34.5, 44, 37, 30, 37); x.bezierCurveTo(16, 37, 0, 34.5, 0, 22.5); x.closePath(); x.fill();
-      const tx = (t, px, py, tam, cor = '#fff') => { x.fillStyle = cor; x.font = `800 ${tam}px Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, px, py); };
-      for (const [px, a, b] of [[10.5, 'BACK', 'ESC'], [49.5, 'MENU', 'ENTER']]) { x.fillStyle = '#b9c0ca'; rr(px - 8.1, 2.2, 16.2, 10, 1.5); tx(a, px, 5.5, 3.1, '#eef0f3'); tx(b, px, 9.3, 3.1, '#eef0f3'); }
-      x.fillStyle = '#e4e7ec'; x.beginPath(); x.arc(30, 11.3, 10.2, 0, 7); x.fill(); x.fillStyle = '#c5cad3'; x.beginPath(); x.arc(30, 11.3, 8.6, 0, 7); x.fill(); x.fillStyle = '#f4f5f7'; x.beginPath(); x.moveTo(30, 5.1); x.lineTo(33.2, 8.7); x.lineTo(26.8, 8.7); x.closePath(); x.fill(); x.beginPath(); x.moveTo(30, 17.5); x.lineTo(33.2, 13.9); x.lineTo(26.8, 13.9); x.closePath(); x.fill();
-      const red = (px, py, r, cor) => { x.fillStyle = '#eef0f4'; x.beginPath(); x.arc(px, py, r + 0.9, 0, 7); x.fill(); x.fillStyle = cor; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
-      red(7.5, 20, 4.5, C.mar); x.strokeStyle = '#fff'; x.lineWidth = 0.9; x.beginPath(); x.arc(7.5, 20, 2.3, -0.9, 3.9); x.stroke(); red(18.9, 27.8, 4.5, C.mar); tx('LOC', 18.9, 26.5, 2.6); tx('REM', 18.9, 29.5, 2.6); red(30.3, 30.4, 4.5, C.mar); tx('JOG', 30.3, 30.6, 3);
-      red(41.25, 27.9, 4.95, '#d62a2c'); x.strokeStyle = '#fff'; x.lineWidth = 1; x.beginPath(); x.arc(41.25, 27.9, 2.7, 0, 7); x.stroke(); red(52, 19.75, 4.95, '#23a548'); x.fillStyle = '#fff'; x.fillRect(51.45, 16.95, 1.1, 5.6); x.restore();
-      x.strokeStyle = '#b8c3d6'; x.lineWidth = 0.7; x.beginPath(); x.moveTo(-37.5, 27.5); x.quadraticCurveTo(0, 23.5, 37.5, 27.5); x.stroke();                                                               // tampa frontal
-      x.strokeStyle = C.tinta; x.strokeRect(-30.5, 33.2, 14.5, 7); tx('WEG', -23.2, 36.9, 5.6, C.tinta); x.textAlign = 'left'; x.font = '400 9px Arial'; x.fillStyle = C.tinta; x.fillText('CFW500', -12.5, 37.3); x.font = '400 2.3px Arial'; x.fillText('V E C T O R   I N V E R T E R', 0.5, 43.6);
-      x.strokeStyle = '#6c7686'; x.lineWidth = 0.75; x.beginPath(); x.moveTo(-24.5, 52.5); x.lineTo(-18.6, 63); x.lineTo(-30.4, 63); x.closePath(); x.stroke(); x.fillStyle = C.tinta;
-      ['Remova a tampa frontal somente 10 min', 'após desenergizar o equipamento.', 'Leia o manual de instruções.'].forEach((l, i) => { x.font = '400 2.1px Arial'; x.fillText(l, -15, 53.4 + i * 2.8); }); x.font = '700 2.1px Arial'; x.fillText('ATENÇÃO · WARNING · ATENCIÓN', -15, 62.4); x.restore(); }), 600);
-    frente.material.toneMapped = true; frente.position.z = ZF; g.add(frente);
-    // LCD de 60 × 37 mm, no arranjo do produto: estados e menu em cima, número principal grande, unidade e barra
-    const lcd = visor(0.06, 0.037, (x, W, H, R) => { const d = R ? ler(R) : null, on = d && d.ligado, pr = on ? (d.boot ? '8888' : String(d.principal ?? '')) : '', se = on ? `${d.secundario ?? ''}` : '', un = on ? d.unidade || '' : '', st = on ? ['loc', 'rem', 'run', 'conf', 'sub'].filter((k) => d[k]).join(' ').toUpperCase() : '', s2 = [pr, se, un, st, on ? Math.round(d.barra || 0) : -1, on && d.piscar ? Math.floor(performance.now() / 400) % 2 : 0].join('|');
-      x.fillStyle = !d || !on ? '#8f9673' : '#d6e24a'; x.fillRect(0, 0, W, H); if (!on) return s2; x.fillStyle = '#1d2410'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = `700 ${H * 0.13}px Arial`; x.fillText(st, W * 0.04, H * 0.11); x.fillText(d.menu || '', W * 0.04, H * 0.26);
-      x.textAlign = 'right'; x.font = `700 ${H * 0.2}px Consolas, monospace`; x.fillText(se, W * 0.96, H * 0.16); if (!(d.piscar && Math.floor(performance.now() / 400) % 2)) { x.font = `700 ${H * 0.46}px Consolas, monospace`; x.fillText(pr, W * 0.8, H * 0.58); } x.font = `700 ${H * 0.15}px Arial`; x.fillText(un, W * 0.97, H * 0.66);
-      x.strokeStyle = '#1d2410'; x.lineWidth = 2; x.strokeRect(W * 0.04, H * 0.86, W * 0.92, H * 0.08); x.fillRect(W * 0.04, H * 0.86, W * 0.92 * Math.max(0, Math.min(100, d.barra || 0)) / 100, H * 0.08); return s2; }, 324);
-    lcd.position.set(0, 0.0455, ZF + 0.0008); g.add(lcd);
-    for (const [mx, my, r, cor] of [[41.25, 27.9, 0.00495, 0xd62a2c], [52, 19.75, 0.00495, 0x23a548], [7.5, 20, 0.0045, 0x1d2b5c], [18.9, 27.8, 0.0045, 0x1d2b5c], [30.3, 30.4, 0.0045, 0x1d2b5c]]) g.add(em(emZe(cil(r * 0.92, 0.002, S({ color: cor, roughness: 0.4 }), 24)), (mx - 30) / 1000, 0.023 - my / 1000, ZF + 0.001));   // relevo das teclas redondas
-    g.add(em(cx(0.06, 0.02, 0.03, mt.verdeBorne), 0, -0.092, 0.11), em(cx(0.03, 0.018, 0.03, mt.antracite), 0.016, 0.092, 0.1));                                 // bornes de potência (embaixo) e conector da rede (em cima)
+    // aba de fixação (atrás): dois furos de fechadura em cima, a trava central e quatro furos embaixo
+    g.add(em(cx(0.066, 0.189, 0.006, S({ color: 0xc4cee0, roughness: 0.6 })), 0, 0, 0.003));
+    for (const px of [-0.0235, 0.0235]) g.add(em(emZe(cil(0.0032, 0.0012, fenda, 14)), px, 0.0885, 0.0062), em(cx(0.0026, 0.005, 0.0012, fenda), px, 0.085, 0.0062));
+    g.add(em(cx(0.018, 0.011, 0.004, S({ color: 0xd7deea, roughness: 0.5 })), 0, 0.0885, 0.008), em(cx(0.012, 0.0025, 0.0045, S({ color: 0xf6f7f9, roughness: 0.5 })), 0, 0.0905, 0.008));
+    for (const px of [-0.0135, -0.0045, 0.0045, 0.0135]) g.add(em(emZe(cil(0.0021, 0.0012, fenda, 10)), px, -0.0895, 0.0062));
+    // carcaça: 75 × 165 × 142, cantos da frente arredondados (dois perfis), frestas laterais e grade no topo
+    g.add(em(cx(0.075, 0.165, 0.134, corpo), 0, 0, 0.073), em(cx(0.071, 0.165, 0.008, corpo), 0, 0, 0.1442));
+    for (const sx of [-1, 1]) { const q = cil(0.004, 0.165, corpo, 12); q.position.set(sx * 0.0335, 0, 0.1442); g.add(q); for (let i = 0; i < 14; i++) g.add(em(cx(0.0008, 0.0026, 0.085, fenda), sx * 0.0376, 0.068 - i * 0.0056, 0.07)); }
+    for (let i = 0; i < 13; i++) g.add(em(cx(0.004, 0.0008, 0.105, fenda), -0.0318 + i * 0.0053, 0.0828, 0.078));                                     // frestas do topo
+    g.add(em(cil(0.022, 0.0012, fenda, 28), 0, -0.0828, 0.05), em(cil(0.007, 0.0016, esc, 16), 0, -0.083, 0.05)); for (let i = 0; i < 4; i++) { const b2 = cx(0.04, 0.0018, 0.003, esc, 0, -0.0832, 0.05); b2.rotation.y = i * Math.PI / 4; g.add(b2); }   // ventilador (embaixo)
+    const ZF = 0.1484;
+    const frente = visor(0.0715, 0.165, fixa((x, W, H) => { const k = W / 71.5; x.save(); x.scale(k, k); x.translate(35.75, 82.5); const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
+      const gd = x.createLinearGradient(-36, 0, 36, 0); gd.addColorStop(0, C.esc); gd.addColorStop(0.05, C.corpo); gd.addColorStop(0.95, C.corpo); gd.addColorStop(1, C.esc); x.fillStyle = gd; x.fillRect(-36, -82.5, 72, 165);
+      x.fillStyle = C.cl; x.fillRect(-36, -82.5, 72, 1.2); for (let i = 0; i < 13; i++) { x.fillStyle = '#4b5568'; rr(-33 + i * 5.15, -79.5, 3.6, 6.5, 0.4); x.fillStyle = '#2c3443'; x.fillRect(-33 + i * 5.15, -79.5, 3.6, 1.7); }      // grade de ventilação
+      x.strokeStyle = '#b8c3d6'; x.lineWidth = 0.9; x.beginPath(); x.moveTo(-36, 27.5); x.quadraticCurveTo(0, 22.8, 36, 27.5); x.stroke(); const g2 = x.createLinearGradient(0, 26, 0, 46); g2.addColorStop(0, C.cl); g2.addColorStop(1, C.corpo); x.fillStyle = g2; x.beginPath(); x.moveTo(-36, 28); x.quadraticCurveTo(0, 23.3, 36, 28); x.lineTo(36, 46); x.lineTo(-36, 46); x.closePath(); x.fill();   // tampa frontal
+      x.strokeStyle = C.tinta; x.lineWidth = 0.75; x.strokeRect(-30.5, 33.2, 14.5, 7); x.fillStyle = C.tinta; x.font = '800 5.6px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('WEG', -23.2, 36.9); x.textAlign = 'left'; x.font = '400 9px Arial'; x.fillText('C F W 5 0 0', -13, 37.3); x.font = '400 2.2px Arial'; x.fillText('V E C T O R   I N V E R T E R', 9.5, 43.4);
+      x.strokeStyle = '#6c7686'; x.lineWidth = 0.75; x.lineJoin = 'round'; x.beginPath(); x.moveTo(-24.5, 52.5); x.lineTo(-18.6, 63); x.lineTo(-30.4, 63); x.closePath(); x.stroke(); x.fillStyle = '#6c7686'; x.beginPath(); x.moveTo(-23.9, 55.6); x.lineTo(-26.2, 59.2); x.lineTo(-24.3, 59.2); x.lineTo(-25.2, 62); x.lineTo(-22.6, 58.2); x.lineTo(-24.5, 58.2); x.closePath(); x.fill();
+      ['Remova a tampa frontal somente 10 min', 'após desenergizar o equipamento.', 'Leia o manual de instruções.'].forEach((l, i) => { x.font = '400 2.1px Arial'; x.fillText(l, -15, 53.4 + i * 2.8); }); x.font = '700 2.1px Arial'; x.fillText('ATENÇÃO · WARNING · ATENCIÓN', -15, 62.4);
+      x.fillStyle = '#f3f5f2'; rr(-33, 70, 27, 9.5, 0.6); x.fillStyle = '#39424f'; x.font = '700 1.9px Arial'; ['CFW500A04P3T4NB20', 'LINE 380-480 V 3~ 50/60 Hz', 'OUT 0-LINE 4,3 A  1,5 kW'].forEach((l, i) => x.fillText(l, -32, 72.3 + i * 2.6)); x.restore(); }), 860);
+    frente.position.z = ZF + 0.0003; g.add(frente);
+    // HMI em relevo: moldura azul-marinho (67 × 90,5 mm), com o teclado em forma de escudo
+    const yH = 0.0232; g.add(em(cx(0.067, 0.0905, 0.0028, marinho), 0, yH, ZF + 0.0014));
+    const hmi = visor(0.067, 0.0905, fixa((x, W, H) => { const k = W / 67; x.save(); x.scale(k, k); const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
+      x.fillStyle = '#e7ecf4'; x.fillRect(0, 0, 67, 90.5); x.fillStyle = C.mar; rr(0.5, 0.5, 66, 89.5, 4.2); x.strokeStyle = '#2c3d76'; x.lineWidth = 0.5; x.beginPath(); x.roundRect(1, 1, 65, 88.5, 3.9); x.stroke();
+      x.fillStyle = '#0f1838'; rr(2.6, 3.3, 61.8, 39, 2.2);                                                                                          // rebaixo do LCD
+      x.translate(3.5, 46.5); const gk = x.createLinearGradient(0, 0, 0, 37); gk.addColorStop(0, '#e6e9ee'); gk.addColorStop(0.06, C.tecla); gk.addColorStop(1, '#bfc6d1'); x.fillStyle = gk;
+      x.beginPath(); x.moveTo(0, 2); x.quadraticCurveTo(0, 0, 2, 0); x.lineTo(58, 0); x.quadraticCurveTo(60, 0, 60, 2); x.lineTo(60, 22.5); x.bezierCurveTo(60, 34.5, 44, 37, 30, 37); x.bezierCurveTo(16, 37, 0, 34.5, 0, 22.5); x.closePath(); x.fill();
+      const tx = (t, px, py, tam, cor = '#fff', peso = 800) => { x.fillStyle = cor; x.font = `${peso} ${tam}px Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, px, py); };
+      for (const [px, a, b, ar] of [[10.5, 'BACK', 'ESC', [4.5, 1.6, 1.6, 6]], [49.5, 'MENU', 'ENTER', [1.6, 4.5, 6, 1.6]]]) { x.fillStyle = '#959daa'; x.beginPath(); x.roundRect(px - 8.1, 2.9, 16.2, 10, ar); x.fill(); const gb = x.createLinearGradient(0, 2.2, 0, 12.2); gb.addColorStop(0, '#c6ccd4'); gb.addColorStop(1, '#b0b7c2'); x.fillStyle = gb; x.beginPath(); x.roundRect(px - 8.1, 2.2, 16.2, 10, ar); x.fill(); tx(a, px, 5.6, 3, '#eef0f3'); tx(b, px, 9.4, 3, '#eef0f3'); }
+      x.fillStyle = '#959daa'; x.beginPath(); x.arc(30, 12, 10.2, 0, 7); x.fill(); x.fillStyle = '#e4e7ec'; x.beginPath(); x.arc(30, 11.3, 10.2, 0, 7); x.fill(); x.fillStyle = '#c5cad3'; x.beginPath(); x.arc(30, 11.3, 8.6, 0, 7); x.fill(); x.fillStyle = '#e4e7ec'; x.fillRect(22, 10.6, 16, 1.4);
+      x.fillStyle = '#f4f5f7'; x.beginPath(); x.moveTo(30, 4.6); x.lineTo(33, 8.2); x.lineTo(27, 8.2); x.closePath(); x.fill(); x.beginPath(); x.moveTo(30, 18); x.lineTo(33, 14.4); x.lineTo(27, 14.4); x.closePath(); x.fill();
+      const red = (px, py, r, c1, c2) => { x.fillStyle = '#9aa2ae'; x.beginPath(); x.arc(px, py + 0.8, r + 0.9, 0, 7); x.fill(); x.fillStyle = '#eef0f4'; x.beginPath(); x.arc(px, py, r + 0.9, 0, 7); x.fill(); const gr = x.createRadialGradient(px - r * 0.2, py - r * 0.3, 0.2, px, py, r); gr.addColorStop(0, c1); gr.addColorStop(1, c2); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
+      red(7.5, 20, 4.5, '#2a3a74', C.mar); x.strokeStyle = '#fff'; x.lineWidth = 0.85; x.beginPath(); x.arc(7.5, 20, 2.2, -0.6, 4.2); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(9.9, 17.3); x.lineTo(10.2, 19.9); x.lineTo(7.9, 18.9); x.closePath(); x.fill();
+      red(18.9, 27.8, 4.5, '#2a3a74', C.mar); tx('LOC', 18.9, 26.5, 2.5); tx('REM', 18.9, 29.4, 2.5); red(30.3, 30.4, 4.5, '#2a3a74', C.mar); tx('JOG', 30.3, 30.6, 2.9);
+      red(41.25, 27.9, 4.95, '#ee3b3b', '#c71f24'); x.strokeStyle = '#fff'; x.lineWidth = 1; x.beginPath(); x.arc(41.25, 27.9, 2.7, 0, 7); x.stroke(); red(52, 19.75, 4.95, '#34c25a', '#1d9a40'); x.fillStyle = '#fff'; x.fillRect(51.45, 16.95, 1.1, 5.6); x.restore(); }), 800);
+    hmi.position.set(0, yH, ZF + 0.00295); g.add(hmi);
+    // LCD de 60 × 37 mm, no arranjo do produto: grupo do menu, estados, secundário e principal em 7 segmentos, unidade, barra de 10 blocos e a escala
+    const lcd = visor(0.06, 0.037, (x, W, H, R) => { const d = R ? ler(R) : null, on = !!(d && d.ligado), fr = on && d.piscar && Date.now() > (lcd.userData.ate || 0) ? Math.floor(performance.now() / 450) % 2 : 0;
+      if (on && d.principal !== lcd.userData.pr) { lcd.userData.pr = d.principal; lcd.userData.ate = Date.now() + 1500; }
+      const s2 = on ? [d.boot, d.backlight, d.principal, d.secundario, d.unidade, Math.round((d.barra || 0) * 10), d.loc, d.rem, d.run, d.conf, d.sub, d.giro, d.giroAtivo, d.menu, fr].join('|') : 'off';
+      x.fillStyle = !on ? '#8f9673' : d.backlight === false ? '#b7bf6c' : '#d6e24a'; x.fillRect(0, 0, W, H); x.strokeStyle = !on ? '#747b5c' : '#a9b83a'; x.lineWidth = W * 0.012; x.strokeRect(0, 0, W, H); if (!on) return s2;
+      x.fillStyle = TINTA; x.textBaseline = 'top'; x.textAlign = 'left'; x.font = `700 ${H * 0.105}px Arial`; let ym = H * 0.07; for (const gp of GRUPOS_HMI) if (d.menu === 'TODOS' || d.menu === gp) { if (d.menu !== 'TODOS') x.fillText(gp, W * 0.05, ym); ym += H * 0.11; }
+      if (d.menu === 'TODOS') { x.font = `700 ${H * 0.07}px Arial`; GRUPOS_HMI.forEach((gp, i) => x.fillText(gp, W * 0.04, H * (0.04 + i * 0.072))); }
+      const st = [['LOC', d.loc, 0, 0], ['CONF', d.conf, 1, 0], ['REM', d.rem, 0, 1], ['SUB', d.sub, 1, 1], [d.giro === 'AH' ? '↺' : '↻', d.run || d.giroAtivo, 0, 2], ['RUN', d.run, 1, 2]]; x.font = `700 ${H * 0.098}px Arial`;
+      for (const [t, lig, c, r] of st) if (d.boot || lig) x.fillText(t, W * (0.28 + c * 0.085), H * (0.07 + r * 0.108));
+      seg7(x, d.secundario, 5, { w: 20, h: 32, t: 4.2, passo: 28.5, x0: 5, y0: 3 }, 0.44 * W / 150, W * 0.52, H * 0.06, false);
+      if (fr) x.globalAlpha = 0.45; seg7(x, d.boot ? '88888' : d.principal, 5, { w: 30, h: 54, t: 6.5, passo: 41, x0: 24, y0: 4 }, 0.7 * W / 230, W * 0.14, H * 0.33, true); x.globalAlpha = 1;
+      x.fillStyle = TINTA; x.textAlign = 'right'; x.font = `700 ${H * 0.09}px Arial`; x.fillText(d.unidade || '', W * 0.965, H * 0.38);
+      const nb = Math.round((d.barra || 0) * 10), bw = W * 0.86 / 10; for (let i = 0; i < nb; i++) x.fillRect(W * 0.07 + i * bw, H * 0.8, bw - W * 0.008, H * 0.05);
+      x.font = `700 ${H * 0.07}px Arial`; x.textAlign = 'left'; x.fillText('0', W * 0.07, H * 0.885); x.textAlign = 'center'; x.fillText('50', W * 0.5, H * 0.885); x.textAlign = 'right'; x.fillText('100', W * 0.93, H * 0.885); return s2; }, 480);
+    lcd.position.set(0, yH + 0.0225, ZF + 0.0031); g.add(lcd); g.add(em(cx(0.0604, 0.0374, 0.0006, F({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0 })), 0, yH + 0.0225, ZF + 0.0036));   // vidro do visor
+    // relevo das teclas (o desenho vem do canvas; aqui só o volume)
+    const kx = (mx) => (mx - 30) / 1000, ky = (my) => yH - 0.00125 - my / 1000 + 0.0, rel = (geo, mat, mx, my) => { const o = malha(geo, mat, false); o.rotation.x = Math.PI / 2; o.position.set(kx(mx), ky(my), ZF + 0.0033); o.material.transparent = true; o.material.opacity = 0; return o; };
+    void rel;
+    // bornes de potência (embaixo, com a tampa), conector do módulo plug-in de rede (em cima) e o aterramento
+    g.add(em(cx(0.062, 0.016, 0.03, S({ color: 0xb9c3d6, roughness: 0.55 })), 0, -0.0905, 0.1), em(cx(0.03, 0.014, 0.03, mt.antracite), 0.016, 0.0895, 0.1), em(cx(0.012, 0.004, 0.012, I.M.cobre), -0.026, -0.0905, 0.03));
+    for (let i = 0; i < 6; i++) g.add(em(emZe(cil(0.0028, 0.002, mt.inox, 8)), -0.025 + i * 0.01, -0.0905, 0.1155));
     return { g };
   }
 

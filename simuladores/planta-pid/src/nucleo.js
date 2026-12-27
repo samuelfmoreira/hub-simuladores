@@ -306,7 +306,7 @@ function criarNucleo(salvo, op = {}) {
       case 'tempo': E.tempo = [1, 2, 5, 10, 20].includes(Number(c.v)) ? Number(c.v) : 1; return { ok: true };
       case 'tx': return { ok: false, msg: 'Este instrumento é configurado nele mesmo: aba Instrumentos.' };
       case 'inst': case 'vega': case 'vegaPronto': case 'tr66': case 'campo': { const r = inst.comando(c); return r || { ok: false, msg: 'comando desconhecido' }; }
-      case 'comissionar': { const r = inst.comando(c); if (c.v === 'fabrica') { E.bomba = false; for (const l of Object.values(lacos)) modoLaco(l, 'MAN'); E.invPendFab = true; } else { E.invPendFab = false; prepararInversor(); } return r; }
+      case 'comissionar': { const r = inst.comando(c); if (c.v === 'fabrica') { E.bomba = false; for (const l of Object.values(lacos)) modoLaco(l, 'MAN'); E.invPendFab = true; } else { E.invPendFab = false; E.invFabrica = false; prepararInversor(); } return r; }
       case 'falha': { const id = Number(c.v) || 0; if (id && !FALHAS.find((x) => x.id === id)) return { ok: false, msg: 'falha desconhecida' }; E.falha = id; E.surpresa = !!c.surpresa && id > 0; for (const o of Object.values(tx)) o.preso = null; return { ok: true }; }
       case 'palpite': if (!E.surpresa) return { ok: false, msg: 'Não há falha surpresa ativa.' }; if (Number(c.v) === E.falha) { const fa = FALHAS.find((x) => x.id === E.falha); E.surpresa = false; E.falha = 0; ganha(8); return { ok: true, msg: `Certo: ${fa.nome}. ${fa.causa}` }; } return { ok: false, msg: 'Não é essa. Observe as tendências e compare os instrumentos.' };
       case 'ensaio': {

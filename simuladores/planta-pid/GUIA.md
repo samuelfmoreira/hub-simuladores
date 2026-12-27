@@ -30,6 +30,21 @@ Todos os transmissores são de 4 a 20 mA. A coluna da direita mostra a medição
 
 ## 2. Primeiros passos (5 minutos)
 
+**Dois botões na aba Aula decidem como começar:**
+
+| Botão | O que faz | Para quê |
+|---|---|---|
+| **▶ Demonstração** | configura todos os instrumentos e o inversor, liga um **CLP virtual** já programado e põe as quatro malhas em automático | ver o processo rodando no 3D sem programar nada |
+| **Zerar tudo** | instrumentos e inversor como vieram na caixa, sem CLP, malhas em manual, missões por fazer (pede dois cliques) | o aluno faz tudo: configura cada instrumento, parametriza o inversor, liga o CLP dele e testa |
+
+![Demonstração com o CLP virtual](guia/34-demonstracao.jpg)
+
+Na demonstração, a aba **CLP** mostra a IHM do CLP virtual: PV, SP e saída de cada malha, automático ou manual, e a bomba. Mude um SP e veja o CLP corrigir. **Encerrar a demonstração** devolve o comando aos controladores internos.
+
+Roteiro do aluno depois de **Zerar tudo**: aba **Instrum.** (seção 8) → aba **Inversor** (seção 7) → aba **CLP** (seção 10).
+
+Para usar sem CLP:
+
 1. Abra o simulador pelo HUB. Na aba **Aula**, clique em **Ponto de partida**: a bomba liga em 85 %, a válvula fica em 58 % e a água circula.
 2. Na aba **Malhas**, no **FIC-01**, clique em **AUTO** e mude o **SP** para 14 L/min.
 3. Veja a resposta na **Tendência** (embaixo): verde é a PV, amarelo o SP, azul a saída.
@@ -129,7 +144,11 @@ Intertravamentos do aquecedor: só liga com a chave ligada, com vazão acima de 
 
 ![Aba Inversor](guia/12-inversor.jpg)
 
-O inversor fica **dentro do painel**, na placa de montagem, em tamanho real (mecânica A, 75 × 189 × 150 mm). O botão **Abrir o painel** (ou um clique na porta, no 3D) abre a porta: aparecem o CFW500 com a HMI viva, o controlador de potência EPack, o contator K2, os disjuntores, a fonte de 24 Vcc, o switch de rede e a régua de bornes. Clique de novo para fechar.
+A aba mostra a **frente do CFW500 como ela é**, a mesma do simulador Inversor CFW500: aba de fixação, grade, HMI de moldura azul-marinho, visor de 7 segmentos e as nove teclas nas posições do produto. No 3D o inversor é igual.
+
+![Painel aberto](guia/35-painel-aberto.jpg)
+
+O inversor fica **dentro do painel**, na placa de montagem, em tamanho real (mecânica A, 75 × 189 × 150 mm). **Ver o inversor de perto** abre a porta e leva a câmera até ele. O botão **Abrir o painel** (ou um clique na porta, no 3D) abre a porta: aparecem a placa de montagem laranja, as canaletas, o disjuntor geral, o DPS, os minidisjuntores, a fonte de 24 Vcc, o switch de rede, o CFW500 com a HMI viva, o disjuntor-motor, o controlador de potência EPack, o contator K2, os relés de interface, as réguas de bornes, a barra de terra e a fiação por cor. Na porta, o verso dos indicadores e dos sinaleiros com o chicote. Clique de novo para fechar.
 
 A aba **Inversor** tem a HMI do CFW500, as leituras (frequência, corrente, torque, barramento CC) e a gravação de parâmetros. **Preparar para a rede** grava o que o comando pela rede precisa: P0220 = 1, P0222 = 11, P0226 = 9, P0227 = 4, P0228 = 5 e rampas de 1,0 s.
 
@@ -290,6 +309,8 @@ Falhas para diagnóstico (o professor escolhe uma, ou sorteia uma **surpresa**):
 
 ## 10. Com o CLP (CODESYS)
 
+**Quer ver funcionando antes de programar?** O botão **▶ Demonstração** liga um CLP virtual que conversa com o simulador pelos mesmos caminhos do seu: Modbus TCP (em 127.0.0.90:502; se o computador recusar, numa porta alternativa de 127.0.0.1) e EtherNet/IP com o inversor. O programa dele é o `PRG_PID.st`, com a cascata de nível ligada. Conectar ao seu CLP encerra a demonstração.
+
 Sem CLP, os quatro controladores são do simulador. Com o CLP conectado, **o PID passa a ser o do seu programa**: o simulador só entrega as medições e obedece às saídas.
 
 ![Aba CLP](guia/14-clp.jpg)
@@ -423,7 +444,9 @@ O botão **Ver nesta tela o que o óculos vê** mostra para a turma, no projetor
 - **Cenário:** o galpão e tudo que está fora da base azul da planta (ponte rolante, pipe rack, compressor, CCM, tanques TQ-101 e TQ-102, pátio) são ambientação. Não entram na simulação e não têm modelo de fabricante.
 - **Não simulado:** comunicação HART pela rede (os parâmetros HART são ajustados na tela; para o CLP só vai o 4 a 20 mA), cavitação, golpe de aríete, perda de calor para o ambiente nos tubos.
 - **Simplificado nos instrumentos novos:** o Promag 10 não tem o menu do visor (só a lista de parâmetros), nem totalizador, pulso ou detecção de tubo vazio atuando; o SI5000 aceita o ajuste com um clique (no real, segurar o botão 5 s); o EPack só tem a entrada, o modo de disparo e o modo de controle, sem limite de corrente nem medições; o diferencial do KP 81 (9 °C) e o atraso do SI5000 (3 s) são valores de exemplo.
-- **3D dos instrumentos:** o VEGASON 61 tem as cotas do desenho dimensional (as mesmas do simulador do sensor) e o CFW500 é a mecânica A em tamanho real (75 × 189 × 150 mm), com o desenho da Bancada CFW500. Os outros foram proporcionados pelas fotos de catálogo, com cores aproximadas. Nenhum é modelo CAD do fabricante. Leitos de cabos, eletrodutos, coletor de ar e caixa de junção são ambientação.
+- **CLP virtual da demonstração:** é um programa dentro do simulador, não um CLP de mercado. Ele usa Modbus TCP e EtherNet/IP de verdade para falar com o simulador, mas não roda CODESYS nem aceita o seu programa.
+- **Interior do painel:** componentes genéricos de catálogo (sem modelo de fabricante), fora o CFW500 e o EPack. A fiação é ilustrativa: mostra por onde cada tipo de cabo anda, não é o diagrama elétrico fio a fio.
+- **3D dos instrumentos:** o VEGASON 61 tem as cotas do desenho dimensional (as mesmas do simulador do sensor) e o CFW500 é a mecânica A em tamanho real (75 × 189 × 150 mm), com a frente e o visor de 7 segmentos do simulador Inversor CFW500. Os outros foram proporcionados pelas fotos de catálogo, com cores aproximadas. Nenhum é modelo CAD do fabricante. Leitos de cabos, eletrodutos, coletor de ar e caixa de junção são ambientação.
 
 ## 13. Guardar e restaurar
 

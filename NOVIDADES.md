@@ -2,6 +2,12 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.98.0
+- **Planta piloto de controle PID 1.3.0: botão ▶ Demonstração.** Configura todos os instrumentos e o inversor e liga um **CLP virtual** já programado, que controla a pressão pelo inversor, o nível em cascata com a vazão pela válvula e a temperatura pelo aquecedor. É só olhar o processo rodando no 3D. O CLP virtual fala com o simulador pelos mesmos caminhos de um CLP de verdade: Modbus TCP e EtherNet/IP. Na aba CLP aparece a IHM dele (PV, SP, saída, automático ou manual).
+- **Botão Zerar tudo.** Instrumentos e inversor como vieram na caixa, sem CLP, malhas em manual e missões por fazer: o aluno configura, parametriza, comunica com o CLP e testa.
+- **Inversor CFW500 fiel ao produto**, na aba Inversor e no 3D: a mesma frente do simulador Inversor CFW500, com a aba de fixação, a grade, a HMI azul-marinho, o visor amarelo-esverdeado de 7 segmentos e as nove teclas no lugar.
+- **Painel refeito por dentro:** placa de montagem laranja, canaletas com rasgos, trilhos DIN, disjuntor geral, DPS, minidisjuntores, fonte de 24 Vcc, switch de rede com o cabo até o inversor, disjuntor-motor, EPack, contator K2, relés de interface, réguas de bornes, barra de terra, fiação por cor com anilhas, luminária e ventilador com filtro. Na porta, o verso dos indicadores e dos sinaleiros, com o chicote. Botão **Ver o inversor de perto**.
+
 ## 1.97.0
 - **Planta piloto de controle PID 1.2.0: instrumentos de verdade, comissionados pelo aluno.** A planta passou a usar os mesmos modelos dos simuladores do HUB: Smar LD301, TT301 e FY301 (visor e chave magnética), VEGASON 61 (módulo de ajuste de quatro teclas) e Omnigrad S TR66 com iTEMP TMT182. Os instrumentos que eram genéricos viraram equipamentos reais, com os ajustes de cada um: medidor de vazão Proline Promag 10, chaves de nível VEGASWING 61, monitor de fluxo ifm SI5000, termostato Danfoss KP 81 e controlador de potência Eurotherm EPack.
 - **Aba Instrum.**: cada instrumento com a tela de configuração do equipamento, a lista do que falta ajustar, e os botões **Comissionar do zero** (tudo como veio na caixa, inclusive o inversor) e **Deixar tudo pronto**. Instrumento mal configurado dá medição errada na sala de controle e no CLP.

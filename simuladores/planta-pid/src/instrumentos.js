@@ -141,7 +141,7 @@ function criarInstrumentos(salvo = {}, { log = () => {} } = {}) {
     }
     if (c.t === 'comissionar') {
       if (c.v === 'fabrica') { for (const [k, x] of Object.entries(smar)) { x.fabrica(); fabrica[k] = true; } vega.comando({ tipo: 'reset', qual: 'fabrica' }); vega.falsos = []; fabrica.LT1 = true; tr.tx.bloqueado = false; tr.tx.p = { ...TMT_CAIXA }; fabrica.TT = true; for (const [k, x] of Object.entries(campo)) { x.fabrica(); fabrica[k] = true; } log('Comissionamento do zero: todos os instrumentos voltaram à configuração de fábrica.'); return { ok: true }; }
-      for (const x of Object.values(smar)) x.comissionar(); for (const x of Object.values(campo)) x.pronto(); comando({ t: 'vegaPronto' }); comando({ t: 'tr66', acao: 'pronto' }); log('Todos os instrumentos com a configuração de projeto.'); return { ok: true };
+      for (const x of Object.values(smar)) x.comissionar(); for (const x of Object.values(campo)) x.pronto(); comando({ t: 'vegaPronto' }); for (const k of Object.keys(fabrica)) delete fabrica[k];   /* quem recebe pronto não ganha a missão de comissionar */ comando({ t: 'tr66', acao: 'pronto' }); log('Todos os instrumentos com a configuração de projeto.'); return { ok: true };
     }
     return null;
   }

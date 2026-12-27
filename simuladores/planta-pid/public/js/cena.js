@@ -8,13 +8,14 @@ import { criarAmbiente } from './ambiente.js';
 import { criarIndustria } from './industria3d.js';
 import { criarMotor } from './motor.js';
 import { criarInstrumentos3D } from './instrumentos3d.js';
+import { montarInteriorPainel } from './painel3d.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const br = (v, c = 1) => (Number(v) || 0).toFixed(c).replace('.', ',');
 export const VISTAS = {
   geral: [[0.2, 1.9, 5.4], [0.45, 0.95, 0]], bomba: [[-1.75, 0.95, 1.75], [-1.2, 0.35, 0.45]], linha: [[-0.1, 1.55, 1.9], [-0.05, 1.1, 0.45]],
   valvula: [[0.62, 1.55, 1.45], [0.52, 1.25, 0.45]], tanque: [[1.9, 1.75, 1.9], [1.15, 1.25, 0.2]], aquecedor: [[0.9, 1.25, -2.0], [0.35, 0.55, -0.45]],
-  painel: [[2.5, 1.3, 1.45], [2.38, 1.12, 0]], cima: [[0.4, 5.2, 0.6], [0.4, 0, 0]],
+  painel: [[2.55, 1.35, 1.75], [2.38, 1.2, 0]], painelAberto: [[2.86, 1.45, 2.05], [2.36, 1.27, -0.1]], inversor: [[2.3, 1.4, 0.55], [2.15, 1.365, -0.1]], cima: [[0.4, 5.2, 0.6], [0.4, 0, 0]],
 };
 
 export function criarCena(canvas, aoClicar = () => {}, vr = null) {
@@ -247,37 +248,12 @@ export function criarCena(canvas, aoClicar = () => {}, vr = null) {
     const folha = cx(PN.w - 0.012, PN.h - 0.012, 0.016, mPorta, 0, yc, zf - 0.004); pf.add(folha, cx(PN.w - 0.06, PN.h - 0.06, 0.004, S({ color: 0xcfd3d0, metalness: 0.3, roughness: 0.5 }), 0, yc, zf - 0.013));
     for (const y of [PN.y0 + 0.2, yc, PN.y0 + PN.h - 0.2]) g.add(em(cil(0.009, 0.07, m.inox, 12), -PN.w / 2 - 0.004, y, zf + 0.008));                                // dobradiças
     pf.add(cx(0.03, 0.13, 0.012, m.preto, PN.w / 2 - 0.05, PN.y0 + 0.62, zf + 0.01), em(emZe(cil(0.012, 0.016, m.inox, 16)), PN.w / 2 - 0.05, PN.y0 + 0.66, zf + 0.016));   // fecho com maçaneta
-    { const pe = I.placa(['⚡ 380 V', 'Só pessoal autorizado'], 0.16, 0.06, '#f0c000'); pe.position.set(0, PN.y0 + 0.5, zf + 0.0045); pf.add(pe);
-      const bolsa = cx(0.24, 0.3, 0.02, S({ color: 0x3a3f44, roughness: 0.7 }), 0.1, PN.y0 + 0.45, zf - 0.025); pf.add(bolsa, cx(0.2, 0.26, 0.004, S({ color: 0xf2f2ec, roughness: 0.8 }), 0.1, PN.y0 + 0.47, zf - 0.0345));   // bolsa porta-documentos com o diagrama, por dentro
-      pf.add(D3.conduite([V(-0.3, PN.y0 + 0.98, zf - 0.02), V(-0.34, PN.y0 + 0.9, zf - 0.04), V(-0.37, PN.y0 + 0.8, zf - 0.03)], 0.012, D3.mt.conduite, 14)); }       // chicote da porta, em espiral plástica
+    { const pe = I.placa(['⚡ 380 V', 'Só pessoal autorizado'], 0.16, 0.06, '#f0c000'); pe.position.set(0, PN.y0 + 0.5, zf + 0.0045); pf.add(pe); }
     clic(folha, { tag: 'Painel', porta: true, nome: 'Painel de comando e força', txt: 'Armário de chapa com os indicadores e os sinaleiros na porta. Por dentro: inversor CFW500, controlador de potência EPack, contator K2, disjuntores, fonte de 24 Vcc, switch de rede e a régua de bornes do campo. Clique na porta para abrir ou fechar.' });
-    g.add(cx(PN.w - 0.08, 0.68, 0.003, galvP, 0, PN.y0 + 0.44, zi - 0.004));                                                                                         // placa de montagem
-    for (const y of [PN.y0 + 0.73, PN.y0 + 0.3, PN.y0 + 0.14]) { g.add(cx(PN.w - 0.14, 0.04, 0.05, canal, 0, y, zi + 0.025)); for (let i = 0; i < 26; i++) g.add(cx(0.006, 0.026, 0.002, m.preto, -0.31 + i * 0.025, y + 0.003, zi + 0.0505)); }   // canaletas com rasgos
-    for (const sx of [-1, 1]) g.add(cx(0.04, 0.6, 0.05, canal, sx * 0.34, PN.y0 + 0.44, zi + 0.025));
-    g.add(cx(0.5, 0.007, 0.035, galvP, 0.06, PN.y0 + 0.215, zi + 0.004));                                                                                            // trilho DIN dos bornes
-    for (let i = 0; i < 22; i++) g.add(cx(0.0058, 0.045, 0.04, S({ color: i % 7 === 6 ? 0x2f9e4f : i % 5 === 4 ? 0x2a6fb5 : 0xb9bec2, roughness: 0.6 }), -0.17 + i * 0.0062, PN.y0 + 0.215, zi + 0.028));   // régua de bornes X1
-    { const pb = I.placa(['X1 · campo'], 0.07, 0.014); pb.position.set(-0.1, PN.y0 + 0.252, zi + 0.02); g.add(pb); }
-    { const luz = new THREE.PointLight(0xfff4e0, 0.5, 1.6, 1.6); luz.position.set(0, PN.y0 + 0.8, 0.06); g.add(luz, cx(0.4, 0.012, 0.02, new THREE.MeshBasicMaterial({ color: 0xfff6e0 }), 0, PN.y0 + 0.81, 0.1)); }   // luminária de LED do painel
-    // inversor CFW500 (mecânica A, tamanho real) na placa de montagem
-    const inv = new THREE.Group(); inv.position.set(-0.2, PN.y0 + 0.52, zi); g.add(inv);
-    { const c5 = D3.cfw500((R) => R.inv.hmi); inv.add(c5.g); const plI = I.placa(['SC-01', 'B-01 · 1,5 kW'], 0.06, 0.022); plI.position.set(0, -0.115, 0.002); inv.add(plI); }
+    // por dentro: placa de montagem, canaletas, trilhos, proteção, fonte, switch, CFW500, EPack, K2, bornes e a fiação (painel3d.js)
+    const pin = montarInteriorPainel(THREE, I, D3, { m, malha, cx, cil, emXe, emZe, em }, { g, pf, PN, zi, zf, br, lampX: [-0.27, -0.09, 0.09, 0.19, 0.3], indX: [-0.27, -0.09, 0.09, 0.27] });
+    const inv = pin.inv, ty = pin.ty; vivo.epack = pin.epack; vivo.k2 = pin.k2; vivo.k2z = pin.k2.position.z;
     clic(inv, { tag: 'SC-01', id: 'SC', inst: 'SC', nome: 'Inversor de frequência WEG CFW500', txt: 'Mecânica A (75 × 189 × 150 mm), montado na placa do painel. Aciona o motor da bomba. Recebe comando e referência de velocidade pela EtherNet/IP (ou pelas teclas, em LOC). É o elemento final das malhas de pressão e de vazão pelo inversor.' });
-    // fonte de 24 Vcc, switch de rede (EtherNet/IP) e barra de terra
-    { const fo = cx(0.05, 0.11, 0.1, S({ color: 0xc8ccd0, metalness: 0.6, roughness: 0.45 }), 0.3, PN.y0 + 0.44, zi + 0.05); const pfo = I.placa(['G1', '24 Vcc · 5 A'], 0.04, 0.02); pfo.position.set(0.3, PN.y0 + 0.44, zi + 0.1005); g.add(fo, pfo, em(D3.led(0.003, 0x2dff6e), 0.3, PN.y0 + 0.475, zi + 0.101));
-      const sw = cx(0.04, 0.1, 0.08, S({ color: 0x2b3036, roughness: 0.5 }), -0.3, PN.y0 + 0.62, zi + 0.04); g.add(sw); for (let i = 0; i < 5; i++) g.add(cx(0.014, 0.011, 0.004, S({ color: 0xbfc4c6, metalness: 0.8, roughness: 0.4 }), -0.3, PN.y0 + 0.655 - i * 0.017, zi + 0.081)); const psw = I.placa(['SW1'], 0.03, 0.011); psw.position.set(-0.3, PN.y0 + 0.563, zi + 0.02); g.add(psw);
-      g.add(D3.conduite([V(-0.3, PN.y0 + 0.655, zi + 0.085), V(-0.27, PN.y0 + 0.69, zi + 0.11), V(-0.2, PN.y0 + 0.66, zi + 0.12), V(-0.184, PN.y0 + 0.625, zi + 0.1)], 0.003, S({ color: 0x2a6fb5, roughness: 0.6 }), 20));     // cabo de rede do switch ao CFW500
-      g.add(cx(0.4, 0.012, 0.004, I.M.cobre, 0.02, PN.y0 + 0.165, zi + 0.004)); for (let i = 0; i < 8; i++) g.add(em(emZe(cil(0.004, 0.006, m.inox, 6)), -0.15 + i * 0.05, PN.y0 + 0.165, zi + 0.008));                    // barra de terra
-      const fio = (pts, cor, r = 0.003) => g.add(D3.conduite(pts, r, S({ color: cor, roughness: 0.6 }), 14));
-      for (let i = 0; i < 3; i++) { fio([V(0.05 + i * 0.01, PN.y0 + 0.575, zi + 0.06), V(0.05 + i * 0.01, PN.y0 + 0.74, zi + 0.045)], 0x15181b); fio([V(-0.215 + i * 0.012, PN.y0 + 0.615, zi + 0.11), V(-0.215 + i * 0.012, PN.y0 + 0.72, zi + 0.06)], 0x15181b); fio([V(-0.21 + i * 0.012, PN.y0 + 0.418, zi + 0.11), V(-0.21 + i * 0.012, PN.y0 + 0.31, zi + 0.055)], 0x15181b);                 // potência: Q1 → canaleta → CFW500 → canaleta → motor
-        fio([V(0.07 + i * 0.008, PN.y0 + 0.34, zi + 0.06), V(0.07 + i * 0.008, PN.y0 + 0.31, zi + 0.055)], 0x15181b); }
-      fio([V(-0.19, PN.y0 + 0.42, zi + 0.1), V(-0.18, PN.y0 + 0.36, zi + 0.09), V(-0.19, PN.y0 + 0.31, zi + 0.055)], 0x9bc51f); for (let i = 0; i < 10; i++) fio([V(-0.165 + i * 0.012, PN.y0 + 0.24, zi + 0.04), V(-0.165 + i * 0.012, PN.y0 + 0.29, zi + 0.05)], i % 2 ? 0x2a6fb5 : 0xd8dde0, 0.0018); }
-    // disjuntor-motor Q1 e disjuntor do aquecedor Q2, num trilho DIN
-    g.add(cx(0.3, 0.007, 0.035, galvP, 0.17, PN.y0 + 0.62, zi + 0.004));
-    for (const [x, w, n] of [[0.06, 0.045, 'Q1'], [0.125, 0.054, 'Q2'], [0.2, 0.018, 'F1'], [0.222, 0.018, 'F2']]) { g.add(cx(w, 0.09, 0.07, S({ color: 0xdfe2e4, roughness: 0.5 }), x, PN.y0 + 0.62, zi + 0.04), cx(w * 0.5, 0.02, 0.012, S({ color: n[0] === 'Q' ? 0x15181b : 0x2a6fb5, roughness: 0.5 }), x, PN.y0 + 0.625, zi + 0.08)); const pq = I.placa([n], 0.022, 0.011); pq.position.set(x, PN.y0 + 0.652, zi + 0.0755); g.add(pq); }
-    const ty = new THREE.Group(); ty.position.set(0.08, PN.y0 + 0.43, zi); g.add(ty);
-    { const e = D3.epack((R) => ({ num: Math.round(R.inst.campo.TY.v.dem * 100) + ' %', alfa: R.k2 ? br(R.pot, 1) + ' kW' : 'K2 aberto' })); ty.add(e.g); vivo.epack = e;
-      const k2 = cx(0.045, 0.075, 0.07, S({ color: 0x23272b, roughness: 0.5 }), 0.12, -0.01, 0.035); ty.add(k2, em(cx(0.03, 0.02, 0.004, S({ color: 0xd8dde0, roughness: 0.5 })), 0.12, 0.0, 0.072)); const plK = I.placa(['K2'], 0.03, 0.012); plK.position.set(0.12, -0.058, 0.004); ty.add(plK);
-      vivo.k2 = em(cx(0.012, 0.012, 0.006, S({ color: 0x15181b, roughness: 0.5 })), 0.12, 0.018, 0.074); ty.add(vivo.k2); }
     clic(ty, { tag: 'TY-01', id: 'TY', inst: 'TY', nome: 'Controlador de potência Eurotherm EPack', txt: 'Tiristores em antiparalelo. Recebe 4 a 20 mA do TIC-01 e entrega a potência às resistências em trens de ciclos inteiros (burst). O tipo da entrada analógica e o modo de disparo são configurados no próprio aparelho. Ao lado, o contator K2 da cadeia de segurança.' });
     // quatro indicadores digitais de painel (PV de cada malha) e sinaleiros
     const ind = [['FIC-01', (R) => br(R.tx.FIT.pv, 1), 'L/min'], ['PIC-01', (R) => br(R.tx.PT.pv, 2), 'bar'], ['LIC-01', (R) => br(R.tx[R.ltSel].pv, 1), 'cm'], ['TIC-01', (R) => br(R.tx.TT.pv, 1), '°C']];
@@ -351,7 +327,7 @@ export function criarCena(canvas, aoClicar = () => {}, vr = null) {
     m.resist.emissiveIntensity = Math.min(2.6, R.pot / 12 * 2.6); 
     if (R.inst) { const sm = R.inst.smar, cp = R.inst.campo; vivo.smPT.porChave(sm.PT.chave); vivo.smLT2.porChave(sm.LT2.chave); vivo.smTT2.porChave(sm.TT2.chave); vivo.fy.porChave(sm.FY.chave);
       vivo.lsh.acende(cp.LSH.v.rele ? 'verde' : 'vermelho'); vivo.lsl.acende(cp.LSL.v.rele ? 'verde' : 'vermelho'); vivo.fsl.pinta(cp.FSL.barra); vivo.kp.pinta(cp.TSHH.v.atuado); vivo.epack.pinta(R.pot > 0.05);
-      vivo.fy.mano[0].valor(R.ar ? 1.4 : 0); vivo.fy.mano[1].valor(R.ar ? 0.2 + 0.8 * R.x / 100 : 0); vivo.manoAr.valor(R.ar ? 1.4 : 0); vivo.termo.valor(R.tSaida); vivo.k2.position.z = R.k2 ? 0.071 : 0.074; }
+      vivo.fy.mano[0].valor(R.ar ? 1.4 : 0); vivo.fy.mano[1].valor(R.ar ? 0.2 + 0.8 * R.x / 100 : 0); vivo.manoAr.valor(R.ar ? 1.4 : 0); vivo.termo.valor(R.tSaida); vivo.k2.position.z = vivo.k2z - (R.k2 ? 0.004 : 0); }
     vivo.lBomba.material.emissiveIntensity = R.inv.rpm > 30 ? 2.2 : 0; vivo.lAquec.material.emissiveIntensity = R.k2 ? 2.2 : 0; vivo.lAlarme.material.emissiveIntensity = (R.termico || R.lsh || R.inv.falha) ? 2.4 : 0; vivo.lClp.material.emissiveIntensity = R.comando === 'clp' && R.clp.online ? 2.2 : 0;
     vivo.feixe.visible = op.raioX;
     { const alvo = R.porta ? -1.95 : 0, d = alvo - vivo.porta.rotation.y; if (Math.abs(d) > 0.002) { vivo.porta.rotation.y += Math.sign(d) * Math.min(Math.abs(d), dt * 2.2); mexe = true; } }

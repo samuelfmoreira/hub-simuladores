@@ -60,6 +60,22 @@ Os instrumentos vão por Modbus TCP: o simulador é cliente e o CLP é o servido
 A planta abre no celular com óculos, pelo QR Code. A mesa de comandos (tecla C no PC) tem três páginas: Malhas, Planta e Inversor CFW500.
 
 
+## Botão Demonstração e botão Zerar tudo da planta PID
+
+Para que serve o botão Demonstração: ver o processo rodando no 3D sem programar nada. Ele configura todos os instrumentos e o inversor e liga um CLP virtual já programado, que controla a pressão pelo inversor, o nível em cascata com a vazão pela válvula e a temperatura pelo aquecedor.
+
+Como usar: aba Aula, botão Demonstração. Na aba CLP aparece a IHM do CLP virtual, com PV, SP e saída de cada malha. Para parar, clique em Encerrar a demonstração.
+
+Para que serve o botão Zerar tudo: começar do zero. Os instrumentos e o inversor voltam ao estado de fábrica, o CLP é desligado, as malhas ficam em manual e as missões voltam a ficar por fazer. Pede dois cliques.
+
+Como usar depois de zerar: configure cada instrumento na aba Instrum., parametrize o inversor pela HMI na aba Inversor (P0220 = 1, P0222 = 11, P0226 = 9, P0227 = 4, P0228 = 5), depois ligue o seu CLP na aba CLP e teste.
+
+## Abrir o painel e ver o inversor CFW500
+
+Para que serve: ver o inversor montado na placa do painel, como na instalação real.
+
+Como usar: aba Inversor, botão Abrir o painel, ou clique na porta do painel no 3D. O botão Ver o inversor de perto leva a câmera até o CFW500. A HMI da aba Inversor é igual à do produto: visor de 7 segmentos e nove teclas.
+
 ## Comissionamento dos instrumentos (aba Instrum.)
 
 Para que serve: cada instrumento da planta é um equipamento de verdade, com a configuração dele. O controlador e o CLP só recebem os 4 a 20 mA e convertem com a escala de projeto. Instrumento com a faixa errada dá medição errada na sala de controle.

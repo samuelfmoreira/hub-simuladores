@@ -3,6 +3,7 @@ import { criarCena } from './cena.js';
 import { criarSinotico } from './sinotico.js';
 import { ligarVR } from './tela-vr.js';
 import { criarComandoPC } from '../vr-nucleo/comando-pc.js';   // núcleo da realidade virtual do HUB: teclado e mouse do PC no óculos
+import { Display7 } from './lcd7.js';                            // visor de 7 segmentos do CFW500 (o mesmo do simulador do inversor)
 import { criarAbaInstrumentos } from './instrumentos-ui.js';   // aba Instrumentos: a configuração de cada equipamento real
 import { ligarMesaVR } from './vr-mesa.js';                 // a mesa de comandos do óculos (aponta para os botões desta tela)
 
@@ -179,30 +180,51 @@ function desenharCurva(e) {
 
 // ================================================================ aba Inversor: HMI do CFW500, leituras e EtherNet/IP
 { const s = $('#aba-inv');
-  s.append(h(`<div class="cartao"><h3>WEG CFW500 · SC-01</h3><div class="hmi"><div class="hmi-lcd" id="hmiLcd"><div class="hmi-st"><span data-s="loc">LOC</span><span data-s="rem">REM</span><span data-s="conf">CONF</span><span data-s="sub">SUB</span><span data-s="run">RUN</span><span data-s="giro" style="margin-left:auto">↻</span></div><div class="hmi-pr" id="hmiPr"></div><div class="hmi-se"><span id="hmiMenu"></span><span id="hmiSe"></span></div><div class="hmi-barra"><i id="hmiBarra"></i></div></div>
-    <div class="hmi-teclas"><button data-k="back">BACK<br>ESC</button><button data-k="up">▲</button><button data-k="down">▼</button><button data-k="enter">MENU<br>ENTER</button><button data-k="giro">↻<br>sentido</button><button data-k="locrem">LOC<br>REM</button><button data-k="jog" style="grid-column:span 2">JOG</button><button data-k="start" class="i">I · gira</button><button data-k="stop" class="o">O · para</button></div></div></div>`));
-  s.append(h(`<div class="cartao"><h3>Leituras</h3><dl class="par" id="invLeit"></dl><div class="linha"><button id="invPrep" title="Deixa o inversor obedecendo à rede: P0220=1, P0222=11, P0226=9, P0227=4, P0228=5 e rampas de 1,0 s">Preparar para a rede</button><button id="invReset">Reset de falha</button><button id="invEnergia">Energia</button><button id="invPorta" title="Abre a porta do painel no 3D para ver o inversor montado na placa">Abrir o painel</button></div>
+  // a frente do inversor é a mesma do simulador "Inversor CFW500": aba de fixação, grade, HMI, LCD de 7 segmentos e as nove teclas
+  s.append(h(`<div class="cartao"><h3>WEG CFW500 · SC-01</h3><div class="inversor">
+      <div class="inv-topo" aria-hidden="true"><span class="furo e"></span><span class="trava"></span><span class="furo d"></span></div>
+      <div class="inv-grade" aria-hidden="true">${'<i></i>'.repeat(13)}</div>
+      <div class="inv-frente"><div class="hmi">
+          <div class="lcd" id="lcd"><div class="lcd-menu" id="lcdMenu"></div>
+            <div class="lcd-estados"><span data-st="loc">LOC</span><span data-st="conf">CONF</span><span data-st="rem">REM</span><span data-st="sub">SUB</span><span data-st="giro" class="giro">↻</span><span data-st="run">RUN</span></div>
+            <svg class="seg seg-sec" id="lcdSec" viewBox="0 0 150 40"></svg><svg class="seg seg-pri" id="lcdPri" viewBox="0 0 230 64"></svg>
+            <div class="lcd-un" id="lcdUn"></div><div class="lcd-barra" id="lcdBarra">${'<i></i>'.repeat(10)}</div><div class="lcd-escala"><span>0</span><span>50</span><span>100</span></div></div>
+          <div class="teclado"><button class="tc tc-back" data-k="back">BACK<br>ESC</button><div class="tc-setas"><button class="tc tc-up" data-k="up" aria-label="Seta para cima">▲</button><button class="tc tc-down" data-k="down" aria-label="Seta para baixo">▼</button></div><button class="tc tc-enter" data-k="enter">MENU<br>ENTER</button>
+            <button class="tc tc-red tc-giro" data-k="giro" aria-label="Sentido de giro">↻</button><button class="tc tc-red tc-locrem" data-k="locrem">LOC<br>REM</button><button class="tc tc-red tc-jog" data-k="jog">JOG</button><button class="tc tc-stop" data-k="stop" aria-label="Para (O)">O</button><button class="tc tc-start" data-k="start" aria-label="Gira (I)">I</button></div></div>
+        <div class="inv-tampa"><div class="inv-marca"><span class="fab">WEG</span><span class="mod">CFW500<small>VECTOR INVERTER</small></span></div>
+          <div class="inv-aviso"><svg class="tri" viewBox="0 0 40 36" aria-hidden="true"><path d="M20 2 38 34H2Z" fill="none" stroke="#6c7686" stroke-width="2.4" stroke-linejoin="round"/><path d="M22 11l-7 11h6l-3 9 8-12h-6z" fill="#6c7686"/></svg><div>Remova a tampa frontal somente 10 min após desenergizar o equipamento. Leia o manual de instruções.<b>ATENÇÃO · WARNING · ATENCIÓN</b></div></div></div></div>
+      <div class="inv-base" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><div class="hmi-ajuda" id="hmiAjuda"></div></div>`));
+  const GRUPOS_HMI = ['PARAM', 'READ', 'MODIF', 'BASIC', 'MOTOR', 'I/O', 'NET', 'HMI', 'SPLC', 'STARTUP']; $('#lcdMenu').innerHTML = GRUPOS_HMI.map((x) => `<span data-g="${x}">${x}</span>`).join('');
+  s.append(h(`<div class="cartao"><h3>Leituras</h3><dl class="par" id="invLeit"></dl><div class="linha"><button id="invPrep" title="Deixa o inversor obedecendo à rede: P0220=1, P0222=11, P0226=9, P0227=4, P0228=5 e rampas de 1,0 s">Preparar para a rede</button><button id="invReset">Reset de falha</button><button id="invEnergia">Energia</button><button id="invPorta" title="Abre a porta do painel no 3D para ver o inversor montado na placa">Abrir o painel</button><button id="invPerto" title="Abre o painel e leva a câmera até o inversor">Ver o inversor de perto</button></div>
     <div class="linha"><label>Parâmetro P</label><input id="invPn" style="width:62px" placeholder="0100"><label>=</label><input id="invPv" style="width:70px"><button id="invPok">Gravar</button><span class="nota" id="invPat"></span></div>
     <p class="nota">Para estudar controle pelo inversor, as rampas contam: P0100 (aceleração) e P0101 (desaceleração) entram na dinâmica da malha. Experimente 1,0 s e depois 10,0 s.</p></div>`));
   s.append(h('<div class="cartao"><h3>EtherNet/IP</h3><dl class="par" id="eipLeit"></dl><p class="nota">O CLP é o scanner; o inversor é o adapter. Palavras de saída do CLP: controle (P0684) e referência de velocidade (P0685, 8192 = 60 Hz). Palavras de entrada: estado (P0680) e velocidade (P0681). Arquivo EDS na aba CLP.</p></div>'));
-  for (const b of $$('.hmi-teclas button')) { const k = b.dataset.k, solta = () => { if (b.dataset.ap) { delete b.dataset.ap; cmd({ t: 'tecla', k, v: false }); } }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.dataset.ap = '1'; cmd({ t: 'tecla', k, v: true }); }); b.addEventListener('pointerup', solta); b.addEventListener('pointerleave', solta); b.addEventListener('pointercancel', solta); }
-  $('#invPrep').onclick = () => cmd({ t: 'inv', acao: 'preparar' }).then((r) => r.ok && aviso('Inversor preparado para a rede.', 'ok')); $('#invReset').onclick = () => cmd({ t: 'inv', acao: 'reset' }); $('#invEnergia').onclick = () => cmd({ t: 'inv', acao: 'energia' }); $('#invPorta').onclick = () => { cmd({ t: 'porta' }, true); cena.vista('painel'); };
+  for (const b of $$('.inversor .tc')) { const k = b.dataset.k, solta = () => { if (b.dataset.ap) { delete b.dataset.ap; b.classList.remove('apertada'); cmd({ t: 'tecla', k, v: false }); } }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.dataset.ap = '1'; b.classList.add('apertada'); cmd({ t: 'tecla', k, v: true }); }); b.addEventListener('pointerup', solta); b.addEventListener('pointerleave', solta); b.addEventListener('pointercancel', solta); }
+  $('#invPrep').onclick = () => cmd({ t: 'inv', acao: 'preparar' }).then((r) => r.ok && aviso('Inversor preparado para a rede.', 'ok')); $('#invReset').onclick = () => cmd({ t: 'inv', acao: 'reset' }); $('#invEnergia').onclick = () => cmd({ t: 'inv', acao: 'energia' }); $('#invPorta').onclick = () => { const abre = !R.porta; cmd({ t: 'porta', v: abre }, true); cena.vista(abre ? 'painelAberto' : 'painel'); }; $('#invPerto').onclick = () => { cmd({ t: 'porta', v: true }, true); cena.vista('inversor'); };
   for (const i of [$('#invPn'), $('#invPv')]) i.addEventListener('keydown', (e) => e.stopPropagation());
   $('#invPn').addEventListener('change', async () => { const n = Number($('#invPn').value), ps = await (await fetch('api/params')).json(), p = ps.find((x) => x.n === n); $('#invPat').textContent = p ? `atual ${p.v} · fábrica ${p.def} (${p.min} a ${p.max})` : 'não existe'; });
   $('#invPok').onclick = async () => { const r = await cmd({ t: 'param', n: Number($('#invPn').value), v: num($('#invPv').value) }); if (r.ok) { aviso('Parâmetro gravado.', 'ok'); $('#invPn').dispatchEvent(new Event('change')); } };
 }
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const lcdPri = new Display7($('#lcdPri'), 5, { w: 30, h: 54, t: 6.5, passo: 41, x0: 24, y0: 4, sinal: true }), lcdSec = new Display7($('#lcdSec'), 5, { w: 20, h: 32, t: 4.2, passo: 28.5, x0: 5, y0: 3 });
 function pintarInversor() {
   $('#invPorta').textContent = R.porta ? 'Fechar o painel' : 'Abrir o painel';
-  const d = R.inv.hmi || {}, lcd = $('#hmiLcd'); lcd.classList.toggle('off', !d.ligado);
-  for (const s of $$('.hmi-st span')) s.classList.toggle('on', s.dataset.s === 'giro' ? !!d.giroAtivo : !!d[s.dataset.s]);
-  $('#hmiPr').textContent = d.boot ? '8888' : (d.principal ?? ''); $('#hmiPr').classList.toggle('pisca', !!d.piscar); $('#hmiMenu').textContent = d.menu || ''; $('#hmiSe').textContent = `${d.secundario ?? ''} ${d.unidade || ''}`; $('#hmiBarra').style.width = Math.max(0, Math.min(100, d.barra || 0)) + '%';
+  const d = R.inv.hmi || {}, lcd = $('#lcd'), lig = !!d.ligado; lcd.classList.toggle('apagado', !lig); lcd.classList.toggle('sem-luz', lig && d.backlight === false);
+  for (const x of $$('#lcdMenu span')) x.classList.toggle('on', lig && (d.menu === 'TODOS' || x.dataset.g === d.menu));
+  const st = { loc: d.loc, rem: d.rem, conf: d.conf, sub: d.sub, run: d.run, giro: d.run || d.giroAtivo }; for (const x of $$('.lcd-estados span')) x.classList.toggle('on', lig && !!(d.boot || st[x.dataset.st])); $('.lcd-estados .giro').classList.toggle('ah', d.giro === 'AH');
+  lcdPri.mostrar(lig ? d.principal : ''); lcdSec.mostrar(lig ? d.secundario : ''); $('#lcdPri').classList.toggle('piscar', !!d.piscar); $('#lcdPri').classList.toggle('fraco', !!d.piscar && Math.floor(performance.now() / 450) % 2 === 1); $('#lcdUn').textContent = lig ? d.unidade || '' : '';
+  const nb = lig ? Math.round((d.barra || 0) * 10) : 0; $$('#lcdBarra i').forEach((x, k) => x.classList.toggle('on', k < nb));
+  $('#hmiAjuda').innerHTML = !lig ? 'Inversor desenergizado.' : d.ajuda ? `<b>${esc(d.ajuda)}</b>${d.opcao ? ' — ' + esc(d.opcao) : ''}` : d.nivel === 'menu' ? 'Nível 1: ▲▼ escolhem o grupo, ENTER entra.' : 'Monitoração: ENTER/MENU abre os parâmetros.';
   const i = R.inv; $('#invLeit').innerHTML = `<dt>Frequência de saída</dt><dd>${br(i.f, 1)} Hz</dd><dt>Rotação do motor</dt><dd>${i.rpm} rpm</dd><dt>Corrente</dt><dd>${br(i.i, 2)} A</dd><dt>Torque</dt><dd>${i.torque} %</dd><dt>Potência</dt><dd>${br(i.pot, 2)} kW</dd><dt>Barramento CC</dt><dd>${i.ud} V</dd><dt>Modo</dt><dd>${i.locRem}</dd><dt>Falha</dt><dd>${i.falha ? 'F' + String(i.falha).padStart(4, '0') : 'nenhuma'}</dd><dt>Controle P0684 · Estado P0680</dt><dd>${i.p684} · ${i.p680}</dd>`;
   const e = Q.eip; $('#eipLeit').innerHTML = e.ligado ? `<dt>Endereço</dt><dd>${e.ip}</dd><dt>Interface</dt><dd>${e.estado}</dd><dt>Scanner ligado</dt><dd>${e.conexoes.length ? e.conexoes.map((c) => `${c.ip} (${c.rpi} ms)`).join(', ') : 'nenhum'}</dd><dt>Saídas do CLP</dt><dd>${e.saidas ? e.saidas.join(' · ') : '—'}</dd><dt>Entradas do CLP</dt><dd>${e.entradas ? e.entradas.join(' · ') : '—'}</dd>` : '<dt>Adapter</dt><dd>desligado</dd>';
 }
 
 // ================================================================ aba Aula: ponto de partida, missões, falhas e mensagens
 { const s = $('#aba-aula');
-  s.append(h('<div class="cartao"><h3>Começar</h3><div class="linha"><button id="bGab" class="pri">Ponto de partida</button><span class="nota cresce">Liga a bomba em 85 %, válvula em 58 %, tudo em manual, sem falha.</span></div></div>'));
+  s.append(h(`<div class="cartao"><h3>Começar</h3>
+    <div class="linha"><button id="bDemo" class="pri" title="Configura todos os instrumentos e o inversor, liga um CLP virtual já programado e põe o processo para rodar">▶ Demonstração</button><span class="nota cresce" id="demoTxt">Tudo configurado e um <b>CLP virtual</b> já programado no comando: é só ver o processo rodando no 3D.</span></div>
+    <div class="linha"><button id="bZeraTudo" title="Instrumentos e inversor como vieram na caixa, sem CLP, missões por fazer">Zerar tudo</button><span class="nota cresce">Do zero: você configura cada instrumento, parametriza o inversor, liga o seu CLP e testa.</span></div>
+    <div class="linha"><button id="bGab">Ponto de partida</button><span class="nota cresce">Sem CLP: bomba em 85 %, válvula em 58 %, tudo em manual, sem falha.</span></div></div>`));
   s.append(h(`<div class="cartao"><h3>Missões</h3><div id="missoes">${INFO.missoes.map((m) => `<div class="missao" data-m="${m.id}"><span class="marca-m">${m.id}</span><div><b>${m.nome}</b>${m.texto}</div></div>`).join('')}</div><div class="linha"><button id="bZerar">Zerar missões</button></div></div>`));
   s.append(h(`<div class="cartao"><h3>Falhas para diagnóstico</h3><div class="linha"><button id="bSurpresa" class="pri">Falha surpresa</button><button id="bSemFalha">Tirar a falha</button><span class="nota" id="falhaTxt"></span></div>
     <div id="falhas">${INFO.falhas.map((f) => `<div class="falha" data-f="${f.id}"><div><b>${f.id}. ${f.nome}</b><small>${f.pista}</small></div><button data-ap-f="${f.id}">Aplicar</button><button data-pal="${f.id}" hidden>É esta</button></div>`).join('')}</div></div>`));
@@ -212,7 +234,15 @@ function pintarInversor() {
   for (const b of $$('[data-ap-f]', s)) b.onclick = () => cmd({ t: 'falha', v: Number(b.dataset.apF) }); for (const b of $$('[data-pal]', s)) b.onclick = () => cmd({ t: 'palpite', v: Number(b.dataset.pal) });
 }
 let logAnt = '';
+const posta = (u, c) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c || {}) }).then((r) => r.json());
+async function demonstrar() { if (Q.demo.ligado) { await posta('api/demo', { acao: 'desligar' }); aviso('Demonstração encerrada: controladores internos no comando.', 'ok'); return; }
+  aviso('Preparando a demonstração…', 'ok'); const r = await posta('api/demo', { acao: 'ligar' }); if (!r.ok) return aviso(r.msg || 'Não consegui ligar o CLP virtual.', 'erro'); cena.vista('geral'); if (!$('#tend') || $('#tend').hidden) { const b = $('#bTend'); if (b) b.click(); } aviso('Demonstração rodando: o CLP virtual controla a planta. Acompanhe na aba CLP.', 'ok'); }
+let zeraEm = 0;
+async function zerarTudo(b) { if (Date.now() > zeraEm) { zeraEm = Date.now() + 4000; b.textContent = 'Clique de novo para zerar tudo'; setTimeout(() => { b.textContent = 'Zerar tudo'; }, 4000); return; }
+  zeraEm = 0; b.textContent = 'Zerar tudo'; const r = await posta('api/zerar'); if (r.ok) { aviso('Tudo zerado. Comece pela aba Instrum.: cada instrumento está como veio na caixa.', 'ok'); irParaAba('inst'); cena.vista('geral'); } }
+$('#bDemo').onclick = demonstrar; $('#bZeraTudo').onclick = (e) => zerarTudo(e.currentTarget);
 function pintarAula() {
+  $('#bDemo').textContent = Q.demo.ligado ? '■ Encerrar a demonstração' : '▶ Demonstração'; $('#bDemo').classList.toggle('on', Q.demo.ligado);
   for (const m of $$('#missoes .missao')) m.classList.toggle('feita', !!R.missoes[m.dataset.m]);
   $('#falhaTxt').textContent = R.surpresa ? 'Falha surpresa ativa' : R.falha ? `Ativa: ${R.falha}` : 'Nenhuma falha';
   for (const f of $$('#falhas .falha')) { const id = Number(f.dataset.f); f.style.borderColor = R.falha === id ? '#c79a2a' : ''; $('[data-ap-f]', f).hidden = R.surpresa; $('[data-pal]', f).hidden = !R.surpresa; $('[data-ap-f]', f).classList.toggle('on', R.falha === id); }
@@ -224,6 +254,14 @@ function pintarAula() {
   s.append(h(`<div class="cartao"><h3>Quem controla a planta</h3><p class="nota"><b>Controladores internos</b>: os quatro PID do simulador. <b>CLP da rede</b>: o seu CLP faz o PID; o simulador entrega as medições e obedece às saídas.</p>
     <div class="linha"><label>IP do CLP</label><input id="clpHost" style="width:128px"><label>Porta</label><input id="clpPorta" style="width:58px"><label>Unidade</label><input id="clpUn" style="width:42px"></div>
     <div class="linha"><button id="clpLiga" class="pri">Conectar ao CLP</button><button id="clpDesl">Voltar aos controladores internos</button></div><p id="clpSit" class="nota"></p></div>`));
+  s.append(h(`<div class="cartao" id="cDemo"><h3>CLP virtual de demonstração</h3><p class="nota">Um CLP já programado, dentro do simulador, que conversa pelos mesmos caminhos do seu: <b>Modbus TCP</b> com os instrumentos e <b>EtherNet/IP</b> com o inversor. O programa é o do arquivo <b>PRG_PID.st</b>, com a cascata de nível ligada.</p>
+    <div class="linha"><button id="demoLiga" class="pri">▶ Demonstração</button><button id="demoZera">Zerar tudo</button></div><p class="nota" id="demoSit"></p>
+    <div id="demoIhm" hidden><table class="mapa demo"><tr><th>Malha</th><th>PV</th><th>SP</th><th>Saída</th><th></th></tr>
+      <tr><td>PIC-01 · inversor</td><td data-d="pressao"></td><td><input data-sp="spPressao" style="width:54px"> bar</td><td data-d="pic"></td><td><button data-au="autoPIC"></button></td></tr>
+      <tr><td>LIC-01 · cascata</td><td data-d="nivel"></td><td><input data-sp="spNivel" style="width:54px"> cm</td><td data-d="lic"></td><td><button data-au="autoLIC"></button></td></tr>
+      <tr><td>FIC-01 · válvula</td><td data-d="vazao"></td><td><input data-sp="spVazao" style="width:54px"> L/min</td><td data-d="fic"></td><td><button data-au="autoFIC"></button></td></tr>
+      <tr><td>TIC-01 · aquecedor</td><td data-d="temp"></td><td><input data-sp="spTemp" style="width:54px"> °C</td><td data-d="tic"></td><td><button data-au="autoTIC"></button></td></tr></table>
+      <div class="linha"><button id="demoBomba"></button><span class="nota cresce">Com o LIC-01 em automático, o SP de vazão vem dele. Mude os SP e veja o CLP virtual corrigir.</span></div></div></div>`));
   s.append(h(`<div class="cartao"><h3>O simulador escreve no CLP (Holding Registers, FC16)</h3><table class="mapa" id="mapaE">${INFO.escrita.map((m) => `<tr><td>${m.end}</td><td>${m.nome}</td><td>${m.desc} (× ${m.escala})</td><td data-e="${m.nome}">—</td></tr>`).join('')}</table></div>`));
   s.append(h(`<div class="cartao"><h3>O simulador lê do CLP (Input Registers, FC04)</h3><table class="mapa" id="mapaL">${INFO.leitura.map((m) => `<tr><td>${m.end}</td><td>${m.nome}</td><td>${m.desc}</td><td data-l="${m.nome}">—</td></tr>`).join('')}</table>
     <p class="nota">Criar todos os endereços é opcional: o que faltar fica em 0 e a conexão continua. O inversor não passa pelo Modbus: ele fala EtherNet/IP com o CLP.</p></div>`));
@@ -231,8 +269,16 @@ function pintarAula() {
   for (const i of $$('input', s)) i.addEventListener('keydown', (e) => e.stopPropagation());
   const rede = (ativo) => fetch('api/rede', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ host: $('#clpHost').value, porta: Number($('#clpPorta').value), unidade: Number($('#clpUn').value), ativo }) });
   $('#clpLiga').onclick = () => rede(true); $('#clpDesl').onclick = () => rede(false);
+  $('#demoLiga').onclick = demonstrar; $('#demoZera').onclick = (e) => zerarTudo(e.currentTarget); const opera = (c) => posta('api/demo', { acao: 'operar', ...c });
+  for (const i of $$('#demoIhm [data-sp]')) { i.addEventListener('input', () => { i.dataset.sujo = '1'; }); i.addEventListener('change', () => { delete i.dataset.sujo; opera({ [i.dataset.sp]: num(i.value) }); }); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') i.blur(); }); }
+  for (const b of $$('#demoIhm [data-au]')) b.onclick = () => opera({ [b.dataset.au]: !Q.demo.op[b.dataset.au] }); $('#demoBomba').onclick = () => opera({ bomba: !Q.demo.op.bomba });
 }
 function pintarClp() {
+  { const d = Q.demo, on = d.ligado; $('#demoLiga').textContent = on ? '■ Encerrar a demonstração' : '▶ Demonstração'; $('#demoLiga').classList.toggle('on', on); $('#demoIhm').hidden = !on;
+    $('#demoSit').innerHTML = !on ? 'Desligado.' : `Modbus TCP em <b>${d.end.host}:${d.end.porta}</b> · EtherNet/IP com o inversor: <b>${{ conectado: 'conectado', conectando: 'conectando…', caiu: 'sem conexão, tentando de novo', direto: 'não disponível aqui (palavras entregues direto ao inversor)' }[d.eip] || d.eip}</b>`;
+    if (on) { const un = { pressao: [2, ' bar'], nivel: [1, ' cm'], vazao: [2, ' L/min'], temp: [1, ' °C'] }; for (const c of $$('#demoIhm [data-d]')) { const k = c.dataset.d; c.textContent = un[k] ? br(d.v[k], un[k][0]) + un[k][1] : br(d.v[k], 1) + ' %'; }
+      for (const i of $$('#demoIhm [data-sp]')) if (document.activeElement !== i && !i.dataset.sujo) { const k = i.dataset.sp, t = br(k === 'spVazao' && d.op.autoLIC ? d.v.spVazao : d.op[k], k === 'spPressao' ? 2 : 1); if (i.value !== t) i.value = t; i.disabled = k === 'spVazao' && d.op.autoLIC; }
+      for (const b of $$('#demoIhm [data-au]')) { b.textContent = d.op[b.dataset.au] ? 'AUTO' : 'MAN'; b.classList.toggle('on', d.op[b.dataset.au]); } $('#demoBomba').textContent = d.op.bomba ? 'Bomba ligada (parar)' : 'Bomba parada (ligar)'; $('#demoBomba').classList.toggle('on', d.op.bomba); } }
   poe($('#clpHost'), Q.rede.host); poe($('#clpPorta'), String(Q.rede.porta)); poe($('#clpUn'), String(Q.rede.unidade));
   const c = Q.clp, on = R.comando === 'clp'; $('#clpLiga').classList.toggle('on', on); $('#clpDesl').classList.toggle('on', !on);
   $('#clpSit').textContent = !on ? 'Controladores internos no comando.' : c.estado === 'conectado' ? `Conectado: ${c.ciclos} ciclos.${c.faltaEscrita.length + c.faltaLeitura.length ? ' Endereços que o CLP não tem: ' + [...c.faltaEscrita, ...c.faltaLeitura].join(', ') + '.' : ''}` : `Procurando o CLP… ${c.msg || ''}`;

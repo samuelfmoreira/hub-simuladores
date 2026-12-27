@@ -2,6 +2,7 @@
 // Quatro malhas com um bloco PID escrito aqui mesmo (FB_PID_SIMPLES), para o aluno ver a conta inteira.
 // Chame o PRG_PID numa tarefa cíclica de 100 ms. Estratégia deste exemplo: vazão pela válvula, pressão pelo inversor, temperatura pelo aquecedor.
 // Para a cascata de nível, troque o SP do FIC pela saída do LIC (está comentado no fim).
+// O CLP virtual do botão Demonstração roda este mesmo programa, com a cascata de nível ligada e as quatro malhas em automático.
 
 FUNCTION_BLOCK FB_PID_SIMPLES
 VAR_INPUT
