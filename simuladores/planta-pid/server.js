@@ -9,6 +9,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { criarNucleo, DT, ESTRATEGIAS, MISSOES } = require('./src/nucleo');
 const { CAT, TX, LACOS, ATUADORES, FALHAS } = require('./src/catalogo');
 const { ESCRITA, LEITURA } = require('./src/mapa');
+const { DISP, PONTOS } = require('./src/painel');
 const { criarPonte } = require('./src/modbus');
 const { AdapterEIP } = require('./src/eip/adapter');
 const { LIST: PARAMS } = require('./src/drive/params');
@@ -44,6 +45,13 @@ function ligarEip() {
   } catch (e) { eip = null; log('EtherNet/IP não iniciou: ' + e.message); }
 }
 ligarEip();
+// o cabo de rede passa pelo switch SW1 do painel: sem o F3 (ou sem energia no inversor) o CLP perde a comunicação
+let eipCaido = false;
+setInterval(() => {
+  const viva = nucleo.redeViva() && nucleo.drive.ligado;
+  if (!viva && eip) { try { eip.parar(); } catch (e) { /* segue */ } eip = null; eipCaido = true; log('EtherNet/IP do inversor fora do ar: ' + (nucleo.redeViva() ? 'o inversor está sem energia.' : 'o switch SW1 está sem os 24 Vcc.')); }
+  else if (viva && !eip && eipCaido) { eipCaido = false; ligarEip(); }
+}, 200);
 
 // ---------- laço de simulação (com aceleração do tempo) ----------
 let tAnt = Date.now(), resto = 0, guardado = '';
@@ -57,7 +65,8 @@ setInterval(() => { const s = JSON.stringify(nucleo.guardar()); if (s !== guarda
 // ---------- ponte Modbus com o CLP ----------
 let ocupado = false;
 async function cicloClp() {
-  if (!ocupado && rede.ativo) {
+  if (rede.ativo && !nucleo.redeViva()) nucleo.comando({ t: 'clp', online: false });                        // switch desligado: o CLP some da rede
+  else if (!ocupado && rede.ativo) {
     ocupado = true;
     try {
       const r = nucleo.retrato(), vals = {};
@@ -78,7 +87,7 @@ cicloClp();
 const { criarClpDemo } = require('./src/clp-demo');
 const clpDemo = criarClpDemo({ log, tempo: () => nucleo.tempo(), drive: () => nucleo.drive, hostEip: () => (eip ? (eip.bindIp && eip.bindIp !== '0.0.0.0' ? eip.bindIp : '127.0.0.1') : null) });
 async function demonstrar() {                                          // deixa tudo pronto e põe o CLP virtual para controlar: é só olhar o processo rodando
-  nucleo.comando({ t: 'falha', v: 0 }); nucleo.comando({ t: 'comissionar', v: 'pronto' });
+  nucleo.painel.fabrica(); nucleo.comando({ t: 'falha', v: 0 }); nucleo.comando({ t: 'comissionar', v: 'pronto' });
   const e = await clpDemo.ligar(); clpDemo.operar({ bomba: true, autoFIC: true, autoPIC: true, autoLIC: true, autoTIC: true, spVazao: 10, spPressao: 1.2, spNivel: 40, spTemp: 40 });
   aplicarRede({ host: e.host, porta: e.porta, unidade: 1, ativo: true, demo: true });
   nucleo.comando({ t: 'hv', v: 40 }); nucleo.comando({ t: 'aquecedor', v: true }); nucleo.comando({ t: 'rearme' });
@@ -86,7 +95,7 @@ async function demonstrar() {                                          // deixa 
 }
 async function zerarTudo() {                                           // do zero: instrumentos e inversor como vieram na caixa, sem CLP, missões por fazer
   await clpDemo.desligar(); rede = { host: '192.168.100.10', porta: 502, unidade: 1, ativo: false }; ponte.configurar(null); gravarJson(ARQ_REDE, rede);
-  if (eip) { try { eip.parar(); } catch (e) { /* segue */ } eip = null; }
+  if (eip) { try { eip.parar(); } catch (e) { /* segue */ } eip = null; } eipCaido = false;
   nucleo = criarNucleo(null, { log }); guardado = ''; ligarEip(); nucleo.comando({ t: 'comissionar', v: 'fabrica' });
   log('TUDO ZERADO: instrumentos e inversor de fábrica, malhas em manual, bomba parada, sem CLP. Configure cada instrumento, parametrize o inversor, ligue o seu CLP e teste.');
 }
@@ -130,7 +139,7 @@ async function atender(req, res) {
       res.write(`data: ${quadro()}\n\n`); res.write(vr.linhaPoses()); vr.assinante(req); clientes.add(res); req.on('close', () => clientes.delete(res)); return;
     }
     if (url === '/api/estado') return json(res, JSON.parse(quadro()));
-    if (url === '/api/info') return json(res, { versao: pacote.version, cat: CAT, tx: TX, lacos: LACOS, atuadores: ATUADORES, falhas: FALHAS.map(({ id, nome, pista }) => ({ id, nome, pista })), estrategias: ESTRATEGIAS, missoes: MISSOES, escrita: ESCRITA.map(({ de, ...o }) => o), leitura: LEITURA, ip: IP, mensagens });
+    if (url === '/api/info') return json(res, { versao: pacote.version, painel: { disp: DISP, pontos: PONTOS }, cat: CAT, tx: TX, lacos: LACOS, atuadores: ATUADORES, falhas: FALHAS.map(({ id, nome, pista }) => ({ id, nome, pista })), estrategias: ESTRATEGIAS, missoes: MISSOES, escrita: ESCRITA.map(({ de, ...o }) => o), leitura: LEITURA, ip: IP, mensagens });
     if (url === '/api/params') return json(res, PARAMS.filter((p) => !p.oculto).map((p) => ({ n: p.n, nome: p.nome || p.d || '', v: nucleo.drive.get(p.n), def: p.def, min: p.min, max: p.max, ro: !!p.ro })));
     if (req.method === 'POST' && url === '/api/cmd') return json(res, nucleo.comando(await corpo(req)));
     if (req.method === 'POST' && url === '/api/rede') { aplicarRede(await corpo(req)); return json(res, { ok: true }); }

@@ -364,6 +364,7 @@
       if (inv.alarme) h += `<br><span class="a">A${String(inv.alarme).padStart(4, '0')} ${esc((ALARMES[inv.alarme] || [''])[0])}.</span> ${esc((ALARMES[inv.alarme] || ['', ''])[1])}`;
       if (inv.estado === 2) h += '<br><span class="a">Subtensão:</span> o link DC está abaixo de 200 V. Confira se chegam 220 V entre duas entradas.';
       if (inv.limit) h += `<br><span class="a">Rampa segurada pela ${inv.limit === 'corrente' ? 'limitação de corrente (P0135)' : 'regulação do link DC (P0151)'}.</span>`;
+      for (const k of ['acel', 'desac']) if (inv.med[k]) h += `<br><small>${esc(SIM.textoRampa(inv.med[k]))}.</small>`;
     }
     $('#invSituacao').innerHTML = h;
     $('#invLeituras').innerHTML = LEIT.map((n) => `<tr><td>${nomeP(n)} ${esc(MAPA[n].nome)}</td><td>${inv.vivo ? (n === 1 || n === 2 ? inv.hmi._fmt(n, P[n]).txt.replace('.', ',') : n === 12 || n === 13 ? P[n].toString(2).padStart(n === 12 ? 4 : 2, '0') : fmt(n, P[n])) : '—'}</td><td>${n === 1 || n === 2 ? esc(inv.hmi._fmt(n, 0).un) : n === 12 ? 'DI4…DI1' : n === 13 ? 'DO2 DO1' : esc(MAPA[n].un)}</td></tr>`).join('');

@@ -67,6 +67,13 @@ export function ligarMesaVR({ estado, cmd, LACOS, TX, inst }) {
           { id: 'start', segura: tecla('start'), txt: 'I', val: 'gira', cor: 'verde', w: 2 }, { id: 'stop', segura: tecla('stop'), txt: 'O', val: 'para', cor: 'vermelho', w: 2 },
           { id: 'porta', txt: () => (R() && R().porta ? 'Painel aberto' : 'Painel fechado'), val: 'abrir ou fechar a porta', on: () => !!R() && R().porta, clique: () => calado({ t: 'porta' }), cor: 'cinza', w: 4 },
         ] },
+      { nome: 'Painel elétrico', col: 4,
+        visor: () => { const p = R() && R().painel; return p ? [p.BE ? 'EMERGÊNCIA apertada' : !p.v24 ? 'Sem 24 Vcc no painel' : p.disparo && !p.Q1 ? 'Q1 aberto pela bobina de subtensão: religue à mão' : 'Painel energizado', R().k2 ? 'Contator K2 fechado' : 'Contator K2 aberto'] : ['']; },
+        itens: [
+          ...['Q0', 'Q1', 'Q2', 'F1', 'F2', 'F3', 'F10'].map((k) => ({ id: 'pn_' + k, txt: k, val: { Q0: 'geral', Q1: 'inversor', Q2: 'aquecedor', F1: 'comando', F2: '24 V campo', F3: '24 V rede', F10: 'fusíveis EPack' }[k], on: () => !!R() && !!R().painel[k], clique: () => cmd({ t: 'painel', id: k }), cor: 'cinza' })),
+          { id: 'pn_BE', txt: 'BE-01', val: () => (R() && R().painel.BE ? 'APERTADA' : 'emergência'), on: () => !!R() && R().painel.BE, clique: () => cmd({ t: 'painel', id: 'BE' }), cor: 'vermelho' },
+          { id: 'pn_porta', txt: () => (R() && R().porta ? 'Painel aberto' : 'Painel fechado'), val: 'abrir ou fechar', on: () => !!R() && R().porta, clique: () => calado({ t: 'porta' }), cor: 'cinza', w: 4 },
+        ] },
     ],
   });
 }

@@ -25,7 +25,7 @@
       if (!apertada) { if (this.rep && this.rep.nome === nome) this.rep = null; return; }
       if (!inv.vivo || inv.boot > 0) return;
       if (nome === 'i') return inv.teclaI(); if (nome === 'o') return inv.teclaO();
-      if (nome === 'giro') return inv.teclaGiro(); if (nome === 'locrem') return inv.teclaLocRem();
+      if (nome === 'giro') { if (!inv.teclaGiro()) this._avisa(`A tecla de sentido não atua agora: em ${inv.loc ? 'LOCAL ela precisa de P0223' : 'REMOTO ela precisa de P0226'} = 2 ou 3 (Tecla HMI). O valor atual é ${inv.P[inv.loc ? 223 : 226]}.`); return; } if (nome === 'locrem') return inv.teclaLocRem();
       if (nome === 'up' || nome === 'down') { this.rep = { nome, t: 0.45, n: 0 }; return this._seta(nome === 'up' ? 1 : -1, 0); }
       if (nome === 'enter') {
         if (this.modo === 'mon') { this.modo = 'menu'; }
@@ -76,8 +76,8 @@
       if (this.modo === 'off' || !inv.vivo) return { on: false };
       if (inv.boot > 0) return { on: true, boot: true, luz: P[216] === 1 };
       const pisca = Math.floor(this.t * 2.5) % 2 === 0, d = { on: true, luz: P[216] === 1, modo: this.modo, menu: null, unMain: '', unSec: '', pisca: false };
-      d.loc = inv.loc; d.rem = !inv.loc; d.horario = inv.pwm || Math.abs(inv.fS) > 0.01 ? inv.fS >= 0 : (inv._sel(223, 226) === 1 ? false : inv._sel(223, 226) >= 2 && inv._sel(223, 226) <= 3 ? inv.giroHMI > 0 : true);
-      d.giroPisca = inv.pwm && inv.refAlvo !== 0 && Math.sign(inv.refAlvo) !== Math.sign(inv.fS || inv.refAlvo);
+      d.loc = inv.loc; d.rem = !inv.loc; d.horario = inv.sentido > 0;      // a seta mostra o sentido comandado: vira na hora em que se inverte
+      d.giroPisca = inv.pwm && Math.abs(inv.fS) > 0.05 && Math.sign(inv.fS) !== inv.sentido;      // e pisca enquanto o motor ainda gira para o outro lado
       d.run = inv.pwm; d.conf = P[47] !== 0; d.sub = inv.estado === 2;
       const b = MAPA[P[207]] ? Math.abs(P[P[207]]) : 0;
       d.barra = Math.max(0, Math.min(1, P[207] === 3 ? b * 10 / P[213] : P[207] === 5 ? b / P[134] : b / (P[213] || 100)));   // P0213 = 43: barra cheia em 4,3 A

@@ -9,24 +9,26 @@ import { criarModulo } from './modulo-ajuste.mjs';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const LISTA = [
   ['PT', 'PT-01', 'Smar LD301', 'Pressão de recalque'], ['LT1', 'LT-01', 'VEGASON 61', 'Nível do TQ-02 por ultrassom'], ['LT2', 'LT-02', 'Smar LD301', 'Nível do TQ-02 pelo fundo'],
-  ['TT', 'TT-01', 'TR66 + TMT182', 'Temperatura na saída do aquecedor'], ['TT2', 'TT-02', 'Smar TT301', 'Temperatura do reservatório'], ['FY', 'FY-01', 'Smar FY301', 'Posicionador da válvula FV-01'], ['FIT', 'FIT-01', 'Promag 10', 'Vazão de recalque'],
+  ['TT', 'TT-01', 'TR66 + TMT182', 'Temperatura na saída do aquecedor'], ['TT2', 'TT-02', 'Smar TT301', 'Temperatura do reservatório'], ['FY', 'FY-01', 'Smar FY301', 'Posicionador da válvula FV-01'], ['FIT', 'FIT-01', 'Promag W 10', 'Vazão de recalque'],
   ['LSH', 'LSH-01', 'VEGASWING 61', 'Nível alto do TQ-02'], ['LSL', 'LSL-01', 'VEGASWING 61', 'Nível baixo do TQ-02'], ['FSL', 'FSL-01', 'ifm SI5000', 'Vazão mínima no aquecedor'],
   ['TSHH', 'TSHH-01', 'Danfoss KP 81', 'Termostato de segurança'], ['TY', 'TY-01', 'Eurotherm EPack', 'Potência do aquecedor'], ['SC', 'SC-01', 'WEG CFW500', 'Inversor da bomba B-01'],
 ];
 
-export function criarAbaInstrumentos({ sec, cmd, aviso, br, num, h, estado, irParaAba, guarda }) {
+export function criarAbaInstrumentos({ sec, cmd, aviso, br, num, h, estado, irParaAba, guarda, aoEscolher = () => {} }) {
   const R = () => estado(), I = () => R().inst;
   let sel = guarda.le('inst', 'LT1'), montado = '', htmlLcd = '';
   sec.append(h(`<div><div class="cartao"><h3>Comissionamento dos instrumentos</h3>
       <p class="nota">Cada instrumento aqui é um equipamento de verdade, com os ajustes dele (os que já têm simulador no HUB usam o mesmo modelo e os mesmos menus). O controlador e o CLP só recebem os 4 a 20 mA: instrumento mal configurado dá medição errada.</p>
       <div class="inst-chips" id="instChips"></div>
-      <div class="linha" style="margin-top:8px"><button id="instZero" title="Todos os instrumentos voltam à configuração de fábrica e o inversor ao padrão de fábrica: a planta fica como chegou da montagem">Comissionar do zero</button><button id="instPronto" title="Aplica a configuração de projeto em todos">Deixar tudo pronto</button></div>
+      <div class="linha" style="margin-top:8px"><button id="instVer" class="pri" title="Leva a câmera até o instrumento escolhido">Ver no 3D</button><label class="cresce"><input type="checkbox" id="instSegue"> A câmera vai até o instrumento escolhido</label></div>
+      <div class="linha"><button id="instZero" title="Todos os instrumentos voltam à configuração de fábrica e o inversor ao padrão de fábrica: a planta fica como chegou da montagem">Comissionar do zero</button><button id="instPronto" title="Aplica a configuração de projeto em todos">Deixar tudo pronto</button></div>
     </div><div id="instPainel"></div></div>`));
   const chips = sec.querySelector('#instChips'), painel = sec.querySelector('#instPainel');
   for (const [k, tag, tipo] of LISTA) { const b = h(`<button data-i="${k}" title="${tipo}"><i></i><b>${tag}</b><span>${tipo}</span></button>`); b.onclick = () => escolher(k); chips.append(b); }
   { const z = sec.querySelector('#instZero'); let arm = 0; z.onclick = async () => { if (Date.now() - arm > 4000) { arm = Date.now(); z.textContent = 'Confirmar: tudo de fábrica?'; setTimeout(() => { z.textContent = 'Comissionar do zero'; }, 4000); return; } arm = 0; z.textContent = 'Comissionar do zero'; const r = await cmd({ t: 'comissionar', v: 'fabrica' }); if (r.ok) aviso('Tudo de fábrica: comece pelo LT-01 e siga a lista. As missões 9 a 15 conferem cada instrumento.', 'ok'); }; }
   sec.querySelector('#instPronto').onclick = () => cmd({ t: 'comissionar', v: 'pronto' }).then((r) => r.ok && aviso('Instrumentos e inversor com a configuração de projeto.', 'ok'));
-  function escolher(k) { sel = k; guarda.poe('inst', k); montado = ''; pintar(); }
+  const segue = sec.querySelector('#instSegue'); segue.checked = guarda.le('segue3d', true); segue.onchange = () => { guarda.poe('segue3d', segue.checked); if (segue.checked) aoEscolher(sel); }; sec.querySelector('#instVer').onclick = () => aoEscolher(sel);
+  function escolher(k, foca = true) { sel = k; guarda.poe('inst', k); montado = ''; pintar(); if (foca && segue.checked) aoEscolher(k); }
 
   // ---------------------------------------------------------------- VEGASON 61: módulo de ajuste (máquina de estados do simulador original)
   const modulo = criarModulo({ estado: () => I().vega, enviar: async (c) => { const r = await cmd({ t: 'vega', c }, true); if (r && r.ok) { const v = I().vega; if (c.tipo === 'param' && c.id in v.par) v.par[c.id] = r.v; if (c.tipo === 'tag') v.tag = r.v; } return r; } });
@@ -155,13 +157,13 @@ export function criarAbaInstrumentos({ sec, cmd, aviso, br, num, h, estado, irPa
 
   // ---------------------------------------------------------------- Promag 10, VEGASWING 61, SI5000, KP 81 e EPack: painel montado pela descrição que vem do núcleo
   const DIC = { FIT: 'Como achar no aparelho: menu <b>Guidance ▸ Commissioning</b> (o assistente passa por estes parâmetros) ou <b>Application ▸ Sensor</b> e <b>Application ▸ Current output</b>.',
-    LSH: 'Tire a tampa do invólucro: as duas chaves DIL ficam no módulo eletrônico. Teste sempre mergulhando o garfo em líquido, nunca com a mão.', LSL: 'Tire a tampa do invólucro: as duas chaves DIL ficam no módulo eletrônico. Teste sempre mergulhando o garfo em líquido, nunca com a mão.',
-    FSL: '<ol><li>Ligue a bomba e deixe a <b>vazão de trabalho</b> passar pelo aquecedor (HV-01 em 40 %).</li><li><b>Ajuste de vazão alta</b>: no aparelho, segure ▶ por 5 s. O LED 9 acende.</li><li>Leve o <b>ponto de comutação</b> para o LED 2 com ◀.</li><li>Feche a HV-01: o LED fica vermelho e o aquecedor desliga.</li></ol>',
-    TSHH: 'Gire o botão da escala até 85 °C. Depois de atuar, o botão de rearme só arma com o bulbo 9 °C abaixo do ajuste.', TY: 'No aparelho: tela frontal ▸ <b>Config ▸ Analog IP</b> (tipo da entrada) e <b>Config ▸ Firing</b> (modo de disparo).' };
+    LSH: 'No 3D, clique na <b>tampa</b> do invólucro para abrir e depois nas duas chaves DIL do módulo eletrônico. Teste sempre mergulhando o garfo em líquido, nunca com a mão.', LSL: 'No 3D, clique na <b>tampa</b> do invólucro para abrir e depois nas duas chaves DIL do módulo eletrônico. Teste sempre mergulhando o garfo em líquido, nunca com a mão.',
+    FSL: '<ol><li>Os dois botões funcionam no 3D: toque curto muda o ponto de comutação, segurar 5 s faz o ajuste de vazão.</li><li>Ligue a bomba e deixe a <b>vazão de trabalho</b> passar pelo aquecedor (HV-01 em 40 %).</li><li><b>Ajuste de vazão alta</b>: no aparelho, segure ▶ por 5 s. O LED 9 acende.</li><li>Leve o <b>ponto de comutação</b> para o LED 2 com ◀.</li><li>Feche a HV-01: o LED fica vermelho e o aquecedor desliga.</li></ol>',
+    TSHH: 'No 3D, segure o clique no lado direito ou esquerdo do <b>botão preto</b> em cima da caixa para subir ou descer o ajuste até 85 °C. Depois de atuar, o <b>botão verde</b> (RESET), em cima à direita, só arma com o bulbo 8 °C abaixo do ajuste.', TY: 'Pelas quatro teclas do aparelho (aqui ou no 3D): <b>↵ Enter</b> abre o <b>QuickCode</b> e passa os itens; <b>▲ ▼</b> trocam o valor; <b>↵</b> confirma; <b>↶ Return</b> cancela ou volta. Os itens que importam: <b>Firing Mode</b> e <b>AnaIn Type</b>. No fim, <b>Finish = Yes</b>.' };
   function montarCampo(k) {
     const d = I().campo[k], sel2 = (c) => `<select data-k="${c[0]}">${c[2].map((o) => { const [v, r] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}">${esc(r)}</option>`; }).join('')}</select>`;
     painel.innerHTML = `<div class="cartao"><h3>${esc(d.tag)} · ${esc(d.modelo)}</h3><p class="nota">${esc(d.desc)}. ${esc(d.texto)}</p>
-      ${d.barra ? '<div class="si-barra" id="cpBarra"></div>' : ''}${d.leds ? '<div class="cp-leds" id="cpLeds"></div>' : ''}
+      ${d.barra ? '<div class="si-barra" id="cpBarra"></div>' : ''}${k === 'TY' ? '<div class="ep-frente"><div class="ep-tela" id="epTela"></div><div class="ep-teclas"><button data-ep="ret" title="Return: volta ou cancela">↶</button><button data-ep="baixo" title="Scroll Down">▼</button><button data-ep="cima" title="Scroll Up">▲</button><button data-ep="ent" title="Enter: confirma e passa ao próximo">↵</button></div></div>' : ''}${d.leds ? '<div class="cp-leds" id="cpLeds"></div>' : ''}
       <dl class="par" id="cpLeit"></dl>
       ${d.campos.map((c) => campo(esc(c[1]), c[0], c[2] === 'num' ? `<input data-k="${c[0]}" data-n style="width:84px">` : sel2(c), c[4] || '')).join('')}
       ${d.acoes ? `<div class="linha cp-acoes">${d.acoes.map((a) => `<button data-ag="${a[0]}">${esc(a[1])}</button>`).join('')}</div>` : ''}
@@ -171,12 +173,14 @@ export function criarAbaInstrumentos({ sec, cmd, aviso, br, num, h, estado, irPa
     for (const e of painel.querySelectorAll('[data-k]')) { e.addEventListener('change', async () => { const r2 = await cmd({ t: 'campo', id: k, acao: 'cfg', campo: e.dataset.k, valor: e.dataset.n !== undefined ? (e.value.trim() === '' ? '' : num(e.value)) : e.value }); e.dataset.sujo = ''; if (!r2.ok) pintar(); });
       if (e.tagName === 'INPUT') { e.addEventListener('input', () => { e.dataset.sujo = '1'; }); e.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') e.blur(); }); } }
     for (const b of painel.querySelectorAll('[data-ag]')) b.onclick = () => cmd({ t: 'campo', id: k, acao: 'agir', v: b.dataset.ag }).then((r2) => r2.ok && b.dataset.ag.length > 6 && aviso('Feito.', 'ok'));
+    for (const b of painel.querySelectorAll('[data-ep]')) b.onclick = () => cmd({ t: 'campo', id: 'TY', acao: 'agir', v: 't:' + b.dataset.ep }, true);
     for (const b of painel.querySelectorAll('[data-cp]')) b.onclick = () => cmd({ t: 'campo', id: k, acao: b.dataset.cp });
   }
   function pintarCampo(k) {
     const d = I().campo[k]; if (!painel.querySelector('#cpLeit')) return;
     for (const c of d.campos) { const e = painel.querySelector(`[data-k="${c[0]}"]`); if (!e || document.activeElement === e || e.dataset.sujo) continue; const t = c[2] === 'num' ? (c[3] === '' || c[3] == null ? '' : String(c[3]).replace('.', ',')) : String(c[3]); if (e.value !== t) e.value = t; }
     const lt = d.leit.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join(''), dl = painel.querySelector('#cpLeit'); if (dl.innerHTML !== lt) dl.innerHTML = lt;
+    const ep = painel.querySelector('#epTela'); if (ep) { const x = d.v.tela, t = x.off ? '' : `<header class="${x.conf ? 'cf' : ''}"><b>${esc(x.tit)}</b>${x.conf ? '<i>⚙</i>' : ''}</header>` + (x.valor != null ? `<small>${esc(x.a[0])}</small><strong class="${x.ed ? 'ed' : ''}">${esc(x.valor)}</strong><em>${x.ed ? '↵ confirma · ↶ cancela' : '↵ próximo item'}</em>` : `<small>${esc(x.a[0])}</small><strong>${esc(x.a[1])}</strong><small>${esc(x.b[0])}</small><strong>${esc(x.b[1])}</strong>`); if (ep.innerHTML !== t) ep.innerHTML = t; }
     const bar = painel.querySelector('#cpBarra'); if (bar) { const t = d.barra.map(([cor, n]) => `<i class="${cor}">${n}</i>`).join(''); if (bar.innerHTML !== t) bar.innerHTML = t; }
     const leds = painel.querySelector('#cpLeds'); if (leds) { const t = d.leds.map(([cor, txt]) => `<span><i class="${cor}"></i>${esc(txt)}</span>`).join(''); if (leds.innerHTML !== t) leds.innerHTML = t; }
     for (const b of painel.querySelectorAll('[data-ag]')) { const a = (d.acoes || []).find((x) => x[0] === b.dataset.ag); if (a && b.textContent !== a[1]) b.textContent = a[1]; }

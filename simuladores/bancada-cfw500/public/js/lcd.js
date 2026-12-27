@@ -41,8 +41,8 @@
     else if (d.menu !== null && d.menu !== undefined && !(d.menuPisca && Math.floor(Date.now() / 350) % 2 === 0)) rot(SIM.params.MENUS[d.menu], 14, 16, 11, true);
     rot('LOC', 92, 16, 10.5, tudo || d.loc); rot('REM', 92, 29, 10.5, tudo || d.rem); rot('CONF', 124, 16, 10.5, tudo || d.conf); rot('SUB', 124, 29, 10.5, tudo || d.sub); rot('RUN', 124, 43, 10.5, tudo || d.run);
     if (tudo || !(d.giroPisca && pisc3)) {                                   // seta do sentido de giro: horária ou espelhada
-      const h = tudo || d.horario; ctx.save(); ctx.translate(101, 43); if (!h) ctx.scale(-1, 1);
-      ctx.strokeStyle = ctx.fillStyle = tinta; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 5.2, -0.6, 4.1); ctx.stroke(); ctx.beginPath(); ctx.moveTo(1.6, -7.6); ctx.lineTo(7.6, -4.2); ctx.lineTo(2.6, -0.6); ctx.closePath(); ctx.fill(); ctx.restore();
+      const h = tudo || d.horario; ctx.save(); ctx.translate(102, 52); ctx.scale(h ? 1.42 : -1.42, 1.42);      // três quartos de volta; a ponta desce à direita (horário) ou à esquerda (anti-horário)
+      ctx.strokeStyle = ctx.fillStyle = tinta; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, 7.4, Math.PI * 0.62, Math.PI * 1.93); ctx.stroke(); ctx.beginPath(); ctx.moveTo(2.4, -1.8); ctx.lineTo(12.2, -1.8); ctx.lineTo(7.3, 5.6); ctx.closePath(); ctx.fill(); ctx.restore();
     }
     // display secundário (5 dígitos) e principal (5 dígitos)
     inclinado(() => sete(ctx, tudo ? '88888' : (d.sec === undefined ? '' : d.sec), 181, 15, 18.5, 29, 5, tinta, fant));

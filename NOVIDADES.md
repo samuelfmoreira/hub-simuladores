@@ -2,6 +2,38 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.101.0
+**Bancada CFW500 e robô KUKA KR AGILUS: correções pedidas em aula**
+
+Bancada CFW500 (1.12.1.4)
+- Rampas revisadas: P0100 e P0101 valem entre 0 e P0134 (66 Hz de fábrica), como no manual. A limitação de corrente só segura a rampa quando a corrente chega de fato em P0135; antes ela começava a atrasar a 90 % dele.
+- Rampa S (P0104 = 1): mesmo tempo total da linear. Antes demorava mais.
+- Parada rápida (P0229 = 2) usa a 3ª rampa (P0106). Antes usava P0101.
+- Corrente de partida: mostra o tempo real de aceleração e de desaceleração, o tempo esperado e, se a rampa esticou, o motivo. Avisa quando a curva na tela é de um P0100 antigo.
+- Seta do sentido de giro no display: maior, vira na hora em que se aperta a tecla (também parado) e pisca enquanto o motor ainda gira no sentido antigo. Se a tecla não atua (P0223 ou P0226), a HMI explica.
+
+Robô KUKA KR AGILUS (1.7.0.4)
+- A demonstração não partia depois do jog com a habilitação travada no Meio: era preciso fechar o simulador. Corrigido, inclusive no CLP virtual da gaveta Rede e CLP.
+- Emergência, porta ou proteção no meio da demonstração: depois de resolvida, o robô continua de onde parou. Antes ficava parado.
+- A faixa da demonstração fica amarela e diz o que falta quando está parada.
+
+## 1.100.0
+- **Planta piloto de controle PID 1.5.0: processo e instrumentos refeitos no 3D.** O processo deixou de ter cara de maquete.
+- **Processo:** base de perfil U com chapa xadrez, reservatório de inox escovado com boca de visita, visor de nível e bocais, estrutura de perfis no TQ-02, bomba com válvulas de bloqueio e de retenção e o cabo do motor, aquecedor com cabeçote flangeado, válvula de alívio e dreno, resfriador com serpentina de cobre, hélice e grade de proteção, suportes de tubo com grampo U e rótulos impressos na tubulação. O metal reflete o próprio galpão.
+- **Instrumentos iguais aos de verdade.** Cada um foi conferido com a foto oficial e o desenho dimensional do fabricante, e vários estavam errados: os **Smar são cinza** (não azuis), com a tampa de duas nervuras e os flanges recortados com parafusos passantes; o **FY301** é uma torre de 260 mm com três manômetros e as conexões ao lado, lendo um ímã preso à haste; os **VEGA são amarelos** com etiqueta preta; o **SI5000** é um copo de inox com a frente inclinada; o **KP 81** é uma caixa branca deitada, com o rearme verde em cima; **Promag W 10** e **EPack** ganharam a forma e a frente do produto.
+- **Plaqueta dos Smar:** ao focar o instrumento, ela gira e descobre os furos Z e S, como se faz no campo.
+- **A água se mexe com a vazão:** ondas, espuma e bolhas no TQ-02; o visor do TQ-01 acompanha o nível; se a água ferver, sai vapor pela descarga do alívio.
+- **Corrigido:** a entrada do aquecedor atravessava a caixa de ligação, o tubo do ladrão cruzava o resfriador e alguns cabos terminavam no ar.
+
+## 1.99.0
+- **Planta piloto de controle PID 1.4.0: selecionou o instrumento, a câmera vai até ele.** Barra **Focar** com um botão para cada um dos 13 instrumentos e para cada peça do painel. Escolher o instrumento na aba Instrum. ou dar dois cliques nele também leva a câmera.
+- **Os aparelhos funcionam no 3D.** De perto, clica-se no próprio equipamento: furos Z e S dos Smar, teclas do VEGASON 61, do CFW500 e do EPack, botões do SI5000 (segurar 5 s faz o ajuste de vazão), fuso e rearme do KP 81, chaves DIL do VEGASWING 61 com a tampa aberta e a tampa do cabeçote do TR66.
+- **O painel elétrico funciona:** Q0, Q1, Q2, F1, F2, F3, F10 e a emergência BE-01 têm a consequência de um painel de verdade. Sem os 24 Vcc os transmissores vão a 0 mA; sem o switch o CLP perde a rede; a emergência derruba o disjuntor-motor pela bobina de subtensão, e ele só volta à mão.
+- **Multímetro:** mede V~, V⎓ e mA em 50 pontos do painel, com as pontas de prova no 3D.
+- **Instrumentos refeitos com as medidas de catálogo:** Promag W 10, VEGASWING 61, SI5000, KP 81, EPack e o cabeçote do TR66 com o TMT182. No painel, disjuntor-motor WEG MPW18 e contator WEG CWB32. O EPack se configura pelas quatro teclas, no menu QuickCode.
+- **Duas falhas novas** (fio solto na cadeia do aquecedor e malha do PT-01 aberta), para achar com o multímetro, e a **missão 16**, emergência e religamento.
+- **Mais leve:** com a porta do painel fechada o interior não é desenhado (na vista geral, cerca de 30 % menos chamadas de desenho que na 1.3.0).
+
 ## 1.98.0
 - **Planta piloto de controle PID 1.3.0: botão ▶ Demonstração.** Configura todos os instrumentos e o inversor e liga um **CLP virtual** já programado, que controla a pressão pelo inversor, o nível em cascata com a vazão pela válvula e a temperatura pelo aquecedor. É só olhar o processo rodando no 3D. O CLP virtual fala com o simulador pelos mesmos caminhos de um CLP de verdade: Modbus TCP e EtherNet/IP. Na aba CLP aparece a IHM dele (PV, SP, saída, automático ou manual).
 - **Botão Zerar tudo.** Instrumentos e inversor como vieram na caixa, sem CLP, malhas em manual e missões por fazer: o aluno configura, parametriza, comunica com o CLP e testa.

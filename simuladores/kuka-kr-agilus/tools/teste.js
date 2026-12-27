@@ -149,4 +149,16 @@ for (const [cen, chave, alvo] of [['pickplace', 'nosNinhos', 4], ['paletizacao',
     if (n.nCol) bateu++; }
   ok(!bateu, 'exemplo de caixas: baixar o override para 1 % no meio do PTP não faz a caixa carregada bater na caixa seguinte do batente (aproximação na altura segura)'); }
 
+// voltar do jog (T1) para a demonstração com a habilitação ainda travada no MEIO: o CLP virtual tem de ligar os acionamentos do AUT EXT e partir
+console.log('\nDo jog para a demonstração');
+{ const sai = (n, s) => { const q0 = n.q.slice(); let m = 0; for (let t = 0; t < s; t += 0.5) { rodar(n, 0.5); m = Math.max(m, ...n.q.map((v, i) => Math.abs(v - q0[i]))); } return m; };
+  const jog = (n) => { c(n, { tipo: 'habil', pos: 1 }); rodar(n, 0.2); for (const i of [0, 1, 2]) { c(n, { tipo: 'jog', i, dir: 1 }); rodar(n, 0.4); c(n, { tipo: 'jog', i, dir: 0 }); } };
+  for (const [nome, prep] of [['habilitação travada no MEIO', jog], ['MEIO, depois PÂNICO, depois MEIO', (n) => { jog(n); c(n, { tipo: 'habil', pos: 2 }); rodar(n, 0.3); c(n, { tipo: 'habil', pos: 0 }); jog(n); }], ['habilitação solta', (n) => { jog(n); c(n, { tipo: 'habil', pos: 0 }); rodar(n, 0.5); }],
+    ['emergência apertada, solta e sem confirmar', (n) => { jog(n); c(n, { tipo: 'emerg', on: true }); rodar(n, 0.3); c(n, { tipo: 'emerg', on: false }); jog(n); }], ['demonstração, jog e demonstração de novo', (n) => { c(n, { tipo: 'demonstracao', on: true, cen: 'caixas' }); rodar(n, 6); c(n, { tipo: 'demonstracao', on: false }); rodar(n, 0.5); jog(n); }], ['POV em 0 %', (n) => { c(n, { tipo: 'pov', v: 0 }); jog(n); }]]) {
+    const n = new Nucleo(); prep(n); const moveu = n.q.some((v, i) => Math.abs(v - [0, -90, 90, 0, 90, 0][i]) > 0.1); c(n, { tipo: 'demonstracao', on: true, cen: 'caixas' }); const m = sai(n, 15);
+    ok(moveu && m > 20 && n.modo === 'EXT' && n.sel && n.sel.estado === 'rodando' && n.habil === 0, `${nome}: a demonstração parte`, `${m.toFixed(0)}°`); }
+  { const n = new Nucleo(); jog(n); c(n, { tipo: 'chave', on: true }); c(n, { tipo: 'modo', m: 'EXT' }); c(n, { tipo: 'chave', on: false }); c(n, { tipo: 'protOk' }); c(n, { tipo: 'cenario', id: 'caixas' }); c(n, { tipo: 'demo', on: true, pgno: 5, repetir: true }); ok(sai(n, 20) > 20, 'CLP virtual da gaveta "Rede e CLP", com a habilitação travada no MEIO: também parte'); }
+  { const n = new Nucleo(); c(n, { tipo: 'pov', v: 40 }); c(n, { tipo: 'demonstracao', on: true, cen: 'caixas' }); rodar(n, 8); c(n, { tipo: 'emergCel', on: true }); rodar(n, 0.5); ok(/emergência do painel/.test(n.retrato().demonst ? n.retrato().demonst.motivo : n.lento().demonst.motivo), 'parada por emergência: a faixa diz o motivo'); c(n, { tipo: 'emergCel', on: false }); ok(sai(n, 15) > 5, 'solta a emergência: o CLP virtual confirma e retoma sozinho');
+    c(n, { tipo: 'demonstracao', on: false }); ok(n.pov === 40, 'ao encerrar, o POV do aluno volta'); } }
+
 console.log(`\n${falhas} falha(s)`); process.exit(falhas ? 1 : 0);

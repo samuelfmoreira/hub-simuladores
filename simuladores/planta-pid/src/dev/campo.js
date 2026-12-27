@@ -1,7 +1,7 @@
 'use strict';
 // Planta piloto de controle PID — os instrumentos que nasceram nesta planta, agora como equipamentos de verdade.
 // Cada um tem os elementos de ajuste do aparelho real; o que vem de documento do fabricante e o que é valor de exemplo está em docs/fontes.md.
-//   FIT-01  Endress+Hauser Proline Promag 10 (HART), DN25   parâmetros da "Description of Device Parameters" GP01157D; fábrica DN25: fim de escala 75 dm³/min e corte 1 dm³/min
+//   FIT-01  Endress+Hauser Proline Promag W 10 (HART), DN25   parâmetros da "Description of Device Parameters" GP01157D; fábrica DN25: fim de escala 75 dm³/min e corte 1 dm³/min
 //   LSH-01  VEGASWING 61 com relé (SWE60R)                    chave de modo A/B e chave de sensibilidade (≥ 0,7 ou ≥ 0,5 g/cm³); lâmpada verde/vermelha
 //   LSL-01  VEGASWING 61 com relé (SWE60R)
 //   FSL-01  ifm SI5000 (monitor de fluxo calorimétrico)       barra de 10 LEDs, ponto de comutação (fábrica: LED 7), ajuste de vazão alta e baixa, faixa de fábrica 5 a 100 cm/s
@@ -18,10 +18,10 @@ class Base {
   exportar() { return { ...this.cfg }; }
 }
 
-// ---------------------------------------------------------------------------- FIT-01 · Promag 10
+// ---------------------------------------------------------------------------- FIT-01 · Promag W 10
 const FAIXAS_I = { '4...20 mA NE': [3.8, 20.5], '4...20 mA US': [3.9, 20.8], '4...20 mA': [4, 20.5] };
 class Promag10 extends Base {
-  constructor(salvo) { super('FIT-01', 'Proline Promag 10 · DN25 · HART', 'Vazão de recalque (medidor eletromagnético)',
+  constructor(salvo) { super('FIT-01', 'Proline Promag W 10 · DN25 · HART', 'Vazão de recalque (medidor eletromagnético)',
     { urv: 75, lrv: 0, amortVazao: 0, amortSaida: 1, corte: 1, corteDesl: 50, epd: 'Off', faixa: '4...20 mA NE', falha: 'Max.', sentido: 'Forward flow', fixa: '' },
     { urv: 25, lrv: 0, amortVazao: 0.5, amortSaida: 0, corte: 0.3, corteDesl: 50, epd: 'Off', faixa: '4...20 mA NE', falha: 'Max.', sentido: 'Forward flow', fixa: '' }, salvo);
     this.q = 0; this.qs = 0; this.cortado = true; this.mA = 4; }
@@ -32,6 +32,7 @@ class Promag10 extends Base {
     const med = this.cortado ? 0 : this.q;
     this.qs += (med - this.qs) * dt / (Math.max(0, c.amortSaida) + dt);
     const [a, b] = FAIXAS_I[c.faixa] || FAIXAS_I['4...20 mA NE'];
+    if (this.sem) { this.mA = 0; return; }
     this.mA = c.fixa !== '' && c.fixa != null ? lim(Number(c.fixa), 3.59, 22.5) : lim(4 + 16 * (this.qs - c.lrv) / Math.max(0.01, c.urv - c.lrv), a, b);
   }
   por(k, v) { const c = this.cfg, n = Number(v);
@@ -65,14 +66,14 @@ class Promag10 extends Base {
 // ---------------------------------------------------------------------------- LSH-01 / LSL-01 · VEGASWING 61 com relé
 class Vegaswing61 extends Base {
   constructor(tag, desc, altura, modoProjeto, salvo) { super(tag, 'VEGASWING 61 · relé (DPDT)', desc, { modo: 'A', sens: '0,7' }, { modo: modoProjeto, sens: '0,7' }, salvo); this.altura = altura; this.modoProjeto = modoProjeto; this.coberto = false; this.rele = false; this.t = 0; }
-  passo(dt, nivelCm) { const hist = 0.4; if (nivelCm >= this.altura + hist) this.coberto = true; else if (nivelCm <= this.altura - hist) this.coberto = false;      // o garfo comuta com alguns milímetros de diferença
+  passo(dt, nivelCm) { const hist = 0.1; if (nivelCm >= this.altura + hist) this.coberto = true; else if (nivelCm <= this.altura - hist) this.coberto = false; if (this.sem) { this.rele = false; this.t = 0; return; }      // histerese de cerca de 2 mm (manual) · sem alimentação o relé cai
     const quer = this.cfg.modo === 'A' ? !this.coberto : this.coberto; if (quer !== this.rele) { this.t += dt; if (this.t >= 0.5) { this.rele = quer; this.t = 0; } } else this.t = 0; }   // atraso de comutação de 0,5 s
   por(k, v) { if (k === 'modo') { if (!['A', 'B'].includes(v)) return 'A chave de modo só tem A e B.'; this.cfg.modo = v; return null; } if (k === 'sens') { if (!['0,7', '0,5'].includes(v)) return 'Opção inválida.'; this.cfg.sens = v; return null; } return 'Elemento de ajuste desconhecido.'; }
   pend() { return this.cfg.modo === this.modoProjeto ? [] : [this.modoProjeto === 'A' ? 'Chave de modo em A (detecção de máximo, proteção contra transbordo): com o garfo coberto o relé desenergiza.' : 'Chave de modo em B (detecção de mínimo, proteção contra funcionamento a seco): com o garfo descoberto o relé desenergiza.']; }
   descricao() { const c = this.cfg; return { tag: this.tag, modelo: this.modelo, desc: this.desc,
     texto: `Chave de nível de garfo vibratório, montada de lado na parede do TQ-02, a ${this.altura} cm do fundo. Os ajustes são duas chaves DIL no módulo eletrônico. Segurança: o relé tem de DESENERGIZAR na condição perigosa (e também quando falta alimentação).`,
     campos: [['modo', 'Chave de modo', [['A', 'A · máximo (transbordo)'], ['B', 'B · mínimo (funcionamento a seco)']], c.modo], ['sens', 'Chave de sensibilidade', [['0,7', '≥ 0,7 g/cm³ (de fábrica)'], ['0,5', '≥ 0,5 g/cm³']], c.sens]],
-    v: { rele: this.rele }, leds: [[this.rele ? 'verde' : 'vermelho', this.rele ? 'relé energizado' : 'relé desenergizado']],
+    v: { rele: this.rele, sem: !!this.sem, modo: c.modo, sens: c.sens }, leds: [[this.sem ? 'apagado' : this.rele ? 'verde' : 'vermelho', this.sem ? 'sem alimentação' : this.rele ? 'relé energizado' : 'relé desenergizado']],
     leit: [['Garfo', this.coberto ? 'coberto pela água' : 'descoberto'], ['Lâmpada de controle', this.rele ? 'verde (relé energizado)' : 'vermelha (relé desenergizado)']] }; }
 }
 
@@ -81,7 +82,7 @@ class SI5000 extends Base {
   constructor(salvo) { super('FSL-01', 'ifm SI5000 · monitor de fluxo', 'Vazão mínima pelo aquecedor', { vHi: 100, vLo: 5, sp: 7, saida: 'NO', travado: false, alta: false }, { vHi: 26, vLo: 5, sp: 1, saida: 'NO', travado: false, alta: true }, salvo); this.v = 0; this.nivel = 0; this.fechado = false; }
   passo(dt, qLMin) { const c = this.cfg; this.vReal = cmPorS(qLMin); this.v += (this.vReal - this.v) * dt / (3 + dt);                          // princípio calorimétrico: resposta de alguns segundos
     this.nivel = lim(9 * (this.v - c.vLo) / Math.max(1, c.vHi - c.vLo), -1, 10);
-    const tem = this.tem ? this.nivel >= c.sp - 0.35 : this.nivel >= c.sp; this.tem = tem; this.fechado = c.saida === 'NO' ? tem : !tem; }
+    const tem = this.tem ? this.nivel >= c.sp - 0.35 : this.nivel >= c.sp; this.tem = tem; this.fechado = this.sem ? false : c.saida === 'NO' ? tem : !tem; }
   /** velocidade (cm/s) em que a saída comuta com o ajuste atual */
   vComuta() { const c = this.cfg; return c.vLo + c.sp / 9 * (c.vHi - c.vLo); }
   por(k, v) { const c = this.cfg; if (k === 'saida') { if (!['NO', 'NC'].includes(v)) return 'Opção inválida.'; if (c.travado) return 'Aparelho travado: destrave antes.'; c.saida = v; return null; } return 'Ajuste desconhecido.'; }
@@ -99,7 +100,7 @@ class SI5000 extends Base {
     if (qS < 1.5) P.push('O ponto de comutação está baixo demais: o aquecedor precisa de pelo menos 1,5 L/min.');
     return P; }
   descricao() { const c = this.cfg, n = Math.round(lim(this.nivel, -1, 10)), leds = [];
-    for (let i = 0; i <= 9; i++) leds.push([i === c.sp ? (this.fechado === (c.saida === 'NO') ? 'laranja' : 'vermelho') : i <= n ? 'verde' : 'apagado', String(i)]);
+    for (let i = 0; i <= 9; i++) leds.push([this.sem ? 'apagado' : i === c.sp ? (this.fechado === (c.saida === 'NO') ? 'laranja' : 'vermelho') : i <= n ? 'verde' : 'apagado', String(i)]);
     return { tag: this.tag, modelo: this.modelo, desc: this.desc,
       texto: 'Monitor de fluxo calorimétrico na saída do TQ-02, antes do aquecedor. No aparelho só existem a barra de 10 LEDs e dois botões. Os LEDs verdes mostram a vazão; o LED do ponto de comutação fica laranja (saída fechada) ou vermelho (saída aberta).',
       barra: leds, campos: [['saida', 'Saída', [['NO', 'normalmente aberta (fecha com vazão)'], ['NC', 'normalmente fechada']], c.saida]],
@@ -109,7 +110,7 @@ class SI5000 extends Base {
 
 // ---------------------------------------------------------------------------- TSHH-01 · Danfoss KP 81
 class KP81 extends Base {
-  constructor(salvo) { super('TSHH-01', 'Danfoss KP 81 · rearme manual', 'Segurança contra superaquecimento do aquecedor', { ajuste: 150 }, { ajuste: 85 }, salvo); this.atuado = false; this.DIF = 9; this.tBulbo = 25; }
+  constructor(salvo) { super('TSHH-01', 'Danfoss KP 81 · rearme na máxima (060L115566)', 'Segurança contra superaquecimento do aquecedor', { ajuste: 150 }, { ajuste: 85 }, salvo); this.atuado = false; this.DIF = 8; this.tBulbo = 25; }
   passo(dt, tAgua) { this.tBulbo += (tAgua - this.tBulbo) * dt / (4 + dt); if (!this.atuado && this.tBulbo >= this.cfg.ajuste) this.atuado = true; return this.atuado; }
   por(k, v) { const n = Number(v); if (k !== 'ajuste') return 'Ajuste desconhecido.'; if (!(n >= 80 && n <= 150)) return 'A escala do KP 81 vai de 80 a 150 °C.'; this.cfg.ajuste = Math.round(n); return null; }
   agir(a) { if (a !== 'rearme') return 'Ação desconhecida.'; if (!this.atuado) return 'O termostato não está atuado.'; if (this.tBulbo > this.cfg.ajuste - this.DIF) return `Ainda quente: o botão só rearma depois que o bulbo esfria ${this.DIF} °C abaixo do ajuste (${this.cfg.ajuste - this.DIF} °C). Agora: ${this.tBulbo.toFixed(0)} °C.`; this.atuado = false; return null; }
@@ -121,19 +122,35 @@ class KP81 extends Base {
 }
 
 // ---------------------------------------------------------------------------- TY-01 · Eurotherm EPack
-const ENTRADAS = ['4-20 mA', '0-20 mA', '0-10 V', '2-10 V'], MODOS = ['Burst variável (16 ciclos)', 'Período fixo (2 s)', 'Lógico (liga/desliga)'];
+const ENTRADAS = ['4-20 mA', '0-20 mA', '0-10 V', '2-10 V', '0-5 V', '1-5 V'], MODOS = ['Burst variável (16 ciclos)', 'Período fixo (2 s)', 'Lógico (liga/desliga)'];
 class EPack extends Base {
-  constructor(salvo) { super('TY-01', 'Eurotherm EPack · controlador de potência', 'Potência das resistências do aquecedor (12 kW)', { entrada: '0-10 V', modo: MODOS[0], controle: 'V²' }, { entrada: '4-20 mA', modo: MODOS[0], controle: 'V²' }, salvo); this.pot = 0; this.liga = false; }
+  constructor(salvo) { super('TY-01', 'Eurotherm EPack · controlador de potência', 'Potência das resistências do aquecedor (12 kW)', { entrada: '0-10 V', modo: MODOS[0], controle: 'V²' }, { entrada: '4-20 mA', modo: MODOS[0], controle: 'V²' }, salvo); this.pot = 0; this.liga = false; this.ui = { tela: 'resumo', pag: 0, item: 0, ed: null }; }
+  fabrica() { super.fabrica(); this.ui = { tela: 'quick', pag: 0, item: 0, ed: null }; }                                       // aparelho novo: ao energizar, abre no QuickCode
+  pronto() { super.pronto(); this.ui = { tela: 'resumo', pag: 0, item: 0, ed: null }; }
+  /** Itens do QuickCode que esta planta usa (o aparelho tem mais: idioma dos menus, limite de corrente, rede...). [nome, valores, lê, grava] */
+  itens() { const c = this.cfg, ent = ENTRADAS.map((e) => [e.replace(/ mA$/, 'mA').replace(/ V$/, 'V'), e]); return [
+    ['V Nominal', [['400V', 1]], () => 1, () => {}], ['I Nominal', [['32A', 1]], () => 1, () => {}],
+    ['Firing Mode', [['Burst Var', MODOS[0]], ['Burst Fix', MODOS[1]], ['Logic', MODOS[2]]], () => c.modo, (v) => { c.modo = v; }], ['Control', [['V2', 'V²'], ['I2', 'I²'], ['Power', 'Potência']], () => c.controle, (v) => { c.controle = v; }],
+    ['AnaIn Fct', [['SP', 1]], () => 1, () => {}], ['AnaIn Type', ent, () => c.entrada, (v) => { c.entrada = v; }], ['Finish', [['No', 0], ['Yes', 1]], () => 0, () => {}]]; }
+  /** As quatro teclas: Return, Scroll Down, Scroll Up e Enter. */
+  agir(a) { const u = this.ui, k = String(a).slice(2); if (!['ret', 'baixo', 'cima', 'ent'].includes(k) || !String(a).startsWith('t:')) return 'Tecla desconhecida.'; if (this.sem) return 'O EPack está sem a alimentação auxiliar de 24 Vcc.';
+    if (u.tela === 'resumo') { if (k === 'ent') { u.tela = 'quick'; u.item = 0; u.ed = null; } else if (k === 'ret') u.pag = (u.pag + 1) % 2; return null; }
+    const L = this.itens(), [nome, op, le, grava] = L[u.item], i0 = op.findIndex((o) => o[1] === le());
+    if (k === 'cima' || k === 'baixo') { if (op.length > 1) u.ed = ((u.ed == null ? i0 : u.ed) + (k === 'cima' ? 1 : op.length - 1)) % op.length; return null; }
+    if (k === 'ret') { if (u.ed != null) u.ed = null; else if (u.item > 0) u.item--; else u.tela = 'resumo'; return null; }                                  // Return: cancela a edição ou volta
+    const v = op[u.ed == null ? i0 : u.ed][1]; u.ed = null; if (nome === 'Finish') { if (v) { u.tela = 'resumo'; u.pag = 0; } else u.item = 0; return null; } grava(v); u.item++; return null; }   // Enter: confirma e passa ao próximo
+  display() { const u = this.ui; if (this.sem) return { off: true }; if (u.tela === 'resumo') return { tit: 'EPack 1PH', a: ['OP', Math.round((this.demanda || 0) * 100) + ' %'], b: u.pag ? ['Ana_In', (this.mA ?? 4).toFixed(2) + ' mA'] : ['Main PV', Math.round((this.demanda || 0) * 100) + ' %'], pe: 'V3.01' };
+    const [nome, op, le] = this.itens()[u.item]; return { tit: 'QuickCode', conf: true, a: [nome, ''], valor: op[u.ed == null ? Math.max(0, op.findIndex((o) => o[1] === le())) : u.ed][0], ed: u.ed != null }; }
   /** @param u saída do controlador, 0 a 100 % (chega como 4 a 20 mA) · devolve a fração de potência entregue, 0 a 1 */
   passo(dt, u) { const c = this.cfg, mA = 4 + 0.16 * lim(u, 0, 100); let d;
     if (c.entrada === '4-20 mA') d = (mA - 4) / 16; else if (c.entrada === '0-20 mA') d = mA / 20; else d = 0;                          // entrada em tensão (140 kΩ) não aceita o laço de corrente: lê quase zero
-    d = lim(d, 0, 1); if (c.modo === MODOS[2]) { if (d > 0.52) this.liga = true; else if (d < 0.48) this.liga = false; d = this.liga ? 1 : 0; }
+    d = this.sem ? 0 : lim(d, 0, 1); if (c.modo === MODOS[2]) { if (d > 0.52) this.liga = true; else if (d < 0.48) this.liga = false; d = this.liga ? 1 : 0; }
     this.demanda = d; this.pot = d; this.mA = mA; return d; }
   por(k, v) { if (k === 'entrada') { if (!ENTRADAS.includes(v)) return 'Opção inválida.'; this.cfg.entrada = v; return null; } if (k === 'modo') { if (!MODOS.includes(v)) return 'Opção inválida.'; this.cfg.modo = v; return null; } if (k === 'controle') { if (!['V²', 'I²', 'Potência'].includes(v)) return 'Opção inválida.'; this.cfg.controle = v; return null; } return 'Parâmetro desconhecido.'; }
   pend() { const P = []; if (this.cfg.entrada !== '4-20 mA') P.push('Entrada analógica: 4-20 mA, igual à saída do controlador. Em 0-20 mA sobram 20 % de potência com o controlador em zero; em tensão o aquecedor não responde.'); if (this.cfg.modo === MODOS[2]) P.push('Modo de disparo: burst (trem de ciclos). No modo lógico o aquecedor só liga e desliga, e a malha de temperatura fica oscilando.'); return P; }
   descricao() { const c = this.cfg; return { tag: this.tag, modelo: this.modelo, desc: this.desc,
     texto: 'Controlador de potência a tiristor no painel, entre o contator K2 e as resistências. Recebe os 4 a 20 mA do TIC-01 e entrega a potência em trens de ciclos inteiros (burst), sem cortar a senoide.',
-    v: { dem: this.demanda || 0 }, campos: [['entrada', 'Tipo da entrada analógica', ENTRADAS, c.entrada], ['modo', 'Modo de disparo', MODOS, c.modo], ['controle', 'Modo de controle', ['V²', 'I²', 'Potência'], c.controle]],
+    v: { dem: this.demanda || 0, tela: this.display() }, campos: [['entrada', 'Tipo da entrada analógica', ENTRADAS, c.entrada], ['modo', 'Modo de disparo', MODOS, c.modo], ['controle', 'Modo de controle', ['V²', 'I²', 'Potência'], c.controle]],
     leit: [['Sinal recebido', (this.mA ?? 4).toFixed(2).replace('.', ',') + ' mA'], ['Potência pedida às resistências', Math.round((this.demanda || 0) * 100) + ' %']] }; }
 }
 

@@ -81,6 +81,7 @@
       this.runHMI = false; this.jogHMI = false; this.run3 = false; this.runEP = false; this.armado = false; this.exigeBorda = false; this.jogando = false; this.ep = 0; this.pwm = false;
       this.ccT = 0; this.ccFase = ''; this.iFilt = 0; this.aiFilt = 0; this.ixt = 0; this.igbt = 0; this.tAuto = 0; this.tReset = 0; this.tDormir = 0;
       this.dormindo = false; this.t76 = 0; this.dUd = 0; this.udAnt = 0; this.hist = { 2: false, 3: false }; this.evitaLado = -1; this.refAlvo = 0; this.rampa = ''; this.limit = '';
+      this.sentido = 1; this.dirAR = 1; this.segA = null; this.seg0 = 0; this.med = { acel: null, desac: null, viva: null };
       this.hmi = SIM.HMI ? new SIM.HMI(this) : null;
     }
 
@@ -188,12 +189,26 @@
       if (this._sel(224, 227) === 0) this.runHMI = false;
       else if (this.P[345] === 1) { this.runHMI = false; this.run3 = false; this.runEP = false; this.paradaHMI = true; }
     }
-    teclaGiro() { const s = this._sel(223, 226); if (this.vivo && (s === 2 || s === 3)) this.giroHMI = -this.giroHMI; }
+    /** tecla de sentido de giro: só atua com P0223 = 2 ou 3 em LOCAL e/ou P0226 = 2 ou 3 em REMOTO (manual, 4.2.1). Devolve se atuou. */
+    teclaGiro() { const s = this._sel(223, 226); if (!this.vivo || (s !== 2 && s !== 3)) return false; this.giroHMI = -this.giroHMI; return true; }
     teclaLocRem() {
       const m = this.P[220]; if (!this.vivo || (m !== 2 && m !== 3)) return;
       this.locHMI = !this.locHMI; this.runHMI = false;                 // DEDUÇÃO: ao trocar LOC/REM o comando das teclas volta para "parado"
     }
     teclaJog(apertada) { this.jogHMI = !!apertada; }
+
+    /** Cronômetro das rampas: quanto tempo a frequência de saída levou de um valor a outro e quanto deveria levar pelo parâmetro.
+     *  Só observa. med.acel / med.desac = { de, ate (Hz), t, esp (s), n (parâmetro da rampa), par, max (P0134), lim (s em que a limitação segurou), porque,
+     *  esperou (s parada à espera da referência: a referência foi subindo aos poucos, com o motor girando) } */
+    _medeRampa(dt, nA, nD) {
+      const M = this.med, P = this.P, k = this.pwm ? this.rampa : ''; let v = M.viva;
+      if (v && (k ? k !== v.k : !this.pwm || (v.gap += dt) > 0.3)) { this._fechaRampa(); v = null; }
+      if (!k) return;
+      const n = k === 'acel' ? nA : nD, f = Math.abs(this.fS);
+      if (!v) v = M.viva = { k, de: Math.abs(this.fAntes || 0), ate: f, t: 0, esp: 0, n, par: P[n], max: P[134], lim: 0, porque: '', gap: 0, esperou: 0 };
+      v.t += dt; v.ate = f; v.esperou += v.gap; v.gap = 0; if (this.limit) { v.lim += dt; v.porque = this.limit; }
+    }
+    _fechaRampa() { const M = this.med, v = M.viva; M.viva = null; if (!v || Math.abs(v.ate - v.de) < 1) return; v.ate = Math.round(v.ate * 10) / 10; v.de = Math.round(v.de * 10) / 10; v.esp = Math.abs(v.ate - v.de) * v.par / v.max; M[v.k] = v; }
 
     // ---------------------------------------------------------------- um passo de simulação
     passo(dt) {
@@ -242,7 +257,7 @@
         if (this._tem(6) && this._tem(7)) {                    // 3 fios: Start pulsa (NA), Stop mantém fechado (NF)
           if (!this._diFn(7)) this.run3 = false; else if (this._bordaFn(6)) this.run3 = true; run = this.run3;
         } else if (this._tem(4, 35, 52) && this._tem(5, 36, 53)) {
-          const av = !!this._diFn(4, 35, 52), re = !!this._diFn(5, 36, 53); run = av !== re; dir = av ? 1 : -1;
+          const av = !!this._diFn(4, 35, 52), re = !!this._diFn(5, 36, 53); run = av !== re; if (run) this.dirAR = av ? 1 : -1; dir = this.dirAR;
           if (run && this._tem(35, 36) && this._diFn(av ? 35 : 36)) segunda = true;
           if (!run) { this.armado = true; this.exigeBorda = false; } else if ((this._tem(52, 53) || this.exigeBorda) && !this.armado) run = false;
         } else if (this._tem(1, 51)) {
@@ -265,7 +280,7 @@
       const jog = this.jogando;
 
       // ---- referência de velocidade (Hz, com sinal)
-      const rA = P[134] / (segunda ? P[102] : P[100]), rD = P[134] / (rapida ? P[106] : segunda ? P[103] : P[101]);
+      const nA = segunda ? 102 : 100, nD = rapida || (P[229] === 2 && !run && !jog) ? 106 : segunda ? 103 : 101, rA = P[134] / P[nA], rD = P[134] / P[nD];   // P0100 e P0101 valem entre 0 e a velocidade máxima (P0134); a parada rápida usa a 3ª rampa (P0106)
       const sobe = this._diFn(11, 33, 37), desce = this._tem(38) ? !this._diFn(38) : this._diFn(12, 34);
       if (run || this.runEP) { if (sobe && !desce) this.ep += rA * dt; else if (desce && !sobe) this.ep -= rD * dt; }
       else if (desce && this._tem(12, 34)) this.ep = P[133];
@@ -290,6 +305,7 @@
       if (P[217] > 0 && run && Math.abs(ref) < P[217]) { this.tDormir += dt; if (this.tDormir >= P[218]) this.dormindo = true; } else { this.tDormir = 0; this.dormindo = false; }
       if (run && !this.dormindo) alvo = refFinal; else if (jog) alvo = lim(Math.abs(P[122]), 0, P[134]) * sg(P[122] || 1) * dir;
       this.refAlvo = run || jog ? alvo : refFinal;
+      this.sentido = jog && alvo ? sg(alvo) : ref < 0 ? -dir : dir;                                                      // sentido comandado: é o que a seta do display mostra
       P[1] = Math.round(Math.abs(this.refAlvo) * P[208] / P[403]);
 
       // ---- habilitação do PWM, Flying Start e frenagem CC
@@ -322,9 +338,10 @@
       if (this.pwm && !cc) {
         const tipo = P[150], iNow = e.i;
         // o regulador olha a tensão e a velocidade com que ela sobe (antecipa a energia que ainda volta do motor)
-        this.dUd += ((this.ud - this.udAnt) / dt - this.dUd) * Math.min(1, dt / 0.006); this.udAnt = this.ud;
+        this.fAntes = this.fS; this.dUd += ((this.ud - this.udAnt) / dt - this.dUd) * Math.min(1, dt / 0.006); this.udAnt = this.ud;
         const udPrev = this.ud + Math.max(0, this.dUd) * 0.09;
-        const kUd = lim((P[151] - udPrev) / this.niveis.faixaUd, 0, 1), kI = lim((P[135] - iNow) / (0.1 * P[135] + 0.01), 0, 1);
+        // manual, 9.3: a rampa só é segurada quando a corrente passa de P0135 (ou a tensão, de P0151). Abaixo disso o tempo é o parametrizado, sem folga.
+        const kUd = lim((P[151] - udPrev) / this.niveis.faixaUd, 0, 1), kI = lim((P[135] - iNow) / (0.01 * P[135] + 0.01), 0, 1);
         const d = alvo - this.fr, acel = this.fr === 0 || sg(d) === sg(this.fr);
         if (Math.abs(d) > 1e-6) {
           if (acel && kI < 1) this.limit = 'corrente'; if (!acel && kUd < 1) this.limit = 'link DC';
@@ -337,8 +354,13 @@
           this.fr -= sg(this.fr) * Math.min(Math.abs(this.fr), rD * dt * lim((iNow / P[135] - 1) * 6, 0, 1)); this.limit = 'corrente';
         }
         if (udPrev > P[151] && (tipo === 1 || tipo === 3) && this.fr !== 0) { this.fr = lim(this.fr + sg(this.fr) * rA * dt, -P[134], P[134]); this.limit = 'link DC'; }
-        if (P[104] === 1) { const tau = 0.15 * Math.min(P[100], P[101]); this.fS += (this.fr - this.fS) * Math.min(1, dt / tau); } else this.fS = this.fr;
+        if (P[104] === 1) {                                        // rampa S: mesmo tempo da linear, com começo e fim suaves (25 % de cada lado). DEDUÇÃO: o manual mostra a forma, não a fórmula
+          const at = sg(this.fr) * sg(alvo) < 0 ? 0 : alvo; if (at !== this.segA) { this.segA = at; this.seg0 = this.fr = this.fS; }
+          const D = at - this.seg0, p = Math.abs(D) > 1e-6 ? lim((this.fr - this.seg0) / D, 0, 1) : 1, a = 0.25, k = 2 * a * (1 - a);
+          this.fS = this.seg0 + D * (p < a ? p * p / k : p > 1 - a ? 1 - (1 - p) * (1 - p) / k : (p - a / 2) / (1 - a));
+        } else { this.fS = this.fr; this.segA = null; }
       }
+      this._medeRampa(dt, nA, nD);
       // ---- tensão de saída: curva V/f ajustável (P0136, P0142...P0147) ou VVW
       let fOut = this.pwm ? this.fS : 0, v = 0;
       if (this.pwm && !cc && Math.abs(fOut) > 0.02) {
@@ -428,6 +450,15 @@
     }
     _desenergizar() { this.vivo = false; this.pwm = false; this.fr = this.fS = this.fOut = 0; if (this.hmi) this.hmi.desligar(); this.aoGravar(); this.aoEvento('Inversor desenergizado.'); }
   }
+
+  /** Uma rampa medida (inv.med.acel ou inv.med.desac) em uma frase: quanto levou, quanto deveria levar e por quê. */
+  SIM.textoRampa = function (v) {
+    if (!v) return ''; const n = (x, c) => x.toFixed(c).replace('.', ','), hz = (x) => (Math.abs(x - Math.round(x)) < 0.05 ? String(Math.round(x)) : n(x, 1)), P = 'P0' + v.n, dif = v.t - v.esp;
+    if (v.esperou > 0.1) return `${v.k === 'acel' ? 'Aceleração' : 'Desaceleração'} de ${hz(v.de)} a ${hz(v.ate)} Hz em ${n(v.t + v.esperou, 2)} s: quem ditou o tempo foi a referência, mudada aos poucos com o motor girando, e não ${P} = ${n(v.par, 1)} s. Para medir a rampa, deixe a referência pronta antes de partir`;
+    const base = `${v.k === 'acel' ? 'Aceleração' : 'Desaceleração'} de ${hz(v.de)} a ${hz(v.ate)} Hz em ${n(v.t, 2)} s. ${P} = ${n(v.par, 1)} s vale de ${v.k === 'acel' ? `0 a ${hz(v.max)} Hz` : `${hz(v.max)} a 0 Hz`} (P0134)`;
+    if (v.lim > 0.02 && dif > Math.max(0.03, 0.03 * v.esp)) return `${base}, então deveriam ser ${n(v.esp, 2)} s: ${v.porque === 'corrente' ? 'a limitação de corrente (P0135) segurou a rampa' : 'a regulação do link DC (P0151) segurou a rampa'}`;
+    return `${base}: para este trecho são ${n(v.esp, 2)} s`;
+  };
 
   SIM.Motor = Motor; SIM.CFW500 = CFW500; SIM.PLACA = PLACA; SIM.RS_MOTOR = RS; SIM.MOTOR_K = { TN, TMAX, FK, IM0, CR, RS, EN, BP, CP };
   if (typeof module !== 'undefined') module.exports = SIM;

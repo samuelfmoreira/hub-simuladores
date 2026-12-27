@@ -22,7 +22,7 @@ VAR_GLOBAL
     SI_01    AT %IW12 : UINT;   // frequência de saída do inversor, Hz x 10
     II_01    AT %IW13 : UINT;   // corrente do motor, A x 100
     // ---- corrente crua de cada malha, em µA (4000 a 20000). Para fazer a escala no programa: PV := LRV + (URV - LRV) * (mA - 4000) / 16000
-    FIT_01_mA AT %IW14 : UINT;  // malha do FIT-01 (Promag 10)
+    FIT_01_mA AT %IW14 : UINT;  // malha do FIT-01 (Promag W 10)
     PT_01_mA  AT %IW15 : UINT;  // malha do PT-01 (LD301)
     LT_01_mA  AT %IW16 : UINT;  // malha do LT-01 (VEGASON 61)
     LT_02_mA  AT %IW17 : UINT;  // malha do LT-02 (LD301)

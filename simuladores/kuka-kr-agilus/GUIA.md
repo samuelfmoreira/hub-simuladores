@@ -26,7 +26,8 @@ Para mostrar o processo funcionando sem montar o Ladder nem programar o robô, t
 | Ferramenta e base | As de fábrica, emprestadas só durante a demonstração. |
 | Repetição | O ciclo se repete sozinho. Na paletização de caixas o CLP virtual troca o palete cheio (cortina de luz em muting) e recomeça no vazio; nos outros cenários ele repõe as peças. |
 | O que não é tocado | O CLP real (os telegramas dele são ignorados enquanto a demonstração roda), os programas, ferramentas e bases do aluno, e as missões (a demonstração não conta missão). |
-| Segurança | Emergência, porta e cortina de luz continuam valendo. Com a emergência pressionada ou a porta aberta, a demonstração nem começa. |
+| Segurança | Emergência, porta e cortina de luz continuam valendo. Com a emergência pressionada ou a porta aberta, a demonstração nem começa. Se uma parada acontecer no meio, a faixa fica amarela e diz o que falta; resolvido, o CLP virtual confirma as mensagens e o robô continua de onde parou. |
+| Vindo do jog | Pode iniciar direto, mesmo com a habilitação travada no **Meio**: a demonstração solta a habilitação, leva o robô a HOME e passa para AUT EXT. Não precisa do Start. Ao encerrar, o robô volta ao modo e ao POV de antes. |
 | Para encerrar | Toque em **Encerrar** ou gire a chave do smartPAD. O robô volta ao modo anterior com tudo o que é do aluno. |
 
 Dá para mudar o override (POV) no smartPAD durante a demonstração, para explicar um movimento devagar.

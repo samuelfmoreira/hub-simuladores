@@ -95,7 +95,7 @@ ok(perto(r.tx.LT1.pv, 55, 1) && r.tx.LT1.falha === 'eco' && r.tx.LT2.pv > antesE
 nu = novo(); nu.comando({ t: 'laco', id: 'FIC', sp: 10, modo: 'AUTO' }); nu.roda(30); nu.comando({ t: 'falha', v: 1 }); nu.comando({ t: 'laco', id: 'FIC', sp: 11 }); nu.roda(20); let mi = 1e9, ma = -1e9; for (let i = 0; i < 600; i++) { nu.roda(0.1); const x = nu.retrato().x; mi = Math.min(mi, x); ma = Math.max(ma, x); }
 ok(ma - mi > 2, `falha 1 · válvula agarrando: a malha oscila (a haste varia ${(ma - mi).toFixed(1)} %)`);
 nu = novo(); nu.comando({ t: 'falha', v: 7, surpresa: true }); ok(nu.retrato().falha === -1 && !nu.comando({ t: 'palpite', v: 3 }).ok && nu.comando({ t: 'palpite', v: 7 }).ok && nu.retrato().missoes[8], 'falha surpresa: a tela não mostra qual é; o palpite certo conclui a missão 8');
-ok(FALHAS.length === 11 && MISSOES.length === 15 && ESTRATEGIAS.length === 6, '11 falhas, 15 missões e 6 estratégias cadastradas');
+ok(FALHAS.length === 13 && MISSOES.length === 16 && ESTRATEGIAS.length === 6, '13 falhas, 16 missões e 6 estratégias cadastradas');
 
 console.log('\n8. Inversor CFW500 e CLP da rede');
 nu = novo(); nu.roda(10); nu.comando({ t: 'tecla', k: 'locrem', v: true }); nu.comando({ t: 'tecla', k: 'locrem', v: false }); nu.roda(2);
@@ -154,5 +154,30 @@ nu = novo(); nu.roda(10); ok(!nu.comando({ t: 'inv', acao: 'fabrica' }).ok, 'CFW
 for (const [n, v] of [[220, 1], [222, 11], [226, 9], [227, 4], [228, 5]]) nu.comando({ t: 'param', n, v }); nu.roda(15);
 ok(nu.retrato().inv.f > 40 && nu.retrato().missoes[13], `parametrizado para a rede (P0220, P0222, P0226, P0227 e P0228): bomba a ${nu.retrato().inv.f.toFixed(1)} Hz · missão 13`);
 
+console.log('\n10. Painel elétrico: disjuntores, emergência, fonte e multímetro');
+nu = novo(); nu.comando({ t: 'gabarito' }); nu.comando({ t: 'aquecedor', v: true }); nu.comando({ t: 'atuador', id: 'TY', v: 50 }); nu.roda(40); r = nu.retrato();
+{ const pn = (id, v) => nu.comando({ t: 'painel', id, v }), mede = (a, b, modo) => { nu.comando({ t: 'painel', a, b, modo }); return nu.retrato().painel.med; };
+  ok(r.k2 && r.inv.f > 40 && r.pot > 5, 'painel todo ligado: bomba girando, K2 fechado e resistências com potência');
+  ok(perto(mede('Q0:2', 'Q0:4', 'vca').v, 380, 0.5) && perto(mede('Q0:2', 'PE', 'vca').v, 219.4, 0.5), 'multímetro: 380 V entre fases e 219 V entre fase e terra');
+  ok(perto(mede('G1:+', 'G1:-', 'vcc').v, 24, 0.01) && mede('Q0:2', 'Q0:4', 'vcc').v === 0 && /alternada/.test(nu.retrato().painel.med.txt), 'multímetro: 24 V na fonte; escala errada avisa');
+  ok(perto(mede('X1:3', 'G1:-', 'ma').v, nu.retrato().tx.PT.mA, 0.01) && perto(mede('X1:4', 'G1:-', 'vcc').v, nu.retrato().tx.PT.mA * 0.25, 0.02), 'multímetro: corrente da malha do PT-01 em série e a queda no resistor de 250 Ω do cartão');
+  ok(perto(mede('TY:2T1', 'F10:4', 'vca').v, 380 * Math.SQRT1_2, 3), 'multímetro: com 50 % de potência, a carga recebe 380·√0,5 = 269 V');
+  ok(perto(mede('SC:U', 'SC:V', 'vca').v, 380 * nu.retrato().inv.f / 60, 3), 'multímetro: a tensão no motor acompanha a frequência (V/f)');
+  pn('F10', false); nu.roda(1); r = nu.retrato(); ok(r.k2 && r.pot === 0 && perto(mede('K2:2', 'K2:4', 'vca').v, 380, 1) && mede('F10:2', 'F10:4', 'vca').v === 0, 'F10 aberto: K2 fechado, 380 V antes do fusível, nada depois e água sem aquecer'); pn('F10', true);
+  pn('F2', false); nu.roda(2); r = nu.retrato(); ok(r.tx.PT.mA === 0 && r.tx.LT1.mA === 0 && r.tx.PT.pv < 0 && !r.k2 && r.fsl && r.lsl && r.x < 5 && r.inst.smar.PT.lcd.apagado, 'F2 desligado: transmissores em 0 mA (leitura abaixo de zero), chaves desenergizadas, válvula fechando e K2 aberto'); pn('F2', true);
+  pn('F3', false); ok(!nu.redeViva() && nu.retrato().inv.f > 40, 'F3 desligado: o switch apaga (a rede cai), o resto segue'); pn('F3', true);
+  nu.roda(60); r = nu.retrato(); ok(r.k2 && r.tx.PT.mA > 4, 'religado o F2, tudo volta sozinho');
+  pn('BE', true); nu.roda(3); r = nu.retrato(); ok(!r.k2 && !r.painel.Q1 && r.painel.disparo === 'URMP' && !r.inv.ligado && r.pot === 0, 'emergência: K2 abre, o Q1 cai pela bobina de subtensão e o inversor desenergiza');
+  ok(!pn('Q1', true).ok && mede('X1:23', 'G1:-', 'vcc').v === 24 && mede('X1:24', 'G1:-', 'vcc').v === 0, 'com a emergência apertada o Q1 não arma; o multímetro acha o contato aberto (24 V em X1:23, nada em X1:24)');
+  pn('BE', false); nu.roda(2); ok(!nu.retrato().inv.ligado, 'destravar a emergência não religa nada sozinho'); ok(pn('Q1', true).ok, 'religar o Q1 à mão'); nu.roda(40); r = nu.retrato(); ok(r.inv.f > 40 && r.missoes[16], 'bomba de volta e missão 16 conferida');
+  pn('Q0', false); nu.roda(1); r = nu.retrato(); ok(!r.painel.v24 && !r.inv.ligado && perto(mede('Q0:1', 'Q0:3', 'vca').v, 380, 1) && mede('Q0:2', 'Q0:4', 'vca').v === 0, 'Q0 desligado: painel morto, mas a entrada do disjuntor continua com 380 V');
+  nu.comando({ t: 'gabarito' }); nu.roda(40); nu.comando({ t: 'falha', v: 12 }); nu.roda(2); r = nu.retrato(); ok(!r.k2 && !r.fsl && !r.lsl && !r.termico && mede('X1:21', 'G1:-', 'vcc').v === 24 && mede('X1:22', 'G1:-', 'vcc').v === 0, 'falha 12: todas as chaves normais e K2 aberto; 24 V em X1:21 e nada em X1:22');
+  nu.comando({ t: 'falha', v: 13 }); nu.roda(2); r = nu.retrato(); ok(r.tx.PT.mA === 0 && r.tx.LT2.mA > 4 && mede('X1:3', 'G1:-', 'vcc').v === 0, 'falha 13: só a malha do PT-01 em 0 mA, sem os 24 V no borne'); nu.comando({ t: 'falha', v: 0 });
+  const nu2 = criarNucleo(JSON.parse(JSON.stringify((() => { pn('Q2', false); return nu.guardar(); })()))); ok(nu2.retrato().painel.Q2 === false && nu2.retrato().painel.Q0, 'o estado dos disjuntores volta ao reabrir'); pn('Q2', true); }
+console.log('\n11. EPack pelas quatro teclas (QuickCode)');
+{ const k = (...l) => l.forEach((x) => nu.comando({ t: 'campo', id: 'TY', acao: 'agir', v: 't:' + x })), tela = () => nu.inst.campo.TY.display(), item = () => tela().a[0];
+  nu.comando({ t: 'campo', id: 'TY', acao: 'fabrica' }); ok(tela().tit === 'QuickCode' && item() === 'V Nominal', 'de fábrica, o EPack abre no QuickCode'); k('ent', 'ent', 'ent', 'ent', 'ent'); ok(item() === 'AnaIn Type' && tela().valor === '0-10V', 'Enter passa os itens até AnaIn Type (de fábrica 0-10V)');
+  for (let i = 0; i < 6 && tela().valor !== '4-20mA'; i++) k('cima'); ok(tela().ed && nu.inst.campo.TY.cfg.entrada === '0-10 V', 'as setas só mostram o valor novo; nada muda antes do Enter'); k('ret'); ok(!tela().ed && tela().valor === '0-10V', 'Return cancela a edição');
+  for (let i = 0; i < 6 && tela().valor !== '4-20mA'; i++) k('cima'); k('ent'); ok(nu.inst.campo.TY.cfg.entrada === '4-20 mA' && item() === 'Finish', 'Enter grava 4-20mA e passa ao Finish'); k('cima', 'ent'); ok(tela().tit === 'EPack 1PH' && !nu.inst.campo.TY.pend().length, 'Finish = Yes: volta à tela de operação, sem pendência'); }
 console.log(`\n${n} verificações, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);

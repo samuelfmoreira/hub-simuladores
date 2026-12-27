@@ -300,7 +300,7 @@ Passo a passo:
 3. Tecla de sentido de giro: desacelera, inverte e volta a 30 Hz
 4. Tecla O: para por rampa
 
-**O que observar:** Com 30 % de carga no freio: em 30 Hz o motor gira a cerca de **875 rpm** com **110 V** na saída; em 60 Hz, **1776 rpm**, **220 V** e **2,0 A**. Na inversão a seta de sentido pisca enquanto o motor desacelera e muda de lado.
+**O que observar:** Com 30 % de carga no freio: em 30 Hz o motor gira a cerca de **875 rpm** com **110 V** na saída; em 60 Hz, **1776 rpm**, **220 V** e **2,0 A**. A seta do display vira para o outro lado assim que se aperta a tecla de sentido (também com o motor parado) e pisca enquanto o motor ainda gira no sentido antigo.
 
 ### 4. Rampas e limites de velocidade
 
@@ -321,7 +321,7 @@ Passo a passo:
 | P0133 | Velocidade Mínima | 5,0 Hz |
 | P0134 | Velocidade Máxima | 60,0 Hz |
 
-**O que observar:** O tempo de rampa vale de zero até a velocidade máxima (P0134). Com P0134 = 60 Hz e P0100 = 3 s, sair de 5 Hz e chegar em 60 Hz leva 2,75 s.
+**O que observar:** O tempo de rampa vale de zero até a velocidade máxima (P0134). Com P0134 = 60 Hz e P0100 = 3 s, sair de 5 Hz e chegar em 60 Hz leva 2,75 s. Com o P0134 de fábrica (66 Hz), P0100 = 1 s leva 0,91 s até 60 Hz. A aba Inversor e o monitor **Corrente de partida** mostram o tempo medido e o esperado de cada rampa.
 
 ### 5. Partida por entrada digital (2 fios)
 
@@ -607,7 +607,7 @@ Medidos no próprio simulador, com os parâmetros de fábrica e 30 % no freio de
 | P0156 a P0158 = 2,0 A com carga nominal | F0072 (sobrecarga do motor) depois de alguns segundos |
 | Volante de inércia, P0101 = 1 s, parada a partir de 60 Hz | A regulação do link DC estica a rampa para cerca de 5,5 s; Ud chega a 396 V |
 | O mesmo com P0151 = 600 V | F0022 (sobretensão no link DC) |
-| Volante de inércia e P0100 = 0,5 s | A limitação de corrente segura a rampa: 1,1 s até 60 Hz, pico de 6,4 A |
+| Volante de inércia, 30 % de carga e P0100 = 0,5 s | A limitação de corrente segura a rampa: 1,0 s até 60 Hz, pico de 6,5 A |
 
 ![Multímetro medindo a AI1](guia/multimetro.png)
 
@@ -787,7 +787,7 @@ Como comparar:
 | Linha do topo | a corrente de agora, em ampères e em múltiplos da nominal (× In), e o maior pico já visto. **Zerar pico** apaga esse valor |
 | Curva cheia | a corrente. A linha tracejada âmbar é a corrente nominal do motor (In) |
 | Curva tracejada | a rotação do motor (eixo da direita). **Rotação** liga e desliga |
-| Cartões | de cada partida: pico, tempo de aceleração (até 95 % da rotação final), corrente e rotação de regime, rampa, carga e volante. O **×** do cartão apaga só aquela curva |
+| Cartões | de cada partida: pico, tempo (na direta, até 95 % da rotação final; pelo inversor, o tempo da rampa, até a frequência chegar à referência), corrente e rotação de regime, rampa, carga e volante. O **×** do cartão apaga só aquela curva |
 | Frase de comparação | quantas vezes o pico da direta foi maior, e o aquecimento dos enrolamentos na aceleração, ∫(I/In)² dt |
 | Tempo | automático ou fixo (0,5 a 20 s). Use 1 ou 2 s para ver o começo da partida direta de perto |
 | Em × In | mostra o eixo da corrente em múltiplos da nominal |
@@ -802,6 +802,8 @@ O que observar:
 - **Partida direta:** o motor recebe a tensão toda de uma vez, parado. A corrente vai a **7,2 × In** (o Ip/In da placa: 21,5 A em triângulo, 220 V) e só cai quando ele chega perto da rotação nominal.
 - **Pelo inversor:** tensão e frequência sobem juntas (V/f). O escorregamento fica pequeno o tempo todo, então a corrente fica perto da nominal ou abaixo dela.
 - **Inércia e carga:** não mudam o pico da partida direta, mas aumentam o tempo com corrente alta. É isso que aquece o motor e derruba a tensão da rede.
+- **Conferir a rampa.** Deixe a referência pronta (ex.: 60 Hz) antes de partir. A linha pontilhada azul marca o instante em que a frequência chegou, e as linhas **Aceleração** e **Desaceleração**, embaixo, comparam o tempo medido com o parametrizado. P0100 e P0101 valem entre 0 e a velocidade máxima (P0134): para ler exatamente P0100 no gráfico até 60 Hz, use P0134 = 60 Hz. Barra verde = no tempo; amarela = o inversor esticou a rampa, e o texto diz se foi a corrente (P0135) ou o link DC (P0151).
+- **Curva antiga.** Uma curva nova só começa com o motor parado. Se você mudou P0100 depois da partida, o cartão avisa que a curva é antiga.
 - **Rampa curta demais no inversor** (P0100 pequeno com o volante): a corrente sobe até a limitação (P0135) e o inversor estica a rampa.
 
 ## 10. Falhas, alarmes e CONF que a bancada provoca

@@ -1,6 +1,7 @@
 // Planta piloto de controle PID — OS INSTRUMENTOS EM 3D, com a cara de cada equipamento real e o visor ao vivo.
 // Escala: 1 unidade = 1 metro. Cada função devolve um grupo com a origem na conexão ao processo. O que é medida de catálogo e o que foi
 // proporcionado pela foto do catálogo está em docs/fontes.md (seção "3D").
+// As teclas, os furos do ajuste local e as chaves dos aparelhos têm zonas de toque (zona): de perto, clica-se neles como no equipamento.
 //   smarLD301 · smarTT301 · smarFY301 · vegason61 · tr66 · promag10 · vegaswing61 · si5000 · kp81 · epack
 import { MAPA } from './lcd7.js';   // tabela dos 7 segmentos do visor do CFW500
 
@@ -14,9 +15,17 @@ export function criarInstrumentos3D(THREE, I, K) {
     laranja: S({ color: 0xf08a00, metalness: 0.05, roughness: 0.5 }), kp: S({ color: 0xd8d6cf, metalness: 0.1, roughness: 0.55 }), grafite: S({ color: 0x3a3d42, metalness: 0.3, roughness: 0.5 }), verdeBorne: S({ color: 0x2f9e4f, metalness: 0.05, roughness: 0.5 }),
     conduite: S({ color: 0x25282b, metalness: 0.2, roughness: 0.65 }), ima: S({ color: 0xc0261c, metalness: 0.1, roughness: 0.45 }), vidro: m.vidro, inox: m.inox, preto: m.preto, azul: m.azulSmar,
   };
-  const led = (r, cor = 0x202020) => malha(new THREE.SphereGeometry(r, 12, 8), S({ color: cor, emissive: 0x000000, emissiveIntensity: 1.8, roughness: 0.35 }), false);
-  const acende = (l, cor) => { const c = { verde: 0x2dff6e, vermelho: 0xff2f22, laranja: 0xff9a1f, apagado: 0x000000 }[cor] ?? 0; l.material.emissive.setHex(c); l.material.color.setHex(c ? c : 0x2a2a2a); };
+  const led = (r, cor = 0x202020) => malha(new THREE.SphereGeometry(r, 12, 8), S({ color: cor, emissive: 0x000000, emissiveIntensity: 0.95, roughness: 0.35 }), false);
+  const acende = (l, cor) => { const c = { verde: 0x2dff6e, vermelho: 0xff2f22, laranja: 0xff9a1f, apagado: 0x000000 }[cor] ?? 0; l.material.emissive.setHex(c); l.material.color.setHex(c ? c : 0x2a2a2a); if (c) l.material.color.multiplyScalar(0.35); };
+  /** rótulo liso impresso (sem o brilho de plaqueta de metal) */
+  const rotulo = (linhas, w, h, fundo, tinta = '#fff', k = 0.62) => visor(w, h, (q, W, H) => { q.fillStyle = fundo; q.fillRect(0, 0, W, H); q.fillStyle = tinta; q.textAlign = 'center'; q.textBaseline = 'middle'; linhas.forEach((t, i) => { q.font = `700 ${H / linhas.length * k}px Arial`; q.fillText(t, W / 2, H * (i + 0.54) / linhas.length, W * 0.94); }); return 'r'; }, 256);
   const prensa = (mat = mt.inox) => { const g = new THREE.Group(); g.add(em(cil(0.0105, 0.012, mat, 6), 0, 0.006, 0), em(cil(0.0085, 0.01, mat, 12), 0, 0.017, 0), em(cil(0.005, 0.012, mt.conduite, 10), 0, 0.027, 0)); return g; };   // prensa-cabo M20
+  /** Zona de toque: caixa invisível sobre uma tecla, um furo ou uma chave do aparelho. dados → quem trata é a cena (só age de perto). segura: aperta e solta. */
+  const matZona = new THREE.MeshBasicMaterial({ visible: false });
+  const zona = (pai, w, h, d, x, y, z, dados) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matZona); o.position.set(x, y, z); o.userData.zona = dados; pai.add(o); return o; };
+  /** junta as peças paradas do instrumento numa malha por material; ficam soltos os que se mexem e as zonas de toque */
+  const juntar = (g, vivos = []) => { const z = []; g.traverse((o) => { if (o.userData.zona) z.push(o); }); return I.fundir(g, [...z, ...vivos]); };
+  const anelZ = (r, t, mat, z) => { const o = malha(new THREE.TorusGeometry(r, t, 6, 44), mat); o.position.z = z; return o; };
   const anelY = (r, t, mat, y) => { const o = malha(new THREE.TorusGeometry(r, t, 8, 36), mat); o.rotation.x = Math.PI / 2; o.position.y = y; return o; };
 
   /** Texto de cristal líquido: número grande e linha de baixo. ler(R) → { num, alfa, apagado } */
@@ -25,186 +34,273 @@ export function criarInstrumentos3D(THREE, I, K) {
     g.fillStyle = d && d.apagado ? '#5d6860' : fundo; g.fillRect(0, 0, W, H); g.fillStyle = tinta; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = `700 ${Math.round(H * 0.5)}px Consolas, monospace`; g.fillText(a, W / 2, H * 0.36); g.font = `700 ${Math.round(H * 0.22)}px Arial`; g.fillText(b, W / 2, H * 0.82); return s; };
 
-  // ================================================================ Smar: carcaça de dois compartimentos (eixo em Z, visor para +Z)
-  function carcacaSmar(ler) {
-    const g = new THREE.Group(), o = { g };
-    g.add(emZe(cil(0.041, 0.062, mt.azul, 40)));
-    for (const s of [-1, 1]) {                                          // tampas roscadas com recartilhado
-      const t = I.torno([[0, 0], [0.0445, 0], [0.046, 0.003], [0.046, 0.022], [0.042, 0.03], [0.036, 0.033], [0, 0.033]], mt.azul, 40); t.rotation.x = s * Math.PI / 2; t.position.z = s * 0.031; g.add(t);
-      for (const dz of [0.008, 0.014, 0.02]) { const r = malha(new THREE.TorusGeometry(0.0462, 0.0012, 6, 40), mt.azul); r.position.z = s * (0.031 + dz); g.add(r); } }
-    g.add(em(emZe(cil(0.033, 0.003, mt.preto, 32)), 0, 0, 0.0635), em(emZe(cil(0.031, 0.002, mt.vidro, 32)), 0, 0, 0.0658));
-    const tela = visor(0.048, 0.027, telaLcd(ler), 220); tela.position.z = 0.0652; g.add(tela);
-    g.add(em(cil(0.017, 0.034, mt.azul, 24), 0, -0.052, 0), em(cil(0.021, 0.008, mt.inox, 6), 0, -0.072, 0));                                    // pescoço e contraporca
-    for (const sx of [-1, 1]) { const b = emXe(cil(0.0135, 0.018, mt.azul, 20)); b.position.set(sx * 0.047, 0.004, -0.006); g.add(b); }       // bossas das entradas ½" NPT
-    const bujao = emXe(cil(0.0095, 0.008, mt.inox, 6)); bujao.position.set(-0.058, 0.004, -0.006); g.add(bujao);
-    const pc = prensa(); pc.rotation.z = -Math.PI / 2; pc.position.set(0.056, 0.004, -0.006); g.add(pc); o.cabo = V(0.092, 0.004, -0.006);
-    // placa de identificação em cima, com os dois furos do ajuste local (Z e S)
-    const pl = I.placa(['smar', 'Z      S'], 0.05, 0.02, '#dfe3e6'); pl.rotation.x = -Math.PI / 2; pl.position.set(0, 0.0418, 0); g.add(pl);
-    for (const sx of [-1, 1]) g.add(em(cil(0.0032, 0.002, mt.preto, 10), sx * 0.013, 0.0422, 0.004));
-    const ch = new THREE.Group(); ch.add(em(cil(0.0045, 0.05, mt.ima, 12), 0, 0.03, 0), em(cil(0.003, 0.012, mt.inox, 10), 0, 0, 0)); ch.visible = false; g.add(ch); o.chave = ch;   // a chave magnética (ferramenta)
-    o.porChave = (qual) => { ch.visible = !!qual; if (qual) ch.position.set(qual === 'Z' ? -0.013 : 0.013, 0.047, 0.004); };
+  // ================================================================ Smar 301: carcaça do desenho dimensional do fabricante (Ø 83 × 114 mm, 97 mm do topo à base), cinza Munsell N 6,5
+  // Origem: eixo da carcaça; visor para +Z. Entradas ½" NPT nos dois lados, em cima e para trás; plaqueta no topo, que gira e descobre os furos Z e S do ajuste local.
+  const cinzaSmar = S({ color: 0x85898b, metalness: 0.22, roughness: 0.56 }), fundidoInox = S({ color: 0x9b9a95, metalness: 0.88, roughness: 0.5 }), zincado = S({ color: 0xc9cbca, metalness: 0.95, roughness: 0.32 });
+  const retArred = (w, h, r) => { const s = new THREE.Shape(), a = w / 2, b = h / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5); return s; };
+  /** bloco de cantos arredondados: w × h na frente, d de profundidade em Z, centrado */
+  const bloco = (w, h, d, r, mat, x = 0, y = 0, z = 0, bis = 0.0008) => { const q = new THREE.ExtrudeGeometry(retArred(w - 2 * bis, h - 2 * bis, Math.max(0.0005, r - bis)), { depth: d - 2 * bis, bevelEnabled: bis > 0, bevelThickness: bis, bevelSize: bis, bevelSegments: 2, curveSegments: 6 }); q.translate(0, 0, -d / 2 + bis); const o = malha(q, mat); o.position.set(x, y, z); return o; };
+  let texAviso = null; const avisoTampa = () => { if (texAviso) return texAviso; const c = document.createElement('canvas'); c.width = c.height = 768; const q = c.getContext('2d'); const arco = (txt, r, meio, baixo, tam) => { q.font = `700 ${tam}px Arial`; q.textAlign = 'center'; q.textBaseline = 'middle'; const pas = tam * 0.68 / r, n = txt.length; for (let i = 0; i < n; i++) { const a = meio + (baixo ? -1 : 1) * (i - (n - 1) / 2) * pas; for (const [dx, cor] of [[2.4, 'rgba(30,32,34,.7)'], [-1.4, 'rgba(235,238,240,.5)'], [0, '#8f9395']]) { q.save(); q.translate(384 + dx, 384 + dx); q.rotate(a); q.translate(0, baixo ? r : -r); q.fillStyle = cor; q.fillText(txt[i], 0, 0); q.restore(); } } };
+    arco('CAUTION - IN EXPLOSIVE ATMOSPHERE', 312, 0, false, 33); arco('KEEP TIGHT WHEN CIRCUIT ALIVE', 262, 0, false, 30); arco('CUIDADO - EM ATMOSFERA EXPLOSIVA', 312, 0, true, 33); arco('MANTENHA APERTADO', 262, 0, true, 30); texAviso = new THREE.CanvasTexture(c); texAviso.colorSpace = THREE.SRGBColorSpace; texAviso.anisotropy = 8; return texAviso; };
+  /** cristal líquido do Smar: redondo, com a variável em cima, a unidade embaixo e os indicadores pequenos */
+  const lcdSmar = (ler) => (q, W, H, R) => { const d = R ? ler(R) : null, a = d && !d.apagado ? String(d.num ?? '') : '', b = d && !d.apagado ? String(d.alfa ?? '') : '', s = a + '|' + b + '|' + (d && d.apagado ? 1 : 0); q.clearRect(0, 0, W, H); q.fillStyle = d && d.apagado ? '#4c524b' : '#97a08a'; q.beginPath(); q.arc(W / 2, H / 2, W * 0.5, 0, 7); q.fill(); if (!a && !b) return s;
+    q.fillStyle = '#12160f'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `700 ${H * 0.29}px Consolas, monospace`; q.fillText(a, W / 2, H * 0.4, W * 0.84); q.font = `700 ${H * 0.17}px Consolas, monospace`; q.fillText(b, W / 2, H * 0.67, W * 0.72); q.font = `600 ${H * 0.065}px Arial`; q.fillText('F(t)', W * 0.5, H * 0.17); q.fillText('PV', W * 0.5, H * 0.86); return s; };
+  function carcacaSmar(ler, id) {
+    const g = new THREE.Group(), o = { g }, cz = cinzaSmar;
+    g.add(emZe(cil(0.0392, 0.084, cz, 56)));
+    { const s = new THREE.Shape(); s.moveTo(-0.0392, 0); s.lineTo(-0.0412, 0.02); s.lineTo(-0.0412, 0.039); s.absarc(-0.0392, 0.0395, 0.002, Math.PI, Math.PI / 2, true); s.lineTo(0.0392, 0.0415); s.absarc(0.0392, 0.0395, 0.002, Math.PI / 2, 0, true); s.lineTo(0.0412, 0.02); s.lineTo(0.0392, 0); s.closePath(); const q = new THREE.ExtrudeGeometry(s, { depth: 0.056, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.0006, bevelSegments: 2 }); q.translate(0, 0, -0.034); g.add(malha(q, cz)); }           // castelo quadrado das entradas de cabo e do ajuste local
+    g.add(bloco(0.057, 0.024, 0.062, 0.006, cz, 0, -0.0432, 0), em(cil(0.0255, 0.006, cz, 40), 0, -0.0525, 0));                                                                                // base que gira sobre o sensor
+    for (const s of [1, -1]) { const t = new THREE.Group(); t.rotation.y = s > 0 ? 0 : Math.PI; g.add(t); const q = I.torno(s > 0 ? [[0.0193, 0.041], [0.0212, 0.0545], [0.0222, 0.0565], [0.0375, 0.0565], [0.0402, 0.0547], [0.0415, 0.051], [0.0415, 0.0375], [0.039, 0.0365]] : [[0, 0.0565], [0.0375, 0.0565], [0.0402, 0.0547], [0.0415, 0.051], [0.0415, 0.0375], [0.039, 0.0365]], cz, 64); q.rotation.x = Math.PI / 2; t.add(q); q.material = cz;
+      for (let i = 0; i < 20; i++) { const a = (i + 0.5) / 20 * Math.PI * 2, r = cx(0.0014, 0.0068, 0.0125, cz, Math.cos(a) * 0.0415, Math.sin(a) * 0.0415, 0.0442); r.rotation.z = a; t.add(r); }                                    // castelado da borda, para a chave de aperto
+      for (const x of s > 0 ? [-0.0308, 0.0308] : [0]) t.add(bloco(s > 0 ? 0.0185 : 0.081, 0.0082, 0.0022, 0.001, cz, x, 0, 0.0572, 0.0004));                                                           // nervuras da tampa
+      const av = malha(new THREE.RingGeometry(0.0225, 0.0385, 56), new THREE.MeshStandardMaterial({ map: avisoTampa(), transparent: true, roughness: 0.6, metalness: 0.2 }), false); av.position.z = 0.0568; { const u = av.geometry.attributes.uv, p = av.geometry.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, 0.5 + p.getX(i) / 0.077 , 0.5 + p.getY(i) / 0.077); } t.add(av); }
+    const tela = visor(0.037, 0.037, lcdSmar(ler), 320); tela.material.transparent = true; tela.position.z = 0.0445; g.add(tela, em(emZe(cil(0.0205, 0.001, mt.preto, 44)), 0, 0, 0.0432), em(emZe(cil(0.0196, 0.0008, mt.vidro, 44)), 0, 0, 0.0515));
+    // entradas elétricas: à direita o prensa-cabo; à esquerda o bujão sextavado
+    for (const sx of [-1, 1]) g.add(em(emXe(cil(0.0148, 0.004, cz, 32)), sx * 0.0425, 0.0275, -0.013)); g.add(em(emXe(cil(0.0133, 0.007, zincado, 6)), -0.0475, 0.0275, -0.013), em(emXe(cil(0.0055, 0.0004, mt.preto, 6)), -0.0512, 0.0275, -0.013));
+    const pc = prensa(); pc.scale.setScalar(1.25); pc.rotation.z = -Math.PI / 2; pc.position.set(0.0443, 0.0275, -0.013); g.add(pc); o.cabo = V(0.084, 0.0275, -0.013); o.entrada = V(-0.045, 0.0275, -0.013);
+    for (const sx of [-1, 1]) g.add(bloco(0.007, 0.0085, 0.0085, 0.001, cz, sx * 0.041, -0.0035, -0.0195, 0.0004), em(emXe(cil(0.0031, 0.003, I.M.latao, 12)), sx * 0.0458, -0.0035, -0.0195));                                      // bornes de aterramento
+    g.add(em(emZe(cil(0.0046, 0.004, cz, 16)), -0.0205, -0.0385, 0.032), em(emZe(cil(0.0032, 0.0042, zincado, 12)), -0.0205, -0.0385, 0.0333), em(emZe(cil(0.0036, 0.004, zincado, 12)), 0, -0.0475, 0.0318), em(emZe(cil(0.0016, 0.0005, mt.preto, 6)), 0, -0.0475, 0.0341));   // trava da tampa (LOCK) e parafuso que trava a rotação da carcaça
+    // topo: furos Z e S e, por cima, a plaqueta de inox que gira num dos parafusos
+    { const tp = visor(0.074, 0.05, (q, W, H) => { q.fillStyle = '#85898b'; q.fillRect(0, 0, W, H); for (const [f, x] of [['Z', 0.324], ['S', 0.676]]) { q.fillStyle = '#6f7476'; q.beginPath(); q.arc(W * x, H * 0.42, W * 0.062, 0, 7); q.fill(); q.fillStyle = '#07090a'; q.beginPath(); q.arc(W * x, H * 0.42, W * 0.047, 0, 7); q.fill(); q.fillStyle = '#111416'; q.font = `800 ${H * 0.2}px Arial`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(f, W * x, H * 0.66); } return 't'; }, 384); tp.material = S({ map: tp.material.map, roughness: 0.6, metalness: 0.15 }); tp.rotation.x = -Math.PI / 2; tp.position.set(0, 0.0424, -0.006); g.add(tp); }
+    const placa = new THREE.Group(); placa.position.set(-0.0355, 0.0429, -0.027); g.add(placa); { const fr = visor(0.078, 0.05, (q, W, H) => { q.fillStyle = '#c3c5c4'; q.fillRect(0, 0, W, H); q.fillStyle = '#1b1f22'; q.textAlign = 'left'; q.textBaseline = 'middle'; q.font = `italic 800 ${H * 0.2}px Arial`; q.fillText('smar', W * 0.09, H * 0.2); q.textAlign = 'right'; q.font = `800 ${H * 0.16}px Arial`; q.fillText({ PT: 'LD301', LT2: 'LD301', TT2: 'TT301', FY: 'FY301' }[id], W * 0.92, H * 0.2); q.textAlign = 'left'; q.font = `600 ${H * 0.085}px Arial`; ['4-20 mA + HART', 'POWER SUPPLY 12 - 45 Vdc', 'TAG: ' + { PT: 'PT-01', LT2: 'LT-02', TT2: 'TT-02', FY: 'FY-01' }[id], 'SMAR EQUIP. IND. LTDA - BRASIL'].forEach((t, i) => q.fillText(t, W * 0.09, H * (0.42 + i * 0.15))); return 'p'; }, 512); fr.material = S({ map: fr.material.map, metalness: 0.6, roughness: 0.42 }); fr.rotation.x = -Math.PI / 2; fr.position.set(0.0355, 0.0011, 0.021); placa.add(cx(0.079, 0.0011, 0.051, zincado, 0.0355, 0.0004, 0.021), fr, em(cil(0.0032, 0.002, zincado, 6), 0, 0.0018, 0)); g.add(em(cil(0.0032, 0.0034, zincado, 6), 0.0355, 0.0432, -0.0275)); }
+    for (const [f, x] of [['Z', -0.013], ['S', 0.013]]) zona(g, 0.022, 0.034, 0.03, x, 0.058, -0.002, { acao: 'chave', id, k: f, nome: `Furo ${f}: colocar ou tirar a chave magnética` });
+    const ch = new THREE.Group(); ch.add(em(cil(0.0042, 0.062, mt.preto, 14), 0, 0.031, 0), em(cil(0.0016, 0.05, zincado, 10), 0, 0.087, 0)); ch.visible = false; g.add(ch); o.vivos = [ch, placa]; o.chave = ch;                                                 // chave magnética: cabo preto imantado para baixo
+    let foc = false, posta = false; const gira = () => { placa.rotation.y = foc || posta ? 1.9 : 0; };
+    o.descobre = (v) => { foc = !!v; gira(); }; o.porChave = (qual) => { posta = !!qual; ch.visible = posta; if (qual) ch.position.set(qual === 'Z' ? -0.013 : 0.013, 0.04, -0.002); gira(); };
     return o;
   }
-  /** LD301: carcaça + sensor capacitivo com flanges de processo. tipo 'M' (manométrico, em tomada com válvula de bloqueio) ou 'L' (nível, flange lateral). */
+  /** Sensor capacitivo do LD301: célula entre dois flanges de inox fundido (72,5 × 82 mm; 69,6 mm entre as faces), quatro parafusos, tomada ¼" NPT ao lado, dreno na frente. Eixo em Z. */
+  function sensorLD301(g) {
+    const pts = [[0, 0.0345], [0.0085, 0.0365], [0.0165, 0.041], [0.0262, 0.0375], [0.0298, 0.029], [0.0292, 0.0205], [0.0335, 0.0125], [0.0362, 0], [0.0335, -0.0125], [0.0292, -0.0205], [0.0298, -0.029], [0.0262, -0.0375], [0.0165, -0.041], [0.0085, -0.0365], [0, -0.0345]], todos = [...pts, ...pts.slice(1, -1).reverse().map(([x, y]) => [-x, y])], cv = new THREE.CatmullRomCurve3(todos.map(([x, y]) => V(x, y, 0)), true, 'catmullrom', 0.5).getPoints(120), sh = new THREE.Shape(cv.map((p) => new THREE.Vector2(p.x, p.y)));
+    const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.0145, bevelEnabled: true, bevelThickness: 0.0016, bevelSize: 0.0016, bevelOffset: -0.0016, bevelSegments: 3 });
+    g.add(emZe(cil(0.0325, 0.036, fundidoInox, 48)), emZe(cil(0.0328, 0.013, S({ color: 0xe9ebea, roughness: 0.5 }), 48)), em(cil(0.0125, 0.02, fundidoInox, 28), 0, 0.038, 0));                                          // célula, etiqueta do sensor e pescoço
+    for (const s of [-1, 1]) { const f = malha(ge, fundidoInox); f.position.z = s > 0 ? 0.0187 : -0.0348; g.add(f); const zf = s * 0.0355;
+      g.add(bloco(0.0145, 0.03, 0.003, 0.002, fundidoInox, 0, 0, zf, 0.0006), em(emZe(cil(0.0055, 0.008, zincado, 6)), 0, 0, s * 0.0395), em(emZe(cil(0.0012, 0.0004, mt.preto, 8)), 0.0045, 0.006, s * 0.0372));                       // ressalto com o bujão do dreno
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) g.add(em(emZe(cil(0.0076, 0.0075, zincado, 6)), sx * 0.0175, sy * 0.0302, s * 0.0382), em(emZe(cil(0.0088, 0.0012, zincado, 24)), sx * 0.0175, sy * 0.0302, s * 0.0352));
+      for (const sx of [-1, 1]) { g.add(em(emXe(cil(0.0092, 0.0012, fundidoInox, 28)), sx * 0.0362, 0, s * 0.027), em(emXe(cil(0.0066, 0.0006, mt.preto, 24)), sx * 0.0369, 0, s * 0.027)); for (const sy of [-1, 1]) g.add(em(emXe(cil(0.0056, 0.0012, fundidoInox, 20)), sx * 0.0296, sy * 0.0206, s * 0.027), em(emXe(cil(0.0038, 0.0006, mt.preto, 18)), sx * 0.0303, sy * 0.0206, s * 0.027)); }
+      g.add(em(emXe(cil(0.0064, 0.012, zincado, 6)), -0.0415, 0, s * 0.027), em(emXe(cil(0.0036, 0.005, zincado, 12)), -0.0495, 0, s * 0.027)); }                                                                                     // válvula de dreno/respiro lateral
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) g.add(em(emZe(cil(0.0046, 0.088, zincado, 12)), sx * 0.0175, sy * 0.0302, 0));
+  }
+  /** LD301. tipo 'M' (manométrico: niple, válvula de bloqueio e a tomada ao lado; origem na geratriz do tubo) ou 'L' (nível: flange de 1" no bocal, tubo de 96 mm e a célula; origem na face do flange do instrumento) */
   function smarLD301(tipo, ler) {
-    const g = new THREE.Group(), c = carcacaSmar(ler);
-    if (tipo === 'M') {
-      g.add(em(cil(0.0065, 0.05, mt.inox, 12), 0, 0.025, 0));                                                    // niple da tomada
-      g.add(em(cx(0.03, 0.034, 0.03, mt.inox), 0, 0.066, 0), em(emZe(cil(0.004, 0.05, mt.inox, 8)), 0, 0.066, 0.03), em(cx(0.036, 0.006, 0.006, mt.preto), 0, 0.066, 0.056));   // válvula de bloqueio com punho em T
-      g.add(em(cil(0.0065, 0.03, mt.inox, 12), 0, 0.098, 0));
-      const y = 0.145; g.add(em(emXe(cil(0.03, 0.03, mt.inox, 28)), 0, y, 0));                                   // célula
-      for (const sx of [-1, 1]) { g.add(em(cx(0.016, 0.064, 0.05, mt.inox), sx * 0.023, y, 0)); for (const [dy, dz] of [[0.024, 0.017], [0.024, -0.017], [-0.024, 0.017], [-0.024, -0.017]]) g.add(em(emXe(cil(0.004, 0.008, m.base, 6)), sx * 0.033, y + dy, dz)); }
-      g.add(em(emXe(cil(0.0035, 0.012, mt.inox, 6)), 0.036, y + 0.014, 0));                                      // dreno/respiro
-      c.g.position.set(0, y + 0.107, 0); g.add(c.g); c.cabo.add(c.g.position);
-    } else {
-      g.add(em(emXe(cil(0.012, 0.075, mt.inox, 16)), -0.07, 0, 0));                                               // bocal do tanque
-      for (const x of [-0.034, -0.02]) { g.add(em(emXe(cil(0.045, 0.012, mt.inox, 32)), x, 0, 0)); }
-      for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; g.add(em(emXe(cil(0.0045, 0.036, m.base, 6)), -0.027, Math.cos(a) * 0.034, Math.sin(a) * 0.034)); }
-      g.add(em(emXe(cil(0.028, 0.034, mt.inox, 28)), 0.003, 0, 0), em(cx(0.014, 0.058, 0.05, mt.inox), 0.027, 0, 0), em(emXe(cil(0.0035, 0.012, mt.inox, 6)), 0.04, 0.016, 0));
-      c.g.position.set(0.003, 0.1, 0); g.add(c.g); c.cabo.add(c.g.position);
-    }
-    return { g, porChave: c.porChave, cabo: c.cabo };
+    const g = new THREE.Group(), c = carcacaSmar(ler, tipo === 'M' ? 'PT' : 'LT2'), s = new THREE.Group(); g.add(s); sensorLD301(s);
+    if (tipo === 'M') { const yP = 0.118; s.position.set(-0.092, yP, -0.027); c.g.position.set(-0.092, yP + 0.1, -0.027); g.add(c.g);
+      g.add(bloco(0.027, 0.054, 0.028, 0.008, fundidoInox, -0.0415, yP, 0)); for (const sy of [-1, 1]) g.add(em(emXe(cil(0.0062, 0.006, zincado, 6)), -0.025, yP + sy * 0.0206, 0));                                            // adaptador ½" NPT com os dois parafusos
+      g.add(em(emXe(cil(0.0107, 0.02, mt.inox, 24)), -0.019, yP, 0), em(malha(new THREE.SphereGeometry(0.0152, 24, 16), mt.inox), 0, yP, 0), em(emXe(cil(0.0158, 0.01, mt.inox, 24)), -0.012, yP, 0), em(cil(0.0158, 0.01, mt.inox, 24), 0, yP - 0.013, 0));       // niple e cotovelo
+      g.add(em(cil(0.0107, 0.105, mt.inox, 24), 0, 0.052, 0), em(cil(0.0155, 0.01, mt.inox, 24), 0, 0.004, 0), bloco(0.032, 0.036, 0.032, 0.003, mt.inox, 0, 0.056, 0), em(cil(0.0165, 0.006, mt.inox, 6), 0, 0.077, 0), em(cil(0.0165, 0.006, mt.inox, 6), 0, 0.035, 0));
+      g.add(em(emZe(cil(0.0085, 0.014, mt.inox, 6)), 0, 0.056, 0.022), em(emZe(cil(0.004, 0.03, mt.inox, 14)), 0, 0.056, 0.038), em(emXe(cil(0.0032, 0.045, mt.inox, 12)), 0, 0.056, 0.05));                                             // válvula agulha de bloqueio com punho em T
+    } else { s.rotation.y = Math.PI / 2; s.position.x = 0.17; c.g.position.set(0.17, 0.1, 0); g.add(c.g);
+      const f = I.torno([[0, 0], [0.0254, 0], [0.0254, 0.0016], [0.0533, 0.0016], [0.054, 0.0026], [0.054, 0.0145], [0.053, 0.0155], [0.019, 0.0155], [0.0175, 0.017], [0, 0.017]], mt.inox, 48); f.rotation.z = -Math.PI / 2; f.position.x = 0.001; g.add(f);
+      for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, y = Math.cos(a) * 0.0396, z = Math.sin(a) * 0.0396; g.add(em(emXe(cil(0.0063, 0.052, zincado, 12)), 0, y, z), em(emXe(cil(0.0118, 0.01, zincado, 6)), 0.0215, y, z), em(emXe(cil(0.0118, 0.01, zincado, 6)), -0.0215, y, z)); }
+      g.add(em(emXe(cil(0.0135, 0.1, mt.inox, 28)), 0.066, 0, 0), em(emXe(cil(0.028, 0.012, mt.inox, 32)), 0.024, 0, 0)); }
+    juntar(g, c.vivos); c.cabo.add(c.g.position); return { g, porChave: c.porChave, descobre: c.descobre, cabo: c.cabo };
   }
-  /** TT301 num suporte de tubo de 2", ligado por conduíte à cabeça do Pt100 (origem: ponto de fixação do suporte). */
+  /** TT301 num tubo de 2" com o suporte e o grampo U (origem: ponto de fixação do tubo). */
   function smarTT301(ler, alt = 0.34) {
-    const g = new THREE.Group(), c = carcacaSmar(ler);
-    g.add(em(cil(0.03, alt, m.estrutura, 20), 0, alt / 2, 0), em(cx(0.11, 0.008, 0.11, m.estrutura), 0, 0.004, 0), em(cil(0.031, 0.004, mt.preto, 20), 0, alt + 0.002, 0));                             // tubo de 2" e sapata
-    const ys = alt - 0.05; g.add(em(cx(0.07, 0.07, 0.006, mt.inox), 0, ys, 0.033), em(cx(0.03, 0.03, 0.03, mt.inox), 0, ys, 0.05));                                // suporte em L e grampo U
-    for (const dy of [-0.022, 0.022]) g.add(em(malha(new THREE.TorusGeometry(0.032, 0.003, 6, 20, Math.PI), mt.inox), 0, ys + dy, 0).rotateX(Math.PI / 2).rotateZ(Math.PI));
-    c.g.position.set(0, ys + 0.082, 0.075); g.add(c.g); c.cabo.add(c.g.position);
-    return { g, porChave: c.porChave, cabo: c.cabo };
+    const g = new THREE.Group(), c = carcacaSmar(ler, 'TT2');
+    g.add(em(cil(0.0302, alt, m.estrutura, 28), 0, alt / 2, 0), em(cx(0.12, 0.008, 0.12, m.estrutura), 0, 0.004, 0), em(cil(0.031, 0.004, mt.preto, 24), 0, alt + 0.002, 0)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(em(cil(0.0065, 0.007, zincado, 6), sx * 0.046, 0.0115, sz * 0.046));
+    const ys = alt - 0.055; g.add(cx(0.09, 0.09, 0.004, zincado, 0, ys, 0.0325), cx(0.09, 0.004, 0.082, zincado, 0, ys + 0.045, 0.0725)); for (const sx of [-1, 1]) { const n = cx(0.003, 0.03, 0.04, zincado, sx * 0.0435, ys + 0.031, 0.052); g.add(n); }                         // suporte em L
+    { const u = malha(new THREE.TorusGeometry(0.0335, 0.0038, 8, 28, Math.PI), zincado); u.rotation.set(-Math.PI / 2, 0, 0); u.position.set(0, ys, 0.002); g.add(u); for (const sx of [-1, 1]) g.add(em(emZe(cil(0.0038, 0.044, zincado, 10)), sx * 0.0335, ys, 0.022), em(emZe(cil(0.0075, 0.006, zincado, 6)), sx * 0.0335, ys, 0.0378)); }
+    c.g.position.set(0, ys + 0.047 + 0.0555, 0.078); g.add(c.g); c.cabo.add(c.g.position); c.entrada.add(c.g.position);
+    juntar(g, c.vivos); return { g, porChave: c.porChave, descobre: c.descobre, cabo: c.cabo, entrada: c.entrada };
   }
-  /** FY301: posicionador com visor, dois manômetros (suprimento e saída) e o ímã do sensor de posição preso à haste. Origem: centro da caixa. */
+  /** FY301 pelo desenho dimensional: 260 mm de altura, bloco de 55 × 56 mm, três manômetros Ø 40 a cada 45 mm, conexões ¼" NPT à esquerda. Origem: embaixo do bloco, no eixo; visor e manômetros para +Z. */
   function smarFY301(ler) {
-    const g = new THREE.Group();
-    g.add(cx(0.085, 0.105, 0.06, mt.azul), em(emZe(cil(0.039, 0.022, mt.azul, 36)), 0, 0.012, 0.039));
-    for (const dz of [0.036, 0.042, 0.048]) { const r = malha(new THREE.TorusGeometry(0.0395, 0.0012, 6, 36), mt.azul); r.position.set(0, 0.012, dz); g.add(r); }
-    g.add(em(emZe(cil(0.03, 0.003, mt.preto, 30)), 0, 0.012, 0.0505), em(emZe(cil(0.028, 0.002, mt.vidro, 30)), 0, 0.012, 0.0528));
-    const tela = visor(0.044, 0.025, telaLcd(ler), 200); tela.position.set(0, 0.012, 0.0522); g.add(tela);
-    const mano = [0, 1].map((i) => { const q = I.manometro(0.017, false, { fim: i ? 2.5 : 7, un: 'bar' }); q.g.position.set(-0.058, 0.03 - i * 0.045, 0.012); q.g.rotation.y = -Math.PI / 2; g.add(q.g, em(emXe(cil(0.004, 0.016, I.M.latao, 8)), -0.05, 0.03 - i * 0.045, 0.012)); return q; });
-    const pl = I.placa(['smar FY301', 'FY-01'], 0.06, 0.02, '#dfe3e6'); pl.position.set(0, -0.04, 0.0305); g.add(pl);
-    for (const sx of [-1, 1]) g.add(em(cil(0.0032, 0.002, mt.preto, 10), sx * 0.012, 0.0535, 0.006));
-    const ch = new THREE.Group(); ch.add(em(cil(0.0045, 0.05, mt.ima, 12), 0, 0.03, 0)); ch.visible = false; g.add(ch);
-    const pc = prensa(); pc.rotation.x = Math.PI; pc.position.set(0.02, -0.0525, -0.005); g.add(pc);
-    return { g, mano, porChave: (q) => { ch.visible = !!q; if (q) ch.position.set(q === 'Z' ? -0.012 : 0.012, 0.055, 0.006); }, cabo: V(0.02, -0.088, -0.005), ar: V(-0.0425, -0.03, -0.01), saida: V(-0.0425, 0.02, -0.02) };
+    const g = new THREE.Group(), c = carcacaSmar(ler, 'FY'); c.g.position.y = 0.2185; g.add(c.g); c.cabo.add(c.g.position);
+    const seg = (y0, y1, k = 0) => { const o = bloco(0.055 - k, 0.056 - k, y1 - y0, 0.007, cinzaSmar); o.rotation.x = -Math.PI / 2; o.position.y = (y0 + y1) / 2; g.add(o); }; seg(0, 0.0317); seg(0.0321, 0.1128); seg(0.1128, 0.1136, 0.0016); seg(0.1136, 0.1194); seg(0.1198, 0.1366); seg(0.137, 0.1628);                                 // transdutor em módulos aparafusados
+    const mano = [[0.129, -0.005, 7], [0.0393, -0.005, 2.5], [0.084, 0.0045, 2.5]].map(([y, x, fim]) => { const q = I.manometro(0.0185, false, { fim, un: 'bar' }); q.g.position.set(x, y, 0.0535); g.add(q.g, em(emZe(cil(0.0062, 0.014, zincado, 6)), x, y, 0.034)); return q; });                                                              // suprimento em cima, saída 1 embaixo; o do meio é da saída 2 (tamponada: atuador de simples ação)
+    const P = { out2: [0.1015, 0.009], in: [0.0776, -0.0095], out1: [0.0537, 0.009] };
+    for (const [k, [y, z]] of Object.entries(P)) { g.add(em(emXe(cil(0.0078, 0.01, zincado, 20)), -0.0315, y, z), em(emXe(cil(0.0115, 0.016, zincado, 6)), -0.0435, y, z), em(emXe(cil(0.0088, 0.006, zincado, 20)), -0.0545, y, z), em(emXe(cil(0.0115, 0.015, zincado, 6)), -0.065, y, z)); if (k === 'out2') g.add(em(emXe(cil(0.0075, 0.003, zincado, 16)), -0.0738, y, z)); }   // conexões com filtro de inox
+    { const r = visor(0.034, 0.023, (q, W, H) => { q.fillStyle = '#f0ad00'; q.fillRect(0, 0, W, H); q.fillStyle = '#111'; q.textAlign = 'left'; q.textBaseline = 'middle'; q.font = `800 ${H * 0.15}px Arial`; q.fillText('Aterramento /', W * 0.06, H * 0.16); q.fillText('Grounding', W * 0.06, H * 0.33); q.font = `600 ${H * 0.1}px Arial`; q.fillText('Alívio atrás desta placa', W * 0.06, H * 0.56); q.fillText('Vent behind this plate', W * 0.06, H * 0.72); q.font = `800 ${H * 0.22}px Arial`; q.fillText('↓', W * 0.6, H * 0.86); return 'a'; }, 256); r.rotation.y = -Math.PI / 2; r.position.set(-0.0279, 0.149, 0.004); g.add(r); }
+    for (const [y, z] of [[0.126, -0.011], [0.126, 0.001]]) g.add(em(emXe(cil(0.0036, 0.0016, zincado, 12)), -0.0279, y, z));
+    // atrás: nariz do sensor Hall, roscas M6 do suporte e escapes
+    g.add(em(emZe(cil(0.0062, 0.0185, cinzaSmar, 20, 0.0072)), 0, 0.009, -0.0372)); for (const sx of [-1, 1]) for (const y of [0.05, 0.105]) g.add(em(emZe(cil(0.003, 0.0006, mt.preto, 10)), sx * 0.012, y, -0.0283));
+    juntar(g, [...c.vivos, ...mano.map((q) => q.ponteiro)]); return { g, mano, porChave: c.porChave, descobre: c.descobre, cabo: c.cabo, ar: V(-0.073, P.in[0], P.in[1]), saida: V(-0.073, P.out1[0], P.out1[1]), nariz: V(0, 0.009, -0.0465) };
   }
 
-  // ================================================================ VEGASON 61: as mesmas cotas e cores do simulador "Sensor ultrassônico VEGA" (desenho dimensional, mm → m)
+  // ================================================================ VEGA (linha plics): invólucro plástico amarelo de uma câmara, etiqueta preta, prensa-cabo e bujão pretos, borne de terra entre os dois
+  const amareloV = F({ color: 0xf2bf00, metalness: 0, roughness: 0.5, clearcoat: 0.12, clearcoatRoughness: 0.5 }), pretoV = S({ color: 0x191b1d, roughness: 0.5 });
+  /** estrias da tampa: grupos de ressaltos com a garra que passa da borda (eixo Y, y0 a y1) */
+  const garras = (pai, mat, r, y0, y1, passa) => { for (let k = 0; k < 4; k++) for (let i = -2; i <= 2; i++) { const a = k * Math.PI / 2 + 0.4 + i * 0.16, b = malha(new THREE.CapsuleGeometry(0.0019, y1 - y0 - 0.004 + (i % 2 ? 0 : passa), 3, 8), mat); b.position.set(Math.cos(a) * r, (y0 + y1 + (i % 2 ? 0 : passa)) / 2, Math.sin(a) * r); pai.add(b); } };
+  const etqVega = (tit, linhas, w = 0.056, h = 0.036) => { const a = w / 0.0388, o = malha(new THREE.CylinderGeometry(0.0388, 0.0388, h, 24, 1, true, -a / 2, a), new THREE.MeshStandardMaterial({ roughness: 0.55 }), false), c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const q = c.getContext('2d'); q.fillStyle = '#15171a'; q.fillRect(0, 0, c.width, c.height); q.fillStyle = '#f1f2ee'; q.textBaseline = 'middle'; q.font = '800 40px Arial'; q.fillText(tit, 22, 40); q.font = '500 23px Arial'; linhas.forEach((t, i) => q.fillText(t, 22, 88 + i * 33)); q.font = '900 34px Arial'; q.fillText('VEGA', 22, c.height - 28); q.font = '500 19px Arial'; q.fillText('77761 Schiltach/Germany', 150, c.height - 26); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; o.material.map = t; return o; };
+  /** as duas entradas M20 lado a lado e o borne de terra; saem para +X */
+  const entradasVega = (pai, y) => { pai.add(bloco(0.05, 0.03, 0.024, 0.009, amareloV, 0.04, y, 0).rotateY(Math.PI / 2)); for (const z of [-0.0145, 0.0145]) { pai.add(em(emXe(cil(0.0128, 0.007, pretoV, 6)), 0.0555, y, z)); if (z > 0) pai.add(em(emXe(cil(0.0108, 0.01, pretoV, 20)), 0.064, y, z), em(emXe(cil(0.0126, 0.013, pretoV, 6)), 0.0745, y, z), em(emXe(cil(0.0085, 0.006, pretoV, 18)), 0.083, y, z)); else pai.add(em(emXe(cil(0.0118, 0.004, pretoV, 24)), 0.061, y, z)); } pai.add(em(emXe(cil(0.0036, 0.006, zincado, 6)), 0.054, y - 0.013, 0), em(emXe(cil(0.0052, 0.0012, zincado, 16)), 0.0525, y - 0.013, 0)); };
+
+  // ================================================================ VEGASON 61: cotas do desenho dimensional (mm → m); cores e módulo PLICSCOM do produto
   // Origem: face de cima da tampa do tanque, onde assenta o sextavado. A face do transdutor fica 88 mm abaixo (dentro do tanque).
   function vegason61(ler) {
     const g = new THREE.Group(), sen = new THREE.Group(); sen.position.y = -0.088; g.add(sen);
-    const corpo = S({ color: 0x2a2e33, roughness: 0.48 }), carc = S({ color: 0xe4e7e9, roughness: 0.38 }), tampa = S({ color: 0x17324d, roughness: 0.34 }), c = (r1, r2, h, mat, y, seg = 44) => { const o = malha(new THREE.CylinderGeometry(r1, r2, h, seg), mat); o.position.y = y; return o; };
-    sen.add(c(0.0195, 0.0195, 0.066, corpo, 0.033, 40), c(0.0172, 0.0172, 0.0012, S({ color: 0x59636c, roughness: 0.4 }), -0.0004, 40));                        // transdutor Ø39 × 66 e a face emissora
-    sen.add(c(0.0232, 0.0232, 0.022, corpo, 0.077, 40)); for (let i = 0; i < 8; i++) sen.add(anelY(0.0234, 0.0011, corpo, 0.0675 + i * 0.0027));               // rosca G 1½
-    sen.add(c(0.03464, 0.03464, 0.02, corpo, 0.098, 6), c(0.037, 0.037, 0.042, corpo, 0.129, 48), c(0.03, 0.037, 0.005, corpo, 0.1525, 48));                      // sextavado de 60 mm e corpo Ø74
-    sen.add(c(0.024, 0.024, 0.014, carc, 0.162, 40), c(0.0385, 0.026, 0.016, carc, 0.177, 48), c(0.0385, 0.0385, 0.05, carc, 0.21, 48));                          // carcaça plástica Ø77
-    sen.add(c(0.0405, 0.0405, 0.041, tampa, 0.2555, 48)); for (let i = 0; i < 18; i++) { const an = i / 18 * Math.PI * 2, r = malha(new THREE.BoxGeometry(0.004, 0.03, 0.007), tampa, false); r.position.set(0.0415 * Math.cos(an), 0.258, 0.0415 * Math.sin(an)); r.rotation.y = -an; sen.add(r); }   // tampa com as estrias
-    // módulo de visualização e configuração sob a janela da tampa: visor e as quatro teclas
-    const tela = visor(0.068, 0.068, (q, W, H, R) => { const d = R ? ler(R) : null, a = d ? d.num : '', b = d ? d.alfa : '', s2 = a + b + (d ? Math.round(d.barra * 50) : '');
-      q.clearRect(0, 0, W, H); q.fillStyle = '#1b2a3a'; q.beginPath(); q.arc(W / 2, H / 2, W / 2, 0, 7); q.fill(); q.fillStyle = '#d9dde0'; q.beginPath(); q.arc(W / 2, H / 2, W * 0.46, 0, 7); q.fill();
-      q.fillStyle = '#b9c6b2'; q.fillRect(W * 0.2, H * 0.2, W * 0.6, H * 0.36); q.strokeStyle = '#59636c'; q.lineWidth = 3; q.strokeRect(W * 0.2, H * 0.2, W * 0.6, H * 0.36);
-      q.fillStyle = '#141c18'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `700 ${H * 0.13}px Consolas, monospace`; q.fillText(a, W / 2, H * 0.345); q.font = `700 ${H * 0.05}px Arial`; q.fillText(b, W / 2, H * 0.245);
-      q.strokeStyle = '#141c18'; q.lineWidth = 2; q.strokeRect(W * 0.26, H * 0.46, W * 0.48, H * 0.05); q.fillRect(W * 0.26, H * 0.46, W * 0.48 * Math.max(0, Math.min(1, d ? d.barra : 0)), H * 0.05);
-      ['ESC', '+', '->', 'OK'].forEach((t, i) => { const x = W * (0.26 + i * 0.16); q.fillStyle = '#f2f4f1'; q.beginPath(); q.roundRect(x - W * 0.065, H * 0.66, W * 0.13, H * 0.09, H * 0.04); q.fill(); q.fillStyle = '#141c18'; q.font = `700 ${H * 0.05}px Arial`; q.fillText(t, x, H * 0.708); });
-      q.fillStyle = '#5a6670'; q.font = `700 ${H * 0.05}px Arial`; q.fillText('VEGA', W / 2, H * 0.86); return s2; }, 320);
-    tela.material.transparent = true; tela.rotation.x = -Math.PI / 2; tela.position.y = 0.2764; sen.add(tela);
-    sen.add(em(cx(0.024, 0.032, 0.058, carc), 0.046, 0.21, 0));                                                                                                  // saída dos dois prensa-cabos M20
-    for (const z of [-0.0145, 0.0145]) { sen.add(em(emXe(cil(0.0135, 0.008, mt.preto, 6)), 0.062, 0.21, z), em(emXe(cil(0.0105, z > 0 ? 0.02 : 0.008, mt.preto, 20)), z > 0 ? 0.076 : 0.07, 0.21, z)); }
-    const pl = I.placa(['VEGASON 61', 'LT-01 · 4…20 mA/HART'], 0.05, 0.018, '#f2f2ee'); pl.position.set(0, 0.208, 0.0388); sen.add(pl);
+    const c = (r1, r2, h, mat, y, seg = 44) => { const o = malha(new THREE.CylinderGeometry(r1, r2, h, seg), mat); o.position.y = y; return o; };
+    sen.add(c(0.0195, 0.0195, 0.066, pretoV, 0.033, 40), c(0.0172, 0.0172, 0.0012, S({ color: 0x4d5358, roughness: 0.4 }), -0.0004, 40));                       // transdutor Ø39 × 66 e a face emissora
+    sen.add(c(0.0232, 0.0232, 0.022, pretoV, 0.077, 40)); for (let i = 0; i < 8; i++) sen.add(anelY(0.0234, 0.0011, pretoV, 0.0675 + i * 0.0027));             // rosca G 1½
+    sen.add(c(0.03464, 0.03464, 0.02, pretoV, 0.098, 6), c(0.037, 0.0345, 0.006, pretoV, 0.111, 56), c(0.037, 0.037, 0.034, pretoV, 0.131, 56), c(0.0345, 0.037, 0.005, pretoV, 0.1505, 56), anelY(0.0371, 0.0007, pretoV, 0.119)); for (const s of [-1, 1]) sen.add(em(cil(0.0032, 0.002, I.M.latao, 14), Math.cos(0.9 * s) * 0.0295, 0.1532, Math.sin(0.9 * s) * 0.0295));      // sextavado de 60 mm e corpo Ø74, com os parafusos
+    sen.add(c(0.021, 0.021, 0.012, amareloV, 0.16, 40), I.torno([[0.021, 0.164], ...I.macio([[0.0225, 0.168], [0.031, 0.1735], [0.0375, 0.181]]), [0.0385, 0.19], [0.0385, 0.236]], amareloV, 56));                                                                       // pescoço e carcaça plástica Ø77
+    sen.add(I.torno([[0.0385, 0.234], [0.0408, 0.236], [0.0408, 0.266], [0.0395, 0.2705], [0.0368, 0.272], [0.0355, 0.2712], [0.0352, 0.268]], amareloV, 64)); garras(sen, amareloV, 0.0408, 0.24, 0.27, 0.003);                                                                  // tampa com janela
+    // módulo de visualização e configuração (PLICSCOM) sob a janela da tampa: fundo preto, visor e as quatro teclas amarelas
+    const tela = visor(0.0705, 0.0705, (q, W, H, R) => { const d = R ? ler(R) : null, a = d ? d.num : '', b = d ? d.alfa : '', s2 = a + b + (d ? Math.round(d.barra * 50) : '');
+      q.clearRect(0, 0, W, H); q.fillStyle = '#141619'; q.beginPath(); q.arc(W / 2, H / 2, W / 2, 0, 7); q.fill(); q.fillStyle = '#f7d500'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `900 ${H * 0.115}px Arial`; q.fillText('VEGA', W / 2, H * 0.145);
+      q.fillStyle = '#3b4147'; q.beginPath(); q.roundRect(W * 0.125, H * 0.22, W * 0.75, H * 0.47, H * 0.03); q.fill(); q.fillStyle = '#a9b4b2'; q.fillRect(W * 0.16, H * 0.255, W * 0.68, H * 0.4);
+      q.fillStyle = '#10161a'; q.font = `700 ${H * 0.135}px Consolas, monospace`; q.fillText(a, W / 2, H * 0.45); q.font = `700 ${H * 0.055}px Arial`; q.fillText(b, W / 2, H * 0.31);
+      q.strokeStyle = '#10161a'; q.lineWidth = 2; q.strokeRect(W * 0.23, H * 0.56, W * 0.54, H * 0.05); q.fillRect(W * 0.23, H * 0.56, W * 0.54 * Math.max(0, Math.min(1, d ? d.barra : 0)), H * 0.05);
+      ['ESC', '+', '->', 'OK'].forEach((t, i) => { const x = W * (0.245 + i * 0.17), y0 = H * 0.725; q.fillStyle = '#f7d500'; q.beginPath(); q.moveTo(x - W * 0.07, y0); q.lineTo(x + W * 0.07, y0); q.lineTo(x + W * 0.07, y0 + H * 0.07); q.quadraticCurveTo(x + W * 0.055, y0 + H * 0.125, x, y0 + H * 0.125); q.quadraticCurveTo(x - W * 0.055, y0 + H * 0.125, x - W * 0.07, y0 + H * 0.07); q.closePath(); q.fill(); q.fillStyle = '#141619'; q.font = `800 ${H * 0.052}px Arial`; q.fillText(t, x, y0 + H * 0.055); }); return s2; }, 384);
+    tela.material.transparent = true; tela.rotation.x = -Math.PI / 2; tela.position.y = 0.2688; sen.add(tela); { const vd = malha(new THREE.CircleGeometry(0.0355, 48), mt.vidro, false); vd.rotation.x = -Math.PI / 2; vd.position.y = 0.2706; sen.add(vd); }
+    ['esc', 'mais', 'seta', 'ok'].forEach((k, i) => zona(tela, 0.0112, 0.0105, 0.008, (0.245 + i * 0.17 - 0.5) * 0.0705, (0.5 - 0.785) * 0.0705, 0.004, { acao: 'vega', k, nome: 'Tecla ' + ['ESC', '+', '->', 'OK'][i] }));
+    entradasVega(sen, 0.21); { const e = etqVega('VEGASON 61', ['4 ... 20 mA HART · 14 ... 36 V', 'range: 0,25 ... 5 m · IP66/67', 'TAG: LT-01']); e.position.y = 0.209; sen.add(e); }
     g.add(em(cil(0.034, 0.012, mt.inox, 40), 0, -0.006 + 0.004, 0));                                                                                             // luva roscada G 1½ soldada na tampa
-    return { g, cabo: V(0.086, 0.122, 0.0145) };
+    juntar(g); return { g, cabo: V(0.086, 0.122, 0.0145) };
   }
 
-  // ================================================================ Omnigrad S TR66 com iTEMP TMT182 no cabeçote (origem: geratriz de cima do tubo; poço para dentro)
-  function tr66() {
-    const g = new THREE.Group();
+  // ================================================================ Omnigrad S TR66 com cabeçote TA30H e iTEMP TMT182 (origem: geratriz de cima do tubo; poço para dentro)
+  // O cabeçote, a tampa, a placa de molas, o transmissor e a posição dos seis bornes são os do simulador "Sensor de temperatura PT100 TR66" (cotas do desenho, mm → m).
+  function tr66(ler) {
+    const g = new THREE.Group(), azul = S({ color: 0x3481b8, metalness: 0.3, roughness: 0.42 }), cinza = S({ color: 0xcbd0cc, metalness: 0.25, roughness: 0.5 }), bor = S({ color: 0x191b1d, roughness: 0.9 }), par = S({ color: 0xe0e4e7, metalness: 1, roughness: 0.3 });
     g.add(em(cil(0.0135, 0.016, mt.inox, 20), 0, 0.006, 0), em(cil(0.0155, 0.014, mt.inox, 6), 0, 0.021, 0));                                   // luva soldada e sextavado do poço de barra
-    g.add(em(cil(0.0085, 0.036, mt.inox, 16), 0, 0.046, 0), em(cil(0.013, 0.012, mt.inox, 6), 0, 0.07, 0), em(cil(0.0075, 0.03, mt.inox, 16), 0, 0.091, 0));   // pescoço: niple, união e niple
-    const corpo = I.torno([[0.011, 0], [0.03, 0.006], [0.038, 0.016], [0.04, 0.04], [0.04, 0.05], [0, 0.05]], mt.cinzaEH, 32); corpo.position.y = 0.106; g.add(corpo);   // cabeçote de alumínio
-    const tampa = I.torno([[0.042, 0], [0.042, 0.016], [0.036, 0.026], [0.02, 0.03], [0, 0.031]], mt.azulEH, 32); tampa.position.y = 0.156; g.add(tampa);
-    for (const dy of [0.004, 0.009]) g.add(anelY(0.0424, 0.001, mt.azulEH, 0.156 + dy));
-    const pc = prensa(); pc.rotation.z = -Math.PI / 2; pc.position.set(0.038, 0.134, 0); g.add(pc);
-    const pl = I.placa(['TR66 · Pt100', 'TT-01 · TMT182'], 0.045, 0.016, '#e9ecee'); pl.position.set(0, 0.134, 0.0408); g.add(pl);
-    g.add(em(emZe(cil(0.0025, 0.004, mt.inox, 8)), -0.03, 0.12, 0.022));                                                                           // corrente da plaqueta
-    return { g, cabo: V(0.074, 0.134, 0) };
+    g.add(em(cil(0.01065, 0.05, mt.inox, 24), 0, 0.053, 0), em(cil(0.0175, 0.012, mt.inox, 6), 0, 0.038, 0), em(cil(0.0245, 0.018, mt.inox, 6), 0, 0.058, 0), em(cil(0.0175, 0.012, mt.inox, 6), 0, 0.078, 0));   // pescoço niple-união-niple (NUN)
+    for (let i = 0; i < 4; i++) g.add(anelY(0.0108, 0.0005, mt.inox, 0.029 + i * 0.0018));
+    const H = new THREE.Group(); H.position.y = 0.084; g.add(H);
+    H.add(I.torno([[0.0125, 0], [0.016, 0], [0.016, 0.008], [0.030, 0.012], [0.041, 0.021], [0.046, 0.032], [0.047, 0.046], [0.043, 0.046], [0.042, 0.033], [0.037, 0.024], [0.027, 0.017], [0.0125, 0.014]], azul, 48));
+    H.add(em(cil(0.0385, 0.002, azul, 40), 0, 0.026, 0), cx(0.03, 0.03, 0.036, azul, 0.044, 0.021, 0), em(emXe(cil(0.013, 0.014, mt.inox, 6)), 0.066, 0.0205, 0), em(emXe(cil(0.0105, 0.012, mt.inox, 20)), 0.079, 0.0205, 0), em(emXe(cil(0.008, 0.008, bor, 20)), 0.088, 0.0205, 0));
+    H.add(anelY(0.0455, 0.0024, bor, 0.0485));                                                                                                    // anel de vedação
+    { const pl = visor(0.036, 0.024, (q, W, Hh) => { q.fillStyle = '#111315'; q.fillRect(0, 0, W, Hh); q.fillStyle = '#f2f3f1'; q.textBaseline = 'middle'; q.textAlign = 'left'; q.font = `700 ${Hh * 0.13}px Arial`; q.fillText('Endress+Hauser', W * 0.07, Hh * 0.14); q.font = `600 ${Hh * 0.095}px Arial`; ['Omnigrad S  TR66', 'Pt100 A 3 fios · TMT182', 'TAG: TT-01  0...100 °C', '4...20 mA HART'].forEach((t, i) => q.fillText(t, W * 0.07, Hh * (0.32 + i * 0.15))); q.fillRect(W * 0.82, Hh * 0.68, W * 0.12, W * 0.12); return 'e'; }, 384); pl.position.set(0.004, 0.0254, 0.0457); pl.rotation.x = 0.38; H.add(pl, em(cx(0.038, 0.026, 0.0012, bor), 0.004, 0.0256, 0.0442).rotateX(0.38)); }
+    { const al = malha(new THREE.TorusGeometry(0.0085, 0.0012, 8, 24, Math.PI * 1.25), bor); al.rotation.set(Math.PI / 2, 0, -Math.PI * 0.62); al.position.set(-0.054, 0.0485, 0); H.add(al); }
+    // inserto: placa Ø 42 com dois parafusos de mola e o TMT182 em cima, com os seis bornes
+    H.add(em(cil(0.021, 0.003, mt.inox, 36), 0, 0.0395, 0)); for (const sx of [-1, 1]) H.add(em(cil(0.0035, 0.0022, par, 12), sx * 0.0165, 0.042, 0));
+    const tx = new THREE.Group(); tx.position.y = 0.041; H.add(tx); tx.add(em(cil(0.022, 0.02, S({ color: 0x23282c, metalness: 0.2, roughness: 0.55 }), 44), 0, 0.01, 0));
+    const BO = { 1: 28, 2: -28, 6: 125, 5: 160, 4: 200, 3: 235 }, face = visor(0.043, 0.043, (q, W, Hh, R) => { const d = R && ler ? ler(R) : { fios: 3 }, s2 = d.fios + '|' + d.mA; q.clearRect(0, 0, W, Hh); q.fillStyle = '#e9ecee'; q.beginPath(); q.arc(W / 2, Hh / 2, W * 0.49, 0, 7); q.fill(); q.fillStyle = '#16191b'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `700 ${W * 0.085}px Arial`; q.fillText('iTEMP', W / 2, Hh * 0.36); q.font = `${W * 0.07}px Arial`; q.fillText('TMT182', W / 2, Hh * 0.64); q.font = `700 ${W * 0.085}px Arial`; for (const k in BO) { const a = BO[k] * Math.PI / 180; q.fillText(k, W / 2 + Math.cos(a) * W * 0.24, Hh / 2 - Math.sin(a) * W * 0.24); } q.fillStyle = '#0c0e10'; q.beginPath(); q.arc(W / 2, Hh / 2, W * 0.09, 0, 7); q.fill(); return s2; }, 320);
+    face.material.transparent = true; face.rotation.x = -Math.PI / 2; face.position.y = 0.0203; tx.add(face);
+    const P = {}; for (const k in BO) { const a = BO[k] * Math.PI / 180; P[k] = [Math.cos(a) * 0.016, -Math.sin(a) * 0.016]; tx.add(em(cil(0.003, 0.0018, par, 10), P[k][0], 0.021, P[k][1])); }
+    const cor = (c) => S({ color: c, roughness: 0.6 }), fio = (pts, m2, r = 0.0009) => { const o = malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, r, 6), m2, false); tx.add(o); return o; }, vm = cor(0xc0392b), brc = cor(0xf0f0ec);
+    const sobe = (k, m2, dx) => fio([V(dx, 0.016, 0), V(dx, 0.026, 0), V(P[k][0] * 0.55, 0.029, P[k][1] * 0.55), V(P[k][0], 0.022, P[k][1])], m2), F4 = [sobe(6, vm, -0.001), sobe(5, vm, 0.001), sobe(3, brc, 0), sobe(4, brc, 0.0015)];   // Pt100: vermelhos em 5 e 6, brancos em 3 (e 4)
+    for (const [k, m2, dz] of [[1, cor(0x2a5d9a), -0.006], [2, cor(0x1b1d1f), 0.006]]) fio([V(P[k][0], 0.022, P[k][1]), V(P[k][0] * 1.3, 0.03, P[k][1]), V(0.034, 0.022, dz), V(0.036, 0.006, dz), V(0.04, -0.02, dz * 0.3)], m2, 0.001);      // par do laço de 4 a 20 mA
+    // tampa rosqueada, estriada, com a corrente: sai para o lado quando aberta
+    const tampa = new THREE.Group(); H.add(tampa); tampa.add(I.torno([[0.041, 0.051], [0.045, 0.051], [0.045, 0.060], [0.0392, 0.060], [0.0392, 0.084], [0.033, 0.0885], [0, 0.0895], [0, 0.0865], [0.031, 0.0855], [0.036, 0.081], [0.036, 0.060], [0.041, 0.057]], cinza, 56));
+    for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2, r = malha(new THREE.BoxGeometry(0.0034, 0.022, 0.0026), cinza, false); r.position.set(Math.sin(a) * 0.0398, 0.072, Math.cos(a) * 0.0398); r.rotation.y = a; tampa.add(r); }
+    zona(tampa, 0.086, 0.04, 0.086, 0, 0.07, 0, { acao: 'tampa', id: 'TT', nome: 'Tampa do cabeçote: abrir ou fechar' });
+    juntar(tampa); juntar(g, [tampa, ...F4]); let ab = 0; return { g, cabo: V(0.092, 0.1045, 0), abre: (q) => { ab = q; tampa.position.set(-0.092 * q, -0.03 * q, 0.012 * q); tampa.rotation.z = 1.25 * q; }, aberto: () => ab, fios: (n) => { F4[1].visible = n >= 3; F4[3].visible = n >= 4; } };
   }
 
-  // ================================================================ Proline Promag 10, DN25 flangeado, versão compacta (origem: eixo do tubo; fluxo em +X; visor para +Z)
+  // ================================================================ Proline Promag W 10 (transmissor Proline 10), DN25, versão compacta (origem: eixo do tubo; fluxo em +X; visor para +Z)
+  // Cotas da informação técnica TI01580D, DN25, invólucro de alumínio: A 139 · B 178 · C 258 (do eixo ao topo) · D 84 (do eixo para baixo) · E 120 · L 200 mm.
   function promag10(ler) {
-    const g = new THREE.Group();
-    g.add(emXe(cil(0.0167 * 1.05, 0.2, mt.inox, 24)));
-    for (const s of [-1, 1]) { const fl = I.flange(25, I.M.inox, { solto: true }); fl.rotation.z = s * Math.PI / 2; fl.position.x = s * 0.09; g.add(fl); }
-    g.add(emXe(I.torno([[0.03, -0.062], [0.05, -0.054], [0.056, -0.04], [0.056, 0.04], [0.05, 0.054], [0.03, 0.062]], mt.azulEH, 40)));              // carcaça das bobinas
-    g.add(em(cil(0.02, 0.05, mt.azulEH, 24), 0, 0.078, 0), em(cx(0.05, 0.012, 0.05, mt.azulEH), 0, 0.106, 0));                                     // pescoço
-    const cab = new THREE.Group(); cab.position.set(0, 0.165, 0); g.add(cab);                                                                       // transmissor: invólucro redondo
-    cab.add(emZe(cil(0.056, 0.085, mt.cinzaEH, 44)));
-    for (const s of [-1, 1]) { const t = I.torno([[0, 0], [0.0585, 0], [0.0585, 0.014], [0.052, 0.022], [0, 0.022]], s > 0 ? mt.azulEH : mt.cinzaEH, 44); t.rotation.x = s * Math.PI / 2; t.position.z = s * 0.0425; cab.add(t); }
-    cab.add(em(emZe(cil(0.043, 0.002, mt.preto, 36)), 0, 0, 0.0652), em(emZe(cil(0.041, 0.0015, mt.vidro, 36)), 0, 0, 0.0672));
-    const tela = visor(0.058, 0.036, (q, W, H, R) => { const d = R ? ler(R) : null, a = d ? d.num : '', b = d ? d.alfa : '', c = d ? d.linha2 : '', s = a + b + c; q.fillStyle = '#e9eef0'; q.fillRect(0, 0, W, H); q.fillStyle = '#10161a'; q.textBaseline = 'middle'; q.textAlign = 'left'; q.font = `600 ${H * 0.15}px Arial`; q.fillText('FIT-01', W * 0.05, H * 0.13); q.textAlign = 'right'; q.fillText(d && d.ok === false ? '⚠' : '✓', W * 0.95, H * 0.13); q.font = `700 ${H * 0.4}px Consolas, monospace`; q.fillText(a, W * 0.95, H * 0.47); q.font = `600 ${H * 0.16}px Arial`; q.fillText(b, W * 0.95, H * 0.74); q.textAlign = 'left'; q.fillText(c, W * 0.05, H * 0.9); return s; }, 256);
-    tela.position.set(0, 0.004, 0.0668); cab.add(tela);
-    for (let i = 0; i < 3; i++) cab.add(em(emZe(cil(0.0035, 0.001, mt.antracite, 12)), -0.014 + i * 0.014, -0.026, 0.0665));                    // três teclas ópticas
-    for (const sx of [-0.022, 0.022]) { const pc = prensa(mt.antracite); pc.rotation.x = Math.PI; pc.position.set(sx, -0.054, -0.01); cab.add(pc); }
-    const seta = I.placa(['Promag 10 · DN25  →'], 0.095, 0.02, '#f2f4f5'); seta.position.set(0, 0, 0.0565); g.add(seta);
+    const g = new THREE.Group(), junta = S({ color: 0x20252a, roughness: 0.8 }), claro = F({ color: 0xe3e5e4, metalness: 0.02, roughness: 0.5, clearcoat: 0.25 }), cinzaT = S({ color: 0xb9c0c3, metalness: 0.15, roughness: 0.5 }), azulP = F({ color: 0x1a7cc4, metalness: 0.08, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 }), mold = S({ color: 0x5b6266, roughness: 0.55 });
+    g.add(emXe(cil(0.0185, 0.176, cinzaT, 32)));
+    for (const s of [-1, 1]) { const fl = I.flange(25, cinzaT, { solto: true }); fl.rotation.z = s * Math.PI / 2; fl.position.x = s * 0.0915; g.add(fl); }
+    // sensor: caixa de alumínio de faces planas e cantos chanfrados (120 mm de fundo, 84 mm do eixo até embaixo), com a tampa das bobinas aparafusada
+    { const sh = new THREE.Shape([[-0.04, -0.081], [0.04, -0.081], [0.047, -0.07], [0.0585, -0.034], [0.0585, 0.034], [0.046, 0.0545], [-0.046, 0.0545], [-0.0585, 0.034], [-0.0585, -0.034], [-0.047, -0.07]].map((p) => new THREE.Vector2(...p))), q = new THREE.ExtrudeGeometry(sh, { depth: 0.085, bevelEnabled: true, bevelThickness: 0.0035, bevelSize: 0.0025, bevelOffset: -0.001, bevelSegments: 3 }); q.translate(0, 0, -0.0425); const o = malha(q, azulP); o.rotation.y = Math.PI / 2; g.add(o); }
+    g.add(cx(0.0012, 0.128, 0.004, azulP, 0.0466, -0.014, 0.05), cx(0.074, 0.004, 0.066, azulP, 0, -0.083, 0)); for (const sx of [-1, 1]) { g.add(bloco(0.012, 0.012, 0.006, 0.003, azulP, sx * 0.036, -0.066, 0.049), em(emZe(cil(0.0032, 0.004, mt.inox, 6)), sx * 0.036, -0.066, 0.0535), em(emXe(cil(0.025, 0.004, azulP, 36)), sx * 0.0475, 0, 0)); }
+    // pescoço com o flange de quatro parafusos (o transmissor gira em cima dele)
+    g.add(em(cil(0.036, 0.012, azulP, 40, 0.043), 0, 0.061, 0), em(cil(0.0325, 0.03, azulP, 40), 0, 0.08, 0), bloco(0.084, 0.076, 0.007, 0.016, azulP, 0, 0.0985, 0).rotateX(Math.PI / 2), em(cil(0.036, 0.028, azulP, 44, 0.044), 0, 0.116, 0), em(cil(0.044, 0.014, azulP, 44, 0.05), 0, 0.136, 0));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(em(cil(0.0042, 0.007, mt.inox, 6), sx * 0.034, 0.105, sz * 0.03), em(cil(0.0042, 0.006, mt.inox, 6), sx * 0.034, 0.0925, sz * 0.03));
+    const cab = new THREE.Group(); cab.position.set(0, 0.197, 0); g.add(cab);                                                                        // invólucro cilíndrico deitado: 178 mm de fundo, topo a 258 mm do eixo
+    { const q = I.torno([[0, -0.0885], [0.034, -0.087], ...I.macio([[0.046, -0.082], [0.0545, -0.071], [0.0575, -0.055]]), [0.0575, 0.052]], azulP, 64); q.rotation.x = Math.PI / 2; cab.add(q); }                                            // corpo azul com o fundo arredondado
+    { const t = I.torno([[0.0365, 0.077], [0.039, 0.085], [0.0415, 0.0885], [0.052, 0.0885], [0.0585, 0.084], [0.0608, 0.076], [0.0608, 0.057], [0.0585, 0.053]], claro, 72); t.rotation.x = Math.PI / 2; cab.add(t); for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * 2 * Math.PI, r = bloco(0.0165, 0.0018, 0.018, 0.0008, claro, Math.cos(a) * 0.0608, Math.sin(a) * 0.0608, 0.067, 0.0004); r.rotation.z = a + Math.PI / 2; cab.add(r); } cab.add(em(malha(new THREE.TorusGeometry(0.0578, 0.0012, 8, 64), junta), 0, 0, 0.0525)); }                 // tampa clara do visor
+    cab.add(em(emZe(cil(0.0385, 0.0015, mold, 48)), 0, 0, 0.0775), em(emZe(cil(0.0385, 0.001, mt.vidro, 48)), 0, 0, 0.0835)); { const eh = visor(0.036, 0.007, (q, W, H) => { q.clearRect(0, 0, W, H); q.fillStyle = '#c9ced1'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `700 ${H * 0.6}px Arial`; q.fillText('Endress+Hauser', W * 0.39, H * 0.54, W * 0.74); q.strokeStyle = '#c9ced1'; q.lineWidth = 3; q.strokeRect(W * 0.8, H * 0.18, W * 0.17, H * 0.66); q.font = `800 ${H * 0.5}px Arial`; q.fillText('EH', W * 0.885, H * 0.54); return 'e'; }, 384); eh.material.transparent = true; eh.position.set(0, 0.0285, 0.0788); cab.add(eh); }
+    const tela = visor(0.045, 0.045, (q, W, H, R) => { const d = R ? ler(R) : null, s = d ? [d.num, d.pag, d.linha2, d.ok, d.cfg, d.off].join('|') : ''; q.fillStyle = '#0b0d0f'; q.fillRect(0, 0, W, H); if (!d || d.off) return s;
+      const t = (x, px, py, tam, al = 'left', peso = 600, cor = '#f4f6f6') => { q.fillStyle = cor; q.font = `${peso} ${H * tam}px Arial`; q.textAlign = al; q.textBaseline = 'middle'; q.fillText(x, W * px, H * py, W * 0.92); };
+      q.fillStyle = '#5d666b'; q.fillRect(0, H * 0.148, W, 2); t('☰  FIT-01', 0.04, 0.08, 0.088, 'left', 700, '#fff'); t(d.ok ? '✓' : '⚠', 0.96, 0.08, 0.11, 'right', 700, d.ok ? '#8fe0a8' : '#ffd23a');
+      if (!d.pag) { t('Volume flow', 0.04, 0.26, 0.085, 'left', 400, '#b7c0c4'); t(d.num, 0.96, 0.5, 0.33, 'right', 700); t('dm³/min', 0.96, 0.72, 0.1, 'right'); t('Current output', 0.04, 0.89, 0.08, 'left', 400, '#b7c0c4'); t(d.linha2, 0.96, 0.89, 0.1, 'right', 700); }
+      else d.cfg.split(';').forEach((l, i) => { const [a, b] = l.split('='); t(a, 0.04, 0.27 + i * 0.17, 0.078, 'left', 400, '#b7c0c4'); t(b, 0.96, 0.27 + i * 0.17, 0.088, 'right', 700); });
+      q.fillStyle = '#9fb0ba'; for (let i = 0; i < 2; i++) { q.globalAlpha = i === d.pag ? 1 : 0.35; q.beginPath(); q.arc(W * (0.47 + i * 0.06), H * 0.97, H * 0.014, 0, 7); q.fill(); } q.globalAlpha = 1; return s; }, 384);
+    tela.position.set(0, -0.0015, 0.0785); cab.add(tela); zona(cab, 0.05, 0.05, 0.012, 0, 0, 0.083, { acao: 'promag', nome: 'Visor de toque: passar para a outra página' });
+    const st = em(led(0.0014), 0, -0.0295, 0.0787); cab.add(st);
+    // à esquerda do visor: duas entradas M20 e o borne de terra entre elas
+    for (const y of [-0.027, 0.027]) { cab.add(em(emXe(cil(0.0135, 0.02, azulP, 28)), -0.0535, y, 0.018)); if (y < 0) { const pc = prensa(mt.antracite); pc.scale.setScalar(1.25); pc.rotation.z = Math.PI / 2; pc.position.set(-0.063, y, 0.018); cab.add(pc); } else cab.add(em(emXe(cil(0.0115, 0.006, cinzaT, 28)), -0.066, y, 0.018)); } cab.add(em(emXe(cil(0.0062, 0.01, azulP, 16)), -0.058, 0, 0.018), em(emXe(cil(0.0042, 0.004, mt.inox, 6)), -0.0645, 0, 0.018));
+    { const e = visor(0.046, 0.034, (q, W, H) => { q.fillStyle = '#121416'; q.fillRect(0, 0, W, H); q.fillStyle = '#eef0ef'; q.textBaseline = 'middle'; q.font = `700 ${H * 0.12}px Arial`; q.fillText('Endress+Hauser', W * 0.06, H * 0.12); q.font = `600 ${H * 0.085}px Arial`; ['Proline Promag W 10', 'DN25 · 4...20 mA HART', 'K-fact.: 1,0000 · Zero: 0', 'TAG: FIT-01'].forEach((t, i) => q.fillText(t, W * 0.06, H * (0.3 + i * 0.14))); q.font = `800 ${H * 0.16}px Arial`; q.fillText('→', W * 0.78, H * 0.86); return 'e'; }, 420); e.position.set(0, -0.004, 0.0592); g.add(e); }
     g.add(em(cx(0.012, 0.004, 0.02, I.M.cobre), 0.062, -0.03, 0.02));                                                                                // borne de equalização de potencial
-    return { g, cabo: V(0.022, 0.165 - 0.09, -0.01) };
+    juntar(g, [st]); return { g, cabo: V(-0.106, 0.17, 0.018), pinta: (ok, en) => acende(st, !en ? 'apagado' : ok ? 'verde' : 'laranja') };
   }
 
   // ================================================================ VEGASWING 61 (origem: parede do tanque; garfo para +Z, invólucro para −Z)
-  function vegaswing61(tag) {
-    const g = new THREE.Group();
-    for (const sx of [-1, 1]) g.add(em(cx(0.003, 0.013, 0.04, mt.inox), sx * 0.0058, 0, 0.046));                                                 // garfo vibratório de 40 mm
-    g.add(em(emZe(cil(0.0105, 0.012, mt.inox, 20)), 0, 0, 0.02), em(emZe(cil(0.0165, 0.03, mt.inox, 24)), 0, 0, 0.0));                           // membrana e rosca G ¾
-    g.add(em(emZe(cil(0.0185, 0.014, mt.inox, 6)), 0, 0, -0.02), em(emZe(cil(0.014, 0.02, mt.inox, 20)), 0, 0, -0.036));
-    const inv = new THREE.Group(); inv.position.set(0, 0.012, -0.078); g.add(inv);
-    inv.add(cil(0.034, 0.056, mt.antracite, 32), anelY(0.0345, 0.0025, mt.amarelo, 0.027));
-    const tp = I.torno([[0.036, 0], [0.036, 0.01], [0.032, 0.017], [0, 0.018]], mt.antracite, 32); tp.position.y = 0.029; inv.add(tp);
-    inv.add(em(cil(0.012, 0.002, mt.vidro, 16), 0, 0.0475, 0)); const lamp = led(0.007); lamp.position.set(0, 0.046, 0); lamp.scale.y = 0.5; inv.add(lamp);   // lâmpada de controle sob a tampa
-    const pc = prensa(mt.antracite); pc.rotation.x = -Math.PI / 2; pc.position.set(0, -0.006, -0.034); inv.add(pc);
-    const pl = I.placa(['VEGASWING 61', tag], 0.045, 0.016, '#f2e9b8'); pl.rotation.y = Math.PI / 2; pl.position.set(0.0345, 0, 0); inv.add(pl);
-    return { g, lamp, cabo: V(0, 0.006, -0.148), acende: (cor) => acende(lamp, cor) };
+  // Garfo de 40 mm, rosca G ¾, invólucro plástico coaxial com o garfo: Ø 79 na tampa, 117 mm de altura (manual do VEGASWING 61). Montado deitado, a tampa fica voltada para fora.
+  function vegaswing61(tag, id, ler) {
+    const g = new THREE.Group(), carc = amareloV, tampaM = amareloV, z = (r1, r2, h, mat, zc, seg = 48) => { const o = malha(new THREE.CylinderGeometry(r1, r2, h, seg), mat); o.rotation.x = Math.PI / 2; o.position.z = zc; g.add(o); return o; };   // r1 = lado de +Z
+    for (const sx of [-1, 1]) { const d = I.torno([[0, 0], [0.0062, 0], [0.0066, 0.03], [0.005, 0.038], [0, 0.04]], mt.inox, 20); d.rotation.x = Math.PI / 2; d.scale.x = 0.42; d.position.set(sx * 0.0062, 0, 0.026); g.add(d); }                                             // garfo vibratório: duas lâminas de 40 mm
+    z(0.0105, 0.0105, 0.012, mt.inox, 0.02, 24); z(0.0132, 0.0132, 0.032, mt.inox, -0.002, 28); for (let i = 0; i < 7; i++) { const a = malha(new THREE.TorusGeometry(0.0133, 0.0008, 5, 28), mt.inox); a.position.z = 0.01 - i * 0.0026; g.add(a); }   // rosca G ¾
+    z(0.0185, 0.0185, 0.016, mt.inox, -0.026, 6); z(0.016, 0.016, 0.02, mt.inox, -0.044, 28);
+    z(0.026, 0.0345, 0.018, carc, -0.063); z(0.0345, 0.0345, 0.05, carc, -0.097);                                                                    // invólucro plástico (PBT)
+    g.add(bloco(0.048, 0.026, 0.03, 0.009, carc, 0, -0.036, -0.1).rotateX(Math.PI / 2)); for (const sx of [-0.0145, 0.0145]) { g.add(em(cil(0.0128, 0.007, pretoV, 6), sx, -0.0505, -0.1)); if (sx > 0) g.add(em(cil(0.0108, 0.01, pretoV, 20), sx, -0.059, -0.1), em(cil(0.0126, 0.013, pretoV, 6), sx, -0.0695, -0.1), em(cil(0.0085, 0.006, pretoV, 18), sx, -0.078, -0.1)); else g.add(em(cil(0.0118, 0.004, pretoV, 24), sx, -0.056, -0.1)); }      // prensa-cabo e bujão M20, para baixo
+    g.add(em(cil(0.0036, 0.006, zincado, 6), 0, -0.049, -0.086), em(cil(0.0052, 0.0012, zincado, 16), 0, -0.047, -0.086));                                                                                            // borne de terra
+    { const e = etqVega('VEGASWING 61', ['relé DPDT · 20...253 V AC/DC', 'G 3/4 · IP66/67', 'TAG: ' + tag], 0.052, 0.036); e.scale.set(0.0349 / 0.0388, 1, 0.0349 / 0.0388); e.rotation.set(-Math.PI / 2, 0, 0); const q = new THREE.Group(); q.add(e); e.rotation.set(Math.PI / 2, Math.PI, 0); q.position.z = -0.097; g.add(q); }
+    // módulo eletrônico (aparece com a tampa aberta): chave de modo A/B, chave de sensibilidade, lâmpada de controle e bornes
+    const mod = visor(0.06, 0.06, (q, W, H, R) => { const d = R && ler ? ler(R) : { modo: 'A', sens: '0,7' }, s2 = d.modo + d.sens; q.clearRect(0, 0, W, H); q.fillStyle = '#2b3036'; q.beginPath(); q.arc(W / 2, H / 2, W * 0.49, 0, 7); q.fill(); q.fillStyle = '#e7eaec'; q.textAlign = 'center'; q.textBaseline = 'middle'; const t = (x, px, py, k = 0.06, p = 700) => { q.font = `${p} ${H * k}px Arial`; q.fillText(x, W * px, H * py); };
+      const dil = (px, em1, r1, r2) => { q.fillStyle = '#c8281e'; q.fillRect(W * (px - 0.055), H * 0.3, W * 0.11, H * 0.2); q.fillStyle = '#f4f4f0'; q.fillRect(W * (px - 0.035), H * (em1 ? 0.315 : 0.405), W * 0.07, H * 0.08); q.fillStyle = '#e7eaec'; t(r1, px + 0.105, 0.345); t(r2, px + 0.105, 0.455); }; dil(0.27, d.modo === 'A', 'A', 'B'); dil(0.6, d.sens === '0,7', '0,7', '0,5'); t('MODE', 0.29, 0.245, 0.045, 400); t('g/cm³ ≥', 0.63, 0.245, 0.045, 400);
+      q.fillStyle = '#3d9e58'; q.fillRect(W * 0.17, H * 0.68, W * 0.66, H * 0.12); for (let i = 0; i < 8; i++) { q.fillStyle = '#d6dade'; q.beginPath(); q.arc(W * (0.215 + i * 0.081), H * 0.74, W * 0.026, 0, 7); q.fill(); q.fillStyle = '#e7eaec'; t(String(i + 1), 0.215 + i * 0.081, 0.85, 0.045); } return s2; }, 360);
+    mod.material.transparent = true; mod.rotation.y = Math.PI; mod.position.z = -0.1225; g.add(mod); const lamp = led(0.0042); lamp.position.set(0, -0.0052, -0.1235); g.add(lamp);
+    zona(mod, 0.017, 0.016, 0.01, (0.29 - 0.5) * 0.06, (0.5 - 0.4) * 0.06, 0.003, { acao: 'dil', id, k: 'modo', precisa: 'tampa', nome: 'Chave de modo A/B' }); zona(mod, 0.017, 0.016, 0.01, (0.62 - 0.5) * 0.06, (0.5 - 0.4) * 0.06, 0.003, { acao: 'dil', id, k: 'sens', precisa: 'tampa', nome: 'Chave de sensibilidade' });
+    const tampa = new THREE.Group(); g.add(tampa); { const c = malha(new THREE.CylinderGeometry(0.0395, 0.0395, 0.03, 48, 1, true), tampaM), fx = malha(new THREE.CircleGeometry(0.0395, 48), tampaM); c.rotation.x = Math.PI / 2; c.position.z = -0.127; fx.rotation.y = Math.PI; fx.position.z = -0.142; tampa.add(c, fx); const gr = new THREE.Group(); garras(gr, tampaM, 0.0395, 0, 0.026, 0.003); gr.rotation.x = -Math.PI / 2; gr.position.z = -0.114; tampa.add(gr, anelZ(0.037, 0.0016, tampaM, -0.1415)); }
+    const lamp2 = led(0.0055); lamp2.position.set(0, 0.003, -0.142); lamp2.scale.z = 0.35; tampa.add(lamp2, em(emZe(cil(0.0075, 0.0016, mt.preto, 20)), 0, 0.003, -0.1421));                                                       // condutor de luz na tampa: a lâmpada aparece com ela fechada
+    zona(tampa, 0.084, 0.084, 0.036, 0, 0, -0.128, { acao: 'tampa', id, nome: 'Tampa do invólucro: abrir ou fechar' });
+    juntar(tampa, [lamp2]); juntar(g, [tampa, lamp]); return { g, cabo: V(0.0145, -0.083, -0.1), acende: (cor) => { acende(lamp, cor); acende(lamp2, cor); }, abre: (q) => { tampa.position.set(0.095 * q, -0.03 * q, 0.02 * q); tampa.rotation.y = -1.1 * q; } };
   }
 
   // ================================================================ ifm SI5000 (origem: eixo do tubo; haste para baixo dentro de um tê; cabeça para cima)
+  // Folha de dados: corpo de inox Ø 50, comprimento total 113 mm, dos quais 45 mm são a haste (Ø 8,2); rosca interna M18 × 1,5, sextavado de 27; conector M12 na frente. A frente é cortada em ângulo, como na foto do produto.
   function si5000() {
-    const g = new THREE.Group();
-    g.add(em(cil(0.021, 0.03, mt.inox, 24), 0, 0.012, 0), em(cil(0.017, 0.012, mt.inox, 6), 0, 0.033, 0));                                       // tê com adaptador e porca
-    g.add(em(cil(0.0135, 0.03, mt.inox, 24), 0, 0.054, 0), em(cil(0.0135, 0.008, mt.inox, 6), 0, 0.073, 0));                                     // corpo roscado M18 × 1,5 e sextavado 27
-    g.add(em(cil(0.0165, 0.05, mt.inox, 28), 0, 0.102, 0), em(cil(0.0165, 0.004, mt.laranja, 28), 0, 0.129, 0));                                 // cabeça de inox e a face com os LEDs
-    const leds = []; for (let i = 0; i < 10; i++) { const l = led(0.0014); l.position.set(-0.0108 + i * 0.0024, 0.1312, -0.004); g.add(l); leds.push(l); }
-    for (const sx of [-1, 1]) g.add(em(cil(0.0026, 0.0015, mt.antracite, 10), sx * 0.006, 0.1315, 0.006));                                       // dois botões de ajuste
-    g.add(em(emXe(cil(0.007, 0.018, mt.inox, 14)), 0.024, 0.1, 0), em(emXe(cil(0.0075, 0.03, mt.antracite, 12)), 0.047, 0.1, 0));                // conector M12 e a tomada do cabo
-    const pl = I.placa(['ifm SI5000', 'FSL-01'], 0.03, 0.014, '#f3b54a'); pl.position.set(0, 0.1, 0.017); g.add(pl);
-    return { g, leds, cabo: V(0.062, 0.1, 0), pinta: (barra) => { for (let i = 0; i < 10; i++) acende(leds[i], barra && barra[i] ? barra[i][0] : 'apagado'); } };
+    const g = new THREE.Group(), pbt = S({ color: 0x0d0f10, roughness: 0.35 }), ino = S({ color: 0xd2d3d1, metalness: 1, roughness: 0.3 }), lar = S({ color: 0xf08a1e, roughness: 0.6 }), YB = 0.0415, YT = 0.0955, R = 0.025, Z0 = -0.004, HZ = (z) => (z < Z0 ? YT : YT - (z - Z0));
+    g.add(em(cil(0.021, 0.026, mt.inox, 28), 0, 0.012, 0), em(cil(0.0156, 0.014, ino, 6), 0, 0.032, 0), em(cil(0.0041, 0.045, ino, 16), 0, 0.012, 0));                       // tê com adaptador, porca de 27 e a haste
+    g.add(em(cil(0.0245, 0.0035, ino, 56), 0, YB - 0.0005, 0), em(cil(0.0251, 0.0022, lar, 56), 0, YB + 0.0024, 0));                                                          // fundo e o anel laranja
+    { const n = 96, P = [], U = [], ix = [], y0 = YB + 0.0035; for (let i = 0; i <= n; i++) { const a = i / n * 2 * Math.PI, x = Math.sin(a) * R, z = Math.cos(a) * R; P.push(x, y0, z, x, HZ(z) - 0.0012, z, x * 0.975, HZ(z), z * 0.975); U.push(i / n, 0, i / n, 1, i / n, 1); } for (let i = 0; i < n; i++) for (const k of [0, 1]) { const a = i * 3 + k, b = a + 3; ix.push(a, b, a + 1, b, b + 1, a + 1); }
+      const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(ix); q.computeVertexNormals(); const casco = malha(q, ino.clone()); casco.material.side = THREE.DoubleSide; g.add(casco); }          // copo de inox com a frente cortada em 45°
+    // as duas faces: a de cima, deitada, com a marca; a da frente, inclinada, com a régua de LEDs e os botões
+    const r0 = R * 0.988, zc = Z0, meia = (de, ate, y, inc) => { const s = new THREE.Shape(); let prim = true; for (let i = 0; i <= 40; i++) { const z = de + (ate - de) * i / 40, x = Math.sqrt(Math.max(0, r0 * r0 - z * z)), v = (z - Z0) * (inc ? Math.SQRT2 : 1); if (prim) { s.moveTo(-x, -v); prim = false; } else s.lineTo(-x, -v); } for (let i = 40; i >= 0; i--) { const z = de + (ate - de) * i / 40; s.lineTo(Math.sqrt(Math.max(0, r0 * r0 - z * z)), -(z - Z0) * (inc ? Math.SQRT2 : 1)); } const ge = new THREE.ShapeGeometry(s), p = ge.attributes.position, u = ge.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / 0.05 + 0.5, inc ? p.getY(i) / 0.05 + 1 : p.getY(i) / 0.05); const o = malha(ge, S({ color: 0xffffff, metalness: 0.75, roughness: 0.42 })); o.rotation.x = -Math.PI / 2 + (inc ? Math.PI / 4 : 0); o.position.set(0, y, zc); return o; };
+    const pinta1 = (f) => { const c = document.createElement('canvas'); c.width = c.height = 640; const q = c.getContext('2d'); q.fillStyle = '#c4c5c2'; q.fillRect(0, 0, 640, 640); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = '#4c4640'; f(q); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    const cima = meia(-r0, Z0, YT, false), rampa = meia(Z0, r0, YT, true); g.add(cima, rampa);
+    cima.material.map = pinta1((q) => { const Y = (v) => 640 - v / 0.05 * 640; q.lineWidth = 5; q.strokeStyle = '#4c4640'; q.beginPath(); q.arc(320, Y(0.0155), 34, 0, 7); q.stroke(); q.font = '800 34px Arial'; q.fillText('ifm', 320, Y(0.0155) + 2); q.font = '700 27px Arial'; q.fillText('SI5000', 320, Y(0.0107)); q.font = '700 32px Arial'; q.fillText('Scale Display', 320, Y(0.0078)); q.font = '700 21px Arial'; q.fillText('Hold 5 s', 320, Y(0.0053)); q.font = 'italic 700 26px Arial'; q.fillText('High Flow  ▶', 332, Y(0.0032)); q.fillText('◁  Low Flow', 308, Y(0.0009)); });
+    rampa.material.map = pinta1((q) => { const Y = (v) => v / 0.05 * 640; q.font = 'italic 700 26px Arial'; q.fillText('Low', 118, Y(0.0042)); q.fillText('High', 522, Y(0.0042)); q.font = '700 36px Arial'; q.fillText('Flow', 320, Y(0.0034)); q.strokeStyle = '#4c4640'; q.lineWidth = 3; q.beginPath(); q.moveTo(150, Y(0.0056)); q.lineTo(488, Y(0.0056)); q.lineTo(488, Y(0.0026)); q.lineTo(370, Y(0.0038)); q.moveTo(268, Y(0.0046)); q.lineTo(150, Y(0.0056)); q.stroke(); q.font = '700 27px Arial'; for (let i = 0; i < 10; i++) q.fillText(String(i), 126 + i * 43, Y(0.0133)); q.font = '700 38px Arial'; q.fillText('Setpoint', 320, Y(0.0168)); q.font = '700 34px Arial'; q.fillText('◁', 268, Y(0.0262)); q.fillText('▶', 372, Y(0.0262)); q.fillText('◁', 62, Y(0.0092)); q.fillText('▷', 578, Y(0.0092)); });
+    const F2 = new THREE.Group(); F2.position.set(0, YT, zc); F2.rotation.x = Math.PI / 4; g.add(F2);                                                                       // eixos da face inclinada: X para a direita, Z descendo a rampa, Y para fora
+    F2.add(cx(0.0355, 0.0012, 0.0046, pbt, 0, 0.0003, 0.0092)); const leds = []; for (let i = 0; i < 10; i++) { const l = led(0.00125); l.position.set((126 + i * 43 - 320) / 640 * 0.05, 0.001, 0.0092); F2.add(l); leds.push(l); }
+    for (const [sx, k, n] of [[-1, 'baixa', '◁'], [1, 'alta', '▶']]) { const x = sx * 0.00405, b = malha(new THREE.SphereGeometry(0.0023, 20, 12), pbt); b.scale.y = 0.55; b.position.set(x, 0.0003, 0.0212); F2.add(b); zona(F2, 0.0076, 0.008, 0.009, x + sx * 0.0004, 0.002, 0.022, { acao: 'si', k, segura: true, nome: `Botão ${n}: toque muda o ponto de comutação; segurar 5 s faz o ajuste de vazão ${k}` }); }
+    // conector M12 na frente, um pouco inclinado para cima
+    const M12 = new THREE.Group(); M12.position.set(0, 0.0592, 0.0235); M12.rotation.x = Math.PI / 2 - 0.12; g.add(M12); M12.add(em(cil(0.0078, 0.006, ino, 28, 0.0068), 0, 0.002, 0), em(cil(0.006, 0.016, ino, 24), 0, 0.01, 0)); for (let i = 0; i < 6; i++) M12.add(anelY(0.006, 0.0004, ino, 0.0075 + i * 0.0014)); M12.add(em(cil(0.0075, 0.012, zincado, 6), 0, 0.0195, 0), em(cil(0.0062, 0.026, mt.antracite, 18), 0, 0.037, 0));
+    { const t = rotulo(['FSL-01'], 0.017, 0.006, '#f3f4f2', '#15181b', 0.8); t.position.set(-0.0176, 0.0535, 0.0178); t.rotation.y = -0.78; g.add(t); }
+    juntar(g, leds); return { g, leds, cabo: V(0, 0.0655, 0.0725), pinta: (barra) => { for (let i = 0; i < 10; i++) acende(leds[i], barra && barra[i] ? barra[i][0] : 'apagado'); } };
   }
 
-  // ================================================================ Danfoss KP 81 (origem: centro da caixa; frente para +Z). O capilar e o bulbo são desenhados por quem monta.
+  // ================================================================ Danfoss KP 81 de rearme manual (origem: centro da caixa; frente para +Z). O capilar e o bulbo são desenhados por quem monta.
+  // Desenho do catálogo: 84 mm de largura × 61 de altura × 44 de fundo. Tampa plástica branca, janela preta à esquerda, botão da faixa em cima à esquerda e o rearme verde em cima à direita.
   function kp81(ler) {
-    const g = new THREE.Group();
-    g.add(cx(0.061, 0.084, 0.044, mt.kp), em(cx(0.063, 0.086, 0.004, m.base), 0, 0, -0.023));                                                    // tampa e base
-    g.add(em(cx(0.03, 0.05, 0.002, mt.vidro), -0.008, 0.004, 0.0225));
-    const tela = visor(0.028, 0.048, (q, W, H, R) => { const d = R ? ler(R) : null, aj = d ? d.ajuste : 85, s = aj + '|' + (d && d.atuado ? 1 : 0); q.fillStyle = '#f1efe6'; q.fillRect(0, 0, W, H); q.fillStyle = '#111'; q.textBaseline = 'middle'; q.textAlign = 'left'; q.font = `700 ${H * 0.085}px Arial`;
-      for (let t = 80; t <= 150; t += 10) { const y = H * (0.92 - (t - 80) / 70 * 0.84); q.fillRect(W * 0.08, y - 1, W * 0.22, 2); q.fillText(String(t), W * 0.36, y); } q.fillStyle = d && d.atuado ? '#d2271c' : '#1a7a3c'; const ya = H * (0.92 - (aj - 80) / 70 * 0.84); q.fillRect(W * 0.04, ya - 3, W * 0.92, 6); q.fillStyle = '#111'; q.font = `700 ${H * 0.07}px Arial`; q.fillText('°C', W * 0.72, H * 0.07); return s; }, 120);
-    tela.position.set(-0.008, 0.004, 0.0222); g.add(tela);
-    g.add(em(cil(0.009, 0.012, mt.preto, 16), -0.012, 0.048, 0.004), em(cil(0.004, 0.008, mt.inox, 8), 0.016, 0.046, 0.004));                    // botão da escala e fuso
-    const rearme = em(emZe(cil(0.006, 0.006, S({ color: 0x1d8a3e, roughness: 0.5 }), 14)), 0.018, -0.02, 0.025); g.add(rearme);                   // botão de rearme
-    const flag = em(led(0.0035), 0.018, 0.012, 0.0225); g.add(flag);
-    const pl = I.placa(['Danfoss KP 81', 'TSHH-01'], 0.026, 0.012, '#e7e3d7'); pl.position.set(0.016, -0.004, 0.0222); g.add(pl);
-    const pc = prensa(mt.antracite); pc.rotation.x = Math.PI; pc.position.set(0.015, -0.042, 0); g.add(pc);
-    return { g, cabo: V(0.015, -0.078, 0), capilar: V(-0.015, -0.042, 0), pinta: (at) => acende(flag, at ? 'vermelho' : 'apagado') };
+    const g = new THREE.Group(), cz = S({ color: 0xb4b8ba, metalness: 0.85, roughness: 0.4 }), claro = S({ color: 0xf0f0ec, roughness: 0.42 }), bak = S({ color: 0x17191b, roughness: 0.55 });
+    g.add(cx(0.08, 0.057, 0.003, cz, 0, 0, -0.0205), cx(0.079, 0.056, 0.012, cz, 0, 0, -0.013)); { const t = bloco(0.084, 0.061, 0.034, 0.0035, claro, 0, 0, 0.0055, 0.0014); g.add(t, bloco(0.078, 0.055, 0.0012, 0.003, claro, 0, 0, 0.0227, 0.0004)); }                               // base de chapa e a tampa, com o friso da frente
+    g.add(cx(0.076, 0.0012, 0.03, bak, 0, 0.0306, 0.003)); for (const sx of [-1, 1]) g.add(em(cil(0.0034, 0.0028, zincado, 16), sx * 0.0375, 0.0318, 0.0165), cx(0.004, 0.0004, 0.0008, bak, sx * 0.0375, 0.0333, 0.0165));                       // parafusos da tampa
+    const tela = visor(0.0245, 0.032, (q, W, H, R) => { const d = R ? ler(R) : null, aj = d ? d.ajuste : 85, s = aj + '|' + (d && d.atuado ? 1 : 0); q.fillStyle = '#101214'; q.fillRect(0, 0, W, H); q.strokeStyle = '#3c4144'; q.lineWidth = W * 0.02; q.strokeRect(0, 0, W, H); q.fillStyle = '#e9ebe8'; q.textBaseline = 'middle'; const Y = (t) => H * (0.23 + (t - 80) / 70 * 0.6);
+      q.textAlign = 'center'; q.font = `700 ${H * 0.058}px Arial`; q.fillText('RANGE', W * 0.32, H * 0.075); q.fillText('DIFF', W * 0.8, H * 0.075); q.font = `600 ${H * 0.05}px Arial`; q.fillText('°C', W * 0.32, H * 0.145); q.fillText('°C', W * 0.8, H * 0.145);
+      q.fillStyle = '#2b2f32'; q.fillRect(W * 0.285, H * 0.2, W * 0.07, H * 0.66); q.fillStyle = '#e9ebe8'; q.textAlign = 'right'; for (let t = 80; t <= 150; t += 10) { q.fillRect(W * (t % 20 ? 0.36 : 0.225), Y(t) - 1.5, W * 0.055, 3); q.font = `700 ${H * 0.062}px Arial`; q.textAlign = t % 20 ? 'left' : 'right'; q.fillText(String(t), W * (t % 20 ? 0.43 : 0.21), Y(t)); }
+      q.fillStyle = '#ff5a3c'; q.fillRect(W * 0.265, Y(aj) - H * 0.012, W * 0.11, H * 0.024); q.fillStyle = '#e9ebe8'; q.textAlign = 'center'; q.font = `800 ${H * 0.1}px Arial`; q.fillText('8', W * 0.8, H * 0.3); q.font = `600 ${H * 0.046}px Arial`; q.fillText('KP 81', W * 0.78, H * 0.72); q.fillText('MAX', W * 0.78, H * 0.79); q.fillText('RESET', W * 0.78, H * 0.86); return s; }, 300);
+    tela.position.set(-0.0135, 0.0065, 0.0239); g.add(cx(0.026, 0.0335, 0.0008, bak, -0.0135, 0.0065, 0.0232), tela, em(cx(0.0245, 0.032, 0.0006, mt.vidro), -0.0135, 0.0065, 0.0244));
+    { const lg = visor(0.026, 0.0105, (q, W, H) => { q.clearRect(0, 0, W, H); q.fillStyle = '#d3212d'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `italic 700 ${H * 0.86}px "Brush Script MT","Segoe Script",Georgia,serif`; q.fillText('Danfoss', W / 2, H * 0.52, W * 0.96); q.fillRect(W * 0.1, H * 0.9, W * 0.8, H * 0.05); return 'd'; }, 384); lg.material.transparent = true; lg.position.set(-0.0135, -0.0165, 0.0239); g.add(lg); }
+    { const t2 = rotulo(['TSHH-01'], 0.026, 0.0085, '#ffffff', '#15181b', 0.72); t2.position.set(0.0215, 0.012, 0.0239); g.add(t2, cx(0.0085, 0.0065, 0.0004, claro, 0.0325, -0.0205, 0.0236)); }
+    // botão da faixa (preto, com ranhuras) e, à direita, o botão verde do rearme
+    const fuso = new THREE.Group(); fuso.position.set(-0.0165, 0.0312, 0.002); g.add(fuso); fuso.add(em(cil(0.0118, 0.0105, bak, 32, 0.0125), 0, 0.0058, 0), em(cil(0.0035, 0.0012, zincado, 16), 0, 0.0114, 0), cx(0.0012, 0.0004, 0.006, bak, 0, 0.0122, 0)); for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * Math.PI, r = malha(new THREE.CylinderGeometry(0.0027, 0.0027, 0.01, 10), bak, false); r.position.set(Math.cos(a) * 0.0118, 0.0056, Math.sin(a) * 0.0118); fuso.add(r); }
+    zona(g, 0.0145, 0.02, 0.03, -0.0238, 0.0385, 0.002, { acao: 'kp', k: -1, segura: true, nome: 'Botão da faixa: abaixa o ajuste' }); zona(g, 0.0145, 0.02, 0.03, -0.0092, 0.0385, 0.002, { acao: 'kp', k: 1, segura: true, nome: 'Botão da faixa: sobe o ajuste' });
+    const rearme = new THREE.Group(); rearme.position.set(0.027, 0.0312, 0.002); { const vd = S({ color: 0x2fa84f, roughness: 0.42 }); rearme.add(em(cil(0.0062, 0.007, vd, 24), 0, 0.0035, 0), bloco(0.0165, 0.0055, 0.009, 0.0016, vd, 0, 0.0082, 0, 0.0005)); } g.add(rearme, em(cil(0.0052, 0.002, zincado, 20), 0.0075, 0.0316, 0.002), em(cil(0.003, 0.005, I.M.latao, 6), 0.0075, 0.0336, 0.002));
+    zona(g, 0.024, 0.02, 0.022, 0.027, 0.04, 0.002, { acao: 'rearme', nome: 'Botão verde de rearme (RESET)' });
+    // embaixo: placa do fole com o capilar, e a entrada do cabo com passa-cabo de borracha
+    g.add(cx(0.034, 0.0016, 0.03, cz, -0.0205, -0.031, 0.001), em(cil(0.0052, 0.007, zincado, 24), -0.0215, -0.0345, 0.004), em(cil(0.0022, 0.01, zincado, 12), -0.0215, -0.041, 0.004), em(cil(0.0115, 0.004, bak, 28), 0.019, -0.0322, 0), em(cil(0.0085, 0.007, bak, 24, 0.0105), 0.019, -0.0372, 0));
+    juntar(fuso); juntar(rearme); juntar(g, [fuso, rearme]); return { g, cabo: V(0.019, -0.0415, 0), capilar: V(-0.0215, -0.0455, 0.004), pinta: (at) => { rearme.position.y = at ? 0.0352 : 0.0312; }, fuso: (aj) => { fuso.rotation.y = -(aj - 80) / 70 * Math.PI * 5; } };
   }
 
-  // ================================================================ Eurotherm EPack de 32 A (origem: fundo, encostado na placa de montagem; frente para +Z)
+  // ================================================================ Eurotherm EPack-1PH de 16 a 32 A (origem: fundo, encostado na placa de montagem; frente para +Z)
+  // Folha de dados: 129,2 × 51 × 136,2 mm; visor TFT quadrado de 1,44"; quatro teclas embaixo dele; aba que levanta em cima e aba que abaixa embaixo, sobre os parafusos de força.
   function epack(ler) {
-    const g = new THREE.Group();
-    g.add(cx(0.051, 0.16, 0.09, mt.grafite, 0, 0, 0.045), em(cx(0.051, 0.05, 0.004, mt.laranja), 0, 0.045, 0.0915));
-    const tela = visor(0.03, 0.024, (q, W, H, R) => { const d = R ? ler(R) : null, a = d ? d.num : '', b = d ? d.alfa : '', s = a + b; q.fillStyle = '#0b1220'; q.fillRect(0, 0, W, H); q.fillStyle = '#ffb347'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `700 ${H * 0.46}px Consolas, monospace`; q.fillText(a, W / 2, H * 0.4); q.fillStyle = '#cfe0ff'; q.font = `600 ${H * 0.18}px Arial`; q.fillText(b, W / 2, H * 0.82); return s; }, 160);
-    tela.position.set(0, 0.048, 0.0938); g.add(tela);
-    for (let i = 0; i < 4; i++) g.add(em(cx(0.008, 0.006, 0.002, mt.antracite), -0.0165 + i * 0.011, 0.024, 0.0925));
-    for (const sy of [-1, 1]) g.add(em(cx(0.04, 0.012, 0.02, mt.verdeBorne), 0, sy * 0.086, 0.06));                                              // conectores de encaixe
-    for (let i = 0; i < 6; i++) g.add(em(cx(0.004, 0.11, 0.05, m.aleta), -0.02 + i * 0.008, -0.02, 0.03));                                       // dissipador
-    const l = em(led(0.003), 0.017, 0.072, 0.092); g.add(l);
-    const pl = I.placa(['Eurotherm EPack', 'TY-01 · 32 A'], 0.045, 0.018, '#e9ecee'); pl.position.set(0, -0.03, 0.0908); g.add(pl);
-    return { g, pinta: (on) => acende(l, on ? 'laranja' : 'apagado') };
+    const g = new THREE.Group(), HA = 0.1292, LA = 0.051, PR = 0.1362, cinza = S({ color: 0x55585c, roughness: 0.62 }), esc = S({ color: 0x2a313c, roughness: 0.4 }), verdeE = S({ color: 0x3f9b3f, roughness: 0.5 }), al = m.aleta;
+    g.add(cx(LA - 0.004, HA - 0.006, 0.062, al, 0, 0, 0.035)); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) g.add(cx(0.0016, HA - 0.004, 0.05, al, s * (LA / 2 - 0.0008), 0, 0.012 + i * 0.0001)); for (let i = 0; i < 12; i++) for (const s of [-1, 1]) g.add(cx(0.0022, HA - 0.008, 0.0022, al, s * (LA / 2 - 0.001), 0, 0.008 + i * 0.0045));   // dissipador de alumínio com as aletas
+    g.add(cx(LA, HA, PR - 0.074, cinza, 0, 0, 0.066 + (PR - 0.074) / 2), bloco(LA - 0.0065, 0.0955, 0.005, 0.004, esc, 0, 0, PR - 0.0022, 0.0006), cx(LA - 0.002, 0.021, 0.01, cinza, 0, HA / 2 - 0.0115, PR - 0.0045), cx(LA - 0.002, 0.021, 0.01, cinza, 0, -HA / 2 + 0.0115, PR - 0.0045));
+    for (const s of [-1, 1]) { g.add(cx(0.022, 0.0016, 0.0012, esc, 0, s * (HA / 2 - 0.0035), PR + 0.0008)); for (let i = 0; i < 6; i++) g.add(cx(0.0008, 0.004, 0.04, esc, s * (LA / 2 + 0.0002), 0.03 - i * 0.012, 0.1)); }                                              // puxadores das abas e as frestas laterais
+    const tela = visor(0.0265, 0.0265, (q, W, H, R) => { const d = R ? ler(R) : null, s = d ? JSON.stringify(d) : ''; q.fillStyle = '#05080c'; q.fillRect(0, 0, W, H); if (!d || d.off) return s; const t = (x, px, py, tam, al2 = 'center', cor = '#e8eef4', p = 600) => { q.fillStyle = cor; q.font = `${p} ${H * tam}px Arial`; q.textAlign = al2; q.textBaseline = 'middle'; q.fillText(x, W * px, H * py); };
+      q.fillStyle = d.conf ? '#7a4a00' : '#05080c'; q.fillRect(0, 0, W, H * 0.17); q.fillStyle = '#e8eef4'; q.fillRect(0, H * 0.165, W, 2); t(d.tit, 0.04, 0.09, 0.105, 'left', '#fff', 700); if (d.conf) t('⚙', 0.94, 0.09, 0.12, 'right', '#ffd23a');
+      if (d.valor != null) { t(d.a[0], 0.06, 0.34, 0.125, 'left', '#9fd0ff', 700); if (d.ed) { q.fillStyle = '#e9c22b'; q.fillRect(W * 0.05, H * 0.5, W * 0.9, H * 0.2); } t(d.valor, 0.5, 0.605, 0.15, 'center', d.ed ? '#10141a' : '#fff', 700); t(d.ed ? '↵ confirma  ↶ cancela' : '↵ próximo', 0.5, 0.88, 0.075, 'center', '#8fa3b5', 400); }
+      else { t(d.a[0], 0.06, 0.3, 0.11, 'left', '#9fd0ff'); t(d.a[1], 0.94, 0.44, 0.2, 'right', '#fff', 700); t(d.b[0], 0.06, 0.62, 0.11, 'left', '#9fd0ff'); t(d.b[1], 0.94, 0.76, 0.16, 'right', '#fff', 700); t(d.pe, 0.94, 0.94, 0.07, 'right', '#7f90a0', 400); } return s; }, 288);
+    tela.position.set(0, 0.0243, PR + 0.0008); g.add(cx(0.0285, 0.0285, 0.0006, mt.preto, 0, 0.0243, PR + 0.0003), tela);
+    ['ret', 'baixo', 'cima', 'ent'].forEach((k, i) => { const x = -0.0155 + i * 0.0103; const r = visor(0.0096, 0.0096, (q, W, H) => { q.clearRect(0, 0, W, H); q.fillStyle = '#3f9b3f'; q.beginPath(); q.arc(W / 2, H / 2, W * 0.49, 0, 7); q.fill(); q.fillStyle = '#17191c'; q.beginPath(); q.ellipse(W / 2, H / 2, W * 0.4, H * 0.33, 0, 0, 7); q.fill(); q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `800 ${H * 0.42}px Arial`; q.fillText(['▤', '▼', '▲', '↵'][i], W / 2, H * 0.53); return 'k'; }, 96); r.material.transparent = true; r.position.set(x, 0.0005, PR + 0.0011); g.add(r);
+      zona(g, 0.0102, 0.012, 0.012, x, 0.0005, PR + 0.004, { acao: 'epack', k, nome: 'Tecla ' + ['Return', 'Scroll Down', 'Scroll Up', 'Enter'][i] }); });
+    // frente: marca, faixa verde das duas portas Ethernet e as RJ45
+    { const t = (x, y, w, h, txt, al2 = 'center', cor = '#eef1f3', k = 0.8) => { const o = visor(w, h, (q, W, H) => { q.clearRect(0, 0, W, H); q.fillStyle = cor; q.textBaseline = 'middle'; q.textAlign = al2; q.font = `700 ${H * k}px Arial`; q.fillText(txt, al2 === 'left' ? 0 : al2 === 'right' ? W : W / 2, H * 0.54); return 't'; }, 192); o.material.transparent = true; o.position.set(x, y, PR + 0.0013); g.add(o); }; t(-0.0105, 0.0418, 0.014, 0.0045, 'EPack', 'left'); t(0.0085, 0.0085, 0.018, 0.0042, 'Eurotherm', 'right');
+      g.add(cx(0.0275, 0.0365, 0.0007, verdeE, 0.0065, -0.0255, PR + 0.0004)); for (const [y, p] of [[-0.0165, 'P1'], [-0.0335, 'P2']]) { g.add(cx(0.0148, 0.0158, 0.0022, I.M.inox, 0.0118, y - 0.0005, PR + 0.0005), cx(0.0118, 0.0098, 0.0006, mt.preto, 0.0118, y + 0.0002, PR + 0.0016), cx(0.0045, 0.0022, 0.0006, mt.preto, 0.0118, y - 0.0058, PR + 0.0016)); t(-0.0015, y + 0.0048, 0.0095, 0.003, '10/100'); t(-0.0015, y - 0.0052, 0.0095, 0.003, 'Link/Act'); g.add(em(emZe(cil(0.0032, 0.0005, S({ color: 0xaeb4b8, roughness: 0.5 }), 24)), -0.0165, y, PR + 0.0007)); t(-0.0165, y, 0.006, 0.0036, p, 'center', '#2a313c'); } }
+    // em cima: alimentação auxiliar; embaixo: conector de E/S de 5 vias, relé de 3 vias e a força; atrás, a chapa de fixação com o furo de fechadura
+    g.add(cx(0.02, 0.009, 0.012, mt.preto, 0, HA / 2 + 0.003, 0.09), cx(0.026, 0.009, 0.012, mt.preto, -0.006, -HA / 2 - 0.003, 0.112), cx(0.016, 0.009, 0.012, mt.preto, 0.012, -HA / 2 - 0.003, 0.094), cx(0.034, 0.02, 0.0016, zincado, 0, HA / 2 + 0.008, 0.002), em(emZe(cil(0.0045, 0.0004, mt.preto, 20)), 0, HA / 2 + 0.009, 0.0031), cx(0.034, 0.014, 0.0016, zincado, 0, -HA / 2 - 0.006, 0.002));
+    for (let i = 0; i < 5; i++) g.add(em(cil(0.0014, 0.001, mt.inox, 8), -0.0164 + i * 0.0052, -HA / 2 - 0.0078, 0.112));
+    const l = em(led(0.0011), 0.0185, 0.0415, PR + 0.0006); g.add(l);
+    juntar(g, [l]); return { g, pinta: (on) => acende(l, on ? 'laranja' : 'apagado') };
   }
 
   // ================================================================ WEG CFW500 mecânica A (75 × 189 × 150 mm), com a frente do simulador "Inversor CFW500":
@@ -240,7 +336,7 @@ export function criarInstrumentos3D(THREE, I, K) {
       const gd = x.createLinearGradient(-36, 0, 36, 0); gd.addColorStop(0, C.esc); gd.addColorStop(0.05, C.corpo); gd.addColorStop(0.95, C.corpo); gd.addColorStop(1, C.esc); x.fillStyle = gd; x.fillRect(-36, -82.5, 72, 165);
       x.fillStyle = C.cl; x.fillRect(-36, -82.5, 72, 1.2); for (let i = 0; i < 13; i++) { x.fillStyle = '#4b5568'; rr(-33 + i * 5.15, -79.5, 3.6, 6.5, 0.4); x.fillStyle = '#2c3443'; x.fillRect(-33 + i * 5.15, -79.5, 3.6, 1.7); }      // grade de ventilação
       x.strokeStyle = '#b8c3d6'; x.lineWidth = 0.9; x.beginPath(); x.moveTo(-36, 27.5); x.quadraticCurveTo(0, 22.8, 36, 27.5); x.stroke(); const g2 = x.createLinearGradient(0, 26, 0, 46); g2.addColorStop(0, C.cl); g2.addColorStop(1, C.corpo); x.fillStyle = g2; x.beginPath(); x.moveTo(-36, 28); x.quadraticCurveTo(0, 23.3, 36, 28); x.lineTo(36, 46); x.lineTo(-36, 46); x.closePath(); x.fill();   // tampa frontal
-      x.strokeStyle = C.tinta; x.lineWidth = 0.75; x.strokeRect(-30.5, 33.2, 14.5, 7); x.fillStyle = C.tinta; x.font = '800 5.6px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('WEG', -23.2, 36.9); x.textAlign = 'left'; x.font = '400 9px Arial'; x.fillText('C F W 5 0 0', -13, 37.3); x.font = '400 2.2px Arial'; x.fillText('V E C T O R   I N V E R T E R', 9.5, 43.4);
+      x.strokeStyle = C.tinta; x.lineWidth = 0.75; x.strokeRect(-30.5, 33.2, 14.5, 7); x.fillStyle = C.tinta; x.font = '800 5.6px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('WEG', -23.2, 36.9); x.textAlign = 'left'; x.font = '400 9px Arial'; x.fillText('C F W 5 0 0', -13, 37.3); x.font = '400 2px Arial'; x.textAlign = 'right'; x.fillText('V E C T O R   I N V E R T E R', 33.5, 43.4); x.textAlign = 'left';
       x.strokeStyle = '#6c7686'; x.lineWidth = 0.75; x.lineJoin = 'round'; x.beginPath(); x.moveTo(-24.5, 52.5); x.lineTo(-18.6, 63); x.lineTo(-30.4, 63); x.closePath(); x.stroke(); x.fillStyle = '#6c7686'; x.beginPath(); x.moveTo(-23.9, 55.6); x.lineTo(-26.2, 59.2); x.lineTo(-24.3, 59.2); x.lineTo(-25.2, 62); x.lineTo(-22.6, 58.2); x.lineTo(-24.5, 58.2); x.closePath(); x.fill();
       ['Remova a tampa frontal somente 10 min', 'após desenergizar o equipamento.', 'Leia o manual de instruções.'].forEach((l, i) => { x.font = '400 2.1px Arial'; x.fillText(l, -15, 53.4 + i * 2.8); }); x.font = '700 2.1px Arial'; x.fillText('ATENÇÃO · WARNING · ATENCIÓN', -15, 62.4);
       x.fillStyle = '#f3f5f2'; rr(-33, 70, 27, 9.5, 0.6); x.fillStyle = '#39424f'; x.font = '700 1.9px Arial'; ['CFW500A04P3T4NB20', 'LINE 380-480 V 3~ 50/60 Hz', 'OUT 0-LINE 4,3 A  1,5 kW'].forEach((l, i) => x.fillText(l, -32, 72.3 + i * 2.6)); x.restore(); }), 860);
@@ -269,16 +365,16 @@ export function criarInstrumentos3D(THREE, I, K) {
       x.fillStyle = TINTA; x.textBaseline = 'top'; x.textAlign = 'left'; x.font = `700 ${H * 0.105}px Arial`; let ym = H * 0.07; for (const gp of GRUPOS_HMI) if (d.menu === 'TODOS' || d.menu === gp) { if (d.menu !== 'TODOS') x.fillText(gp, W * 0.05, ym); ym += H * 0.11; }
       if (d.menu === 'TODOS') { x.font = `700 ${H * 0.07}px Arial`; GRUPOS_HMI.forEach((gp, i) => x.fillText(gp, W * 0.04, H * (0.04 + i * 0.072))); }
       const st = [['LOC', d.loc, 0, 0], ['CONF', d.conf, 1, 0], ['REM', d.rem, 0, 1], ['SUB', d.sub, 1, 1], [d.giro === 'AH' ? '↺' : '↻', d.run || d.giroAtivo, 0, 2], ['RUN', d.run, 1, 2]]; x.font = `700 ${H * 0.098}px Arial`;
-      for (const [t, lig, c, r] of st) if (d.boot || lig) x.fillText(t, W * (0.28 + c * 0.085), H * (0.07 + r * 0.108));
+      for (const [t, lig, c, r] of st) if (d.boot || lig) x.fillText(t, W * (0.28 + c * 0.085), H * (0.05 + r * 0.094));
       seg7(x, d.secundario, 5, { w: 20, h: 32, t: 4.2, passo: 28.5, x0: 5, y0: 3 }, 0.44 * W / 150, W * 0.52, H * 0.06, false);
       if (fr) x.globalAlpha = 0.45; seg7(x, d.boot ? '88888' : d.principal, 5, { w: 30, h: 54, t: 6.5, passo: 41, x0: 24, y0: 4 }, 0.7 * W / 230, W * 0.14, H * 0.33, true); x.globalAlpha = 1;
       x.fillStyle = TINTA; x.textAlign = 'right'; x.font = `700 ${H * 0.09}px Arial`; x.fillText(d.unidade || '', W * 0.965, H * 0.38);
       const nb = Math.round((d.barra || 0) * 10), bw = W * 0.86 / 10; for (let i = 0; i < nb; i++) x.fillRect(W * 0.07 + i * bw, H * 0.8, bw - W * 0.008, H * 0.05);
       x.font = `700 ${H * 0.07}px Arial`; x.textAlign = 'left'; x.fillText('0', W * 0.07, H * 0.885); x.textAlign = 'center'; x.fillText('50', W * 0.5, H * 0.885); x.textAlign = 'right'; x.fillText('100', W * 0.93, H * 0.885); return s2; }, 480);
     lcd.position.set(0, yH + 0.0225, ZF + 0.0031); g.add(lcd); g.add(em(cx(0.0604, 0.0374, 0.0006, F({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0 })), 0, yH + 0.0225, ZF + 0.0036));   // vidro do visor
-    // relevo das teclas (o desenho vem do canvas; aqui só o volume)
-    const kx = (mx) => (mx - 30) / 1000, ky = (my) => yH - 0.00125 - my / 1000 + 0.0, rel = (geo, mat, mx, my) => { const o = malha(geo, mat, false); o.rotation.x = Math.PI / 2; o.position.set(kx(mx), ky(my), ZF + 0.0033); o.material.transparent = true; o.material.opacity = 0; return o; };
-    void rel;
+    const kx = (mx) => (mx - 30) / 1000, ky = (my) => yH - 0.00125 - my / 1000;                                                         // mm do teclado → metros do modelo
+    for (const [k, mx, my, w, h2] of [['back', 10.5, 7.2, 16, 10], ['enter', 49.5, 7.2, 16, 10], ['up', 30, 6, 18, 9.4], ['down', 30, 16.4, 18, 9.4], ['giro', 7.5, 20, 10.5, 10.5], ['locrem', 18.9, 27.8, 10.5, 10.5], ['jog', 30.3, 30.4, 10.5, 9], ['stop', 41.25, 27.9, 11, 11], ['start', 52, 19.75, 11, 11]])
+      zona(g, w / 1000, h2 / 1000, 0.008, kx(mx), ky(my), ZF + 0.006, { acao: 'hmi', k, segura: true, nome: 'Tecla ' + { back: 'BACK/ESC', enter: 'ENTER/MENU', up: '▲', down: '▼', giro: 'sentido de giro', locrem: 'LOC/REM', jog: 'JOG', stop: 'O (para)', start: 'I (gira)' }[k] });
     // bornes de potência (embaixo, com a tampa), conector do módulo plug-in de rede (em cima) e o aterramento
     g.add(em(cx(0.062, 0.016, 0.03, S({ color: 0xb9c3d6, roughness: 0.55 })), 0, -0.0905, 0.1), em(cx(0.03, 0.014, 0.03, mt.antracite), 0.016, 0.0895, 0.1), em(cx(0.012, 0.004, 0.012, I.M.cobre), -0.026, -0.0905, 0.03));
     for (let i = 0; i < 6; i++) g.add(em(emZe(cil(0.0028, 0.002, mt.inox, 8)), -0.025 + i * 0.01, -0.0905, 0.1155));
@@ -286,6 +382,6 @@ export function criarInstrumentos3D(THREE, I, K) {
   }
 
   /** Conduíte flexível (ou tubo de ar) passando pelos pontos dados. */
-  const conduite = (pts, r = 0.0055, mat = mt.conduite, seg = 28) => { const o = malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.25), seg, r, 7), mat); return o; };
-  return { smarLD301, smarTT301, smarFY301, vegason61, tr66, promag10, vegaswing61, si5000, kp81, epack, cfw500, conduite, prensa, mt, acende, led };
+  const conduite = (pts, r = 0.0055, mat = mt.conduite, seg = 28) => { const o = malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.25), seg, r, 9), mat); for (const p of [pts[0], pts[pts.length - 1]]) { const t = malha(new THREE.SphereGeometry(r, 9, 6), mat, false); t.position.copy(p); o.add(t); } return o; };   // as pontas são fechadas
+  return { smarLD301, smarTT301, smarFY301, vegason61, tr66, promag10, vegaswing61, si5000, kp81, epack, cfw500, conduite, prensa, mt, acende, led, zona, rotulo };
 }

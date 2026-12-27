@@ -90,21 +90,48 @@ Como usar: na aba Instrum., clique em Comissionar do zero e confirme. Todos volt
 - TT-01 (TR66 com TMT182): Pt100, ligação igual à do inserto (3 fios), 0 a 100 °C, saída 4-20 mA. O código 281 libera a configuração.
 - TT-02 (Smar TT301): 0 a 100 °C, Pt100 a 3 fios.
 - FY-01 (Smar FY301): auto setup, caracterização Lin, ar para abrir, modo Auto.
-- FIT-01 (Proline Promag 10 DN25): Upper range value output 25 dm³/min e On value low flow cutoff 0,3 dm³/min. De fábrica vem com 75 dm³/min e a sala de controle lê um terço da vazão.
+- FIT-01 (Proline Promag W 10 DN25): Upper range value output 25 dm³/min e On value low flow cutoff 0,3 dm³/min. De fábrica vem com 75 dm³/min e a sala de controle lê um terço da vazão.
 - LSH-01 (VEGASWING 61 de nível alto): chave de modo em A. LSL-01 (nível baixo): chave de modo em B.
 - FSL-01 (ifm SI5000): ajuste de vazão alta com a vazão de trabalho e ponto de comutação no LED 2.
 - TSHH-01 (Danfoss KP 81): escala em 85 °C. Rearme manual.
-- TY-01 (Eurotherm EPack): entrada analógica 4-20 mA e disparo em burst.
+- TY-01 (Eurotherm EPack): entrada analógica 4-20 mA e disparo em burst. Pelas quatro teclas: Enter até AnaIn Type, setas até 4-20mA, Enter, e Finish = Yes.
 - SC-01 (CFW500): P0220 = 1, P0222 = 11, P0226 = 9, P0227 = 4 e P0228 = 5.
 
 ## Por que o aquecedor da planta PID não liga
 
-Para que serve a pergunta: o contator K2 só fecha com quatro coisas em série: a chave do aquecedor ligada, o relé da chave de nível baixo LSL-01 energizado, o contato do monitor de fluxo FSL-01 fechado e o termostato TSHH-01 armado.
+Para que serve a pergunta: o contator K2 só fecha com cinco coisas em série: o relé da chave de nível baixo LSL-01 energizado, o contato do monitor de fluxo FSL-01 fechado, o termostato TSHH-01 armado, a emergência BE-01 destravada e a chave do aquecedor ligada. Também precisa dos 24 Vcc de campo (disjuntores F1 e F2).
 
-Como resolver: na coluna da direita, veja as lâmpadas. LSL-01 acesa com água no tanque: o VEGASWING está no modo A; passe para B. FSL-01 acesa com água passando: faça o ajuste de vazão alta do SI5000 e baixe o ponto de comutação para o LED 2. TSHH-01 acesa: espere esfriar e aperte o rearme. K2 fechado e potência zero: o EPack está com a entrada em tensão; passe para 4-20 mA.
+Como resolver: na coluna da direita, veja as lâmpadas. LSL-01 acesa com água no tanque: o VEGASWING está no modo A; passe para B. FSL-01 acesa com água passando: faça o ajuste de vazão alta do SI5000 e baixe o ponto de comutação para o LED 2. TSHH-01 acesa: espere esfriar e aperte o rearme. K2 fechado e potência zero: o EPack está com a entrada em tensão; passe para 4-20 mA; ou o disjuntor Q2 ou os fusíveis F10 estão abertos. Se tudo parece normal, siga os 24 Vcc com o multímetro de X1:20 a X1:24: onde somem está o contato aberto ou o fio solto.
 
 ## Chave magnética dos transmissores Smar
 
 Para que serve: fazer o ajuste local sem abrir o transmissor. Há dois furos em cima: Z e S.
 
 Como usar: clique em Z para pôr a chave; as opções passam no visor. Tire a chave na opção desejada e use S para entrar ou mudar o valor. Com o jumper em "simples", Z por 2 s faz o zero e S por 2 s faz o span com a pressão aplicada no momento.
+
+## Painel elétrico da planta PID: para que serve cada disjuntor
+
+- Q0: disjuntor geral. Desligado, os bornes de entrada continuam com 380 V.
+- Q1: disjuntor-motor WEG MPW18 que alimenta o inversor CFW500. Tem bobina de subtensão URMP: na emergência ou na falta de energia ele abre sozinho e só volta à mão.
+- Q2: alimenta o contator K2, os fusíveis F10 e o EPack do aquecedor.
+- F1: comando. Alimenta a fonte de 24 Vcc G1 e a bobina URMP.
+- F2: 24 Vcc de campo. Desligado, os transmissores vão a 0 mA e a válvula fecha.
+- F3: 24 Vcc do switch SW1. Desligado, o CLP perde o inversor e as medições.
+- F10: fusíveis ultrarrápidos do EPack.
+- BE-01: botão de emergência na porta. Derruba o Q1 e o K2.
+
+Como usar: clique nos disjuntores dentro do painel no 3D, ou no cartão Painel elétrico da aba Inversor.
+
+## A bomba não volta depois da emergência na planta PID
+
+Como resolver: destrave o BE-01, abra o painel e arme o disjuntor-motor Q1 pela tecla I. Com a emergência apertada o Q1 não arma, porque a bobina de subtensão está sem tensão.
+
+## Multímetro da planta PID
+
+Para que serve: medir tensão alternada, tensão contínua e a corrente das malhas dentro do painel.
+
+Como usar: na barra Focar, em Painel elétrico, clique em Multímetro. Escolha a escala, escolha a ponta vermelha ou preta e clique num ponto dourado. Zero miliampère é malha aberta ou sem 24 V; quatro miliampères é o zero da medição.
+
+## Levar a câmera até um instrumento na planta PID
+
+Como usar: escolha o instrumento na aba Instrum. ou na barra Focar, embaixo das vistas. De perto, as teclas, os furos Z e S, as chaves e as tampas funcionam no próprio 3D.

@@ -30,7 +30,7 @@ export function ligarMesaVR({ estado, cmd, dica }) {
   const habil = { id: 'hab', clique: tecla('[data-hab="1"]'), txt: () => (tem() && R().habil === 1 ? 'Habilitação: MEIO' : 'Habilitação: solto'), val: 'botão de 3 posições', on: () => tem() && R().habil === 1, cor: 'amarelo', w: 2 };
 
   const pgDemo = { nome: 'Demonstração', col: 4,
-    visor: () => { const d = tem() && L().demonst; return [d ? `${(DEMOS.find((x) => x[0] === d.cen) || ['', ''])[1]} · ${d.trocando ? 'trocando o palete' : 'ciclos: ' + d.ciclos} · CLP virtual (AUT EXT)` : 'Escolha um processo: um CLP virtual roda sozinho, sem programar.', linhaAviso()]; },
+    visor: () => { const d = tem() && L().demonst; return [d && d.motivo ? d.motivo : d ? `${(DEMOS.find((x) => x[0] === d.cen) || ['', ''])[1]} · ${d.trocando ? 'trocando o palete' : 'ciclos: ' + d.ciclos} · CLP virtual (AUT EXT)` : 'Escolha um processo: um CLP virtual roda sozinho, sem programar.', linhaAviso()]; },
     itens: [
       ...DEMOS.map(([id, t, d]) => ({ id: 'd_' + id, txt: t, val: d, cor: 'verde', w: 2, on: () => demo() && L().demonst.cen === id, clique: () => manda({ tipo: 'demonstracao', on: true, cen: id }) })),
       { id: 'd_fim', txt: 'Encerrar demonstração', cor: 'vermelho', w: 2, hab: demo, clique: () => manda({ tipo: 'demonstracao', on: false }) },

@@ -20,6 +20,7 @@
         <div class="mc-cartao" data-q="inv"><i style="background:${COR.inv}"></i><div><b>Pelo inversor</b><span id="mcInv">ainda não medida</span></div><button class="botao" data-limpa="inv" title="Apagar esta curva">×</button></div>
       </div>
       <p class="mc-comp" id="mcComp"></p>
+      <div class="mc-rampas" id="mcRampas" hidden></div>
       <div class="mc-linha">
         <label>Tempo <select id="mcT"><option value="0">automático</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option></select></label>
         <label class="ck"><input type="checkbox" id="mcRpm" checked> Rotação</label>
@@ -48,7 +49,7 @@
     const gravar = () => { try { localStorage.setItem(chave, JSON.stringify(est)); } catch (e) { /* sem armazenamento */ } };
     const lim = (v, a, b) => Math.max(a, Math.min(b, v));
     const A = (v, c = 1) => br(v, c) + ' A', seg = (t) => (t < 1 ? Math.round(t * 1000) + ' ms' : br(t, t < 10 ? 2 : 1) + ' s');
-    let nVisto = -1, sujo = true;
+    let nVisto = -1, sujo = true, p100 = 0;
 
     function lugar() { const p = pai.getBoundingClientRect(); el.classList.toggle('mini', !!est.mini); $('#mcMin').textContent = est.mini ? '▢' : '–';
       if (est.x !== undefined && p.width) { el.classList.add('movida'); el.style.left = lim(est.x, 4, Math.max(4, p.width - el.offsetWidth - 4)) + 'px'; el.style.top = lim(est.y, 4, Math.max(4, p.height - el.offsetHeight - 4)) + 'px'; }
@@ -77,7 +78,13 @@
       const p = `pico <b>${A(c.pico)}</b> (${br(c.pico / c.In, 1)} × In)`;
       if (!c.fim) return `${p} · medindo… ${br(c.t, 1)} s`;
       if (c.parou === 'não partiu') return `${p} · o motor não partiu`;
-      return `${p} · ${c.tAcel ? 'acelerou em ' + seg(c.tAcel) : 'desligado antes do regime'}${c.tAcel ? ` · regime ${A(c.iReg)} a ${br(Math.abs(c.rpmFim), 0)} rpm` : ''}${c.via === 'inv' ? ` · rampa P0100 = ${br(c.rampa, 1)} s` : ''}${c.volante ? ' · com volante' : ''} · carga ${Math.round(c.carga * 100)} %`; }
+      return `${p} · ${c.tAcel ? (c.med ? `rampa de <b>${br(c.med.t, 2)} s</b> até ${br(c.med.ate, 0)} Hz` : 'acelerou em ' + seg(c.tAcel)) : 'desligado antes do regime'}${c.tAcel ? ` · regime ${A(c.iReg)} a ${br(Math.abs(c.rpmFim), 0)} rpm` : ''}${c.via === 'inv' ? ` · ${c.med ? 'P0' + c.med.n : 'P0100'} = ${br(c.med ? c.med.par : c.rampa, 1)} s` : ''}${c.volante ? ' · com volante' : ''} · carga ${Math.round(c.carga * 100)} %${c.via === 'inv' && c.fim && Math.abs(banc.inv.P[100] - c.rampa) > 0.04 ? ` · <b>curva antiga:</b> P0100 agora é ${br(banc.inv.P[100], 1)} s; pare o motor até o fim e parta de novo` : ''}`; }
+    /** as duas últimas rampas do inversor, medidas pela frequência de saída, contra o que foi parametrizado */
+    let rampasVistas = '';
+    function rampas() { const M = banc.inv.med, l = [];
+      for (const k of ['acel', 'desac']) { const v = M[k]; if (!v) continue; const aos = v.esperou > 0.1, fora = aos || v.lim > 0.02 && v.t - v.esp > Math.max(0.03, 0.03 * v.esp);
+        l.push(`<div class="${fora ? 'fora' : 'ok'}"><b>${k === 'acel' ? 'Aceleração' : 'Desaceleração'}</b><em>${br(v.t + v.esperou, 2)} s</em><span>${SIM.textoRampa(v).replace(/^\S+ /, '')}.${fora && !aos ? (v.porque === 'corrente' ? ' Aumente P0100, tire carga ou o volante.' : ' Aumente P0101: o motor com inércia devolve energia ao inversor.') : ''}</span></div>`); }
+      const h = l.join(''); if (h === rampasVistas) return; rampasVistas = h; const p = $('#mcRampas'); p.innerHTML = h; p.hidden = !h; lugar(); }
     function textos() { const r = banc.reg; $('#mcRede').innerHTML = resumo(r.rede); $('#mcInv').innerHTML = resumo(r.inv);
       for (const q of ['rede', 'inv']) el.querySelector(`[data-limpa="${q}"]`).hidden = !r[q];
       const a = r.rede, b = r.inv, pr = $('#mcComp');
@@ -113,6 +120,9 @@
         ctx.strokeStyle = cor; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); for (const p of pts) ctx.lineTo(X(p[0]), Y(p[1])); ctx.stroke();
         if (!c.fim) { const u = pts[pts.length - 1]; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(u[0]), Y(u[1]), 3.5, 0, 7); ctx.fill(); } }
       ctx.restore();
+      // rampa do inversor: linha onde a frequência chegou à referência
+      { const c = r.inv; if (c && c.med && c.tFreq && c.tFreq <= tMax) { const x = Math.round(X(c.tFreq)) + 0.5, t = `${br(c.fFim, 0)} Hz em ${br(c.tFreq, 2)} s`; ctx.setLineDash([2, 3]); ctx.strokeStyle = '#8ec5ff'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x, mC); ctx.lineTo(x, mC + gh); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font = '600 11px Barlow, "Segoe UI", sans-serif'; const w = ctx.measureText(t).width + 10, bx = x + 4 + w > mE + gw ? x - w - 4 : x + 4; ctx.fillStyle = 'rgba(14,18,22,.88)'; ctx.fillRect(bx, mC + 4, w, 16); ctx.fillStyle = '#8ec5ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, bx + 5, mC + 12); } }
       // marca do pico de cada curva
       curvas.forEach((c, k) => { if (!c.pts.length) return; const x = X(c.tPico), y = Y(c.pico), cor = COR[c.via], fora = c.tPico > tMax; if (!fora) { ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.strokeStyle = '#0e1216'; ctx.lineWidth = 1.5; ctx.stroke(); }
         const t = `${A(c.pico)} · ${br(c.pico / c.In, 1)} × In${fora ? ' (em ' + seg(c.tPico) + ') →' : ''}`; ctx.font = '600 12px Barlow, "Segoe UI", sans-serif'; const w = ctx.measureText(t).width + 12, bx = lim(x + 9, mE + 2, mE + gw - w - 2), by = lim(y - 10 + (k && Math.abs(y - Y(curvas[0].pico)) < 22 ? 24 : 0), mC + 1, mC + gh - 20);
@@ -122,7 +132,7 @@
     /** chamado a cada quadro da tela */
     function quadro() { if (!est.aberto) return; const r = banc.reg, In = SIM.PLACA.i * (banc.alim.kI || 1) || SIM.PLACA.i;
       $('#mcAgora').textContent = `agora ${A(banc.iLinha)} · ${br(banc.iLinha / In, 1)} × In · pico ${A(r.pico)}`;
-      if (est.mini) return; if (r.viva || r.n !== nVisto || sujo) { if (r.n !== nVisto || sujo || r.viva) textos(); nVisto = r.n; sujo = false; desenha(); } }
+      if (est.mini) return; if (p100 !== banc.inv.P[100]) { p100 = banc.inv.P[100]; sujo = true; } rampas(); if (r.viva || r.n !== nVisto || sujo) { if (r.n !== nVisto || sujo || r.viva) textos(); nVisto = r.n; sujo = false; desenha(); } }
     if (est.aberto) { el.hidden = false; setTimeout(lugar, 0); }
     return { get aberto() { return est.aberto; }, mostrar, alternar: () => mostrar(!est.aberto), quadro, resumo: (q) => { const d = document.createElement('i'); d.innerHTML = resumo(banc.reg[q]); return d.textContent; } };
   };

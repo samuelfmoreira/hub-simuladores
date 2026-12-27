@@ -7,7 +7,7 @@
 //   TT-01  Omnigrad S TR66 + iTEMP TMT182 (cabeçote)  temperatura na saída do aquecedor   configuração HART
 //   TT-02  Pt100 + Smar TT301                         temperatura do reservatório    ajuste local por chave magnética
 //   FY-01  Smar FY301 (posicionador da FV-01)         recebe 4 a 20 mA               ajuste local e auto setup
-//   FIT-01, LSH-01, LSL-01, FSL-01, TSHH-01 e TY-01: dev/campo.js (Promag 10, VEGASWING 61, ifm SI5000, Danfoss KP 81 e Eurotherm EPack)
+//   FIT-01, LSH-01, LSL-01, FSL-01, TSHH-01 e TY-01: dev/campo.js (Promag W 10, VEGASWING 61, ifm SI5000, Danfoss KP 81 e Eurotherm EPack)
 // O que sai daqui é a CORRENTE de cada malha. O sistema de controle (os controladores internos ou o CLP) converte os 4 a 20 mA
 // com a escala de PROJETO (catalogo.js, TX): instrumento mal configurado = medição errada na sala de controle, como na planta de verdade.
 const { LD301, TT301, FY301 } = require('./dev/smar');
@@ -15,7 +15,7 @@ const Vega = require('./dev/vegason61');
 const { TR66, POCOS, PESCOCOS } = require('./dev/tr66');
 const { FABRICA: TMT_FABRICA, TIPOS: TMT_TIPOS } = require('./dev/tmt182');
 const pt100 = require('./dev/pt100');
-const { criarCampo } = require('./dev/campo');   // Promag 10, VEGASWING 61, SI5000, KP 81 e EPack
+const { criarCampo } = require('./dev/campo');   // Promag W 10, VEGASWING 61, SI5000, KP 81 e EPack
 
 const MMH2O_POR_BAR = 10197.16, MMH2O_POR_CM = 10;                // coluna de água a 4 °C (o LD301 trabalha em mmH2O)
 const VEGA_PRONTO = Object.fromEntries(Vega.PARAMETROS.map((d) => [d.id, d.padrao]));
@@ -47,25 +47,27 @@ function criarInstrumentos(salvo = {}, { log = () => {} } = {}) {
   const tr = new TR66({ ...TR66_CFG, ...(salvo.tr66 || {}) }, 25, { ...TMT_PRONTO, ...(salvo.tmt || {}) });
   tr.tx.partidaFria = false; tr.tx.tLigado = 10;                    // a planta já está ligada há tempo: sem os 4 s de partida do TMT182
   const campo = criarCampo(salvo.campo || {});
+  let falhaPT = false, en = true;                                                     // há 24 Vcc de campo?
   const fabrica = {};                                               // quais instrumentos já passaram pelo estado "de fábrica" (para as missões de comissionamento)
 
   /** Um passo de todos os instrumentos. real: { p (bar), h (cm), tSaida (°C), t1 (°C), q (L/min), xCmd (%) } · dtReal: segundos de relógio (menus e chave magnética) */
-  function passo(dt, real, dtReal, falha, kRuido, ar) {
+  function passo(dt, real, dtReal, falha, kRuido, ar, v24 = true) {
+    en = v24; campo.LSH.sem = campo.LSL.sem = campo.FSL.sem = campo.FIT.sem = campo.TY.sem = !v24;                          // sem os 24 Vcc do painel, os instrumentos apagam
     smar.PT.ruido = ruidoBase.PT * kRuido * (0.4 + real.wBomba / 180); smar.LT2.ruido = ruidoBase.LT2 * kRuido; smar.TT2.ruido = ruidoBase.TT2 * kRuido;
     const fx = (o, cond, qual) => { if (cond) o.falha = qual; else if (o.falha === qual) o.falha = null; };
     fx(smar.PT, falha === 6, 'entupido'); fx(smar.LT2, falha === 10, 'deriva'); fx(smar.FY, !ar || falha === 2, 'ar');
     smar.PT.step(dt, real.p * MMH2O_POR_BAR, dtReal);
     smar.LT2.step(dt, real.h * MMH2O_POR_CM, dtReal);
     smar.TT2.step(dt, real.t1, dtReal);
-    smar.FY.step(dt, 4 + 0.16 * Math.max(0, Math.min(100, real.xCmd)), dtReal);
+    smar.FY.step(dt, v24 ? 4 + 0.16 * Math.max(0, Math.min(100, real.xCmd)) : 0, dtReal);
     vega.proc.nivel = Math.max(0, Math.min(Vega.GEO.nivelMax, real.h / 100)); vega.proc.vazao = real.q > 1 && kRuido > 0 ? 1 : 0; vega.proc.temp = 25; vega.proc.obstaculo = falha === 4 ? 1 : 0;
-    vega.passo(dt);
+    vega.passo(dt); falhaPT = falha === 13;
     tr.falhas.ruptura = falha === 5;
     campo.FIT.passo(dt, real.q, real.ruidoQ || 0); campo.LSH.passo(dt, real.h); campo.LSL.passo(dt, real.h); campo.FSL.passo(dt, real.qs); campo.TSHH.passo(dt, real.t3);
     tr.passo(dt, { tFluido: real.tSaida, vel: Math.max(0.02, real.q / 60000 / 5.07e-4), tAmb: 25 });       // velocidade na linha de 1" (área interna 5,07 cm²)
   }
   /** Corrente de cada malha (mA). */
-  const mA = () => ({ FIT: campo.FIT.mA, PT: smar.PT.mA, LT1: vega.m.mA, LT2: smar.LT2.mA, TT: tr.s.mA, TT2: smar.TT2.mA, ZT: smar.FY.fb });
+  const mA = () => (!en ? { FIT: 0, PT: 0, LT1: 0, LT2: 0, TT: 0, TT2: 0, ZT: 0 } : { FIT: campo.FIT.mA, PT: smar.PT.mA, LT1: vega.m.mA, LT2: smar.LT2.mA, TT: tr.s.mA, TT2: smar.TT2.mA, ZT: smar.FY.fb });
 
   // ---------------------------------------------------------------- o que falta para cada instrumento estar comissionado (lista usada nas dicas e nas missões)
   const perto = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -134,7 +136,7 @@ function criarInstrumentos(salvo = {}, { log = () => {} } = {}) {
     if (c.t === 'campo') {
       const x = campo[id]; if (!x) return { ok: false, msg: 'instrumento desconhecido' };
       if (c.acao === 'cfg') { const e = x.por(String(c.campo), c.valor); if (e) return { ok: false, msg: e }; log(`${x.tag}: ${c.campo} = ${c.valor}.`); return { ok: true }; }
-      if (c.acao === 'agir') { if (!x.agir) return { ok: false, msg: 'este instrumento não tem botões' }; const e = x.agir(String(c.v)); if (e) return { ok: false, msg: e }; if (c.v === 'reset') fabrica[id] = true; log(`${x.tag}: ${c.v}.`); return { ok: true }; }
+      if (c.acao === 'agir') { if (!x.agir) return { ok: false, msg: 'este instrumento não tem botões' }; const e = x.agir(String(c.v)); if (e) return { ok: false, msg: e }; if (c.v === 'reset') fabrica[id] = true; if (!/^(sp|t:)/.test(c.v)) log(`${x.tag}: ${c.v}.`); return { ok: true }; }
       if (c.acao === 'fabrica') { x.fabrica(); fabrica[id] = true; log(`${x.tag}: como veio na caixa.`); return { ok: true }; }
       if (c.acao === 'pronto') { x.pronto(); log(`${x.tag}: ajuste de projeto aplicado.`); return { ok: true }; }
       return { ok: false, msg: 'ação desconhecida' };
@@ -149,10 +151,10 @@ function criarInstrumentos(salvo = {}, { log = () => {} } = {}) {
 
   /** Retrato para a tela. */
   function retrato() {
-    const r = {}; for (const [k, o] of Object.entries(smar)) r[k] = o.resumo();
-    const v = vega.retrato(); delete v.clp;
+    const r = {}; for (const [k, o] of Object.entries(smar)) { r[k] = o.resumo(); if (!en || (falhaPT && k === 'PT')) { r[k].lcd = { apagado: true }; r[k].mA = 0; } }
+    const v = vega.retrato(); delete v.clp; if (!en) { v.med = { ...v.med, mA: 0 }; v.sem = true; }
     const g = tr.geometria(), s = tr.s || {}, r3 = (x) => (x == null ? null : Math.round(x * 1000) / 1000);
-    return { smar: r, vega: v,
+    return { smar: r, vega: v, en,
       tr66: { cfg: { ...tr.cfg }, codigo: tr.codigoPedido(), geo: { N: g.N, U: g.U, IL: g.IL, Q2: g.Q2 }, p: { ...tr.tx.p }, bloqueado: tr.tx.bloqueado, sim: tr.tx.sim.ativa ? tr.tx.sim.mA : null, serie: tr.tx.serie, lim: tr.tx.limites(),
         s: { tFluido: r3(s.tFluido), tPoco: r3(s.tPoco), tElemento: r3(s.tElemento), rSensor: r3(s.rSensor), rMedida: r3(s.rMedida), pv: r3(s.pv), un: s.pvUnidade, mA: r3(s.mA), tCabecote: r3(s.tCabecote), tol: r3(s.tolerancia), t50: s.t50, t90: s.t90, tau1: r3(s.tau1), falha: s.falhaSensor || null, avisos: s.avisos || [] },
         opcoes: { poco: Object.fromEntries(Object.entries(POCOS).map(([k, p]) => [k, `ponta Ø${p.Q2} mm · t50 ${p.t50} s · t90 ${p.t90} s`])), sensor: Object.fromEntries(Object.entries(pt100.SENSORES).map(([k, x]) => [k, x.desc])), pescoco: Object.fromEntries(Object.entries(PESCOCOS).map(([k, x]) => [k, x.desc])), tipos: Object.fromEntries(Object.entries(TMT_TIPOS).map(([k, x]) => [k, x.nome])) } },

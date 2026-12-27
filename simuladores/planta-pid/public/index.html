@@ -58,8 +58,10 @@
 
 <nav id="vistas" class="vidro" aria-label="Vistas da câmera">
   <button data-vista="geral" title="Tecla 1">Geral</button><button data-vista="bomba" title="Tecla 2">Bomba</button><button data-vista="linha" title="Tecla 3">Linha</button><button data-vista="valvula" title="Tecla 4">Válvula</button>
-  <button data-vista="tanque" title="Tecla 5">Tanque</button><button data-vista="aquecedor" title="Tecla 6">Aquecedor</button><button data-vista="painel" title="Tecla 7">Painel</button><button data-vista="cima" title="Tecla 8">De cima</button>
+  <button data-vista="tanque" title="Tecla 5">Tanque</button><button data-vista="aquecedor" title="Tecla 6">Aquecedor</button><button data-vista="painel" title="Tecla 7">Painel</button><button data-vista="cima" title="Tecla 8">De cima</button><button id="bFocar" class="liga" title="Mostra ou esconde os botões que levam a câmera até cada instrumento">Focar ▾</button>
 </nav>
+<nav id="focos" class="vidro" aria-label="Levar a câmera até um instrumento ou peça do painel"></nav>
+<section id="multi" class="vidro" hidden aria-label="Multímetro"></section>
 <div class="flutua"><button id="fEsq" class="vidro">Painel</button><button id="fDir" class="vidro">Instrumentos</button></div>
 <div class="esp-mascara" id="espMascara" hidden></div>
 <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button id="espSair">Sair do espelho</button></div>
@@ -76,7 +78,8 @@
     <li>Mexa em <b>Kc</b>, <b>Ti</b> e <b>Td</b> e compare o sobressinal, o tempo de acomodação e o IAE.</li>
     <li>Na aba <b>Sintonia</b>, faça o <b>ensaio em degrau</b> (malha em manual) ou o <b>ensaio do relé</b> (malha em automático) e aplique uma das regras.</li>
     <li>Troque a <b>estratégia</b>: vazão pelo inversor, pressão constante, nível direto, cascata. Nível e temperatura são lentos: use <b>Tempo × 10</b>.</li>
-    <li>Aba <b>Instrum.</b>: cada instrumento é um equipamento de verdade. <b>Comissionar do zero</b> deixa tudo como veio na caixa, para você configurar um por um.</li>
+    <li>Aba <b>Instrum.</b>: cada instrumento é um equipamento de verdade. <b>Comissionar do zero</b> deixa tudo como veio na caixa, para você configurar um por um. Escolheu o instrumento, a câmera vai até ele: as teclas, os furos Z e S, as chaves e as tampas funcionam no próprio 3D.</li>
+    <li>Barra <b>Focar</b>: botões que levam a câmera a cada instrumento e a cada peça do <b>painel elétrico</b>. Os disjuntores ligam e desligam, a emergência funciona e o <b>multímetro</b> mede.</li>
     <li>Com CLP: aba <b>CLP</b>. Os instrumentos vão por Modbus TCP e o inversor por EtherNet/IP.</li>
   </ol>
   <p class="nota">Teclas: <kbd>P</kbd> painéis · <kbd>S</kbd> sinótico · <kbd>T</kbd> tendência · <kbd>X</kbd> Raio-X · <kbd>E</kbd> etiquetas · <kbd>1</kbd> a <kbd>8</kbd> vistas. Clique numa peça do 3D para saber o que ela faz.</p>

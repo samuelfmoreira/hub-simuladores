@@ -80,7 +80,7 @@ aplicaCamadas();
 function faixaDemo() {
   const d = L && L.demonst, b = $('#btDemo'); b.textContent = d ? '■ Encerrar demonstração' : '▶ Demonstração'; b.classList.toggle('ligada', !!d); $('#demoFaixa').hidden = !d; if (!d) return;
   const nome = (DEMOS.find((x) => x[0] === d.cen) || [0, d.cen])[1].replace(/ \(.*\)$/, '');
-  $('#demoTxt').textContent = `${d.trocando ? 'trocando o palete' : `ciclos: ${d.ciclos}`} · ${nome} · CLP virtual (AUT EXT)`; $('#demoTxt').title = `Programa ${d.prog} (cópia do exemplo de fábrica). O CLP real e os programas do aluno não são usados.`;
+  $('#demoFaixa').classList.toggle('parada', !!d.motivo); $('#demoTxt').textContent = d.motivo ? d.motivo + ' O CLP virtual retoma sozinho.' : `${d.trocando ? 'trocando o palete' : `ciclos: ${d.ciclos}`} · ${nome} · CLP virtual (AUT EXT)`; $('#demoTxt').title = `Programa ${d.prog} (cópia do exemplo de fábrica). O CLP real e os programas do aluno não são usados.`;
 }
 
 // ---------------------------------------------------------------- estado ao vivo

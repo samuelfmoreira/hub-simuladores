@@ -10,8 +10,9 @@ Uma planta piloto didática para aprender **controle PID de verdade**: quatro ma
 |---|---|---|
 | TQ-01 | Reservatório de inox, 200 L | de onde a água sai e para onde volta |
 | B-01 + SC-01 | Bomba centrífuga, motor de 1,5 kW e **inversor WEG CFW500** | velocidade variável (0 a 60 Hz), por **EtherNet/IP** |
+| HV-02 / HV-03 / VR-01 | Válvulas de bloqueio da sucção e do recalque e válvula de retenção | isolam a bomba para manutenção; ficam sempre abertas (não entram na conta) |
 | PT-01 | Transmissor de pressão **Smar LD301** | pressão no recalque, 0 a 4 bar |
-| FIT-01 | Medidor de vazão eletromagnético **Endress+Hauser Proline Promag 10**, DN25 | vazão, 0 a 25 L/min |
+| FIT-01 | Medidor de vazão eletromagnético **Endress+Hauser Proline Promag W 10**, DN25 | vazão, 0 a 25 L/min |
 | FV-01 + FY-01 | Válvula de controle globo DN25 com posicionador **Smar FY301** | igual porcentagem, ar para abrir |
 | TQ-02 | Vaso de aço inox Ø 300 × 800 mm, com visor de nível de vidro | o nível que se controla |
 | LT-01 | Sensor ultrassônico **VEGASON 61** | nível por cima, 0 a 80 cm |
@@ -110,6 +111,44 @@ Valores medidos neste simulador, para conferir os seus: vazão K ≈ 0,7 a 1,4 %
 
 Clique numa peça para saber o que ela faz. As vistas ficam em cima do 3D.
 
+**Focar num equipamento.** A barra **Focar**, embaixo das vistas, tem um botão para cada instrumento e, em **Painel elétrico**, um para cada peça do painel. O botão leva a câmera até o equipamento, contorna-o por um instante e abre a configuração dele. Escolher um instrumento na aba **Instrum.** faz o mesmo (há uma caixa para desligar isso). Dois cliques no instrumento, no 3D, também. O **×** oculta a barra; **Focar** traz de volta.
+
+**Mexer no próprio aparelho.** De perto, o que é de apertar no equipamento real se aperta no 3D. Passe o mouse: uma etiqueta diz o que é.
+
+| Equipamento | O que funciona no 3D |
+|---|---|
+| LD301, TT301, FY301 | furos **Z** e **S**, embaixo da plaqueta do topo, que gira quando se foca o instrumento: clique põe a chave magnética, clique de novo tira |
+| VEGASON 61 | as quatro teclas do módulo de ajuste |
+| Promag W 10 | o visor passa entre a medição e os parâmetros |
+| TR66 | a tampa do cabeçote abre: aparece o TMT182 com os seis bornes e os fios do Pt100 |
+| VEGASWING 61 | a tampa abre; dentro, a chave de modo (A/B) e a de sensibilidade |
+| SI5000 | toque curto em ◀ ▶ muda o ponto de comutação; **segurar 5 s** faz o ajuste de vazão |
+| KP 81 | o botão preto da faixa, em cima à esquerda (segure para andar), e o **botão verde de rearme**, em cima à direita |
+| EPack | as quatro teclas e o menu QuickCode |
+| CFW500 | as nove teclas da HMI |
+| Painel elétrico | disjuntores, fusíveis F10 e a emergência BE-01 (seção 7) |
+
+**O processo se mexe com os números.** A superfície do TQ-02 forma ondas e bolhas em volta do jato conforme a vazão; o visor de vidro do TQ-01 acompanha o nível dele; a hélice do resfriador gira quando o ventilador liga; se a água do aquecedor chegar a 100 °C, sai vapor pela descarga da válvula de alívio.
+
+**O que olhar na instalação:**
+
+| Onde | O que tem |
+|---|---|
+| Base (skid) | quadro de perfil U, chapa xadrez, olhais de içamento, fixação ao piso e aterramento |
+| TQ-01 | inox escovado com cordões de solda, boca de visita, respiro, visor de nível com régua, bocais flangeados |
+| Bomba | base própria, válvula gaveta na sucção (HV-02), retenção (VR-01) e gaveta no recalque (HV-03), cabo do motor até o leito |
+| FV-01 | posicionador FY301 no jugo, com os manômetros de suprimento e de saída; do outro lado, o filtro regulador; tubos de cobre até o atuador |
+| TQ-03 | cabeçote flangeado das resistências, caixa de ligação, válvula de alívio com a descarga para baixo, dreno, selas |
+| E-01 | serpentina de cobre aletada, bocal, hélice e grade de proteção |
+
+![Reservatório, bomba e as válvulas de bloqueio e retenção](guia/41-bomba-valvulas.jpg)
+
+![Válvula de controle com o posicionador FY301 e o filtro regulador](guia/42-valvula-fy301.jpg)
+
+![Aquecedor de passagem e resfriador, por trás](guia/43-aquecedor-resfriador.jpg)
+
+![A água entrando no TQ-02](guia/44-agua.jpg)
+
 A planta fica dentro de um **galpão industrial**: estrutura metálica com ponte rolante de 5 t, pipe rack com as utilidades nas cores da NBR 6493 (água verde, ar comprimido azul, incêndio vermelho, gás amarelo), central de ar comprimido, CCM, tanques de processo com plataforma, pátio de materiais, posto do operador e a sinalização de segurança (chuveiro e lava-olhos, extintores, hidrante, saída de emergência). Girando a câmera para fora, a parede ou o telhado que ficaria na frente some sozinho.
 
 ![O galpão visto do corredor de pedestres](guia/21-galpao.jpg)
@@ -148,11 +187,52 @@ A aba mostra a **frente do CFW500 como ela é**, a mesma do simulador Inversor C
 
 ![Painel aberto](guia/35-painel-aberto.jpg)
 
-O inversor fica **dentro do painel**, na placa de montagem, em tamanho real (mecânica A, 75 × 189 × 150 mm). **Ver o inversor de perto** abre a porta e leva a câmera até ele. O botão **Abrir o painel** (ou um clique na porta, no 3D) abre a porta: aparecem a placa de montagem laranja, as canaletas, o disjuntor geral, o DPS, os minidisjuntores, a fonte de 24 Vcc, o switch de rede, o CFW500 com a HMI viva, o disjuntor-motor, o controlador de potência EPack, o contator K2, os relés de interface, as réguas de bornes, a barra de terra e a fiação por cor. Na porta, o verso dos indicadores e dos sinaleiros com o chicote. Clique de novo para fechar.
+O inversor fica **dentro do painel**, na placa de montagem, em tamanho real (mecânica A, 75 × 189 × 150 mm). **Ver o inversor de perto** abre a porta e leva a câmera até ele: ali as teclas funcionam no próprio 3D. O botão **Abrir o painel** (ou um clique na porta, no 3D) abre a porta: aparecem a placa de montagem laranja, as canaletas, o disjuntor geral, o DPS, os minidisjuntores, a fonte de 24 Vcc, o switch de rede, o CFW500 com a HMI viva, o disjuntor-motor WEG MPW18, o controlador de potência EPack, o contator WEG CWB32 (K2), os relés de interface, as réguas de bornes, a barra de terra e a fiação por cor. Na porta, o verso dos indicadores e dos sinaleiros com o chicote. Clique de novo para fechar.
 
 A aba **Inversor** tem a HMI do CFW500, as leituras (frequência, corrente, torque, barramento CC) e a gravação de parâmetros. **Preparar para a rede** grava o que o comando pela rede precisa: P0220 = 1, P0222 = 11, P0226 = 9, P0227 = 4, P0228 = 5 e rampas de 1,0 s.
 
 Com os controladores internos, o próprio simulador escreve a palavra de controle (P0684) e a referência (P0685) do inversor. Experimente trocar a rampa P0100 de 1,0 s para 10 s e veja a malha de pressão piorar: a rampa do inversor entra na dinâmica da malha.
+
+### O painel elétrico funciona
+
+Clique nos disjuntores dentro do painel, ou use o cartão **Painel elétrico** no fim da aba **Inversor**.
+
+| Peça | Se desligar |
+|---|---|
+| **Q0** geral | painel morto. Os bornes de **entrada** do Q0 continuam com 380 V |
+| **Q1** disjuntor-motor WEG MPW18 | o CFW500 perde a energia e sai da rede |
+| **Q2** aquecedor | o K2 fecha, mas não passa corrente |
+| **F1** comando | sem fonte de 24 Vcc; o Q1 também cai, porque a bobina de subtensão perde a tensão |
+| **F2** 24 Vcc de campo | transmissores em **0 mA** (não 4 mA), chaves desenergizadas, válvula fecha, K2 abre |
+| **F3** 24 Vcc da rede | o switch apaga: o CLP perde o inversor e as medições |
+| **F10** fusíveis do EPack | há tensão até o F10 e nada depois |
+| **BE-01** emergência (na porta) | o Q1 cai pela bobina de subtensão **URMP** e o K2 abre |
+
+![Disjuntor-motor com a bobina de subtensão](guia/37-disjuntor-motor.jpg)
+
+**Depois da emergência:** destravar o BE-01 não religa nada. Abra o painel e arme o **Q1** pela tecla **I**. É a missão 16.
+
+![Emergência apertada](guia/38-emergencia.jpg)
+
+### Multímetro
+
+![Multímetro na régua X1](guia/36-multimetro.jpg)
+
+1. Na barra **Focar**, em **Painel elétrico**, clique em **Multímetro**. Os pontos de medição aparecem em dourado.
+2. Escolha a escala: **V~**, **V⎓** ou **mA⎓**.
+3. Escolha a ponta (vermelha ou preta) e clique no ponto. Também dá para escolher na lista.
+
+O que medir:
+
+| Onde | Escala | O que esperar |
+|---|---|---|
+| Q0:2 e Q0:4 | V~ | 380 V entre fases |
+| X1:1 a X1:16 | mA⎓ | a corrente da malha, com o multímetro em série no borne seccionável |
+| X1:4 e G1 − | V⎓ | a queda no resistor de 250 Ω do cartão: 1 a 5 V para 4 a 20 mA |
+| X1:20 a X1:24 e G1 − | V⎓ | a cadeia de segurança do aquecedor: onde os 24 V somem está o contato aberto |
+| EPack 2/T1 e F10:4 | V~ | a tensão na carga, que cresce com a raiz da potência |
+
+A cadeia: X1:20 (início) → LSL-01 → X1:21 → FSL-01 → X1:22 → TSHH-01 → X1:23 → emergência → X1:24 → chave do aquecedor → bobina do K2.
 
 ## 8. Instrumentos: comissionamento
 
@@ -166,7 +246,7 @@ O controlador (e o CLP) só recebe os **4 a 20 mA** de cada malha e converte com
 4. Faça o ajuste pelo próprio equipamento (teclas, chave magnética, botões) ou pelo configurador.
 5. As missões 9 a 15 conferem cada grupo. **Deixar tudo pronto** aplica o ajuste de projeto em todos de uma vez.
 
-Clicar num instrumento no 3D e depois em **Configurar este instrumento** abre a mesma tela.
+Escolher um instrumento leva a câmera até ele. Clicar nele no 3D abre a janelinha com **Ver de perto** e **Configurar**.
 
 | Instrumento | Como vem de fábrica | O que acontece | Ajuste de projeto |
 |---|---|---|---|
@@ -176,7 +256,7 @@ Clicar num instrumento no 3D e depois em **Configurar este instrumento** abre a 
 | TT-01 · TR66 + TMT182 | 0 a 400 °C | lê um quarto da temperatura | Pt100, 3 fios, 0 a 100 °C |
 | TT-02 · TT301 | −200 a 850 °C, 2 fios | lê errado e soma a resistência do cabo | 0 a 100 °C, 3 fios |
 | FY-01 · FY301 | sem auto setup | a válvula não chega à posição pedida | auto setup, Lin, ar para abrir, Auto |
-| FIT-01 · Promag 10 | 20 mA = 75 dm³/min, corte de 1 dm³/min | lê um terço da vazão | 20 mA = 25 dm³/min, corte de 0,3 dm³/min |
+| FIT-01 · Promag W 10 | 20 mA = 75 dm³/min, corte de 1 dm³/min | lê um terço da vazão | 20 mA = 25 dm³/min, corte de 0,3 dm³/min |
 | LSH-01 · VEGASWING 61 | modo A | já é o certo para nível alto | modo A |
 | LSL-01 · VEGASWING 61 | modo A | o relé cai com água no garfo: o aquecedor não liga | modo B |
 | FSL-01 · SI5000 | faixa de 5 a 100 cm/s, comutação no LED 7 | não enxerga a vazão da planta: o aquecedor não liga | ajuste de vazão alta e comutação no LED 2 |
@@ -220,9 +300,9 @@ No **FY-01**, o botão **Auto setup** faz o posicionador percorrer o curso da v�
 
 O transmissor fica dentro do cabeçote e não tem visor. Configure o tipo de sensor, a ligação (igual à do inserto), a faixa e a saída. O código **281** libera a configuração; qualquer outro bloqueia. Trocar o **poço** muda o atraso da malha de temperatura.
 
-### Promag 10 (FIT-01)
+### Promag W 10 (FIT-01)
 
-![Promag 10](guia/27-inst-promag.jpg)
+![Promag W 10](guia/27-inst-promag.jpg)
 
 Os parâmetros têm o nome do aparelho, em inglês. Vazão em dm³/min, que é o mesmo que L/min.
 
@@ -240,10 +320,10 @@ Para DN25 o fim de escala vai de 9 a 300 dm³/min: fora disso o medidor recusa.
 
 ![SI5000](guia/28-inst-si5000.jpg)
 
-No aparelho só há 10 LEDs e dois botões.
+No aparelho só há 10 LEDs e dois botões. Os dois funcionam no 3D.
 
 1. Ligue a bomba e deixe a vazão de trabalho passar pelo aquecedor (HV-01 em 40 %).
-2. **Ajuste de vazão alta** (no real, ▶ por 5 s): os LEDs passam a mostrar de zero até a vazão de agora.
+2. **Ajuste de vazão alta** (segure ▶ por 5 s no 3D, ou use o botão da aba): os LEDs passam a mostrar de zero até a vazão de agora.
 3. Leve o **ponto de comutação** para o LED 2 com ◀.
 4. Feche a HV-01: o LED do ponto fica vermelho e o aquecedor desliga.
 
@@ -253,9 +333,15 @@ O ajuste de vazão baixa só é aceito depois do de vazão alta, e com a vazão 
 
 ![VEGASWING 61](guia/29-inst-vegaswing.jpg)
 
-- **VEGASWING 61:** duas chaves DIL. Modo **A** para nível alto (o relé cai com o garfo coberto) e **B** para nível baixo (o relé cai com o garfo descoberto). Lâmpada verde = relé energizado.
-- **KP 81:** ajuste da escala em **85 °C**. Depois de atuar, o botão de rearme só arma com o bulbo 9 °C abaixo do ajuste.
+- **VEGASWING 61:** duas chaves DIL. No 3D, clique na tampa para abrir e depois na chave. Modo **A** para nível alto (o relé cai com o garfo coberto) e **B** para nível baixo (o relé cai com o garfo descoberto). Lâmpada verde = relé energizado.
+- **KP 81:** ajuste da escala em **85 °C**, pelo botão preto em cima da caixa. Depois de atuar, o botão verde de rearme só arma com o bulbo 8 °C abaixo do ajuste.
 - **EPack:** entrada analógica em **4-20 mA** e disparo em **burst**. Em 0-20 mA sobram 20 % de potência com o controlador em zero. No modo lógico o aquecedor só liga e desliga.
+
+O EPack se configura pelas quatro teclas (na aba ou no 3D):
+
+1. **↵ Enter** abre o **QuickCode** e passa ao próximo item. De fábrica ele já abre ali.
+2. Em **AnaIn Type**, use **▲ ▼** até **4-20mA** e confirme com **↵**. **↶ Return** cancela.
+3. Em **Finish**, escolha **Yes** e **↵**.
 
 ![KP 81 no aquecedor](guia/30-inst-kp81.jpg)
 
@@ -288,8 +374,9 @@ A tabela mostra os parâmetros que a rede precisa e o valor de agora. O padrão 
 | 11 | Posicionador FY301 | auto setup, Lin, ar para abrir, Auto |
 | 12 | PT100 TR66 com TMT182 | Pt100, ligação certa, 0 a 100 °C, 4-20 mA |
 | 13 | CFW500 na rede | padrão de fábrica e os cinco parâmetros pela HMI; a bomba obedece |
-| 14 | Medidor de vazão Promag 10 | 25 dm³/min e corte de 0,3; leitura igual à vazão real |
+| 14 | Medidor de vazão Promag W 10 | 25 dm³/min e corte de 0,3; leitura igual à vazão real |
 | 15 | Segurança do aquecedor | VEGASWING, SI5000, KP 81 e EPack ajustados e o aquecedor ligado |
+| 16 | Emergência e religamento | BE-01 apertado com a planta rodando, destravado, Q1 religado e bomba e aquecedor de volta |
 
 Falhas para diagnóstico (o professor escolhe uma, ou sorteia uma **surpresa**):
 
@@ -306,6 +393,8 @@ Falhas para diagnóstico (o professor escolhe uma, ou sorteia uma **surpresa**):
 | 9 | Vazamento no TQ-02 | com a HV-01 fechada, o nível cai devagar |
 | 10 | Zero do LT-02 deslocado | LT-01 e LT-02 discordam sempre do mesmo tanto |
 | 11 | Filtro Y entupido | a vazão máxima caiu e a pressão subiu |
+| 12 | Fio solto na segurança do aquecedor | tudo normal, mas o K2 não fecha: siga os 24 Vcc com o multímetro |
+| 13 | Malha do PT-01 aberta | a pressão vai abaixo de zero e o PT-01 está em 0 mA |
 
 ## 10. Com o CLP (CODESYS)
 
@@ -399,7 +488,7 @@ Com **Usar o teclado e o mouse**, o mouse vira só o corpo, em passos de 30°. O
 
 ### Mesa de comandos
 
-A tecla **C** (ou o botão **Comandos** do menu do olhar, olhando para os pés) abre uma mesa na frente da pessoa. Ela tem cinco páginas:
+A tecla **C** (ou o botão **Comandos** do menu do olhar, olhando para os pés) abre uma mesa na frente da pessoa. Ela tem seis páginas:
 
 | Página | O que dá para fazer |
 |---|---|
@@ -408,6 +497,7 @@ A tecla **C** (ou o botão **Comandos** do menu do olhar, olhando para os pés) 
 | VEGASON 61 | o visor e as quatro teclas do módulo de ajuste, reset de fábrica e calibração de projeto |
 | Instrumentos | chave magnética em Z ou S do transmissor Smar escolhido, ajustes do SI5000, rearme do KP 81, comissionar do zero e deixar tudo pronto |
 | Inversor CFW500 | as teclas e o visor da HMI do inversor, e abrir ou fechar a porta do painel |
+| Painel elétrico | disjuntores, fusíveis F10, emergência e a porta |
 
 ![Mesa de comandos dentro do óculos](guia/19-vr-mesa.jpg)
 
@@ -437,16 +527,21 @@ O botão **Ver nesta tela o que o óculos vê** mostra para a turma, no projetor
 
 ## 12. O que é fiel e o que foi simplificado
 
-- **Instrumentos reais:** LD301, TT301, FY301, VEGASON 61 e TR66 com TMT182 usam o mesmo modelo dos simuladores deles no HUB (menus, parâmetros e limites). Promag 10, VEGASWING 61, SI5000, KP 81 e EPack foram modelados para esta planta com os elementos de ajuste e os valores de fábrica dos manuais; a lista do que veio de documento e do que é valor de exemplo está em `docs/fontes.md`.
+- **Instrumentos reais:** LD301, TT301, FY301, VEGASON 61 e TR66 com TMT182 usam o mesmo modelo dos simuladores deles no HUB (menus, parâmetros e limites). Promag W 10, VEGASWING 61, SI5000, KP 81 e EPack foram modelados para esta planta com os elementos de ajuste e os valores de fábrica dos manuais; a lista do que veio de documento e do que é valor de exemplo está em `docs/fontes.md`.
 - **De catálogo:** 4 a 20 mA e limites NAMUR dos transmissores Smar, ar para abrir do FY301, parâmetros, HMI e palavras de rede do CFW500, dados de placa do motor de 1,5 kW, flanges ASME classe 150.
 - **Calculado:** leis de afinidade da bomba, válvula de igual porcentagem (R = 50), balanço de massa do tanque, balanço de energia do aquecedor, tempo morto pelo volume do tubo.
 - **Valor de exemplo:** o tamanho dos tanques, a curva da bomba, o Kvs da válvula, a potência do aquecedor e os ruídos. É uma planta didática, não a cópia de um skid de catálogo. A lista completa está em `docs/fontes.md`.
 - **Cenário:** o galpão e tudo que está fora da base azul da planta (ponte rolante, pipe rack, compressor, CCM, tanques TQ-101 e TQ-102, pátio) são ambientação. Não entram na simulação e não têm modelo de fabricante.
 - **Não simulado:** comunicação HART pela rede (os parâmetros HART são ajustados na tela; para o CLP só vai o 4 a 20 mA), cavitação, golpe de aríete, perda de calor para o ambiente nos tubos.
-- **Simplificado nos instrumentos novos:** o Promag 10 não tem o menu do visor (só a lista de parâmetros), nem totalizador, pulso ou detecção de tubo vazio atuando; o SI5000 aceita o ajuste com um clique (no real, segurar o botão 5 s); o EPack só tem a entrada, o modo de disparo e o modo de controle, sem limite de corrente nem medições; o diferencial do KP 81 (9 °C) e o atraso do SI5000 (3 s) são valores de exemplo.
+- **Simplificado nos instrumentos novos:** o Promag W 10 não tem o menu do visor (o toque só troca de página; os parâmetros ficam na aba), nem totalizador, pulso ou detecção de tubo vazio atuando; o QuickCode do EPack tem só os itens que esta planta usa, com os nomes do guia da versão de duas fases, e o Enter reabre o QuickCode direto (no aparelho, passa pelo menu de acesso); o atraso do SI5000 (3 s) é valor de exemplo.
+- **Painel elétrico:** o circuito (o que cada disjuntor alimenta, a cadeia X1:20 a X1:24, a bobina URMP em série com a emergência) é um projeto de exemplo desta planta. Não há curto-circuito, desarme por sobrecarga nem choque elétrico simulados. Num painel de verdade, medir com tensão exige habilitação (NR-10) e equipamento de proteção.
 - **CLP virtual da demonstração:** é um programa dentro do simulador, não um CLP de mercado. Ele usa Modbus TCP e EtherNet/IP de verdade para falar com o simulador, mas não roda CODESYS nem aceita o seu programa.
-- **Interior do painel:** componentes genéricos de catálogo (sem modelo de fabricante), fora o CFW500 e o EPack. A fiação é ilustrativa: mostra por onde cada tipo de cabo anda, não é o diagrama elétrico fio a fio.
-- **3D dos instrumentos:** o VEGASON 61 tem as cotas do desenho dimensional (as mesmas do simulador do sensor) e o CFW500 é a mecânica A em tamanho real (75 × 189 × 150 mm), com a frente e o visor de 7 segmentos do simulador Inversor CFW500. Os outros foram proporcionados pelas fotos de catálogo, com cores aproximadas. Nenhum é modelo CAD do fabricante. Leitos de cabos, eletrodutos, coletor de ar e caixa de junção são ambientação.
+- **Interior do painel:** o CFW500, o EPack, o disjuntor-motor WEG MPW18 (45 × 97 × 77 mm, com a bobina URMP) e o contator WEG CWB32 (45 mm de largura) seguem os catálogos; o desenho da frente do MPW18 e do CWB32 é aproximado. Os demais componentes são genéricos. A fiação é ilustrativa: mostra por onde cada tipo de cabo anda, não é o diagrama elétrico fio a fio.
+- **3D dos instrumentos:** refeito na 1.5.0 olhando a foto oficial e o desenho dimensional de cada um.
+  - **Com as cotas do desenho do fabricante:** Smar (carcaça Ø 83 × 114 mm; LD301 com flanges de 72,5 mm e 69,6 mm entre as faces; FY301 com 260 mm de altura e manômetros a cada 45 mm), VEGASON 61, CFW500 mecânica A (75 × 189 × 150 mm).
+  - **Com as medidas principais do catálogo e a forma tirada das fotos:** Promag W 10 (258 mm do eixo ao topo, 200 mm de face a face), VEGASWING 61 (tampa Ø 79, 117 mm, garfo de 40), SI5000 (Ø 50 × 113 mm), KP 81 (84 × 61 × 44 mm), EPack (129 × 51 × 136 mm) e o cabeçote do TR66.
+  - **Aproximado:** raios, detalhes pequenos, textos das etiquetas de dados (ilustrativos) e o desenho interno. Nenhum é modelo CAD do fabricante. Leitos de cabos, eletrodutos, coletor de ar e caixa de junção são ambientação.
+- **3D do processo:** os flanges seguem a ASME B16.5 (algumas válvulas foram um pouco reduzidas para caber no skid). Tanques, base, estruturas, aquecedor, resfriador, válvula de alívio e filtro regulador têm a forma usual desses equipamentos, sem copiar um modelo de fabricante. As ondas, as bolhas e o vapor são ilustração: acompanham a vazão e a temperatura calculadas, mas não são cálculo de escoamento. HV-02, HV-03, VR-01 e a válvula de alívio são só desenho.
 
 ## 13. Guardar e restaurar
 
@@ -463,7 +558,9 @@ O simulador guarda em `data/` as sintonias, a estratégia, as missões feitas e 
 | O que acontece | O que fazer |
 |---|---|
 | A vazão não sai de zero | bomba desligada, válvula fechada ou sem ar de instrumentos (aba Processo) |
-| O aquecedor não liga | chave desligada, vazão abaixo de 1,5 L/min ou termostato desarmado (use Rearmar depois de esfriar) |
+| O aquecedor não liga | chave desligada, vazão abaixo de 1,5 L/min, termostato desarmado (use Rearmar depois de esfriar), Q2, F2 ou F10 desligados, ou emergência apertada. O cartão Painel elétrico (aba Inversor) diz onde a cadeia abriu |
+| O inversor está apagado | Q0 ou Q1 desligado. Depois da emergência ou de falta de energia, o Q1 só volta à mão |
+| Todos os transmissores em 0 mA | F1 ou F2 desligado no painel |
 | O controlador não aceita AUTO | o CLP está no comando (aba CLP) ou o atuador já está com outra malha: confira a estratégia |
 | O nível demora muito | é assim mesmo: use Tempo × 10 ou × 20 |
 | O inversor não obedece ao CLP | clique em Preparar para a rede e confira o IP do adapter no scanner |

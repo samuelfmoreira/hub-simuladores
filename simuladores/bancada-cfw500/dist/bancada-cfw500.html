@@ -267,11 +267,12 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
 .monCor[hidden] { display: none; } .monCor.movida { right: auto; bottom: auto; }
 .mc-topo { display: flex; align-items: center; gap: 10px; padding: 8px 10px 6px 12px; cursor: move; touch-action: none; user-select: none; } .mc-topo b { font-size: 14px; white-space: nowrap; }
 .mc-agora { flex: 1; font: 500 12.5px var(--mono); color: #8ff0bd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .monCor .botao { padding: 4px 10px; }
-.mc-corpo { display: flex; flex-direction: column; gap: 7px; padding: 0 11px 10px; } .monCor.mini .mc-corpo { display: none; }
+.monCor { max-height: calc(100% - 62px); } .mc-corpo { display: flex; flex-direction: column; gap: 7px; padding: 0 11px 10px; min-height: 0; overflow-y: auto; } .mc-corpo > * { flex: none; } .monCor.mini .mc-corpo { display: none; }
 .mc-graf { height: 230px; background: #0e1216; border: 1px solid #2a3440; border-radius: 8px; } .mc-graf canvas { width: 100%; height: 100%; display: block; }
 .mc-cartoes { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; } .mc-cartao { display: flex; gap: 8px; align-items: flex-start; background: #1f262e; border: 1px solid #2f3a46; border-radius: 8px; padding: 6px 8px; min-width: 0; }
 .mc-cartao > i { flex: none; width: 5px; align-self: stretch; border-radius: 3px; } .mc-cartao > div { flex: 1; min-width: 0; } .mc-cartao b { display: block; font-size: 13px; } .mc-cartao span { font-size: 12.5px; color: #c3cfda; } .mc-cartao span b { display: inline; color: #fff; }
 .mc-cartao .botao { padding: 0 7px; line-height: 20px; } .mc-comp { margin: 0; font-size: 13px; color: #dfe7ee; min-height: 19px; } .mc-comp b { color: #ffd479; }
+.mc-rampas { display: grid; gap: 4px; font-size: 12.5px; color: #c3cfda; } .mc-rampas > div { display: grid; grid-template-columns: 104px 62px 1fr; gap: 8px; align-items: baseline; background: #1f262e; border-left: 4px solid #3ecf7a; border-radius: 6px; padding: 5px 8px; } .mc-rampas > div.fora { border-left-color: #f0b429; } .mc-rampas em { font-style: normal; font-weight: 700; color: #fff; font-size: 15px; }
 .mc-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; } .mc-linha select { background: #1f262e; border: 1px solid #3a4756; border-radius: 6px; padding: 2px 4px; } .mc-esp { flex: 1; }
 .mc-como { font-size: 13px; background: #1f262e; border: 1px solid #2f3a46; border-radius: 8px; padding: 6px 10px; max-height: 190px; overflow: auto; } .mc-como ol { margin: 0; padding-left: 18px; } .mc-como li { margin: 3px 0; } .mc-como p { margin: 6px 0 0; color: #b6c3cf; }
 @media (max-width: 720px) { .mc-cartoes { grid-template-columns: 1fr; } .mc-graf { height: 180px; } }
@@ -1063,7 +1064,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       if (!apertada) { if (this.rep && this.rep.nome === nome) this.rep = null; return; }
       if (!inv.vivo || inv.boot > 0) return;
       if (nome === 'i') return inv.teclaI(); if (nome === 'o') return inv.teclaO();
-      if (nome === 'giro') return inv.teclaGiro(); if (nome === 'locrem') return inv.teclaLocRem();
+      if (nome === 'giro') { if (!inv.teclaGiro()) this._avisa(`A tecla de sentido não atua agora: em ${inv.loc ? 'LOCAL ela precisa de P0223' : 'REMOTO ela precisa de P0226'} = 2 ou 3 (Tecla HMI). O valor atual é ${inv.P[inv.loc ? 223 : 226]}.`); return; } if (nome === 'locrem') return inv.teclaLocRem();
       if (nome === 'up' || nome === 'down') { this.rep = { nome, t: 0.45, n: 0 }; return this._seta(nome === 'up' ? 1 : -1, 0); }
       if (nome === 'enter') {
         if (this.modo === 'mon') { this.modo = 'menu'; }
@@ -1114,8 +1115,8 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       if (this.modo === 'off' || !inv.vivo) return { on: false };
       if (inv.boot > 0) return { on: true, boot: true, luz: P[216] === 1 };
       const pisca = Math.floor(this.t * 2.5) % 2 === 0, d = { on: true, luz: P[216] === 1, modo: this.modo, menu: null, unMain: '', unSec: '', pisca: false };
-      d.loc = inv.loc; d.rem = !inv.loc; d.horario = inv.pwm || Math.abs(inv.fS) > 0.01 ? inv.fS >= 0 : (inv._sel(223, 226) === 1 ? false : inv._sel(223, 226) >= 2 && inv._sel(223, 226) <= 3 ? inv.giroHMI > 0 : true);
-      d.giroPisca = inv.pwm && inv.refAlvo !== 0 && Math.sign(inv.refAlvo) !== Math.sign(inv.fS || inv.refAlvo);
+      d.loc = inv.loc; d.rem = !inv.loc; d.horario = inv.sentido > 0;      // a seta mostra o sentido comandado: vira na hora em que se inverte
+      d.giroPisca = inv.pwm && Math.abs(inv.fS) > 0.05 && Math.sign(inv.fS) !== inv.sentido;      // e pisca enquanto o motor ainda gira para o outro lado
       d.run = inv.pwm; d.conf = P[47] !== 0; d.sub = inv.estado === 2;
       const b = MAPA[P[207]] ? Math.abs(P[P[207]]) : 0;
       d.barra = Math.max(0, Math.min(1, P[207] === 3 ? b * 10 / P[213] : P[207] === 5 ? b / P[134] : b / (P[213] || 100)));   // P0213 = 43: barra cheia em 4,3 A
@@ -1224,6 +1225,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       this.runHMI = false; this.jogHMI = false; this.run3 = false; this.runEP = false; this.armado = false; this.exigeBorda = false; this.jogando = false; this.ep = 0; this.pwm = false;
       this.ccT = 0; this.ccFase = ''; this.iFilt = 0; this.aiFilt = 0; this.ixt = 0; this.igbt = 0; this.tAuto = 0; this.tReset = 0; this.tDormir = 0;
       this.dormindo = false; this.t76 = 0; this.dUd = 0; this.udAnt = 0; this.hist = { 2: false, 3: false }; this.evitaLado = -1; this.refAlvo = 0; this.rampa = ''; this.limit = '';
+      this.sentido = 1; this.dirAR = 1; this.segA = null; this.seg0 = 0; this.med = { acel: null, desac: null, viva: null };
       this.hmi = SIM.HMI ? new SIM.HMI(this) : null;
     }
 
@@ -1331,12 +1333,26 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       if (this._sel(224, 227) === 0) this.runHMI = false;
       else if (this.P[345] === 1) { this.runHMI = false; this.run3 = false; this.runEP = false; this.paradaHMI = true; }
     }
-    teclaGiro() { const s = this._sel(223, 226); if (this.vivo && (s === 2 || s === 3)) this.giroHMI = -this.giroHMI; }
+    /** tecla de sentido de giro: só atua com P0223 = 2 ou 3 em LOCAL e/ou P0226 = 2 ou 3 em REMOTO (manual, 4.2.1). Devolve se atuou. */
+    teclaGiro() { const s = this._sel(223, 226); if (!this.vivo || (s !== 2 && s !== 3)) return false; this.giroHMI = -this.giroHMI; return true; }
     teclaLocRem() {
       const m = this.P[220]; if (!this.vivo || (m !== 2 && m !== 3)) return;
       this.locHMI = !this.locHMI; this.runHMI = false;                 // DEDUÇÃO: ao trocar LOC/REM o comando das teclas volta para "parado"
     }
     teclaJog(apertada) { this.jogHMI = !!apertada; }
+
+    /** Cronômetro das rampas: quanto tempo a frequência de saída levou de um valor a outro e quanto deveria levar pelo parâmetro.
+     *  Só observa. med.acel / med.desac = { de, ate (Hz), t, esp (s), n (parâmetro da rampa), par, max (P0134), lim (s em que a limitação segurou), porque,
+     *  esperou (s parada à espera da referência: a referência foi subindo aos poucos, com o motor girando) } */
+    _medeRampa(dt, nA, nD) {
+      const M = this.med, P = this.P, k = this.pwm ? this.rampa : ''; let v = M.viva;
+      if (v && (k ? k !== v.k : !this.pwm || (v.gap += dt) > 0.3)) { this._fechaRampa(); v = null; }
+      if (!k) return;
+      const n = k === 'acel' ? nA : nD, f = Math.abs(this.fS);
+      if (!v) v = M.viva = { k, de: Math.abs(this.fAntes || 0), ate: f, t: 0, esp: 0, n, par: P[n], max: P[134], lim: 0, porque: '', gap: 0, esperou: 0 };
+      v.t += dt; v.ate = f; v.esperou += v.gap; v.gap = 0; if (this.limit) { v.lim += dt; v.porque = this.limit; }
+    }
+    _fechaRampa() { const M = this.med, v = M.viva; M.viva = null; if (!v || Math.abs(v.ate - v.de) < 1) return; v.ate = Math.round(v.ate * 10) / 10; v.de = Math.round(v.de * 10) / 10; v.esp = Math.abs(v.ate - v.de) * v.par / v.max; M[v.k] = v; }
 
     // ---------------------------------------------------------------- um passo de simulação
     passo(dt) {
@@ -1385,7 +1401,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
         if (this._tem(6) && this._tem(7)) {                    // 3 fios: Start pulsa (NA), Stop mantém fechado (NF)
           if (!this._diFn(7)) this.run3 = false; else if (this._bordaFn(6)) this.run3 = true; run = this.run3;
         } else if (this._tem(4, 35, 52) && this._tem(5, 36, 53)) {
-          const av = !!this._diFn(4, 35, 52), re = !!this._diFn(5, 36, 53); run = av !== re; dir = av ? 1 : -1;
+          const av = !!this._diFn(4, 35, 52), re = !!this._diFn(5, 36, 53); run = av !== re; if (run) this.dirAR = av ? 1 : -1; dir = this.dirAR;
           if (run && this._tem(35, 36) && this._diFn(av ? 35 : 36)) segunda = true;
           if (!run) { this.armado = true; this.exigeBorda = false; } else if ((this._tem(52, 53) || this.exigeBorda) && !this.armado) run = false;
         } else if (this._tem(1, 51)) {
@@ -1408,7 +1424,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       const jog = this.jogando;
 
       // ---- referência de velocidade (Hz, com sinal)
-      const rA = P[134] / (segunda ? P[102] : P[100]), rD = P[134] / (rapida ? P[106] : segunda ? P[103] : P[101]);
+      const nA = segunda ? 102 : 100, nD = rapida || (P[229] === 2 && !run && !jog) ? 106 : segunda ? 103 : 101, rA = P[134] / P[nA], rD = P[134] / P[nD];   // P0100 e P0101 valem entre 0 e a velocidade máxima (P0134); a parada rápida usa a 3ª rampa (P0106)
       const sobe = this._diFn(11, 33, 37), desce = this._tem(38) ? !this._diFn(38) : this._diFn(12, 34);
       if (run || this.runEP) { if (sobe && !desce) this.ep += rA * dt; else if (desce && !sobe) this.ep -= rD * dt; }
       else if (desce && this._tem(12, 34)) this.ep = P[133];
@@ -1433,6 +1449,7 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       if (P[217] > 0 && run && Math.abs(ref) < P[217]) { this.tDormir += dt; if (this.tDormir >= P[218]) this.dormindo = true; } else { this.tDormir = 0; this.dormindo = false; }
       if (run && !this.dormindo) alvo = refFinal; else if (jog) alvo = lim(Math.abs(P[122]), 0, P[134]) * sg(P[122] || 1) * dir;
       this.refAlvo = run || jog ? alvo : refFinal;
+      this.sentido = jog && alvo ? sg(alvo) : ref < 0 ? -dir : dir;                                                      // sentido comandado: é o que a seta do display mostra
       P[1] = Math.round(Math.abs(this.refAlvo) * P[208] / P[403]);
 
       // ---- habilitação do PWM, Flying Start e frenagem CC
@@ -1465,9 +1482,10 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       if (this.pwm && !cc) {
         const tipo = P[150], iNow = e.i;
         // o regulador olha a tensão e a velocidade com que ela sobe (antecipa a energia que ainda volta do motor)
-        this.dUd += ((this.ud - this.udAnt) / dt - this.dUd) * Math.min(1, dt / 0.006); this.udAnt = this.ud;
+        this.fAntes = this.fS; this.dUd += ((this.ud - this.udAnt) / dt - this.dUd) * Math.min(1, dt / 0.006); this.udAnt = this.ud;
         const udPrev = this.ud + Math.max(0, this.dUd) * 0.09;
-        const kUd = lim((P[151] - udPrev) / this.niveis.faixaUd, 0, 1), kI = lim((P[135] - iNow) / (0.1 * P[135] + 0.01), 0, 1);
+        // manual, 9.3: a rampa só é segurada quando a corrente passa de P0135 (ou a tensão, de P0151). Abaixo disso o tempo é o parametrizado, sem folga.
+        const kUd = lim((P[151] - udPrev) / this.niveis.faixaUd, 0, 1), kI = lim((P[135] - iNow) / (0.01 * P[135] + 0.01), 0, 1);
         const d = alvo - this.fr, acel = this.fr === 0 || sg(d) === sg(this.fr);
         if (Math.abs(d) > 1e-6) {
           if (acel && kI < 1) this.limit = 'corrente'; if (!acel && kUd < 1) this.limit = 'link DC';
@@ -1480,8 +1498,13 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
           this.fr -= sg(this.fr) * Math.min(Math.abs(this.fr), rD * dt * lim((iNow / P[135] - 1) * 6, 0, 1)); this.limit = 'corrente';
         }
         if (udPrev > P[151] && (tipo === 1 || tipo === 3) && this.fr !== 0) { this.fr = lim(this.fr + sg(this.fr) * rA * dt, -P[134], P[134]); this.limit = 'link DC'; }
-        if (P[104] === 1) { const tau = 0.15 * Math.min(P[100], P[101]); this.fS += (this.fr - this.fS) * Math.min(1, dt / tau); } else this.fS = this.fr;
+        if (P[104] === 1) {                                        // rampa S: mesmo tempo da linear, com começo e fim suaves (25 % de cada lado). DEDUÇÃO: o manual mostra a forma, não a fórmula
+          const at = sg(this.fr) * sg(alvo) < 0 ? 0 : alvo; if (at !== this.segA) { this.segA = at; this.seg0 = this.fr = this.fS; }
+          const D = at - this.seg0, p = Math.abs(D) > 1e-6 ? lim((this.fr - this.seg0) / D, 0, 1) : 1, a = 0.25, k = 2 * a * (1 - a);
+          this.fS = this.seg0 + D * (p < a ? p * p / k : p > 1 - a ? 1 - (1 - p) * (1 - p) / k : (p - a / 2) / (1 - a));
+        } else { this.fS = this.fr; this.segA = null; }
       }
+      this._medeRampa(dt, nA, nD);
       // ---- tensão de saída: curva V/f ajustável (P0136, P0142...P0147) ou VVW
       let fOut = this.pwm ? this.fS : 0, v = 0;
       if (this.pwm && !cc && Math.abs(fOut) > 0.02) {
@@ -1571,6 +1594,15 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
     }
     _desenergizar() { this.vivo = false; this.pwm = false; this.fr = this.fS = this.fOut = 0; if (this.hmi) this.hmi.desligar(); this.aoGravar(); this.aoEvento('Inversor desenergizado.'); }
   }
+
+  /** Uma rampa medida (inv.med.acel ou inv.med.desac) em uma frase: quanto levou, quanto deveria levar e por quê. */
+  SIM.textoRampa = function (v) {
+    if (!v) return ''; const n = (x, c) => x.toFixed(c).replace('.', ','), hz = (x) => (Math.abs(x - Math.round(x)) < 0.05 ? String(Math.round(x)) : n(x, 1)), P = 'P0' + v.n, dif = v.t - v.esp;
+    if (v.esperou > 0.1) return `${v.k === 'acel' ? 'Aceleração' : 'Desaceleração'} de ${hz(v.de)} a ${hz(v.ate)} Hz em ${n(v.t + v.esperou, 2)} s: quem ditou o tempo foi a referência, mudada aos poucos com o motor girando, e não ${P} = ${n(v.par, 1)} s. Para medir a rampa, deixe a referência pronta antes de partir`;
+    const base = `${v.k === 'acel' ? 'Aceleração' : 'Desaceleração'} de ${hz(v.de)} a ${hz(v.ate)} Hz em ${n(v.t, 2)} s. ${P} = ${n(v.par, 1)} s vale de ${v.k === 'acel' ? `0 a ${hz(v.max)} Hz` : `${hz(v.max)} a 0 Hz`} (P0134)`;
+    if (v.lim > 0.02 && dif > Math.max(0.03, 0.03 * v.esp)) return `${base}, então deveriam ser ${n(v.esp, 2)} s: ${v.porque === 'corrente' ? 'a limitação de corrente (P0135) segurou a rampa' : 'a regulação do link DC (P0151) segurou a rampa'}`;
+    return `${base}: para este trecho são ${n(v.esp, 2)} s`;
+  };
 
   SIM.Motor = Motor; SIM.CFW500 = CFW500; SIM.PLACA = PLACA; SIM.RS_MOTOR = RS; SIM.MOTOR_K = { TN, TMAX, FK, IM0, CR, RS, EN, BP, CP };
   if (typeof module !== 'undefined') module.exports = SIM;
@@ -2042,11 +2074,12 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
       const fPar = al.via !== 'inv' || Math.abs(Math.abs(this.inv.sai.f) - c.fAlvo) < 0.02; c.fAlvo = Math.abs(this.inv.sai.f);
       if (Math.abs(rpm - c.rpmRef) > 3 || !fPar) { c.rpmRef = rpm; c.tEst = c.t; }
       if (!c.tAcel && ligado && rpm > 30 && c.t - c.tEst >= 0.6) { c.rpmFim = Math.round(m.rpm); c.iReg = I; c.fFim = c.bF;
+        if (c.via === 'inv') { const M = this.inv.med.acel; c.med = M && M.de < 1 && M.esperou <= 0.1 ? M : null; const pf = c.pts.find((q) => q[3] >= c.fFim - 0.05); c.tFreq = pf ? pf[0] : 0; }      // cronômetro da rampa (núcleo do inversor) e o instante em que a frequência chegou
         const alvo = 0.95 * Math.abs(c.rpmFim), p = c.pts.find((q) => Math.abs(q[2]) >= alvo); c.tAcel = p ? p[0] : c.t - 0.6; c.tFimReg = c.t; }
       const motivo = !ligado ? (rpm < 30 && !c.tAcel ? 'não partiu' : 'desligado') : c.tAcel && c.t - c.tFimReg >= 0.8 ? 'regime' : c.t >= 60 ? 'tempo' : rpm < 30 && c.t > 8 ? 'não partiu' : '';
       if (motivo) { if (c.bT > 0) c.pts.push([+(c.t).toFixed(3), +c.bI.toFixed(3), Math.round(c.bR), +c.bF.toFixed(1)]); c.fim = true; c.parou = motivo; if (!c.tAcel) { c.rpmFim = Math.round(m.rpm); c.iReg = I; } r.viva = null; r.n++;
         if (c.pts.length < 4 && motivo !== 'regime') { if (r[c.via] === c) r[c.via] = null; }      // só um toque (jog curto, falta de fase desarmando na hora): não vale como partida
-        else this.evento(`Monitor de corrente: ${c.via === 'rede' ? 'partida direta' : 'partida pelo inversor'}, pico de ${c.pico.toFixed(1).replace('.', ',')} A (${(c.pico / c.In).toFixed(1).replace('.', ',')} × In)${c.tAcel ? ', acelerou em ' + (c.tAcel < 1 ? Math.round(c.tAcel * 1000) + ' ms' : c.tAcel.toFixed(1).replace('.', ',') + ' s') : ''}.`); }
+        else this.evento(`Monitor de corrente: ${c.via === 'rede' ? 'partida direta' : 'partida pelo inversor'}, pico de ${c.pico.toFixed(1).replace('.', ',')} A (${(c.pico / c.In).toFixed(1).replace('.', ',')} × In)${c.med ? '. ' + SIM.textoRampa(c.med) : c.tAcel ? ', acelerou em ' + (c.tAcel < 1 ? Math.round(c.tAcel * 1000) + ' ms' : c.tAcel.toFixed(1).replace('.', ',') + ' s') + '.' : '.'}`); }
     }
   }
 
@@ -2185,8 +2218,8 @@ kbd { background: var(--painel2); border: 1px solid var(--borda); border-radius:
     else if (d.menu !== null && d.menu !== undefined && !(d.menuPisca && Math.floor(Date.now() / 350) % 2 === 0)) rot(SIM.params.MENUS[d.menu], 14, 16, 11, true);
     rot('LOC', 92, 16, 10.5, tudo || d.loc); rot('REM', 92, 29, 10.5, tudo || d.rem); rot('CONF', 124, 16, 10.5, tudo || d.conf); rot('SUB', 124, 29, 10.5, tudo || d.sub); rot('RUN', 124, 43, 10.5, tudo || d.run);
     if (tudo || !(d.giroPisca && pisc3)) {                                   // seta do sentido de giro: horária ou espelhada
-      const h = tudo || d.horario; ctx.save(); ctx.translate(101, 43); if (!h) ctx.scale(-1, 1);
-      ctx.strokeStyle = ctx.fillStyle = tinta; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 5.2, -0.6, 4.1); ctx.stroke(); ctx.beginPath(); ctx.moveTo(1.6, -7.6); ctx.lineTo(7.6, -4.2); ctx.lineTo(2.6, -0.6); ctx.closePath(); ctx.fill(); ctx.restore();
+      const h = tudo || d.horario; ctx.save(); ctx.translate(102, 52); ctx.scale(h ? 1.42 : -1.42, 1.42);      // três quartos de volta; a ponta desce à direita (horário) ou à esquerda (anti-horário)
+      ctx.strokeStyle = ctx.fillStyle = tinta; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, 7.4, Math.PI * 0.62, Math.PI * 1.93); ctx.stroke(); ctx.beginPath(); ctx.moveTo(2.4, -1.8); ctx.lineTo(12.2, -1.8); ctx.lineTo(7.3, 5.6); ctx.closePath(); ctx.fill(); ctx.restore();
     }
     // display secundário (5 dígitos) e principal (5 dígitos)
     inclinado(() => sete(ctx, tudo ? '88888' : (d.sec === undefined ? '' : d.sec), 181, 15, 18.5, 29, 5, tinta, fant));
@@ -3792,6 +3825,7 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
         <div class="mc-cartao" data-q="inv"><i style="background:${COR.inv}"></i><div><b>Pelo inversor</b><span id="mcInv">ainda não medida</span></div><button class="botao" data-limpa="inv" title="Apagar esta curva">×</button></div>
       </div>
       <p class="mc-comp" id="mcComp"></p>
+      <div class="mc-rampas" id="mcRampas" hidden></div>
       <div class="mc-linha">
         <label>Tempo <select id="mcT"><option value="0">automático</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option></select></label>
         <label class="ck"><input type="checkbox" id="mcRpm" checked> Rotação</label>
@@ -3820,7 +3854,7 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
     const gravar = () => { try { localStorage.setItem(chave, JSON.stringify(est)); } catch (e) { /* sem armazenamento */ } };
     const lim = (v, a, b) => Math.max(a, Math.min(b, v));
     const A = (v, c = 1) => br(v, c) + ' A', seg = (t) => (t < 1 ? Math.round(t * 1000) + ' ms' : br(t, t < 10 ? 2 : 1) + ' s');
-    let nVisto = -1, sujo = true;
+    let nVisto = -1, sujo = true, p100 = 0;
 
     function lugar() { const p = pai.getBoundingClientRect(); el.classList.toggle('mini', !!est.mini); $('#mcMin').textContent = est.mini ? '▢' : '–';
       if (est.x !== undefined && p.width) { el.classList.add('movida'); el.style.left = lim(est.x, 4, Math.max(4, p.width - el.offsetWidth - 4)) + 'px'; el.style.top = lim(est.y, 4, Math.max(4, p.height - el.offsetHeight - 4)) + 'px'; }
@@ -3849,7 +3883,13 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
       const p = `pico <b>${A(c.pico)}</b> (${br(c.pico / c.In, 1)} × In)`;
       if (!c.fim) return `${p} · medindo… ${br(c.t, 1)} s`;
       if (c.parou === 'não partiu') return `${p} · o motor não partiu`;
-      return `${p} · ${c.tAcel ? 'acelerou em ' + seg(c.tAcel) : 'desligado antes do regime'}${c.tAcel ? ` · regime ${A(c.iReg)} a ${br(Math.abs(c.rpmFim), 0)} rpm` : ''}${c.via === 'inv' ? ` · rampa P0100 = ${br(c.rampa, 1)} s` : ''}${c.volante ? ' · com volante' : ''} · carga ${Math.round(c.carga * 100)} %`; }
+      return `${p} · ${c.tAcel ? (c.med ? `rampa de <b>${br(c.med.t, 2)} s</b> até ${br(c.med.ate, 0)} Hz` : 'acelerou em ' + seg(c.tAcel)) : 'desligado antes do regime'}${c.tAcel ? ` · regime ${A(c.iReg)} a ${br(Math.abs(c.rpmFim), 0)} rpm` : ''}${c.via === 'inv' ? ` · ${c.med ? 'P0' + c.med.n : 'P0100'} = ${br(c.med ? c.med.par : c.rampa, 1)} s` : ''}${c.volante ? ' · com volante' : ''} · carga ${Math.round(c.carga * 100)} %${c.via === 'inv' && c.fim && Math.abs(banc.inv.P[100] - c.rampa) > 0.04 ? ` · <b>curva antiga:</b> P0100 agora é ${br(banc.inv.P[100], 1)} s; pare o motor até o fim e parta de novo` : ''}`; }
+    /** as duas últimas rampas do inversor, medidas pela frequência de saída, contra o que foi parametrizado */
+    let rampasVistas = '';
+    function rampas() { const M = banc.inv.med, l = [];
+      for (const k of ['acel', 'desac']) { const v = M[k]; if (!v) continue; const aos = v.esperou > 0.1, fora = aos || v.lim > 0.02 && v.t - v.esp > Math.max(0.03, 0.03 * v.esp);
+        l.push(`<div class="${fora ? 'fora' : 'ok'}"><b>${k === 'acel' ? 'Aceleração' : 'Desaceleração'}</b><em>${br(v.t + v.esperou, 2)} s</em><span>${SIM.textoRampa(v).replace(/^\S+ /, '')}.${fora && !aos ? (v.porque === 'corrente' ? ' Aumente P0100, tire carga ou o volante.' : ' Aumente P0101: o motor com inércia devolve energia ao inversor.') : ''}</span></div>`); }
+      const h = l.join(''); if (h === rampasVistas) return; rampasVistas = h; const p = $('#mcRampas'); p.innerHTML = h; p.hidden = !h; lugar(); }
     function textos() { const r = banc.reg; $('#mcRede').innerHTML = resumo(r.rede); $('#mcInv').innerHTML = resumo(r.inv);
       for (const q of ['rede', 'inv']) el.querySelector(`[data-limpa="${q}"]`).hidden = !r[q];
       const a = r.rede, b = r.inv, pr = $('#mcComp');
@@ -3885,6 +3925,9 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
         ctx.strokeStyle = cor; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); for (const p of pts) ctx.lineTo(X(p[0]), Y(p[1])); ctx.stroke();
         if (!c.fim) { const u = pts[pts.length - 1]; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(u[0]), Y(u[1]), 3.5, 0, 7); ctx.fill(); } }
       ctx.restore();
+      // rampa do inversor: linha onde a frequência chegou à referência
+      { const c = r.inv; if (c && c.med && c.tFreq && c.tFreq <= tMax) { const x = Math.round(X(c.tFreq)) + 0.5, t = `${br(c.fFim, 0)} Hz em ${br(c.tFreq, 2)} s`; ctx.setLineDash([2, 3]); ctx.strokeStyle = '#8ec5ff'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x, mC); ctx.lineTo(x, mC + gh); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font = '600 11px Barlow, "Segoe UI", sans-serif'; const w = ctx.measureText(t).width + 10, bx = x + 4 + w > mE + gw ? x - w - 4 : x + 4; ctx.fillStyle = 'rgba(14,18,22,.88)'; ctx.fillRect(bx, mC + 4, w, 16); ctx.fillStyle = '#8ec5ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, bx + 5, mC + 12); } }
       // marca do pico de cada curva
       curvas.forEach((c, k) => { if (!c.pts.length) return; const x = X(c.tPico), y = Y(c.pico), cor = COR[c.via], fora = c.tPico > tMax; if (!fora) { ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.strokeStyle = '#0e1216'; ctx.lineWidth = 1.5; ctx.stroke(); }
         const t = `${A(c.pico)} · ${br(c.pico / c.In, 1)} × In${fora ? ' (em ' + seg(c.tPico) + ') →' : ''}`; ctx.font = '600 12px Barlow, "Segoe UI", sans-serif'; const w = ctx.measureText(t).width + 12, bx = lim(x + 9, mE + 2, mE + gw - w - 2), by = lim(y - 10 + (k && Math.abs(y - Y(curvas[0].pico)) < 22 ? 24 : 0), mC + 1, mC + gh - 20);
@@ -3894,7 +3937,7 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
     /** chamado a cada quadro da tela */
     function quadro() { if (!est.aberto) return; const r = banc.reg, In = SIM.PLACA.i * (banc.alim.kI || 1) || SIM.PLACA.i;
       $('#mcAgora').textContent = `agora ${A(banc.iLinha)} · ${br(banc.iLinha / In, 1)} × In · pico ${A(r.pico)}`;
-      if (est.mini) return; if (r.viva || r.n !== nVisto || sujo) { if (r.n !== nVisto || sujo || r.viva) textos(); nVisto = r.n; sujo = false; desenha(); } }
+      if (est.mini) return; if (p100 !== banc.inv.P[100]) { p100 = banc.inv.P[100]; sujo = true; } rampas(); if (r.viva || r.n !== nVisto || sujo) { if (r.n !== nVisto || sujo || r.viva) textos(); nVisto = r.n; sujo = false; desenha(); } }
     if (est.aberto) { el.hidden = false; setTimeout(lugar, 0); }
     return { get aberto() { return est.aberto; }, mostrar, alternar: () => mostrar(!est.aberto), quadro, resumo: (q) => { const d = document.createElement('i'); d.innerHTML = resumo(banc.reg[q]); return d.textContent; } };
   };
@@ -4267,6 +4310,7 @@ SIM.criarExibir = function ({ botao, chave, itens, aoLimpar = () => {}, sobra = 
       if (inv.alarme) h += `<br><span class="a">A${String(inv.alarme).padStart(4, '0')} ${esc((ALARMES[inv.alarme] || [''])[0])}.</span> ${esc((ALARMES[inv.alarme] || ['', ''])[1])}`;
       if (inv.estado === 2) h += '<br><span class="a">Subtensão:</span> o link DC está abaixo de 200 V. Confira se chegam 220 V entre duas entradas.';
       if (inv.limit) h += `<br><span class="a">Rampa segurada pela ${inv.limit === 'corrente' ? 'limitação de corrente (P0135)' : 'regulação do link DC (P0151)'}.</span>`;
+      for (const k of ['acel', 'desac']) if (inv.med[k]) h += `<br><small>${esc(SIM.textoRampa(inv.med[k]))}.</small>`;
     }
     $('#invSituacao').innerHTML = h;
     $('#invLeituras').innerHTML = LEIT.map((n) => `<tr><td>${nomeP(n)} ${esc(MAPA[n].nome)}</td><td>${inv.vivo ? (n === 1 || n === 2 ? inv.hmi._fmt(n, P[n]).txt.replace('.', ',') : n === 12 || n === 13 ? P[n].toString(2).padStart(n === 12 ? 4 : 2, '0') : fmt(n, P[n])) : '—'}</td><td>${n === 1 || n === 2 ? esc(inv.hmi._fmt(n, 0).un) : n === 12 ? 'DI4…DI1' : n === 13 ? 'DO2 DO1' : esc(MAPA[n].un)}</td></tr>`).join('');

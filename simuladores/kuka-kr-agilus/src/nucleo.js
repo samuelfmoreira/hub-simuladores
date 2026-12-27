@@ -215,9 +215,9 @@ class Nucleo {
     if (this.modo !== 'EXT') d.fase = 0;
     else if (d.fase === 0) vai(1);
     else if (d.fase === 1) { if (O[101]) vai(2); else por('Drives_On', d.t % 0.6 < 0.3 ? 1 : 0); }                    // liga os acionamentos
-    else if (d.fase === 2) { if (!O[104]) vai(3); else por('Conf_Mess', d.t % 0.6 < 0.3 ? 1 : 0); }                   // confirma mensagens
-    else if (d.fase === 3) { if (O[107]) vai(4); else por('Ext_Start', d.t % 0.6 < 0.3 ? 1 : 0); }                    // parte o CELL
-    else if (d.fase === 4) { if (!O[101] || O[104]) vai(1); else if (O[105] && d.t > 0.3 && (d.repetir || !d.feito) && this.celulaPronta()) vai(5); }     // espera o pedido de programa
+    else if (d.fase === 2) { if (!O[101]) vai(1); else if (!O[104]) vai(3); else por('Conf_Mess', d.t % 0.6 < 0.3 ? 1 : 0); }                   // confirma mensagens
+    else if (d.fase === 3) { if (!O[101] || O[104]) vai(1); else if (O[107]) vai(4); else por('Ext_Start', d.t % 0.6 < 0.3 ? 1 : 0); }                    // parte o CELL
+    else if (d.fase === 4) { if (!O[101] || O[104]) vai(1); else if (O[106]) vai(6); else if (!O[105] && this.sel && d.t > 0.5) por('Ext_Start', d.t % 0.6 < 0.3 ? 1 : 0); else if (O[105] && d.t > 0.3 && (d.repetir || !d.feito) && this.celulaPronta()) vai(5); }     // espera o pedido de programa; se uma parada (emergência, porta) interrompeu o programa no meio, continua dali
     else if (d.fase === 5) { por('Pgno_Valid', 1); if (O[106] || d.t > 1) { d.feito = true; vai(6); } }               // número válido
     else if (d.fase === 6) { if (!O[101] || O[104]) vai(1); else if (!O[106] && O[105]) vai(4); else if (!O[106] && !O[105] && d.t > 0.5) por('Ext_Start', d.t % 0.6 < 0.3 ? 1 : 0); }
     this.redeEscrever('demo', b);
@@ -238,7 +238,7 @@ class Nucleo {
     const fab = PG.fabrica(this).find((x) => x.cenario === cen); if (!fab) return { ok: false, erro: 'Cenário sem programa de demonstração.' };
     const pgno = Number(Object.keys(MR.PGNO_PADRAO).find((k) => MR.PGNO_PADRAO[k] === fab.nome));
     const nome = 'demo_' + fab.nome.replace(/^ex_/, ''); fab.nome = nome; fab.fabrica = true; fab.oculto = true; fab.coment = 'Demonstração: ' + fab.coment;
-    this.demonst = { cen, prog: nome, pgno, fins: 0, feitos: 0, trocando: false, salvo: { modo: this.modo, tools: this.tools, bases: this.bases } };
+    this.demonst = { cen, prog: nome, pgno, fins: 0, feitos: 0, trocando: false, salvo: { modo: this.modo, tools: this.tools, bases: this.bases, pov: this.pov } };
     this.tools = JSON.parse(this.fabTools).map((t) => dadoF(t.nome, limpaPos(t))); this.bases = JSON.parse(this.fabBases).map((b) => dadoF(b.nome, limpaPos(b)));
     this.progs[nome] = fab;
     this.mov = null; this.movAnt = null; this.sel = null; this.aberto = null; this.cal = null; this.ext = { cell: false, pede: false, pgno: 0 };
@@ -247,6 +247,8 @@ class Nucleo {
     this.q = R.home.slice(); this.jog.teclas = [0, 0, 0, 0, 0, 0]; this.jog.mouse = null;
     if (!this.protOk && !(this.cel.id === 'caixas' && this.cel.cort.inter)) { this.protOk = true; this.log('Demonstração: RESET PROTEÇÃO (porta fechada)'); }
     this.modo = 'EXT'; this.modoPend = 'EXT'; this.chave = false; this.runMode = 'GO'; this.driveCmd = false;
+    this.habil = 0; this._habil = 0; this.drives = false; this.pov = 100;      // sai do jog: solta a habilitação e desliga os acionamentos do T1; o CLP virtual liga os do AUT EXT
+    this.tiraMsg('espera');
     this.demo = { pgno, repetir: true, fase: 0, t: 0, feito: false };
     this.log(`Demonstração iniciada: ${this.cel.def.nome} (CLP virtual em AUT EXT, programa ${nome})`);
     this.dica(`Demonstração: o CLP virtual liga os acionamentos, dá o Ext_Start e pede o programa nº ${pgno}. O robô repete o ciclo sozinho. Para parar, toque em "Encerrar demonstração" no topo.`);
@@ -258,10 +260,20 @@ class Nucleo {
     this.mov = null; this.movAnt = null; this.sel = null; this.aberto = null; this.ext = { cell: false, pede: false, pgno: 0 };
     this.demo = null; this.rede.clp.fill(0); this.rede.fonte = null; this.rede.ignorado = null; this.rede.ant = {};
     this.tools = D.salvo.tools; this.bases = D.salvo.bases; delete this.progs[D.prog];
-    this.modo = D.salvo.modo; this.modoPend = this.modo; this.driveCmd = false; this.toolAt = this.cel.ferramenta; this.baseAt = 0;
+    this.modo = D.salvo.modo; this.modoPend = this.modo; this.pov = D.salvo.pov; this.driveCmd = false; this.toolAt = this.cel.ferramenta; this.baseAt = 0;
     this.demonst = null;
     if (motivo) { this.log(`Demonstração encerrada (${motivo})`); this.dica(`Demonstração encerrada (${motivo}). O robô voltou ao modo ${this.modo} com os seus programas, ferramentas e bases; use "Repor peças" em Célula se quiser começar do zero.`); }
     return { ok: true };
+  }
+  /** por que a demonstração está parada (vazio = rodando) */
+  motivoDemo() {
+    if (!this.demonst) return '';
+    if (this.emerg) return 'Parada: solte a emergência do smartPAD.';
+    if (this.emergCel) return 'Parada: solte a emergência do painel da célula.';
+    if (!this.portaFechada) return 'Parada: feche a porta da célula e dê o RESET PROTEÇÃO.';
+    if (!this.protOk) return 'Parada: dê o RESET PROTEÇÃO (botão azul da coluna).';
+    if (this.pov <= 0) return 'Parada: a velocidade do programa (POV) está em 0 %.';
+    return '';
   }
   /** antes de dar o próximo número de programa, o CLP virtual prepara a célula: troca o palete cheio ou repõe as peças */
   celulaPronta() {
@@ -425,6 +437,7 @@ class Nucleo {
     if (!on) { if (s && s.segura && (this.modo === 'T1' || this.modo === 'T2') && s.estado === 'rodando') { s.estado = 'parado'; this.congelar(); } if (s) s.segura = false; return { ok: true }; }
     if (!s) { this.dica('Nenhum programa selecionado: no Navegador, marque o programa e toque em "Select".'); return { ok: false }; }
     if (s.erros.length) { this.dica(`O programa tem erro na linha ${s.erros[0].linha + 1}: ${s.erros[0].msg}`); return { ok: false }; }
+    if (this.demonst) { this.dica(this.motivoDemo() || 'Demonstração: não precisa do Start. O CLP virtual dá a partida sozinho e o robô repete o ciclo.'); return { ok: false }; }
     if (this.modo === 'EXT') { this.dica('Em AUT EXT quem dá a partida é o CLP (sinal Ext_Start). Use o botão Rede e CLP para ver os sinais ou ligar o CLP virtual.'); return { ok: false }; }
     if (!this.podeMover(false)) return { ok: false };
     if ((this.modo === 'AUT') && this.runMode !== 'GO') this.runMode = 'GO';
@@ -805,7 +818,7 @@ class Nucleo {
       runMode: this.runMode, grupo: this.grupo, toolAt: this.toolAt, baseAt: this.baseAt, jog: { sc: this.jog.sc, scMouse: this.jog.scMouse, inc: this.jog.inc },
       tools: this.tools.map(semF), bases: this.bases.map(semF),
       progs: Object.values(this.progs).filter((p) => !p.oculto).map((p) => ({ nome: p.nome, coment: p.coment || '', fabrica: !!p.fabrica, cenario: p.cenario || '', nl: p.linhas.length })).sort((a, b) => a.nome.localeCompare(b.nome)),
-      demonst: this.demonst ? { cen: this.demonst.cen, prog: this.demonst.prog, ciclos: this.demonst.fins, trocando: this.demonst.trocando, fase: this.demo ? this.demo.fase : 0 } : null,
+      demonst: this.demonst ? { cen: this.demonst.cen, prog: this.demonst.prog, ciclos: this.demonst.fins, trocando: this.demonst.trocando, fase: this.demo ? this.demo.fase : 0, motivo: this.motivoDemo() } : null,
       sel: s ? { nome: s.nome, erros: s.erros, bco: s.bco, ciclos: s.ciclos } : null, aberto: this.aberto,
       ed: prog ? { nome: prog.nome, np: prog.np || 0, linhas: prog.linhas.map((l) => Object.assign({}, l, { txt: PG.textoLinha(l, this), fold: PG.foldLinha(l) })), pontos: prog.pontos, dat: PG.textoDat(prog) } : null, pontos,
       cal: this.cal ? { metodo: this.cal.metodo, n: this.cal.n, nome: this.cal.nome, feitos: this.cal.pts.length } : null,

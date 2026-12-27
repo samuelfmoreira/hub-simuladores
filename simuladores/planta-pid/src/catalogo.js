@@ -19,7 +19,7 @@ const CAT = {
 };
 // Transmissores: faixa calibrada (LRV, URV), amortecimento (s) e ruído (em % da faixa).
 const TX = {
-  FIT: { tag: 'FIT-01', nome: 'Vazão de recalque', tipo: 'E+H Proline Promag 10 DN25', un: 'L/min', lo: 0, hi: 25, amort: 0.5, ruido: 0.35, casas: 2 },
+  FIT: { tag: 'FIT-01', nome: 'Vazão de recalque', tipo: 'E+H Proline Promag W 10 DN25', un: 'L/min', lo: 0, hi: 25, amort: 0.5, ruido: 0.35, casas: 2 },
   PT: { tag: 'PT-01', nome: 'Pressão de recalque', tipo: 'Smar LD301 manométrico', un: 'bar', lo: 0, hi: 4, amort: 0.2, ruido: 0.12, casas: 3 },
   LT1: { tag: 'LT-01', nome: 'Nível do TQ-02 (ultrassom)', tipo: 'VEGASON 61', un: 'cm', lo: 0, hi: 80, amort: 1.0, ruido: 0.10, casas: 1 },
   LT2: { tag: 'LT-02', nome: 'Nível do TQ-02 (hidrostático)', tipo: 'Smar LD301 flangeado', un: 'cm', lo: 0, hi: 80, amort: 0.5, ruido: 0.05, casas: 1 },
@@ -42,7 +42,7 @@ const ATUADORES = {
 const FALHAS = [
   { id: 1, nome: 'Válvula FV-01 agarrando', pista: 'A vazão anda em degraus e a malha oscila em dente de serra, mesmo com ganho baixo.', causa: 'Gaxeta apertada demais: a haste só se move quando o erro vence o atrito (agarramento de 4 %).' },
   { id: 2, nome: 'Falta de ar no posicionador', pista: 'A saída do controlador sobe até 100 % e a vazão continua em zero.', causa: 'Sem ar de instrumentos a válvula vai para a posição de falha: fechada (ar para abrir).' },
-  { id: 3, nome: 'Ruído no medidor de vazão', pista: 'O FIT-01 treme muito e a válvula não para de mexer.', causa: 'Aterramento ruim do medidor eletromagnético. Na prática: anéis de aterramento; enquanto isso, mais Flow damping no Promag 10.' },
+  { id: 3, nome: 'Ruído no medidor de vazão', pista: 'O FIT-01 treme muito e a válvula não para de mexer.', causa: 'Aterramento ruim do medidor eletromagnético. Na prática: anéis de aterramento; enquanto isso, mais Flow damping no Promag W 10.' },
   { id: 4, nome: 'Eco falso no LT-01', pista: 'Com o nível abaixo de 50 cm, o ultrassom marca 55 cm parado enquanto o LT-02 continua mudando.', causa: 'Um suporte dentro do tanque, a 0,55 m do sensor, devolve um eco mais forte que o da água. No VEGASON 61 resolve-se em Serviço ▸ Supressão de sinais de interferência.' },
   { id: 5, nome: 'PT100 do TT-01 aberto', pista: 'A temperatura salta para o fim da escala e o TT-01 manda 21,0 mA.', causa: 'Fio do sensor rompido: o transmissor sinaliza falha para cima (burnout), e o controlador corta o aquecimento.' },
   { id: 6, nome: 'Tomada do PT-01 entupida', pista: 'A pressão não muda quando a bomba muda de velocidade.', causa: 'Tomada de impulso obstruída: o transmissor fica com a última pressão presa.' },
@@ -51,5 +51,7 @@ const FALHAS = [
   { id: 9, nome: 'Vazamento no TQ-02', pista: 'Com a HV-01 fechada, o nível cai devagar.', causa: 'Vazamento no flange de fundo: uma saída que o operador não vê.' },
   { id: 10, nome: 'Zero do LT-02 deslocado', pista: 'LT-01 e LT-02 discordam sempre do mesmo tanto.', causa: 'Deriva de zero do sensor do LD301: cerca de +6 cm em toda a faixa. Corrige-se com o trim de zero (ZTRIM), com o tanque vazio.' },
   { id: 11, nome: 'Filtro Y entupido', pista: 'A vazão máxima caiu e a pressão no recalque subiu.', causa: 'Perda de carga extra na linha: o filtro precisa de limpeza.' },
+  { id: 12, nome: 'Fio solto na segurança do aquecedor (X1:22)', pista: 'Há vazão e nível, o termostato está normal, mas o contator K2 não fecha. Siga os 24 Vcc com o multímetro.', causa: 'Fio mal apertado no borne X1:22, depois do contato do FSL-01: 24 V em X1:21 e nada em X1:22. O K2 fica sem bobina.' },
+  { id: 13, nome: 'Malha do PT-01 aberta (X1:3)', pista: 'A pressão foi para baixo de zero na sala de controle e o PT-01 está em 0 mA, não em 4 mA.', causa: 'Fio solto no borne X1:3: sem os 24 V o transmissor a dois fios apaga e a malha vai a 0 mA. Quatro miliampères seria pressão zero; zero miliampère é malha aberta.' },
 ];
 module.exports = { CAT, TX, LACOS, ATUADORES, FALHAS };

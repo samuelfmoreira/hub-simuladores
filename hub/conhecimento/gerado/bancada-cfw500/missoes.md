@@ -1,5 +1,5 @@
 <!-- simuladores: bancada-cfw500 -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-cfw500 1.12.1.3 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de bancada-cfw500 1.12.1.4 -->
 # Missões (exercícios) da bancada didática CFW500
 
 Trilha de missões da bancada: cada missão tem o objetivo e os passos de montagem e parametrização. A bancada confere sozinha quando a missão está completa.

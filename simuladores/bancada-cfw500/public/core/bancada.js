@@ -463,11 +463,12 @@
       const fPar = al.via !== 'inv' || Math.abs(Math.abs(this.inv.sai.f) - c.fAlvo) < 0.02; c.fAlvo = Math.abs(this.inv.sai.f);
       if (Math.abs(rpm - c.rpmRef) > 3 || !fPar) { c.rpmRef = rpm; c.tEst = c.t; }
       if (!c.tAcel && ligado && rpm > 30 && c.t - c.tEst >= 0.6) { c.rpmFim = Math.round(m.rpm); c.iReg = I; c.fFim = c.bF;
+        if (c.via === 'inv') { const M = this.inv.med.acel; c.med = M && M.de < 1 && M.esperou <= 0.1 ? M : null; const pf = c.pts.find((q) => q[3] >= c.fFim - 0.05); c.tFreq = pf ? pf[0] : 0; }      // cronômetro da rampa (núcleo do inversor) e o instante em que a frequência chegou
         const alvo = 0.95 * Math.abs(c.rpmFim), p = c.pts.find((q) => Math.abs(q[2]) >= alvo); c.tAcel = p ? p[0] : c.t - 0.6; c.tFimReg = c.t; }
       const motivo = !ligado ? (rpm < 30 && !c.tAcel ? 'não partiu' : 'desligado') : c.tAcel && c.t - c.tFimReg >= 0.8 ? 'regime' : c.t >= 60 ? 'tempo' : rpm < 30 && c.t > 8 ? 'não partiu' : '';
       if (motivo) { if (c.bT > 0) c.pts.push([+(c.t).toFixed(3), +c.bI.toFixed(3), Math.round(c.bR), +c.bF.toFixed(1)]); c.fim = true; c.parou = motivo; if (!c.tAcel) { c.rpmFim = Math.round(m.rpm); c.iReg = I; } r.viva = null; r.n++;
         if (c.pts.length < 4 && motivo !== 'regime') { if (r[c.via] === c) r[c.via] = null; }      // só um toque (jog curto, falta de fase desarmando na hora): não vale como partida
-        else this.evento(`Monitor de corrente: ${c.via === 'rede' ? 'partida direta' : 'partida pelo inversor'}, pico de ${c.pico.toFixed(1).replace('.', ',')} A (${(c.pico / c.In).toFixed(1).replace('.', ',')} × In)${c.tAcel ? ', acelerou em ' + (c.tAcel < 1 ? Math.round(c.tAcel * 1000) + ' ms' : c.tAcel.toFixed(1).replace('.', ',') + ' s') : ''}.`); }
+        else this.evento(`Monitor de corrente: ${c.via === 'rede' ? 'partida direta' : 'partida pelo inversor'}, pico de ${c.pico.toFixed(1).replace('.', ',')} A (${(c.pico / c.In).toFixed(1).replace('.', ',')} × In)${c.med ? '. ' + SIM.textoRampa(c.med) : c.tAcel ? ', acelerou em ' + (c.tAcel < 1 ? Math.round(c.tAcel * 1000) + ' ms' : c.tAcel.toFixed(1).replace('.', ',') + ' s') + '.' : '.'}`); }
     }
   }
 

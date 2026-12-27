@@ -306,5 +306,30 @@ function prep(id) { const m = missao(id), b = nova(m.montagem); liga(b); (m.para
   const t = nova('contatora'); t.motor.travado = true; liga(t); t.acao('S1', { ap: true }); t.avanca(0.1); t.acao('S1', { ap: false }); t.avanca(6); const at = t.reg.rede;
   ok(at && at.fim && at.parou === 'não partiu' && perto(at.pico / at.In, 7.2, 0.1) && t.porTipo('rede').st.desarmada, 'eixo travado na partida direta: 7,2 × In o tempo todo, a proteção desarma e o monitor diz que o motor não partiu', at && at.parou);
 }
+// ------------------------------------------------------------------ rampas de aceleração e desaceleração: tempo medido contra o parametrizado (manual: P0100 e P0101 valem entre 0 e P0134)
+{
+  const mede = (up, dn, ref, extra = {}) => { const b = nova('forca'); liga(b); b.motor.carga = extra.carga || 0; b.motor.volante = !!extra.vol; (extra.p || []).forEach(([n, v]) => P(b, n, v)); P(b, 100, up); P(b, 101, dn); P(b, 121, ref);
+    tecla(b, 'i'); b.avanca(up + 6); const a = b.inv.med.acel; tecla(b, 'o'); b.avanca(dn + 9); return { b, a, d: b.inv.med.desac }; };
+  for (const T of [0.5, 1, 2, 5, 10]) for (const ref of [30, 60, 66]) { const { a, d } = mede(T, T, ref, { carga: 0.3 }), e = T * ref / 66;
+    ok(a && d && perto(a.t, e, 0.02) && perto(d.t, e, 0.02), `rampa de ${T} s até ${ref} Hz: sobe e desce em ${e.toFixed(2)} s`, a && d && `${a.t.toFixed(3)} · ${d.t.toFixed(3)}`); }
+  { const { b, a, d } = mede(1, 2, 60, { p: [[134, 60]] }); ok(perto(a.t, 1, 0.01) && perto(d.t, 2, 0.01), 'com P0134 = 60 Hz, P0100 = 1 s dá 1,00 s até 60 Hz e P0101 = 2 s dá 2,00 s', `${a.t.toFixed(3)} · ${d.t.toFixed(3)}`);
+    ok(perto(b.reg.inv.tFreq, 1, 0.03) && b.reg.inv.med === a, 'e o gráfico de partida marca 60 Hz em 1,0 s', b.reg.inv.tFreq + ' s'); }
+  { const { a, d } = mede(2, 3, 66, { p: [[222, 0], [104, 1]] }); ok(perto(a.t, 2, 0.02) && perto(d.t, 3, 0.02), 'rampa S (P0104 = 1): mesmo tempo total da linear', `${a.t.toFixed(3)} · ${d.t.toFixed(3)}`); }
+  { const { b, a } = mede(1, 1, 60, { carga: 1, vol: true }); ok(a.t > 2 && a.lim > 1.5 && a.porque === 'corrente' && /P0135/.test(SIM.textoRampa(a)), 'volante e 100 % de carga: a limitação de corrente estica a rampa e o texto diz isso', SIM.textoRampa(a)); ok(!b.inv.falhaCod, 'sem falha'); }
+  { const { d } = mede(1, 1, 60, { vol: true }); ok(d.t > 3 && d.porque === 'link DC' && /P0151/.test(SIM.textoRampa(d)), 'volante sem carga: a regulação do link DC estica a parada e o texto diz isso', SIM.textoRampa(d)); }
+  { const b = nova('forca'); liga(b); b.motor.carga = 0; P(b, 100, 1); tecla(b, 'i'); b.avanca(1); b.inv.hmi.tecla('up', true); for (let k = 0; k < 600 && b.inv.P[121] < 60; k++) b.avanca(0.02); b.inv.hmi.tecla('up', false); b.avanca(3);
+    ok(/referência, mudada aos poucos/.test(SIM.textoRampa(b.inv.med.acel)), 'referência subida nas setas com o motor girando: não é contada como tempo de rampa'); }
+  { const { b, d } = mede(1, 5, 60, { p: [[229, 2], [106, 1]] }); ok(d && d.n === 106 && perto(d.t, 0.91, 0.03), 'parada rápida usa P0106', d && d.t.toFixed(3)); ok(b.motor.rpm < 5, 'motor parado'); }
+}
+// ------------------------------------------------------------------ seta do sentido de giro na HMI
+{
+  const b = nova('forca'); liga(b); const d = () => b.inv.hmi.display(); P(b, 100, 1); P(b, 101, 1); P(b, 121, 60);
+  ok(d().horario && !d().giroPisca, 'seta: horário de fábrica'); tecla(b, 'giro'); ok(!d().horario && !d().giroPisca, 'parado, a tecla de giro vira a seta na hora'); tecla(b, 'giro'); ok(d().horario, 'e volta');
+  tecla(b, 'i'); b.avanca(3); tecla(b, 'giro'); ok(!d().horario && d().giroPisca && b.inv.fS > 0, 'girando: a seta vira na hora e pisca enquanto o motor ainda desacelera'); b.avanca(4); ok(!d().horario && !d().giroPisca && b.motor.rpm < -1700, 'depois da inversão a seta fica fixa e o motor gira ao contrário', b.motor.rpm.toFixed(0) + ' rpm');
+  ok(perto(b.inv.med.desac.t, 0.91, 0.02) && perto(b.inv.med.acel.t, 0.91, 0.02), 'a inversão desacelera por P0101 e acelera por P0100', `${b.inv.med.desac.t.toFixed(3)} · ${b.inv.med.acel.t.toFixed(3)}`);
+  tecla(b, 'o'); b.avanca(4); ok(!d().horario, 'parado de novo, a seta guarda o sentido escolhido');
+  P(b, 223, 4); tecla(b, 'giro'); ok(/P0223/.test(b.inv.hmi.msg || d().msg || ''), 'com P0223 = 4 (DIx) a tecla não atua e a HMI explica por quê', b.inv.hmi.msg);
+  P(b, 223, 1); b.avanca(0.1); ok(!d().horario, 'P0223 = 1 (anti-horário): a seta acompanha'); P(b, 223, 0); b.avanca(0.1); ok(d().horario, 'P0223 = 0 (horário): a seta acompanha');
+}
 console.log(`\n${total} verificações, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);
