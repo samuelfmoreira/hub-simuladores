@@ -467,3 +467,11 @@ body.m3d-tradicional #btVR, body.m3d-tradicional #btEspelho { display: none !imp
 .pcj { z-index: 1200; } .pcj .vr-janela { width: min(640px, 100%); } .pcj-in { margin: 0 0 10px; font-size: 14.5px; } .pcj-msg { margin: 10px 0; padding: 8px 12px; background: #e8f1fb; border-left: 4px solid #1f6fc0; border-radius: 4px; font-size: 14.5px; }
 .pcj table { width: 100%; border-collapse: collapse; font-size: 14px; } .pcj th { text-align: left; font-size: 13px; color: #55606b; padding: 4px 6px; } .pcj td { padding: 3px 6px; border-top: 1px solid #e3e6e8; } .pcj td button { width: 100%; min-height: 32px; padding: 4px 8px; font: 600 13px system-ui; background: #f3f5f6; color: #1b2125; border: 1px solid #c3cacf; border-bottom-width: 3px; border-radius: 6px; cursor: pointer; } .pcj td button:hover { border-color: #1f6fc0; } .pcj td button.espera { background: #fff3cf; border-color: #c98a00; } .pcj-bt { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; } .pcj .pcj-bt .btn.go { width: auto; min-width: 130px; }
 .pcj-fixo { font-size: 13px; color: #55606b; } .pcj-virar { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 14.5px; }
+
+/* espelho do óculos em janela grande: a vista 3D sai do lugar enquanto o espelho está ligado e volta ao fechar */
+.esp-fundo { position: fixed; inset: 0; z-index: 38; background: rgba(8, 11, 14, .82); }
+.esp-topo { position: absolute; left: 2vw; right: 2vw; top: 2vh; height: 50px; background: #1e2327; border-radius: 8px 8px 0 0; }
+.esp-topo .esp-barra { position: static; height: 100%; max-width: none; box-shadow: none; background: none; border-left: 0; padding: 0 8px 0 16px; font-size: 15px; } .esp-topo .esp-barra span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.esp-topo #espOcultar, .esp-topo #espMini { display: none; } .esp-topo .esp-barra b, .esp-topo .esp-barra span, .esp-topo .esp-barra #espSair { display: inline-block; } .esp-topo #espSair { min-height: 36px; padding: 6px 18px; font-size: 15px; font-weight: 700; }
+.p3d.esp-grande { position: fixed; z-index: 39; left: 2vw; right: 2vw; top: calc(2vh + 50px); bottom: 2vh; width: auto; height: auto; margin: 0; border: 0; border-radius: 0 0 8px 8px; }
+.p3d.esp-grande .p3d-hint { display: none; }

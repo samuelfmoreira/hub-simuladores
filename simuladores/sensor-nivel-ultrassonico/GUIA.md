@@ -593,7 +593,7 @@ A cena acompanha a cabeça. Para ver sem óculos, toque em **Ver sem óculos** e
 
 ![Menu do olhar](guia/vr-menu.jpg)
 
-**Pelo computador:** ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos. Na prévia sem óculos, no próprio computador: setas ou W A S D andam, Enter troca de ponto, F aciona o que está na mira, P mostra o painel.
+**Pelo computador:** ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V (ou os botões esquerdo e direito do mouse juntos) dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos. Na prévia sem óculos, no próprio computador: setas ou W A S D andam, Enter troca de ponto, F aciona o que está na mira, P mostra o painel.
 
 ### Mexer pelo olhar
 
@@ -678,6 +678,7 @@ Com alguém de óculos, aparece na barra de câmeras o botão **Ver o que o ócu
 
 ## O que é modelo didático
 
+- A aparência do sensor (invólucro plástico amarelo, etiqueta preta, corpo preto e o módulo de visualização com as quatro teclas amarelas) foi feita pelas fotos do produto; o texto da etiqueta é de exemplo. O teto do tanque aparece em corte: a metade da frente fica aberta para mostrar o feixe.
 - A bomba B-01, o reservatório TQ-02, a ponte de tubulação e os tanques ao fundo são cenário. As cotas principais da bomba seguem a ISO 2858 (65-40-160), os flanges a ASME B16.5 classe 150 e o motor é o do desenho do Samuel. A bomba gira só quando o tanque está enchendo.
 - O compartimento de bornes do sensor foi modelado por código: a numeração 1 (+) e 2 (−) é a do aparelho, a forma da régua é aproximada.
 - Os dados técnicos (zona morta 0,25 m, 70 kHz, feixe de 11°, faixa de 5 m, modos de falha, E013 e E017), as cotas do sensor em 3D e o plano de menus vêm do manual de operação (28775), da folha de especificação (34584) e do guia rápido em português (51852-PT) do VEGASON 61, versão dois condutores. O acabamento do sensor e do módulo é genérico. Simulador independente, sem vínculo com o fabricante.

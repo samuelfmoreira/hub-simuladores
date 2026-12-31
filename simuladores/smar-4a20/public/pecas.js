@@ -12,10 +12,10 @@ export const BASE = 0.6;                       // cota do fundo do tanque (m)
 
 // ------------------------------------------------------------ materiais
 export const mat = (cor, metal = 0.2, rug = 0.6, extra = {}) => new THREE.MeshStandardMaterial({ color: cor, metalness: metal, roughness: rug, ...extra });
-export const ESC = 0.4;                      // os instrumentos foram modelados 2,5× maiores; ESC traz à escala real (carcaça ≈ Ø 110 mm)
+// M.azulSmar é a PINTURA da carcaça dos instrumentos: sai cinza Munsell N 6,5 (a do catálogo) e muda pela opção "Pintura da carcaça"
 export const M = {
   inox: mat(0xc9ced4, 0.9, 0.28), aco: mat(0x8d949c, 0.8, 0.45), escuro: mat(0x2b3037, 0.6, 0.55),
-  azulSmar: mat(0x1d5fae, 0.35, 0.45), preto: mat(0x111417, 0.3, 0.6), piso: mat(0x4a4f55, 0.1, 0.9),
+  azulSmar: mat(0x85898b, 0.22, 0.56), preto: mat(0x111417, 0.3, 0.6), piso: mat(0x4a4f55, 0.1, 0.9),
   agua: mat(0x2f7fd0, 0.0, 0.35), vapor: mat(0xb5bcc4, 0.85, 0.3), condensado: mat(0x7c858f, 0.8, 0.4),
   verde: mat(0x2e8b57, 0.3, 0.5), vermelho: mat(0xc0392b, 0.3, 0.5), amarelo: mat(0xe0b000, 0.2, 0.6),
   motor: mat(0x2f5f9e, 0.4, 0.5), cobre: mat(0xb87333, 0.9, 0.35), painel: mat(0xd9dcdf, 0.3, 0.6),

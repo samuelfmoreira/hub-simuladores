@@ -39,7 +39,7 @@ const { MAPA_ENTRADAS_CLP, MAPA_SAIDAS_CLP, montarRegistros, lerComandos } = req
 const { criarVR } = require('./src/vr-servidor');   // realidade virtual no celular (porta HTTPS = porta da tela + 5000)
 const fluxoVR = require('./vr-nucleo/servidor').criarFluxo({ poses: () => { try { return vr.posesVivas(); } catch (_) { return []; } } });   // núcleo da realidade virtual do HUB (pasta vr-nucleo/)
 
-const VERSAO = '1.6.0.1';   // [HUB] 1.4.0 (1.3.1.2 + realidade virtual no celular, com interação pelo olhar) + ajustes do HUB
+const VERSAO = '1.6.0.2';   // [HUB] 1.4.0 (1.3.1.2 + realidade virtual no celular, com interação pelo olhar) + ajustes do HUB
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---- Argumentos de linha de comando ----------------------------------------

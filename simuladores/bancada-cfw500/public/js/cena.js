@@ -16,14 +16,21 @@
     el.appendChild(renderer.domElement); const dom = renderer.domElement; dom.style.touchAction = 'none'; dom.style.display = 'block';
     const scene = new T.Scene(); scene.background = new T.Color(0xe9ece8); const neblina = new T.Fog(0xe9ece8, 7, 16); scene.fog = neblina;
     const cam = new T.PerspectiveCamera(42, 1, 0.02, 40);
-    const hemi = new T.HemisphereLight(0xffffff, 0x9aa0a6, 2.1); scene.add(hemi);
-    const sol = new T.DirectionalLight(0xffffff, 2.3); sol.position.set(1.6, 3.6, 3.2); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+    // reflexo de estúdio: um ambiente com luminárias, para o metal e o plástico refletirem (no celular, as luzes simples de sempre)
+    const LZ = vr && vr.leve ? { h: 2.1, s: 2.3, l: 0.7 } : { h: 0.42, s: 1.95, l: 0.25 };
+    if (!(vr && vr.leve)) { const es = new T.Scene(), ee = (w, h, x, y, z, k, cor = 0xffffff) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(cor).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+      es.add(new T.Mesh(new T.BoxGeometry(12, 8, 12), new T.MeshBasicMaterial({ color: 0x565c61, side: T.BackSide }))); const ch = new T.Mesh(new T.PlaneGeometry(12, 12), new T.MeshBasicMaterial({ color: 0x3a3936 })); ch.rotation.x = -Math.PI / 2; ch.position.y = -3.9; es.add(ch);
+      ee(5, 1, 0, 3.8, 1.5, 8); ee(5, 1, 0, 3.8, 4.5, 5); ee(1.4, 4, -5.6, 1.2, 2.5, 4, 0xf0f6ff); ee(1, 4, 5.6, 1, 3.5, 2.6, 0xfff4e6);
+      const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.025).texture; pm.dispose(); }
+    const hemi = new T.HemisphereLight(0xffffff, 0x9aa0a6, LZ.h); scene.add(hemi);
+    const sol = new T.DirectionalLight(0xfffaf2, LZ.s); sol.position.set(1.6, 3.6, 3.2); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
     Object.assign(sol.shadow.camera, { left: -2, right: 2, top: 2.4, bottom: -0.4, near: 0.5, far: 9 }); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.01; scene.add(sol);
-    const luz2 = new T.DirectionalLight(0xdfe8ff, 0.7); luz2.position.set(-2.5, 2.2, 2.5); scene.add(luz2);
+    const luz2 = new T.DirectionalLight(0xdfe8ff, LZ.l); luz2.position.set(-2.5, 2.2, 2.5); scene.add(luz2);
 
     // ---------------------------------------------------------------- utilidades de modelagem
     const mats = {};
-    const mat = (cor, o) => { const k = cor + JSON.stringify(o || {}); return mats[k] || (mats[k] = new T.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.6, metalness: 0.05 }, o))); };
+    const LEVE = !!(vr && vr.leve), semReflexo = (o) => { if (LEVE && o.metalness > 0.3) { o.metalness = 0.3; o.roughness = Math.max(0.4, o.roughness || 0.5); } return o; };     // sem o reflexo de estúdio, metal puro ficaria preto
+    const mat = (cor, o) => { const k = cor + JSON.stringify(o || {}); return mats[k] || (mats[k] = new T.MeshStandardMaterial(semReflexo(Object.assign({ color: cor, roughness: 0.6, metalness: 0.05 }, o)))); };
     const aco = mat(0xb9bec4, { metalness: 0.75, roughness: 0.35 }), preto = mat(0x1d1f22, { roughness: 0.5 }), invis = new T.MeshBasicMaterial({ visible: false });
     const som = (m, c = true, r = true) => { m.castShadow = c; m.receiveShadow = r; return m; };
     const caixa = (w, h, d, m) => som(new T.Mesh(new T.BoxGeometry(w, h, d), m));
@@ -36,9 +43,10 @@
     const txt = (x, s, px, cx, cy, cor = '#1c2530', peso = 700) => { x.font = `${peso} ${px}px Arial, Helvetica, sans-serif`; x.fillStyle = cor; x.fillText(s, cx, cy); };
     const plano = (w, h, tex, o) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial(Object.assign({ map: tex, roughness: 0.55 }, o)));
 
+    const P3 = SIM.criaPecas3D(T, { mat, placaTex, txt, leve: LEVE });
     // ---------------------------------------------------------------- sala, mesa e painel
-    const chao = som(new T.Mesh(new T.PlaneGeometry(30, 30), mat(0xb7bcbf, { roughness: 0.9 })), false); chao.rotation.x = -Math.PI / 2; scene.add(chao);
-    const parede = som(new T.Mesh(new T.PlaneGeometry(30, 6), mat(0xdfe3e0, { roughness: 1 })), false); parede.position.set(0, 3, -0.9); scene.add(parede);
+    const chao = som(new T.Mesh(new T.PlaneGeometry(30, 30), mat(0x9ea4a7, { roughness: 0.85 })), false); chao.rotation.x = -Math.PI / 2; scene.add(chao);
+    const parede = som(new T.Mesh(new T.PlaneGeometry(30, 6), mat(0xcdd2cf, { roughness: 1 })), false); parede.position.set(0, 3, -0.9); scene.add(parede);
     // mesa e painel perfurado: refeitos quando o tamanho do painel muda (Normal, Grande, Extra)
     const furos = tela(256, 256); furos.x.fillStyle = '#44525f'; furos.x.fillRect(0, 0, 256, 256); furos.x.fillStyle = '#2e3944';
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { furos.x.beginPath(); furos.x.roundRect(i * 32 + 9, j * 32 + 13, 14, 6, 3); furos.x.fill(); }
@@ -52,15 +60,18 @@
       if (gEst) { scene.remove(gEst); gEst.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
       gEst = new T.Group(); scene.add(gEst);
       const MW = PW + 0.24, pernas = PW / 2 + 0.13;
-      poe(gEst, caixa(MW, 0.04, 0.86, mat(0xd8d0bf, { roughness: 0.75 })), 0, MESA_Y - 0.02, 0.36);
-      poe(gEst, caixa(MW, 0.012, 0.012, ferro), 0, MESA_Y - 0.006, 0.79);
-      for (const x of [-pernas, pernas]) for (const z of [-0.02, 0.74]) poe(gEst, caixa(0.05, MESA_Y - 0.04, 0.05, ferro), x, (MESA_Y - 0.04) / 2, z);
+      // tampo: laminado claro com borda de PVC cinza arredondada
+      { const jt = P3.junta(); jt.poe(P3.gBloco(MW * 1000 - 5, 855, 38, 4, 1), mat(0xb9af99, { roughness: 0.62 }), 0, 0, 0); jt.poe(P3.gBloco(MW * 1000, 860, 34, 6, 3), mat(0x5a6167, { roughness: 0.6 }), 0, 0, 1.5); const tp = poe(gEst, jt.fecha(), 0, MESA_Y - 0.038, 0.36); tp.rotation.x = -Math.PI / 2; }
+      for (const x of [-pernas, pernas]) for (const z of [-0.02, 0.74]) { poe(gEst, caixa(0.05, MESA_Y - 0.065, 0.05, ferro), x, (MESA_Y - 0.04) / 2 + 0.0125, z); poe(gEst, cil(0.007, 0.03, aco, 14), x, 0.018, z); poe(gEst, cil(0.026, 0.01, P3.M.fosco, 24, 0.02), x, 0.005, z); }
       if (PW > 2.5) for (const z of [-0.02, 0.74]) poe(gEst, caixa(0.05, MESA_Y - 0.04, 0.05, ferro), 0, (MESA_Y - 0.04) / 2, z);           // perna do meio na mesa comprida
       poe(gEst, caixa(2 * pernas, 0.05, 0.03, ferro), 0, 0.2, -0.02); poe(gEst, caixa(2 * pernas, 0.05, 0.03, ferro), 0, 0.2, 0.74);
       const tf = furos.t.clone(); tf.repeat.set(18 * PW / 1.86, 10 * PH / 1.02); tf.needsUpdate = true;
       poe(gEst, som(new T.Mesh(new T.BoxGeometry(PW, PH, 0.02), [preto, preto, preto, preto, new T.MeshStandardMaterial({ map: tf, roughness: 0.8 }), preto])), 0, MESA_Y + 0.01 + PH / 2, -0.012);
-      for (const x of [-(PW / 2 + 0.02), PW / 2 + 0.02]) poe(gEst, caixa(0.045, PH + 0.08, 0.045, perfil), x, MESA_Y + 0.01 + PH / 2, -0.012);
-      for (const y of [0.0, PH + 0.04]) poe(gEst, caixa(PW + 0.085, 0.045, 0.045, perfil), 0, MESA_Y + y, -0.012);
+      // moldura de perfil de alumínio estrutural 45 x 45 (canal de 10 mm), com cantoneiras nos cantos
+      { const ja = P3.junta(), al = P3.M.alu, canal = (cp, x, y, vert, Lg) => { const g0 = (w, h, z) => (vert ? P3.gCaixa(w, Lg, z) : P3.gCaixa(Lg, w, z)); for (const s of [-1, 1]) { const o = s * 14.5; ja.poe(vert ? P3.gBloco(16, Lg, 45, 2, 0.8) : P3.gBloco(Lg, 16, 45, 2, 0.8), al, x + (vert ? o : 0), y + (vert ? 0 : o), -34.5); const q = s * 7.4; ja.poe(g0(3.2, 0, 1.6), al, x + (vert ? q : 0), y + (vert ? 0 : q), 8.9); } ja.poe(g0(18, 0, 30), mat(0x6d7378, { metalness: 0.5, roughness: 0.6 }), x, y, -30); void cp; };
+        const W = PW * 1000, Hh = PH * 1000; for (const s of [-1, 1]) canal(0, s * (W / 2 + 20), 10 + Hh / 2, true, Hh + 35); for (const y of [0, Hh + 40]) canal(0, 0, y, false, W + 85);
+        for (const sx of [-1, 1]) for (const [y, sy] of [[22.5, 1], [Hh + 17.5, -1]]) { const X = sx * (W / 2 - 2.5); ja.poe(P3.gBloco(34, 34, 5, 3, 1.2), P3.M.zinco, X - sx * 17, y + sy * 17, 5.5); ja.parafuso(4.6, X - sx * 25, y + sy * 9, 10.5); ja.parafuso(4.6, X - sx * 9, y + sy * 25, 10.5); }
+        const gm = ja.fecha(); gm.position.y = MESA_Y; gEst.add(gm); }
       poe(gEst, plano(0.9, 0.09, faixa), 0, MESA_Y + PH + 0.12, 0.012).castShadow = false; poe(gEst, caixa(0.94, 0.11, 0.02, perfil), 0, MESA_Y + PH + 0.12, 0);
       Object.assign(sol.shadow.camera, { left: -(PW / 2 + 0.6), right: PW / 2 + 0.6, top: PH + 1.4 }); sol.shadow.camera.updateProjectionMatrix();
     }
@@ -86,7 +97,7 @@
       const cx = (w, h, d, m) => semS(new T.Mesh(new T.BoxGeometry(w, h, d), m));
       const pl = (w, h, m) => semS(new T.Mesh(new T.PlaneGeometry(w, h), m));
       // piso de epóxi com a faixa amarela de demarcação em volta da bancada
-      const piso = pl(2 * LX, LZ, fosco(0xa6abad, { roughness: 0.8 })); piso.rotation.x = -Math.PI / 2; poe(gSala, piso, 0, 0.002, CZ);
+      const piso = pl(2 * LX, LZ, fosco(LEVE ? 0xa6abad : 0x8b9194, { roughness: 0.7 })); piso.rotation.x = -Math.PI / 2; poe(gSala, piso, 0, 0.002, CZ);
       const am = new T.MeshStandardMaterial({ color: 0xe9b800, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const fx = PW / 2 + 0.62, fz0 = -0.42, fz1 = 1.55;
       for (const [w, d, x, z] of [[2 * fx + 0.08, 0.08, 0, fz1], [2 * fx + 0.08, 0.08, 0, fz0], [0.08, fz1 - fz0, -fx, (fz0 + fz1) / 2], [0.08, fz1 - fz0, fx, (fz0 + fz1) / 2]]) { const f = pl(w, d, am); f.rotation.x = -Math.PI / 2; poe(gSala, f, x, 0.004, z); }
@@ -175,7 +186,7 @@
     function sala(on) {
       on = !!on; if (on && (!gSala || salaPW !== PW)) montaSala();
       salaOn = on; if (gSala) gSala.visible = on; parede.visible = !on; chao.visible = !on; scene.fog = on ? null : neblina; foco.visible = on;
-      if (!on) { hemi.intensity = 2.1; sol.intensity = 2.3; luz2.intensity = 0.7; foco.intensity = 0; halo.visible = false; }
+      if (!on) { hemi.intensity = LZ.h; sol.intensity = LZ.s; luz2.intensity = LZ.l; foco.intensity = 0; halo.visible = false; }
     }
     /** até onde uma pessoa pode andar no laboratório (metros da cena): a sala, menos a faixa junto das paredes, e o retângulo da bancada */
     const salaArea = () => ({ x0: -salaLX() + 0.55, x1: salaLX() - 0.55, z0: -0.2, z1: SALA_Z1 - 1.2, banc: { x0: -(PW / 2 + 0.52), x1: PW / 2 + 0.52, z1: 1.12 }, pw: PW, ph: PH, mesa: MESA_Y });
@@ -188,50 +199,48 @@
       faixa: true, bobinas: true, barras: true, letras: true, setas: true, fantasma: false, gira: true, escuro: true /* no laboratório (óculos e espelho): baixa as luzes e põe a penumbra atrás do motor aberto */, oculto: {} /* personalização: partes do campo, carcaça transparente, giro e peças escondidas */ }, planoCorte = new T.Plane(new V3(0, 0, -1), 0);
     const CURTO = { rede: 'Alimentação 3~ 220 V', disj: 'Disjuntor 3P', cfw: 'Inversor CFW500 + plug-in CFW500-IOS', bot: 'Pulsador', chave: 'Seletora', emerg: 'Emergência', pot: 'Pot. 5 kΩ', sinal: '24 Vcc', gerador: 'Gerador V / mA', lamp: '220 Vca', cont: 'Contatora 24 Vcc', fonte: 'Fonte 24 Vcc' };
     const corT = (c) => mat(CORES[c] || CORES.preto, { roughness: 0.45 });
-    function borne(gr, ref, t, x, y, z, normal, rHit) {
-      const eixo = normal.y ? cil : cz;
-      const anel = eixo(0.0088, 0.011, corT(t.cor)); const furo = eixo(0.0043, 0.0115, mat(0x0c0c0d)); const metal = eixo(0.0052, 0.0105, mat(0xd8c27a, { metalness: 0.9, roughness: 0.3 }));
-      for (const m of [anel, metal, furo]) { poe(gr, m, x, y, z); if (normal.y) m.position.y += 0.0055; else m.position.z += 0.0055; }
+    /** alvo de clique do borne (a peça visível entra na junta do módulo) */
+    function borneAlvo(gr, ref, x, y, z, normal, rHit) {
       const hit = new T.Mesh(new T.SphereGeometry(rHit || 0.0155, 10, 8), invis); poe(gr, hit, x + normal.x * 0.008, y + normal.y * 0.008, z + normal.z * 0.008);
       hit.userData = { kind: 'term', ref, normal }; alvos.push(hit); termos[ref] = hit;
     }
     function baseModulo(c, des) {
-      const d = TIPOS[c.tipo], w = d.w / 1000, h = d.h / 1000;
-      const tex = placaTex(d.w, d.h, (x) => {
-        x.fillStyle = '#eceee9'; x.beginPath(); x.roundRect(-d.w / 2, -d.h / 2, d.w, d.h, 5); x.fill(); x.strokeStyle = '#8f979d'; x.lineWidth = 1.2; x.stroke();
-        x.fillStyle = '#26313c'; x.fillRect(-d.w / 2, -d.h / 2, d.w, 17); x.textAlign = 'left'; txt(x, c.id, 12, -d.w / 2 + 5, -d.h / 2 + 9, '#fff');
-        x.textAlign = 'right'; txt(x, CURTO[c.tipo], 7.5, d.w / 2 - 5, -d.h / 2 + 9, '#c9d3dc', 400); x.textAlign = 'center';
+      const d = TIPOS[c.tipo];
+      const tex = placaTex(d.w - 2, d.h - 2, (x) => {
+        x.fillStyle = '#eceee9'; x.fillRect(-d.w / 2, -d.h / 2, d.w, d.h); x.strokeStyle = '#a9b0b4'; x.lineWidth = 0.7; x.beginPath(); x.roundRect(-d.w / 2 + 3, -d.h / 2 + 3, d.w - 6, d.h - 6, 3); x.stroke();
+        x.fillStyle = '#26313c'; x.fillRect(-d.w / 2, -d.h / 2, d.w, 17); x.textAlign = 'left'; txt(x, c.id, 12, -d.w / 2 + 12.5, -d.h / 2 + 9.3, '#fff');
+        x.textAlign = 'right'; txt(x, CURTO[c.tipo], 7.5, d.w / 2 - 12.5, -d.h / 2 + 9.3, '#c9d3dc', 400); x.textAlign = 'center';
         if (des) des(x, d);
-        for (const t of d.term) { const m = t.nome.split(' '); if (m.length > 1 && /^\d+$/.test(m[0])) { txt(x, m[0], 9, t.x, -t.y - 23.5, '#1c2530'); txt(x, m.slice(1).join(' '), 5.8, t.x, -t.y - 14.5, '#2a3743', 700); } else txt(x, t.nome, 9, t.x, -t.y - 15, '#1c2530'); }
-      });
-      const lado = mat(0xc9ccc8), m = som(new T.Mesh(new T.BoxGeometry(w, h, 0.012), [lado, lado, lado, lado, new T.MeshStandardMaterial({ map: tex, roughness: 0.62 }), lado]));
-      m.position.z = 0.006; m.userData = { kind: 'corpo', id: c.id }; alvos.push(m);
-      const gr = new T.Group(); gr.add(m);
-      for (const t of d.term) borne(gr, c.id + '.' + t.id, t, t.x / 1000, t.y / 1000, 0.012, new V3(0, 0, 1), d.hit);
+        for (const t of d.term) { const m = t.nome.split(' '); if (m.length > 1 && /^\d+$/.test(m[0])) { txt(x, m[0], 9, t.x, -t.y - 22.5, '#1c2530'); txt(x, m.slice(1).join(' '), 5.8, t.x, -t.y - 13.5, '#2a3743', 700); } else txt(x, t.nome, 9, t.x, -t.y - 13.4, '#1c2530'); }
+      }, 4);
+      const pl = P3.placa(d.w, d.h, tex), gr = new T.Group(); for (const t of d.term) P3.borneEm(pl.J, corT(t.cor), t.x, t.y, 11.7);
+      gr.add(pl.J.fecha(), pl.face); pl.face.receiveShadow = true;
+      const m = new T.Mesh(new T.BoxGeometry(d.w / 1000, d.h / 1000, 0.012), invis); m.position.z = 0.006; m.userData = { kind: 'corpo', id: c.id }; alvos.push(m); gr.add(m);
+      for (const t of d.term) borneAlvo(gr, c.id + '.' + t.id, t.x / 1000, t.y / 1000, 0.012, new V3(0, 0, 1), d.hit);
       return gr;
     }
+    /** todas as malhas de uma peça viram o mesmo comando */
+    const ctlG = (grupo, id, tipo, extra) => { const L = []; grupo.traverse((o) => { if (o.isMesh) L.push(o); }); for (const o of L) ctl(o, id, tipo, extra); return grupo; };
     const ctl = (m, id, tipo, extra) => { m.userData = Object.assign({ kind: 'ctl', id, tipo }, extra); alvos.push(m); return m; };
     const simbContato = (x, xa, xb, y, nf) => { x.strokeStyle = '#1c2530'; x.lineWidth = 1.3; x.beginPath(); x.moveTo(xa + 9, y); x.lineTo(xa + 14, y); x.moveTo(xb - 9, y); x.lineTo(xb - 14, y); x.moveTo(xa + 14, y); x.lineTo(xb - 14, nf ? y - 2 : y - 7); if (nf) { x.moveTo(xb - 14, y); x.lineTo(xb - 14, y - 5); } x.stroke(); };
     const desContatos = (x, d) => { const a = d.term[0], b = d.term[2]; simbContato(x, a.x, -a.x, -a.y, false); simbContato(x, b.x, -b.x, -b.y, true); txt(x, 'NA', 6, 0, -a.y + 9, '#1e56b0'); txt(x, 'NF', 6, 0, -b.y + 9, '#c62828'); };
-    const aro = (gr, y, r = 0.0155) => poe(gr, cz(r, 0.006, aco), 0, y, 0.015);
+    const aro = (gr, y) => poe(gr, P3.aro22().fecha(), 0, y, 0.012);
 
     const FAB = {
       rede(c) {
         const gr = baseModulo(c, (x) => {
           txt(x, `3~ ${c.st.tensao === 380 ? 380 : 220} V  60 Hz`, 11, 0, -86, '#c62828'); txt(x, `fase-neutro ${c.st.tensao === 380 ? 220 : 127} V`, 6, -70, -70, '#3a4753', 400); txt(x, 'CHAVE GERAL COM PROTEÇÃO', 6.5, 30, -62, '#3a4753');
-          x.fillStyle = '#f3c300'; x.beginPath(); x.roundRect(-8, -52, 76, 76, 6); x.fill(); txt(x, '0', 12, -1, -40); txt(x, 'I', 12, 60, -14);
           ['L1', 'L2', 'L3'].forEach((l, i) => txt(x, l, 7, -92, -52 + i * 26 + 12, '#3a4753')); txt(x, 'DESARMADO', 5.5, -76, 36, '#c62828');
         });
-        const leds = [0, 1, 2].map((i) => poe(gr, cz(0.007, 0.008, new T.MeshStandardMaterial({ color: 0xf2f2f2, emissive: 0xffd9a0, emissiveIntensity: 0 })), -0.076, 0.052 - i * 0.026, 0.016));
-        const ledT = poe(gr, cz(0.006, 0.008, new T.MeshStandardMaterial({ color: 0x8a2a2a, emissive: 0xff2a1a, emissiveIntensity: 0 })), -0.098, -0.036, 0.016);
-        const man = new T.Group(); poe(gr, man, 0.03, 0.014, 0.012); man.add(poe(man, cz(0.024, 0.012, mat(0xb71c1c)), 0, 0, 0.006)); ctl(poe(man, caixa(0.017, 0.064, 0.022, mat(0xc62828, { roughness: 0.4 })), 0, 0, 0.022), c.id, 'geral');
+        const mL = [0, 1, 2].map(() => new T.MeshStandardMaterial({ color: 0xe8e2d2, emissive: 0xffc870, emissiveIntensity: 0, roughness: 0.22 })), leds = mL.map((m) => ({ material: m })); mL.forEach((m, i) => P3.poe(gr, P3.lampada10(m), -76, 52 - i * 26, 12));
+        const ledT = { material: new T.MeshStandardMaterial({ color: 0x8a2a2a, emissive: 0xff2a1a, emissiveIntensity: 0, roughness: 0.22 }) }; P3.poe(gr, P3.lampada10(ledT.material, 4), -98, -36, 12);
+        const sec = P3.seccionadora(); P3.poe(gr, sec.fixo, 30, -14 + 28, 12); const man = new T.Group(); P3.poe(gr, man, 30, 14, 12); man.add(ctlG(sec.manopla, c.id, 'geral'));
         return { gr, upd: (s) => { const on = s.ligada && !s.desarmada; man.rotation.z = on ? -Math.PI / 4 : Math.PI / 4; leds.forEach((l) => { l.material.emissiveIntensity = on ? 2.2 : 0; }); ledT.material.emissiveIntensity = s.desarmada ? (Math.floor(perfNow() / 300) % 2 ? 3 : 0.3) : 0; } };
       },
       disj(c) {
-        const gr = baseModulo(c, (x) => { txt(x, 'C10 · 3P', 7, 0, 52, '#3a4753'); x.strokeStyle = '#59646e'; x.lineWidth = 1; for (const px of [-40, 0, 40]) { x.beginPath(); x.moveTo(px, -66); x.lineTo(px, -46); x.moveTo(px, 66); x.lineTo(px, 46); x.stroke(); } });
-        poe(gr, caixa(0.054, 0.086, 0.066, mat(0xf2f2ee, { roughness: 0.4 })), 0, 0, 0.045); poe(gr, caixa(0.056, 0.03, 0.01, mat(0xdcdcd6)), 0, 0, 0.08);
-        const alav = ctl(poe(gr, caixa(0.046, 0.013, 0.022, mat(0x24292f)), 0, 0, 0.09), c.id, 'alav'); const ind = poe(gr, caixa(0.012, 0.006, 0.002, new T.MeshStandardMaterial({ color: 0x2e8b3d })), 0, -0.024, 0.079);
-        return { gr, upd: (s) => { alav.position.y = s.fechado ? 0.011 : -0.011; alav.rotation.x = s.fechado ? -0.35 : 0.35; ind.material.color.setHex(s.fechado ? 0xc62828 : 0x2e8b3d); } };
+        const gr = baseModulo(c, (x) => { x.strokeStyle = '#59646e'; x.lineWidth = 1; for (const px of [-40, 0, 40]) { x.beginPath(); x.moveTo(px, -66); x.lineTo(px, -46); x.moveTo(px, 58); x.lineTo(px, 44); x.stroke(); } });
+        const dj = P3.disjuntor(); P3.poe(gr, dj.gr, 0, 0, 12); ctlG(dj.alav.children[0], c.id, 'alav'); const pega = ctl(poe(dj.alav, new T.Mesh(new T.BoxGeometry(0.052, 0.026, 0.026), invis), 0, 0, 0.012), c.id, 'alav'); void pega;
+        return { gr, upd: (s) => { dj.alav.rotation.x += ((s.fechado ? -0.5 : 0.5) - dj.alav.rotation.x) * 0.5; dj.flagM.color.setHex(s.fechado ? 0xc62828 : 0x2e8b3d); } };
       },
       cfw(c) {
         const gr = baseModulo(c, (x) => {
@@ -246,18 +255,10 @@
         const corpo = new T.Group(); poe(gr, corpo, 0, 0.045, 0.012);
         const C = { corpo: '#c9d3e5', cl: '#dfe6f1', esc: '#aab6cc', mar: '#1d2b5c', tecla: '#cfd4dc', tinta: '#4f596b' };
         const rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
-        const fundo = placaTex(66, 189, (x) => {                    // chapa traseira: abas de fixação em cima e embaixo
-          x.fillStyle = '#c4cee0'; x.fillRect(-33, -94.5, 66, 189); x.fillStyle = '#b3bfd3'; x.fillRect(-33, -83.5, 66, 1.5);
-          for (const px of [-22, 22]) { x.fillStyle = '#6f7b8f'; rr(x, px - 3.4, -92, 6.8, 7.2, 3.4); x.fillRect(px - 1.3, -88, 2.6, 4.6); x.fillStyle = '#f2f4f1'; rr(x, px - 2.9, -91.5, 5.8, 6.2, 2.9); x.fillRect(px - 1, -87.5, 2, 3.8); }
-          x.fillStyle = '#d7deea'; rr(x, -9, -93.5, 18, 9, 1); x.fillStyle = '#f6f7f9'; x.fillRect(-6.5, -92.2, 13, 2); x.fillStyle = '#9eabc2'; x.fillRect(-3, -87.6, 6, 0.9);
-          for (const px of [-13.5, -4.5, 4.5, 13.5]) { x.fillStyle = '#7f8ba0'; x.beginPath(); x.arc(px, 89, 2.4, 0, 7); x.fill(); x.fillStyle = '#f3f5f2'; x.beginPath(); x.arc(px, 89.3, 2, 0, 7); x.fill(); }
-        }, 5);
-        const lf = mat(0xb9c4d8, { roughness: 0.6 }); poe(corpo, som(new T.Mesh(new T.BoxGeometry(0.066, 0.189, 0.008), [lf, lf, lf, lf, new T.MeshStandardMaterial({ map: fundo, roughness: 0.6 }), lf])), 0, 0, 0.004);
+        const ZF = 0.150; corpo.add(P3.cfw500(ZF * 1000));                                                                       // face da frente a 150 mm do fundo
+        for (const px of [-23.5, 23.5]) { const f = P3.etiqueta(8, 11, (x) => { x.clearRect(-4, -6, 8, 12); x.fillStyle = '#3c4654'; rr(x, -3.2, -4.6, 6.4, 6.4, 3.2); x.fillRect(-1.4, 0, 2.8, 4.6); }, 6.6, 1, 10, { transparent: true, depthWrite: false }); P3.poe(corpo, f, px, 88); }
         const frente = placaTex(75, 165, (x) => {
-          const gd = x.createLinearGradient(-37.5, 0, 37.5, 0); gd.addColorStop(0, C.esc); gd.addColorStop(0.05, C.corpo); gd.addColorStop(0.95, C.corpo); gd.addColorStop(1, C.esc);
-          x.fillStyle = gd; x.fillRect(-37.5, -82.5, 75, 165); x.fillStyle = C.cl; x.fillRect(-37.5, -82.5, 75, 1.2);
-          for (let i = 0; i < 13; i++) { x.fillStyle = '#4b5568'; x.fillRect(-34 + i * 5.3, -80, 4, 6.5); x.fillStyle = '#2c3443'; x.fillRect(-34 + i * 5.3, -80, 4, 1.6); }     // grade de ventilação
-          x.fillStyle = '#e7ecf4'; rr(x, -34.3, -69.2, 68.6, 92, 5); x.fillStyle = C.mar; rr(x, -33.5, -68.5, 67, 90.5, 4.5);                                              // moldura da HMI
+          x.clearRect(-38, -83, 76, 166);                                                                                                    // só a serigrafia: a carcaça, a grade e a moldura são peças 3D
           x.strokeStyle = '#b8c3d6'; x.lineWidth = 0.7; x.beginPath(); x.moveTo(-37.5, 27.5); x.quadraticCurveTo(0, 23.5, 37.5, 27.5); x.stroke();                           // tampa frontal
           x.strokeStyle = C.tinta; x.lineWidth = 0.7; x.strokeRect(-30.5, 33.2, 14.5, 7); txt(x, 'WEG', 5.6, -23.2, 36.9, C.tinta, 800);
           x.textAlign = 'left'; x.font = '400 9px Arial, Helvetica, sans-serif'; x.fillStyle = C.tinta; let cx = -12.5; for (const ch of 'CFW500') { x.fillText(ch, cx, 37); cx += x.measureText(ch).width + 1.25; }
@@ -267,32 +268,30 @@
           ['Remova a tampa frontal somente 10 min', 'após desenergizar o equipamento.', 'Leia o manual de instruções.'].forEach((l, k) => { x.font = '400 2.1px Arial, Helvetica, sans-serif'; x.fillText(l, -15, 53.4 + k * 2.8); });
           x.font = '700 2.1px Arial, Helvetica, sans-serif'; x.fillText('ATENÇÃO · WARNING · ATENCIÓN', -15, 62.4); x.textAlign = 'center';
         }, 6);
-        const lado = mat(0xb4bfd3, { roughness: 0.55 }), topo = mat(0xc9d3e5, { roughness: 0.55 });
-        poe(corpo, som(new T.Mesh(new T.BoxGeometry(0.075, 0.165, 0.142), [lado, lado, topo, lado, new T.MeshStandardMaterial({ map: frente, roughness: 0.5 }), lado])), 0, 0, 0.079);
-        for (let i = 0; i < 9; i++) poe(corpo, caixa(0.0765, 0.0022, 0.09, mat(0x8f9bb1)), 0, 0.066 - i * 0.0052, 0.07).castShadow = false;          // frestas laterais
-        const ZF = 0.150;                                                                                                                              // face da frente
+        { const fr = P3.etiqueta(74.2, 164, () => {}, 0, 4, 0.1, {}); fr.material.map.dispose(); fr.material = new T.MeshStandardMaterial({ map: frente, roughness: 0.5, transparent: true, depthWrite: false, alphaTest: 0.02 }); P3.poe(corpo, fr, 0, 0, 150.12); }
+        const ZH = ZF + 0.0017;                                       // face da moldura da HMI, em relevo
         // LCD (60 x 37 mm) e teclado (60 x 37 mm) dentro da moldura
-        const lcd = tela(486, 300), mLcd = poe(corpo, new T.Mesh(new T.PlaneGeometry(0.060, 0.037), new T.MeshBasicMaterial({ map: lcd.t, toneMapped: false })), 0, 0.0455, ZF + 0.0008);
+        const lcd = tela(486, 300), mLcd = poe(corpo, new T.Mesh(new T.PlaneGeometry(0.060, 0.037), new T.MeshBasicMaterial({ map: lcd.t, toneMapped: false })), 0, 0.0455, ZH + 0.0008);
         ctl(mLcd, c.id, 'lcd');
         const tecl = placaTex(60, 37, (x) => {
           x.fillStyle = C.mar; x.fillRect(-30, -18.5, 60, 37); x.fillStyle = C.tecla; x.beginPath(); x.moveTo(-30, -16.5); x.quadraticCurveTo(-30, -18.5, -28, -18.5); x.lineTo(28, -18.5); x.quadraticCurveTo(30, -18.5, 30, -16.5);
           x.lineTo(30, 4); x.bezierCurveTo(30, 16, 14, 18.5, 0, 18.5); x.bezierCurveTo(-14, 18.5, -30, 16, -30, 4); x.closePath(); x.fill();
         }, 8);
-        poe(corpo, new T.Mesh(new T.PlaneGeometry(0.060, 0.037), new T.MeshStandardMaterial({ map: tecl, roughness: 0.6 })), 0, 0.0045, ZF + 0.0008);
+        poe(corpo, new T.Mesh(new T.PlaneGeometry(0.060, 0.037), new T.MeshStandardMaterial({ map: tecl, roughness: 0.6 })), 0, 0.0045, ZH + 0.0008);
         const GIRO_TAMPA = Math.PI / 2;                              // a tampa do cilindro deitado nasce com a figura girada
         const tk = {}, KY = 0.0045 + 0.0185;                         // y do topo do teclado; posições em mm a partir do canto superior esquerdo, como no produto
         const pk = (mx, my) => [(mx - 30) / 1000, KY - my / 1000];
         const rot2 = (w, h, cor, des) => new T.MeshStandardMaterial({ map: placaTex(w, h, (x) => { x.fillStyle = cor; x.fillRect(-w / 2, -h / 2, w, h); des(x); }, 12), roughness: 0.45 });
-        const tecla = (nome, m, mx, my, z) => { const [px, py] = pk(mx, my); poe(corpo, m, px, py, ZF + z); tk[nome] = ctl(m, c.id, 'tecla', { tecla: nome, z0: ZF + z }); };
+        const tecla = (nome, m, mx, my, z) => { const [px, py] = pk(mx, my); poe(corpo, m, px, py, ZH + z); tk[nome] = ctl(m, c.id, 'tecla', { tecla: nome, z0: ZH + z }); };
         const retang = (nome, mx, l1, l2) => { const l = mat(0xb3bac5), m = new T.Mesh(new T.BoxGeometry(0.0162, 0.010, 0.0022), [l, l, l, l, rot2(16.2, 10, '#b9c0ca', (x) => { txt(x, l1, 3.3, 0, -1.7, '#eef0f3', 800); txt(x, l2, 3.3, 0, 2.1, '#eef0f3', 800); }), l]); tecla(nome, m, mx, 7.2, 0.002); };
         retang('esc', 10.5, 'BACK', 'ESC'); retang('enter', 49.5, 'MENU', 'ENTER');
         const disco = (r, cor, des) => { const l = mat(parseInt(cor.slice(1), 16), { roughness: 0.4 }), cima = rot2(r * 2000, r * 2000, cor, des), m = new T.Mesh(new T.CylinderGeometry(r, r, 0.0024, 36), [l, cima, l]); cima.map.center.set(0.5, 0.5); cima.map.rotation = GIRO_TAMPA; m.rotation.x = Math.PI / 2; return m; };
-        const aroT = (mx, my, r) => { const [px, py] = pk(mx, my); poe(corpo, cz(r + 0.0009, 0.0008, mat(0xeef0f4), 36), px, py, ZF + 0.0013); };
+        const aroT = (mx, my, r) => { const [px, py] = pk(mx, my); poe(corpo, cz(r + 0.0009, 0.0008, mat(0xeef0f4), 36), px, py, ZH + 0.0013); };
         // setas: um disco com ▲ e ▼; cada metade é uma tecla
-        { const [px, py] = pk(30, 11.3); poe(corpo, cz(0.0102, 0.0012, mat(0xe4e7ec), 40), px, py, ZF + 0.0015);
+        { const [px, py] = pk(30, 11.3); poe(corpo, cz(0.0102, 0.0012, mat(0xe4e7ec), 40), px, py, ZH + 0.0015);
           const d = disco(0.0086, '#c5cad3', (x) => { x.fillStyle = '#e4e7ec'; x.fillRect(-7.4, -0.9, 14.8, 1.8); x.fillStyle = '#f4f5f7'; x.beginPath(); x.moveTo(0, -6.2); x.lineTo(3.2, -2.6); x.lineTo(-3.2, -2.6); x.closePath(); x.fill(); x.beginPath(); x.moveTo(0, 6.2); x.lineTo(3.2, 2.6); x.lineTo(-3.2, 2.6); x.closePath(); x.fill(); });
-          poe(corpo, d, px, py, ZF + 0.0026);
-          for (const [nome, dy] of [['up', 0.0045], ['down', -0.0045]]) { const h = new T.Mesh(new T.BoxGeometry(0.017, 0.0085, 0.002), invis); poe(corpo, h, px, py + dy, ZF + 0.004); tk[nome] = ctl(h, c.id, 'tecla', { tecla: nome, z0: ZF + 0.004 }); } }
+          poe(corpo, d, px, py, ZH + 0.0026);
+          for (const [nome, dy] of [['up', 0.0045], ['down', -0.0045]]) { const h = new T.Mesh(new T.BoxGeometry(0.017, 0.0085, 0.002), invis); poe(corpo, h, px, py + dy, ZH + 0.004); tk[nome] = ctl(h, c.id, 'tecla', { tecla: nome, z0: ZH + 0.004 }); } }
         const redonda = (nome, mx, my, r, cor, des) => { aroT(mx, my, r); tecla(nome, disco(r, cor, des), mx, my, 0.0026); };
         redonda('giro', 7.5, 20.0, 0.0045, C.mar, (x) => { x.strokeStyle = '#fff'; x.lineWidth = 0.9; x.beginPath(); x.arc(0, 0, 2.3, -0.9, 3.9); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0.4, -3.3); x.lineTo(3.1, -1.9); x.lineTo(0.9, -0.3); x.closePath(); x.fill(); });
         redonda('locrem', 18.9, 27.8, 0.0045, C.mar, (x) => { txt(x, 'LOC', 2.6, 0, -1.3, '#fff', 800); txt(x, 'REM', 2.6, 0, 1.7, '#fff', 800); });
@@ -307,46 +306,45 @@
       },
       bot(c) {
         const cor = c.cor || 'verde', gr = baseModulo(c, (x, d) => { desContatos(x, d); txt(x, cor === 'verde' ? 'LIGA' : cor === 'vermelho' ? 'DESLIGA' : 'PULSO', 6.5, 0, -72, '#3a4753'); });
-        aro(gr, 0.04); const cap = ctl(poe(gr, cz(0.0115, 0.012, mat(CORES[cor], { roughness: 0.35 })), 0, 0.04, 0.024), c.id, 'btn');
-        return { gr, upd: (s) => { cap.position.z = s.ap ? 0.019 : 0.024; } };
+        aro(gr, 0.04); const cap = poe(gr, ctlG(P3.tecla22(CORES[cor]), c.id, 'btn'), 0, 0.04, 0.0122);
+        return { gr, upd: (s) => { cap.position.z += ((s.ap ? 0.0085 : 0.0122) - cap.position.z) * 0.6; } };
       },
       chave(c) {
         const gr = baseModulo(c, (x, d) => { desContatos(x, d); txt(x, '0', 10, -24, -62); txt(x, '1', 10, 24, -62); });
-        aro(gr, 0.04); const kn = new T.Group(); poe(gr, kn, 0, 0.04, 0.018); kn.add(cz(0.0125, 0.012, preto)); ctl(poe(kn, caixa(0.007, 0.034, 0.012, mat(0x2b2e33)), 0, 0.004, 0.008), c.id, 'sel'); poe(kn, caixa(0.002, 0.014, 0.0125, mat(0xf2f2f2)), 0, 0.012, 0.0082);
-        ctl(kn.children[0], c.id, 'sel');
+        aro(gr, 0.04); const kn = poe(gr, ctlG(P3.manopla22(), c.id, 'sel'), 0, 0.04, 0.0125);
         return { gr, upd: (s) => { kn.rotation.z += ((s.on ? -0.7 : 0.7) - kn.rotation.z) * 0.4; } };
       },
       emerg(c) {
-        const gr = baseModulo(c, (x, d) => { desContatos(x, d); x.fillStyle = '#f3c300'; x.beginPath(); x.arc(0, -40, 34, 0, 7); x.fill(); x.save(); x.translate(0, -40); for (let i = 0; i < 3; i++) { x.rotate(Math.PI * 2 / 3); txt(x, 'EMERGÊNCIA', 5.2, 0, -28, '#111'); } x.restore(); });
-        aro(gr, 0.04, 0.017); const cog = new T.Group(); poe(gr, cog, 0, 0.04, 0.02); ctl(poe(cog, cz(0.02, 0.014, mat(0xc81e1e, { roughness: 0.35 }), 28, 0.016), 0, 0, 0.012), c.id, 'emerg'); ctl(poe(cog, cz(0.012, 0.012, mat(0xb01818)), 0, 0, 0), c.id, 'emerg');
-        return { gr, upd: (s) => { cog.position.z += ((s.ap ? 0.012 : 0.02) - cog.position.z) * 0.5; } };
+        const gr = baseModulo(c, (x, d) => { desContatos(x, d); });
+        poe(gr, P3.placaEmerg(), 0, 0.04, 0.012); poe(gr, P3.aro22().fecha(), 0, 0.04, 0.0135); const cog = poe(gr, ctlG(P3.cogumelo(), c.id, 'emerg'), 0, 0.04, 0.0205);
+        return { gr, upd: (s) => { cog.position.z += ((s.ap ? 0.0135 : 0.0205) - cog.position.z) * 0.5; } };
       },
       pot(c) {
         const gr = baseModulo(c, (x) => { x.strokeStyle = '#1c2530'; x.lineWidth = 1; for (let i = 0; i <= 10; i++) { const a = (-150 + i * 30) * Math.PI / 180, s = Math.sin(a), co = -Math.cos(a); x.beginPath(); x.moveTo(s * 26, -35 + co * 26); x.lineTo(s * 30, -35 + co * 30); x.stroke(); txt(x, String(i), 6.5, s * 37, -35 + co * 37, '#1c2530'); } txt(x, '5 kΩ LIN', 6, 0, 22, '#3a4753'); });
-        const kn = new T.Group(); poe(gr, kn, 0, 0.035, 0.012); ctl(poe(kn, cz(0.019, 0.018, preto, 32, 0.016), 0, 0, 0.009), c.id, 'pot'); poe(kn, caixa(0.003, 0.016, 0.019, mat(0xf2f2f2)), 0, 0.009, 0.0092); poe(kn, cz(0.021, 0.004, mat(0x33373c)), 0, 0, 0.002);
+        const kn = poe(gr, ctlG(P3.knob(15.5, 15, 1.3), c.id, 'pot'), 0, 0.035, 0.0118);
         return { gr, upd: (s) => { kn.rotation.z = (150 - s.pos * 300) * Math.PI / 180; } };
       },
       sinal(c, rotulo) {
         const cor = c.cor || 'verde', gr = baseModulo(c, (x) => { txt(x, rotulo || 'LED', 6.5, 0, -8, '#3a4753'); });
-        aro(gr, 0.03); const m = new T.MeshStandardMaterial({ color: CORES[cor], emissive: CORES[cor], emissiveIntensity: 0, roughness: 0.25, transparent: true, opacity: 0.92 });
-        poe(gr, cz(0.0118, 0.012, m), 0, 0.03, 0.022); const dom2 = som(new T.Mesh(new T.SphereGeometry(0.0118, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), m)); dom2.rotation.x = Math.PI / 2; poe(gr, dom2, 0, 0.03, 0.028);
+        aro(gr, 0.03); const m = new T.MeshPhysicalMaterial({ color: CORES[cor], emissive: CORES[cor], emissiveIntensity: 0, roughness: 0.16, clearcoat: 0.8, clearcoatRoughness: 0.1 });
+        poe(gr, P3.lente22(m), 0, 0.03, 0.0125);
         // halo no lugar de luz pontual: cada PointLight pesa em todos os materiais da cena e o painel pode ter dezenas de sinaleiros
         const halo = poe(gr, new T.Mesh(new T.CircleGeometry(0.03, 24), new T.MeshBasicMaterial({ color: CORES[cor], transparent: true, opacity: 0, depthWrite: false })), 0, 0.03, 0.0125);
-        return { gr, upd: (s) => { const b = s.brilho || 0; m.emissiveIntensity = b * 2.6; m.color.setHex(CORES[cor]).multiplyScalar(0.45 + 0.55 * b); halo.material.opacity = b * 0.35; } };
+        return { gr, upd: (s) => { const b = s.brilho || 0; m.emissiveIntensity = b * 2.6; m.color.setHex(CORES[cor]).multiplyScalar(0.5 + 0.5 * b); halo.material.opacity = b * 0.35; } };
       },
       gerador(c) {
-        const gr = baseModulo(c, (x) => { txt(x, 'AJUSTE', 6, -30, 0, '#3a4753'); txt(x, 'V / mA', 6, 34, 0, '#3a4753'); });
-        poe(gr, caixa(0.092, 0.046, 0.006, mat(0x2a2d31)), 0, 0.048, 0.015); const lcd = tela(160, 70); poe(gr, new T.Mesh(new T.PlaneGeometry(0.082, 0.036), new T.MeshBasicMaterial({ map: lcd.t, toneMapped: false })), 0, 0.048, 0.0185);
-        const kn = new T.Group(); poe(gr, kn, -0.03, -0.022, 0.012); ctl(poe(kn, cz(0.014, 0.016, preto, 24, 0.012), 0, 0, 0.008), c.id, 'gerknob'); poe(kn, caixa(0.0025, 0.011, 0.017, mat(0xf2f2f2)), 0, 0.007, 0.0085);
-        ctl(poe(gr, caixa(0.022, 0.014, 0.01, mat(0x1e56b0, { roughness: 0.4 })), 0.034, -0.022, 0.017), c.id, 'germodo');
+        const gr = baseModulo(c, (x) => { txt(x, 'AJUSTE', 6, -30, 3, '#3a4753'); txt(x, 'V / mA', 6, 34, 7, '#3a4753'); });
+        poe(gr, P3.visorGerador(), 0, 0.048, 0.0118); const lcd = tela(160, 70); poe(gr, new T.Mesh(new T.PlaneGeometry(0.082, 0.036), new T.MeshBasicMaterial({ map: lcd.t, toneMapped: false })), 0, 0.048, 0.0213);
+        const kn = poe(gr, ctlG(P3.knob(11.5, 13, 1.25), c.id, 'gerknob'), -0.03, -0.022, 0.0118), bs = P3.bascula(); poe(gr, bs.fixo, 0.034, -0.022, 0.0118); ctlG(poe(gr, bs.tecla, 0.034, -0.022, 0.0148), c.id, 'germodo');
         let ult = '';
-        return { gr, lcd, upd: (s) => { const k = s.modo + s.valor.toFixed(2); if (k !== ult) { ult = k; SIM.desenhaGerador(lcd.x, 160, 70, s); lcd.t.needsUpdate = true; } kn.rotation.z = -s.valor / (s.modo === 'V' ? 10 : 20) * 4.7; } };
+        return { gr, lcd, upd: (s) => { const k = s.modo + s.valor.toFixed(2); if (k !== ult) { ult = k; SIM.desenhaGerador(lcd.x, 160, 70, s); lcd.t.needsUpdate = true; } kn.rotation.z = -s.valor / (s.modo === 'V' ? 10 : 20) * 4.7; bs.tecla.rotation.y = s.modo === 'V' ? -0.16 : 0.16; } };
       },
       motor(c) {
         // motor da bancada = modelo CAD (28 peças) a 80 % do tamanho, sobre a base com o freio de carga. O eixo fica em X, a 112 mm da mesa.
         const gr = new T.Group(), d = TIPOS.motor, cy = 0.112, X0 = -0.05, corpoU = { kind: 'corpo', id: c.id };
-        const base = poe(gr, caixa(0.47, 0.014, 0.25, mat(0x4a5057, { metalness: 0.5, roughness: 0.5 })), 0, 0.007, 0); base.userData = corpoU; alvos.push(base);
-        poe(gr, caixa(0.2, 0.018, 0.2, mat(0x3a4046, { metalness: 0.4 })), X0, 0.023, 0);                      // calço sob os pés
+        const base = poe(gr, new T.Mesh(new T.BoxGeometry(0.47, 0.014, 0.25), invis), 0, 0.007, 0); base.userData = corpoU; alvos.push(base);
+        { const jb = P3.junta(), ch = P3.verniz(0x3f464d, { roughness: 0.55, metalness: 0.35, clearcoat: 0.12 }); jb.poe(P3.gBloco(470, 250, 14, 6, 1.6), ch, 0, 0, 0, -Math.PI / 2); jb.poe(P3.gBloco(200, 200, 18, 3, 1), ch, X0 * 1000, 14, 0, -Math.PI / 2); jb.poe(P3.gBloco(24, 60, 8, 2, 1), ch, 155, 14, 0, -Math.PI / 2);   // chapa de base, calço dos pés e apoio da pinça
+          for (const x of [-218, 218]) for (const z of [-108, 108]) { jb.poe(P3.gCil(10, 1.4, 28), P3.M.zinco, x, 14, z, -Math.PI / 2); jb.poe(P3.gCil(6.6, 5.6, 6), P3.M.zinco, x, 15.4, z, -Math.PI / 2, 0, 0.3); jb.poe(P3.gCil(3.4, 0.3, 6), P3.M.fundo, x, 20.9, z, -Math.PI / 2); jb.poe(P3.gCil(12, 6, 24), P3.M.fosco, x, -5.8, z, -Math.PI / 2); } gr.add(jb.fecha()); }                      // calço sob os pés
         const eixoX = (m) => { m.rotation.z = Math.PI / 2; return m; };
         const cad = SIM.motorCadPartes(T), gCad = new T.Group(); cad.raiz.rotation.x = -Math.PI / 2; cad.raiz.scale.setScalar(MOTOR_ESC); gCad.add(cad.raiz); poe(gr, gCad, X0, cy, 0);
         for (const m of cad.malhas) { m.castShadow = true; m.receiveShadow = true; m.userData = { kind: 'corpo', id: c.id, peca: m.userData.id }; alvos.push(m); }
@@ -359,21 +357,21 @@
         }, 5);
         poe(gr, caixa(0.16, 0.005, 0.09, mat(0xe9ebe6)), X0, cy + 0.1245, 0).userData = corpoU;
         const tp = poe(gr, plano(0.16, 0.09, tampa), X0, cy + 0.1272, 0); tp.rotation.x = -Math.PI / 2; tp.userData = corpoU; alvos.push(tp);
-        for (const t of d.term) borne(gr, c.id + '.' + t.id, t, -0.06 + t.x / 1000, cy + 0.1267, t.y / 1000, new V3(0, 1, 0));
+        { const jm = P3.junta(); for (const t of d.term) { P3.borneEm(jm, corT(t.cor), t.x, -t.y); borneAlvo(gr, c.id + '.' + t.id, -0.06 + t.x / 1000, cy + 0.1267, t.y / 1000, new V3(0, 1, 0)); } for (const sx of [-1, 1]) for (const sy of [-1, 1]) jm.parafuso(2.4, 10 + sx * 73.5, sy * 38.5, 0, sx + sy * 0.4); const gm = poe(gr, jm.fecha(), -0.06, cy + 0.1272, 0); gm.rotation.x = -Math.PI / 2; }
         const NUMB = { U1: 1, V1: 2, W1: 3, U2: 4, V2: 5, W2: 6 };      // numeração dos cabos (1 a 6) ao lado do nome de cada ponta
         const pl = placaTex(120, 76, (x) => {
-          const P = SIM.PLACA, br = (v) => String(v).replace('.', ','), cl = '#e1e5e8', fr = '#9aa3aa';
+          const P = SIM.PLACA, br = (v) => String(v).replace('.', ','), cl = '#14171a', fr = '#4a5258';
           const campo = (rot, val, x0, x1, cy) => { x.strokeStyle = '#7f878e'; x.lineWidth = 0.35; x.strokeRect(x0, cy - 4.3, x1 - x0, 8.6); x.textAlign = 'left'; txt(x, rot, 2.5, x0 + 1, cy - 2.5, fr, 700); x.textAlign = 'center'; txt(x, val, 4.5, (x0 + x1) / 2, cy + 1.5, cl, 700); };
-          x.fillStyle = '#17191c'; x.beginPath(); x.roundRect(-60, -38, 120, 76, 3); x.fill(); x.strokeStyle = '#6b7279'; x.lineWidth = 0.6; x.strokeRect(-58, -36, 116, 72);
-          for (const [rx, ry] of [[-55, -33], [55, -33], [-55, 33], [55, 33]]) { x.fillStyle = '#b3262b'; x.beginPath(); x.arc(rx, ry, 1.8, 0, 7); x.fill(); }
+          x.fillStyle = '#c6cacc'; x.beginPath(); x.roundRect(-60, -38, 120, 76, 3); x.fill(); x.strokeStyle = '#8a9298'; x.lineWidth = 0.6; x.strokeRect(-58, -36, 116, 72);
+          for (const [rx, ry] of [[-55, -33], [55, -33], [-55, 33], [55, 33]]) { x.fillStyle = '#7f878d'; x.beginPath(); x.arc(rx, ry, 1.8, 0, 7); x.fill(); }
           x.textAlign = 'left'; txt(x, 'WEG', 8, -50, -30.5, cl, 800); txt(x, 'W22', 7, -28, -30.5, cl, 800); txt(x, 'IR3 Premium', 3.2, -10, -31.5, fr, 700); txt(x, '3 ~ MOTOR DE INDUÇÃO · GAIOLA', 2.8, -10, -27.6, fr, 700); x.textAlign = 'right'; txt(x, 'IP55 · ISOL. F · S1', 2.8, 50, -31.5, fr, 700); txt(x, 'IEC 60034', 2.8, 50, -27.6, fr, 700);
           campo('kW (cv)', `${br(P.kw)} (${br(P.cv)},0)`, -56, -22, -19.6); campo('CARC.', '80', -20, -4, -19.6); campo('rpm', String(P.rpm), -2, 20, -19.6); campo('Hz', String(P.hz), 22, 38, -19.6); campo('FS', br(P.fs), 40, 56, -19.6);
           campo('V  (Δ/Y)', `${P.v}/${P.vY}`, -56, -22, -10); campo('A  (Δ/Y)', `${br(P.i)}/${br(P.iY)}`, -20, 14, -10); campo('cos φ', P.cos.toFixed(2).replace('.', ','), 16, 35, -10); campo('REND. %', br(P.rend), 37, 56, -10);
           // esquemas de ligação com o nome e o número (1 a 6) de cada ponta
           const esquema = (x0, x1, titulo, estrela) => {
-            x.strokeStyle = '#7f878e'; x.lineWidth = 0.35; x.strokeRect(x0, -4.2, x1 - x0, 38.4); x.save(); x.translate(x0 + 4.2, 15); x.rotate(-Math.PI / 2); x.textAlign = 'center'; txt(x, titulo, 4, 0, 0, '#ffd98a', 800); x.restore();
+            x.strokeStyle = '#7f878e'; x.lineWidth = 0.35; x.strokeRect(x0, -4.2, x1 - x0, 38.4); x.save(); x.translate(x0 + 4.2, 15); x.rotate(-Math.PI / 2); x.textAlign = 'center'; txt(x, titulo, 4, 0, 0, '#0b3f8a', 800); x.restore();
             const larg = x1 - x0 - 9, cols = [0, 1, 2].map((k) => x0 + 9 + larg * (k + 0.5) / 3), cima = ['W2', 'U2', 'V2'], baixo = ['U1', 'V1', 'W1']; x.strokeStyle = cl; x.lineWidth = 0.6; x.textAlign = 'center';
-            cols.forEach((cx, k) => { txt(x, `${cima[k]} (${NUMB[cima[k]]})`, 3.5, cx, 0.6, cl, 700); txt(x, `${baixo[k]} (${NUMB[baixo[k]]})`, 3.5, cx, 23.4, cl, 700); txt(x, 'L' + (k + 1), 3.6, cx, 30.6, '#ffd98a', 800);
+            cols.forEach((cx, k) => { txt(x, `${cima[k]} (${NUMB[cima[k]]})`, 3.5, cx, 0.6, cl, 700); txt(x, `${baixo[k]} (${NUMB[baixo[k]]})`, 3.5, cx, 23.4, cl, 700); txt(x, 'L' + (k + 1), 3.6, cx, 30.6, '#0b3f8a', 800);
               for (const y of [6.5, 17.5]) { x.beginPath(); x.arc(cx, y, 1.4, 0, 7); x.stroke(); }
               if (!estrela) { x.beginPath(); x.moveTo(cx, 7.9); x.lineTo(cx, 16.1); x.stroke(); } x.beginPath(); x.moveTo(cx, 18.9); x.lineTo(cx, 20.6); x.moveTo(cx, 25.8); x.lineTo(cx, 27.8); x.stroke(); });
             if (estrela) { x.beginPath(); x.moveTo(cols[0] + 1.4, 6.5); x.lineTo(cols[1] - 1.4, 6.5); x.moveTo(cols[1] + 1.4, 6.5); x.lineTo(cols[2] - 1.4, 6.5); x.stroke(); }
@@ -381,33 +379,27 @@
           esquema(-56, -1, `Δ  ${P.v} V`, false); esquema(1, 56, `Y  ${P.vY} V`, true);
         }, 9);
         // presa nas aletas da carcaça (peça 01 do CAD), do lado do aluno: vai junto com a carcaça quando o motor abre
-        const plM = plano(126, 80, pl, { metalness: 0.35, roughness: 0.45 }); plM.rotation.x = Math.PI / 2; plM.position.set(-4, -101.2, 2); plM.castShadow = false; plM.userData = corpoU; cad.partes['01'].grupo.add(plM);
+        const plM = plano(126, 80, pl, { metalness: 0.55, roughness: 0.4 }); plM.rotation.x = Math.PI / 2; plM.position.set(-4, -101.2, 2); plM.castShadow = false; plM.userData = corpoU; cad.partes['01'].grupo.add(plM);
         // suporte da placa de bornes: quando o motor sai para abrir, a placa e os fios ficam no lugar
         poe(gr, caixa(0.016, cy + 0.108, 0.016, mat(0x4a5057, { metalness: 0.5 })), X0, 0.014 + (cy + 0.108) / 2, -0.108); poe(gr, caixa(0.03, 0.006, 0.075, mat(0x4a5057, { metalness: 0.5 })), X0, cy + 0.1205, -0.078);
         // eixo, acoplamento e disco de freio (giram)
         const rot = new T.Group(); poe(gr, rot, 0, cy, 0);
-        poe(rot, eixoX(cil(0.011, 0.16, aco, 20)), 0.13, 0, 0); poe(rot, eixoX(cil(0.024, 0.04, mat(0xd0621a, { roughness: 0.5 }), 24)), 0.098, 0, 0);
-        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; poe(rot, caixa(0.042, 0.008, 0.008, mat(0x26292d)), 0.098, Math.cos(a) * 0.022, Math.sin(a) * 0.022); }
+        poe(rot, eixoX(cil(0.011, 0.16, P3.M.cromoAc, 28)), 0.13, 0, 0); poe(rot, P3.acoplamento(24, 42), 0.098, 0, 0);
         const dt2 = tela(256, 256); const X = dt2.x; X.fillStyle = '#c3c8cc'; X.fillRect(0, 0, 256, 256); X.translate(128, 128); X.fillStyle = '#23262a'; X.beginPath(); X.moveTo(0, 0); X.arc(0, 0, 128, -0.35, 0.35); X.fill(); X.fillStyle = '#f3c300'; X.beginPath(); X.moveTo(0, 0); X.arc(0, 0, 128, Math.PI - 0.12, Math.PI + 0.12); X.fill();
         X.fillStyle = '#8b9197'; for (let i = 0; i < 6; i++) { X.beginPath(); X.arc(Math.cos(i * 1.047 + 0.5) * 80, Math.sin(i * 1.047 + 0.5) * 80, 12, 0, 7); X.fill(); } X.fillStyle = '#7b8187'; X.beginPath(); X.arc(0, 0, 26, 0, 7); X.fill(); dt2.t.needsUpdate = true;
         const face = new T.MeshStandardMaterial({ map: dt2.t, metalness: 0.5, roughness: 0.4 }), disco = som(new T.Mesh(new T.CylinderGeometry(0.082, 0.082, 0.012, 48), [aco, face, face])); eixoX(disco); poe(rot, disco, 0.155, 0, 0);
         const vol = som(new T.Mesh(new T.CylinderGeometry(0.095, 0.095, 0.034, 48), [mat(0x565c63, { metalness: 0.7, roughness: 0.35 }), face, face])); eixoX(vol); poe(rot, vol, 0.185, 0, 0);
         // freio (pinça) e mancal
-        poe(gr, caixa(0.04, 0.045, 0.05, mat(0x8a1f1f)), 0.155, cy + 0.07, 0); poe(gr, caixa(0.02, cy + 0.02, 0.05, mat(0x4a5057, { metalness: 0.5 })), 0.215, (cy + 0.02) / 2, 0); poe(gr, caixa(0.016, cy + 0.05, 0.016, mat(0x4a5057, { metalness: 0.5 })), 0.155, (cy + 0.05) / 2 + 0.055, -0.06).visible = false;
+        poe(gr, P3.pinca(), 0.155, cy + 0.066, 0); { const jp = P3.junta(), ch = P3.verniz(0x3f464d, { roughness: 0.55, metalness: 0.35, clearcoat: 0.12 }); jp.poe(P3.gBloco(20, cy * 1000 + 66, 6, 2, 1), ch, 155, (cy * 1000 + 66) / 2 + 13, -62); jp.poe(P3.gBloco(20, 60, 7, 2, 1), ch, 155, cy * 1000 + 78, -30, -Math.PI / 2); gr.add(jp.fecha()); } poe(gr, P3.mancal(cy * 1000 - 14), 0.215, 0.014, 0); poe(gr, caixa(0.016, cy + 0.05, 0.016, mat(0x4a5057, { metalness: 0.5 })), 0.155, (cy + 0.05) / 2 + 0.055, -0.06).visible = false;
         return { gr, rot, cad, gCad, campoL, placaDados: plM, upd: () => { rot.rotation.x = -motorM.ang; cad.rotor.rotation.x = -motorM.ang; vol.visible = banc.motor.volante; } };
       },
       multi(c) {
         const gr = new T.Group(), inc = new T.Group(); poe(gr, inc, 0, 0.012, 0); inc.rotation.x = -1.0;
-        const face = placaTex(95, 190, (x) => {
-          x.fillStyle = '#f0a81c'; x.beginPath(); x.roundRect(-47, -95, 94, 190, 8); x.fill(); x.fillStyle = '#2b2e33'; x.beginPath(); x.roundRect(-41, -89, 82, 178, 6); x.fill();
-          txt(x, 'MULTÍMETRO DIGITAL', 5, 0, -84, '#f0a81c'); const R = 31; SIM.MODOS_MULTI.forEach((m, i) => { const a = (-90 + (i - 2) * 42) * Math.PI / 180; txt(x, m, m.length > 2 ? 6 : 8, Math.cos(a) * R * 1.02, 12 + Math.sin(a) * R, m === 'OFF' ? '#ff8a80' : '#ffffff'); });
-          txt(x, 'COM', 6, -22, 80, '#fff'); txt(x, 'VΩ', 6, 22, 80, '#ff8a80'); txt(x, 'CAT III 600 V', 4.5, 0, 88, '#9aa3ab', 400);
-        });
-        const l = mat(0xe79b12, { roughness: 0.5 }), corpo = som(new T.Mesh(new T.BoxGeometry(0.095, 0.19, 0.036), [l, l, l, l, new T.MeshStandardMaterial({ map: face, roughness: 0.55 }), l])); poe(inc, corpo, 0, 0.095, 0.0); corpo.userData = { kind: 'corpo', id: c.id }; alvos.push(corpo);
-        poe(gr, caixa(0.07, 0.008, 0.1, mat(0x2b2e33)), 0, 0.004, -0.085);
-        const lcd = tela(200, 90); const ml = poe(inc, new T.Mesh(new T.PlaneGeometry(0.066, 0.03), new T.MeshBasicMaterial({ map: lcd.t, toneMapped: false })), 0, 0.152, 0.0185);
-        const kn = new T.Group(); poe(inc, kn, 0, 0.083, 0.018); ctl(poe(kn, cz(0.019, 0.01, mat(0x3a3e44), 28), 0, 0, 0.005), c.id, 'mmknob'); ctl(poe(kn, caixa(0.008, 0.036, 0.008, mat(0x1d1f22)), 0, 0, 0.012), c.id, 'mmknob'); poe(kn, caixa(0.003, 0.012, 0.0085, mat(0xffffff)), 0, 0.012, 0.0122);
-        const jv = poe(inc, cz(0.0055, 0.004, mat(0xc62828)), 0.022, 0.026, 0.019), jc = poe(inc, cz(0.0055, 0.004, mat(0x111111)), -0.022, 0.026, 0.019);
+        const mt = P3.multimetro(SIM.MODOS_MULTI); inc.add(mt.gr); const corpo = poe(inc, new T.Mesh(new T.BoxGeometry(0.084, 0.167, 0.044), invis), 0, 0.0835, 0.001); corpo.userData = { kind: 'corpo', id: c.id }; alvos.push(corpo);
+        const pe = P3.junta(); pe.bloco(58, 112, 3, P3.M.fosco, 0, 0, 0, 5, 1); const pg = poe(inc, pe.fecha(), 0, 0.082, -0.045); pg.rotation.x = -0.42;                                     // pé de apoio, aberto atrás
+        const lcd = tela(200, 90); poe(inc, new T.Mesh(new T.PlaneGeometry(0.060, 0.030), new T.MeshBasicMaterial({ map: lcd.t, toneMapped: false })), 0, 0.131, 0.0239);
+        const kn = poe(inc, ctlG(mt.knob, c.id, 'mmknob'), 0, 0.077, 0.0228);
+        const jv = poe(inc, cz(0.004, 0.003, P3.M.fosco), 0.022, 0.026, 0.021), jc = poe(inc, cz(0.004, 0.003, P3.M.fosco), -0.022, 0.026, 0.021);
         let ult = '';
         return { gr, lcd, j_pv: jv, j_pc: jc, upd: (s) => { const L = banc.leitura, k = JSON.stringify(L); if (k !== ult) { ult = k; SIM.desenhaMulti(lcd.x, 200, 90, L); lcd.t.needsUpdate = true; } kn.rotation.z = -(s.modo - 2) * 42 * Math.PI / 180; } };
       },
@@ -416,49 +408,37 @@
     FAB.cont = function (c) {                                        // contatora tripolar (tipo WEG CWC07), bobina 24 Vcc, módulo compacto
       const gr = baseModulo(c, (x) => {
         x.strokeStyle = '#59646e'; x.lineWidth = 0.9; x.setLineDash([2.5, 2]);
-        for (const px of [-36, -12, 12, 36, 60]) { x.beginPath(); x.moveTo(px, -53); x.lineTo(px, -46); x.moveTo(px, 46); x.lineTo(px, 55); x.stroke(); }
+        for (const px of [-36, -12, 12, 36, 60]) { x.beginPath(); x.moveTo(px, -52); x.lineTo(px * 0.55, -24); x.moveTo(px * 0.55, 40); x.lineTo(px, 54); x.stroke(); }
         x.setLineDash([]); x.strokeStyle = '#1c2530'; x.lineWidth = 1.1; x.beginPath(); x.moveTo(-60, -53); x.lineTo(-60, -13); x.moveTo(-60, 13); x.lineTo(-60, 55); x.stroke(); x.strokeRect(-67, -13, 14, 26);
         txt(x, 'BOB.', 4.4, -60, -3, '#1c2530'); txt(x, '24V⎓', 4.4, -60, 5, '#c62828');
       });
-      const tex = placaTex(60, 90, (x) => {
-        x.fillStyle = '#ecedea'; x.fillRect(-30, -45, 60, 90); x.fillStyle = '#d5d8d3'; x.fillRect(-30, -45, 60, 12); x.fillRect(-30, 33, 60, 12);
-        txt(x, 'WEG', 6, -12, -22, '#1d4f9a', 800); txt(x, 'CWC07', 6, 11, -22, '#3a4753'); txt(x, '7 A AC-3', 4, 0, -14, '#59646e', 400); txt(x, '24 Vcc', 4.6, 0, 24, '#c62828');
-        txt(x, 'NA', 4, 18, 30, '#1e56b0'); txt(x, 'NF', 4, -18, 30, '#c62828'); x.fillStyle = '#2b3138'; x.fillRect(-8, -7, 16, 22);
-      }, 5);
-      const cinza = mat(0xd6d8d4, { roughness: 0.5 });
-      poe(gr, som(new T.Mesh(new T.BoxGeometry(0.06, 0.09, 0.06), [cinza, cinza, cinza, cinza, new T.MeshStandardMaterial({ map: tex, roughness: 0.5 }), cinza])), 0, -0.001, 0.012 + 0.03);
-      const flag = poe(gr, caixa(0.013, 0.008, 0.003, new T.MeshStandardMaterial({ color: 0x2e9e4a, roughness: 0.4 })), 0, 0.004, 0.012 + 0.061);
-      return { gr, upd: (s) => { flag.position.y = s.fechado ? -0.006 : 0.004; flag.material.color.setHex(s.fechado ? 0xd62a2c : 0x2e9e4a); } };
+      const ct = P3.contatora(); P3.poe(gr, ct.gr, 0, -8, 12);
+      return { gr, upd: (s) => ct.estado(s.fechado) };
     };
     FAB.fonte = function (c) {                                       // fonte chaveada para trilho DIN
-      const gr = baseModulo(c, (x) => { txt(x, 'ENTRADA 100-240 Vca', 5.2, 0, -48, '#3a4753'); txt(x, 'SAÍDA 24 Vcc', 5.2, 0, 52, '#c62828'); });
-      const tex = placaTex(60, 80, (x) => { x.fillStyle = '#4a5057'; x.fillRect(-30, -40, 60, 80); for (let i = 0; i < 9; i++) { x.fillStyle = '#353a40'; x.fillRect(-24, -34 + i * 4, 48, 2); } txt(x, 'FONTE', 7, 0, 6, '#f2f2f2'); txt(x, '24 Vcc · 2,5 A', 5, 0, 15, '#f2f2f2', 400); txt(x, 'DC OK', 4, 14, 30, '#cfd6dc', 400); }, 5);
-      const cz2 = mat(0x4a5057, { roughness: 0.5 }); poe(gr, som(new T.Mesh(new T.BoxGeometry(0.06, 0.08, 0.045), [cz2, cz2, cz2, cz2, new T.MeshStandardMaterial({ map: tex, roughness: 0.5 }), cz2])), 0, 0, 0.012 + 0.0225);
-      const led = poe(gr, cz(0.0024, 0.002, new T.MeshStandardMaterial({ color: 0x1d4a26, emissive: 0x30ff60, emissiveIntensity: 0 })), 0.006, -0.03, 0.0585);
-      return { gr, upd: (s) => { led.material.emissiveIntensity = s.on ? 3 : 0; } };
+      const gr = baseModulo(c), ft = P3.fonte(); P3.poe(gr, ft.gr, 0, 0, 12);
+      return { gr, upd: (s) => { ft.ledM.emissiveIntensity = s.on ? 3 : 0; } };
     };
     FAB.osc = function (c) {
       const gr = new T.Group(), cinza = mat(0xd9dcd7, { roughness: 0.55 });
       const frente = placaTex(300, 160, (x) => {
-        x.fillStyle = '#e4e6e1'; x.fillRect(-150, -80, 300, 160); x.fillStyle = '#23272c'; x.beginPath(); x.roundRect(-144, -72, 172, 128, 5); x.fill();
-        txt(x, 'OSCILOSCÓPIO DIGITAL · 2 CANAIS · PONTEIRAS DIFERENCIAIS 700 V', 5.2, -58, 65, '#3a4753');
+        x.clearRect(-150, -80, 300, 160);
+        txt(x, 'OSCILOSCÓPIO DIGITAL · 2 CANAIS', 4.4, -56, 66.6, '#3a4753');
         const escala = (cx, cy, r) => { x.strokeStyle = '#59646e'; x.lineWidth = 0.6; for (let i = 0; i <= 8; i++) { const a = (-135 + i * 33.75) * Math.PI / 180; x.beginPath(); x.moveTo(cx + Math.sin(a) * (r + 2), cy - Math.cos(a) * (r + 2)); x.lineTo(cx + Math.sin(a) * (r + 4), cy - Math.cos(a) * (r + 4)); x.stroke(); } };
         txt(x, 'TEMPO/DIV', 5, 60, -66, '#3a4753'); escala(60, -48, 9); txt(x, 'POSIÇÃO', 5, 112, -66, '#3a4753'); escala(112, -48, 7);
         txt(x, 'CH1  V/DIV', 5, 60, -22, '#8a6d00'); escala(60, -4, 9); txt(x, 'CH2  V/DIV', 5, 112, -22, '#0b6f9c'); escala(112, -4, 9);
         x.fillStyle = '#cfd2cd'; for (const bx of [40, 72, 104]) { x.beginPath(); x.roundRect(bx - 14.5, 14.5, 29, 12, 2.5); x.fill(); }
         txt(x, 'CH1', 6, 47, 36, '#8a6d00'); txt(x, '+', 6, 40, 62, '#3a4753'); txt(x, '−', 6, 65, 62, '#3a4753'); txt(x, 'CH2', 6, 107, 36, '#0b6f9c'); txt(x, '+', 6, 100, 62, '#3a4753'); txt(x, '−', 6, 125, 62, '#3a4753');
       }, 4);
-      const corpo = som(new T.Mesh(new T.BoxGeometry(0.30, 0.16, 0.13), [cinza, cinza, cinza, cinza, new T.MeshStandardMaterial({ map: frente, roughness: 0.55 }), cinza])); poe(gr, corpo, 0, 0.09, 0); corpo.userData = { kind: 'corpo', id: c.id }; alvos.push(corpo);
-      for (const px of [-0.12, 0.12]) for (const pz of [-0.045, 0.045]) poe(gr, caixa(0.03, 0.012, 0.02, preto), px, 0.005, pz);
-      poe(gr, caixa(0.2, 0.012, 0.02, mat(0x3a3e44)), 0, 0.176, 0);
-      const tl = tela(450, 300), mt = poe(gr, new T.Mesh(new T.PlaneGeometry(0.156, 0.104), new T.MeshBasicMaterial({ map: tl.t, toneMapped: false })), -0.058, 0.098, 0.0656); ctl(mt, c.id, 'osctela');
-      const v = { gr, lcd: tl }; [['a1', 0.040, 0xe0b400], ['b1', 0.065, 0x2a2a2c], ['a2', 0.100, 0x1aa3d9], ['b2', 0.125, 0x2a2a2c]].forEach(([k, px, cor]) => { poe(gr, cz(0.0075, 0.006, aco, 18), px, 0.041, 0.068); v['j_' + k] = poe(gr, cz(0.0052, 0.008, mat(cor), 14), px, 0.041, 0.07); });
+      gr.add(P3.osciloscopio()); const fr = plano(0.30, 0.16, frente, { transparent: true, depthWrite: false }); poe(gr, fr, 0, 0.09, 0.0612);
+      const corpo = poe(gr, new T.Mesh(new T.BoxGeometry(0.30, 0.16, 0.12), invis), 0, 0.09, 0); corpo.userData = { kind: 'corpo', id: c.id }; alvos.push(corpo);
+      const tl = tela(450, 300), mt = poe(gr, new T.Mesh(new T.PlaneGeometry(0.156, 0.104), new T.MeshBasicMaterial({ map: tl.t, toneMapped: false })), -0.056, 0.0945, 0.0647); ctl(mt, c.id, 'osctela');
+      const v = { gr, lcd: tl }; [['a1', 0.040, 0xe0b400], ['b1', 0.065, 0x2a2a2c], ['a2', 0.100, 0x1aa3d9], ['b2', 0.125, 0x2a2a2c]].forEach(([k, px, cor]) => { v['j_' + k] = poe(gr, cz(0.0046, 0.006, mat(cor), 18), px, 0.041, 0.0695); });
       // controles de verdade: botões giratórios (clique = +1, botão direito = −1, roda do mouse ou arrastar) e teclas AUTO, FILTRO, RUN/STOP
-      const knob = (tipo, cx, cy, r, cor) => { const g2 = new T.Group(); poe(gr, g2, cx / 1000, 0.09 - cy / 1000, 0.065); g2.add(poe(g2, cz(r + 0.0015, 0.003, mat(0x9aa1a8), 28), 0, 0, 0.0015));
-        const k = ctl(poe(g2, cz(r, 0.011, mat(cor, { roughness: 0.45 }), 28, r * 0.9), 0, 0, 0.0065), c.id, tipo); poe(g2, caixa(0.0016, r * 0.75, 0.0012, mat(0xf2f2f2)), 0, r * 0.5, 0.0122); ctl(g2.children[0], c.id, tipo); return g2; };
+      const knob = (tipo, cx, cy, r, cor) => { const g2 = new T.Group(); poe(gr, g2, cx / 1000, 0.09 - cy / 1000, 0.061); const jk = P3.junta(), R = r * 1000; jk.torno([[R + 1.6, 0], [R + 1.6, 0.9], [R + 0.9, 1.6], [R - 0.4, 1.7]], P3.M.cromoAc, 0, 0, 0, 36); jk.poe(P3.gBloco(R * 2, R * 2, 11, R, 1.2), mat(cor, { roughness: 0.42 }), 0, 0, 0.8); jk.caixa(1.5, R * 0.8, 0.3, P3.M.branco, 0, R * 0.5, 11.65); g2.add(ctlG(jk.fecha(), c.id, tipo)); return g2; };
       const kTb = knob('osc-tb', 60, -48, 0.009, 0x3a3e44), kPos = knob('osc-pos', 112, -48, 0.007, 0x3a3e44), kV1 = knob('osc-v1', 60, -4, 0.009, 0xe0b400), kV2 = knob('osc-v2', 112, -4, 0.009, 0x1aa3d9);
       const tecla = (tipo, bx, rot, cor) => { const tx = placaTex(26, 9, (x) => { x.fillStyle = cor; x.fillRect(-13, -4.5, 26, 9); txt(x, rot, 4.2, 0, 0.4, '#fff'); }, 10), m = new T.MeshStandardMaterial({ map: tx, roughness: 0.45, emissive: 0xffffff, emissiveIntensity: 0, emissiveMap: tx });
-        const l = mat(parseInt(cor.slice(1), 16)), b = new T.Mesh(new T.BoxGeometry(0.026, 0.009, 0.004), [l, l, l, l, m, l]); poe(gr, b, bx / 1000, 0.09 - 0.0205, 0.0672); ctl(b, c.id, tipo, { z0: 0.0672 }); b.userData.m = m; return b; };
+        const l = mat(parseInt(cor.slice(1), 16)), b = new T.Mesh(new T.BoxGeometry(0.026, 0.009, 0.004), [l, l, l, l, m, l]); poe(gr, b, bx / 1000, 0.09 - 0.0205, 0.0632); ctl(b, c.id, tipo, { z0: 0.0632 }); b.userData.m = m; return b; };
       const tAuto = tecla('osc-auto', 40, 'AUTO', '#3d7a4a'), tFil = tecla('osc-filtro', 72, 'FILTRO', '#4a5560'), tRun = tecla('osc-run', 104, 'RUN/STOP', '#2e8b3d');
       const ang = (i, n) => (135 - i / (n - 1) * 270) * Math.PI / 180;
       let n = 0; v.upd = (s) => {
@@ -494,9 +474,9 @@
       for (const c of banc.comps) {
         const y = MESA_Y + c.y;
         if (c.tipo === 'cfw') caixas.push({ x0: c.x - 0.041, x1: c.x + 0.041, y0: y + 0.045 - 0.086, y1: y + 0.045 + 0.086, z0: -1, z1: 0.166, modo: 'frente' });
-        else if (c.tipo === 'disj') caixas.push({ x0: c.x - 0.03, x1: c.x + 0.03, y0: y - 0.046, y1: y + 0.046, z0: -1, z1: 0.095, modo: 'frente' });
-        else if (c.tipo === 'cont') caixas.push({ x0: c.x - 0.032, x1: c.x + 0.032, y0: y - 0.047, y1: y + 0.047, z0: -1, z1: 0.072, modo: 'frente' });
-        else if (c.tipo === 'fonte') caixas.push({ x0: c.x - 0.032, x1: c.x + 0.032, y0: y - 0.042, y1: y + 0.042, z0: -1, z1: 0.057, modo: 'frente' });
+        else if (c.tipo === 'disj') caixas.push({ x0: c.x - 0.03, x1: c.x + 0.03, y0: y - 0.041, y1: y + 0.041, z0: -1, z1: 0.084, modo: 'frente' });
+        else if (c.tipo === 'cont') caixas.push({ x0: c.x - 0.026, x1: c.x + 0.026, y0: y - 0.04, y1: y + 0.024, z0: -1, z1: 0.087, modo: 'frente' });
+        else if (c.tipo === 'fonte') caixas.push({ x0: c.x - 0.028, x1: c.x + 0.028, y0: y - 0.065, y1: y + 0.065, z0: -1, z1: 0.137, modo: 'frente' });
         else if (c.tipo === 'motor') caixas.push({ x0: c.x - 0.245, x1: c.x + 0.235, y0: MESA_Y, y1: MESA_Y + 0.205, z0: c.y - 0.092, z1: c.y + 0.092, modo: 'volta' });
       }
     }
@@ -509,7 +489,7 @@
       if (p.y < MESA_Y + RC && p.z > -0.06 && p.z < 0.79 && Math.abs(p.x) < PW / 2 + 0.12) { p.y = MESA_Y + RC; return true; }           // tampo da mesa
       return false;
     }
-    const pino = (m) => cil(0.0056, 0.03, m, 12);
+    const pino = (m) => som(new T.Mesh(P3.gPlugue(), m));                    // pino banana de segurança
     const poePino = (c, p, n) => { c.position.copy(p).addScaledVector(n, 0.017); c.quaternion.setFromUnitVectors(new V3(0, 1, 0), n); };
     /** pontas(): { a, na, b, nb } em coordenadas do mundo (ou null); fixos(): Map índice do nó -> posição (presilhas e nó arrastado) */
     function criaCorda(raio, material, pontas, fixos) {
@@ -539,7 +519,7 @@
       }
       return e;
     }
-    function desenhaCorda(c, e) { const cv = new T.CatmullRomCurve3([e.a, ...c.nos, e.b], false, 'centripetal'); c.mesh.geometry.dispose(); c.mesh.geometry = new T.TubeGeometry(cv, c.n * 2, c.raio, 6, false); c.curva = cv; }
+    function desenhaCorda(c, e) { const cv = new T.CatmullRomCurve3([e.a, ...c.nos, e.b], false, 'centripetal'); c.mesh.geometry.dispose(); c.mesh.geometry = new T.TubeGeometry(cv, c.n * 2, c.raio, 8, false); c.curva = cv; }
     function assenta(c, passos) { atualizaCaixas(); let e = null; for (let k = 0; k < passos; k++) e = passoCorda(c); if (e) desenhaCorda(c, e); }
     const nosPresos = (f, c, extra) => { const m = new Map(); for (const pn of f.pinos || []) m.set(Math.max(2, Math.min(c.n - 3, Math.round(pn.t * (c.n - 1)))), new V3(pn.x, pn.y, pn.z)); if (extra) m.set(extra.k, extra.p); return m; };
     function fazFio(f) {
@@ -754,7 +734,7 @@
       { const ryA = m.v.gCad.rotation.y, gp = m.v.gCad.position, sn = Math.sin(ryA), cs = Math.cos(ryA);          // o corte passa pelo eixo do motor e tira a metade virada para quem olha
         planoCorte.normal.set(-sn, 0, -cs); planoCorte.constant = sn * (m.c.x + gp.x) + cs * (m.c.y + gp.z);
         if (salaOn) {                                                // no laboratório (óculos e espelho): em vez do véu, as luzes baixam e um foco ilumina o motor no ar
-          veu.visible = false; const uE = motorM.escuro === false ? 0 : u, e = 1 - 0.5 * uE; hemi.intensity = 2.1 * e; sol.intensity = 2.3 * e; luz2.intensity = 0.7 * e; foco.intensity = 26 * uE; for (const l of lumes) l.material.color.setScalar(0.3 + 0.7 * e);
+          veu.visible = false; const uE = motorM.escuro === false ? 0 : u, e = 1 - 0.5 * uE; hemi.intensity = LZ.h * e; sol.intensity = LZ.s * e; luz2.intensity = LZ.l * e; foco.intensity = (LEVE ? 26 : 13) * uE; for (const l of lumes) l.material.color.setScalar(0.3 + 0.7 * e);
           halo.visible = uE > 0.02; halo.material.opacity = 0.9 * Math.min(1, uE * 1.6);
           if (u > 0) { const tx = B ? B.x : 0, ty = B ? B.y : MESA_Y + cy + EXPL_Y, tz = B ? B.z : m.c.y + zF, ryB = B ? B.ry || 0 : 0, fs = Math.sin(ryB), fc = Math.cos(ryB), eB = B ? B.esc || 1 : 1;
             foco.target.position.set(tx, ty, tz); foco.position.set(tx + fs * 1.25, Math.min(SALA_H - 0.12, ty + 1.5), tz + fc * 1.25);

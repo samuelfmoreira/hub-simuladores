@@ -132,8 +132,7 @@ export function criarCena({ view, canvas, labelsEl = null, insetEl = null, reduz
   const mLiquid = new THREE.MeshStandardMaterial({ color: 0x1f6fb8, transparent: true, opacity: 0.72, roughness: 0.08, metalness: 0.05, envMapIntensity: 0.8 });
   const mSurf = new THREE.MeshStandardMaterial({ color: 0x3f8fd6, transparent: true, opacity: 0.9, roughness: 0.14, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.9 });
   const mBody = new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.48, envMapIntensity: 0.6 });            // transdutor e conexão em PVDF
-  const mHouse = new THREE.MeshStandardMaterial({ color: 0xe4e7e9, roughness: 0.38, envMapIntensity: 0.7 });            // carcaça (acabamento genérico)
-  const mLid = new THREE.MeshStandardMaterial({ color: 0x17324d, roughness: 0.34, envMapIntensity: 0.7 });
+  const mHouse = new THREE.MeshPhysicalMaterial({ color: 0xf2bf00, metalness: 0, roughness: 0.5, clearcoat: 0.12, clearcoatRoughness: 0.5, envMapIntensity: 0.8 }), mLid = mHouse, mPreto = new THREE.MeshStandardMaterial({ color: 0x191b1d, roughness: 0.5, envMapIntensity: 0.8 });            // invólucro plástico amarelo da linha plics e as partes pretas (fotos do produto)
   const mCabinet = new THREE.MeshStandardMaterial({ color: 0xd6d8d0, roughness: 0.42, metalness: 0.15, envMapIntensity: 0.6 });   // chapa pintada RAL 7035
   const mFundido = I.tinta(0x6f7a80, { metalness: 0.3 });
   const mBlack = new THREE.MeshStandardMaterial({ color: 0x1b2026, roughness: 0.55 });
@@ -204,6 +203,8 @@ export function criarCena({ view, canvas, labelsEl = null, insetEl = null, reduz
   for (const y of [G.yb + 0.012, ROOF_Y]) { const t = mesh(new THREE.TorusGeometry(Rw + 0.006, 0.016, 10, 96), mSteelDark, 0, y, 0); t.rotation.x = Math.PI / 2; scene.add(t); }
   for (const a of [-85, 85]) scene.add(mesh(cylG(0.016, 0.016, Hs, 10), mSteelDark, Rw * Math.sin(rad(a)), yMid, Rw * Math.cos(rad(a))));
   const roof = mesh(cylG(Rw + 0.01, Rw + 0.01, 0.006, 72), mRoof, 0, ROOF_Y + 0.003, 0, false); roof.renderOrder = 7; scene.add(roof);
+  { const R = Rw + 0.01, zc = 0.075, a0 = Math.asin(zc / R), sh = new THREE.Shape(), fu = new THREE.Path(); sh.absarc(0, 0, R, -a0, Math.PI + a0); sh.closePath(); fu.absarc(G.sx, 0, 0.024, 0, Math.PI * 2, true); sh.holes.push(fu);          // teto em corte: chapa de aço atrás, com o furo da luva
+    const q = new THREE.ExtrudeGeometry(sh, { depth: 0.0056, bevelEnabled: false, curveSegments: 72 }); q.rotateX(-Math.PI / 2); T3.tetoChapa = mesh(q, mSteel, 0, ROOF_Y + 0.0004, 0); scene.add(T3.tetoChapa); }
   for (let i = 0; i <= 6; i++) scene.add(mesh(new THREE.BoxGeometry(0.07, 0.006, 0.006), mBlack, Rw * Math.sin(rad(-83)) + 0.03, G.yb + i * 0.5, Rw * Math.cos(rad(-83)) + 0.012, false));
   // cordões de solda do costado: anéis entre as chapas (a cada 1 m) e as costuras verticais, só na parte de aço
   const mSolda = new THREE.MeshStandardMaterial({ color: 0xc9ced1, metalness: 0.6, roughness: 0.55 });
@@ -246,38 +247,39 @@ export function criarCena({ view, canvas, labelsEl = null, insetEl = null, reduz
 
   // ---------------------------------------------------------------- sensor: cotas do desenho dimensional (mm → m), a partir da face
   const sen = new THREE.Group(); sen.position.set(G.sx, FACE_Y, 0); scene.add(sen);
-  sen.add(mesh(cylG(0.0195, 0.0195, 0.066, 40), mBody, 0, 0.033, 0));                        // transdutor Ø39 × 66
+  sen.add(mesh(cylG(0.0195, 0.0195, 0.066, 40), mPreto, 0, 0.033, 0));                        // transdutor Ø39 × 66
   T3.faceMat = new THREE.MeshStandardMaterial({ color: 0x59636c, roughness: 0.4, emissive: TX, emissiveIntensity: 0 });
   sen.add(mesh(cylG(0.0172, 0.0172, 0.0012, 40), T3.faceMat, 0, -0.0004, 0, false));
-  sen.add(mesh(cylG(0.0232, 0.0232, 0.022, 40), mBody, 0, 0.077, 0));                        // rosca G1½, 22 mm
-  for (let i = 0; i < 8; i++) { const t = mesh(new THREE.TorusGeometry(0.0234, 0.0011, 6, 40), mBody, 0, 0.0675 + i * 0.0027, 0); t.rotation.x = Math.PI / 2; sen.add(t); }
-  sen.add(mesh(cylG(0.03464, 0.03464, 0.020, 6), mBody, 0, 0.098, 0));                      // sextavado de 60 mm
-  sen.add(mesh(cylG(0.037, 0.037, 0.042, 48), mBody, 0, 0.129, 0));                          // corpo Ø74
-  sen.add(mesh(cylG(0.030, 0.037, 0.005, 48), mBody, 0, 0.1525, 0));                         // total 155 mm
-  sen.add(mesh(cylG(0.024, 0.024, 0.014, 40), mHouse, 0, 0.162, 0));                         // carcaça Ø77, 112 + 9 mm (tampa com visor)
-  sen.add(mesh(cylG(0.0385, 0.026, 0.016, 48), mHouse, 0, 0.177, 0));
-  sen.add(mesh(cylG(0.0385, 0.0385, 0.050, 48), mHouse, 0, 0.210, 0));
+  sen.add(mesh(cylG(0.0232, 0.0232, 0.022, 40), mPreto, 0, 0.077, 0));                       // rosca G1½, 22 mm
+  for (let i = 0; i < 8; i++) { const t = mesh(new THREE.TorusGeometry(0.0234, 0.0011, 6, 40), mPreto, 0, 0.0675 + i * 0.0027, 0); t.rotation.x = Math.PI / 2; sen.add(t); }
+  const pecaS = (r1, r2, h, m, y, n = 56) => sen.add(mesh(new THREE.CylinderGeometry(r1, r2, h, n), m, 0, y, 0));
+  pecaS(0.03464, 0.03464, 0.02, mPreto, 0.098, 6); pecaS(0.037, 0.0345, 0.006, mPreto, 0.111); pecaS(0.037, 0.037, 0.034, mPreto, 0.131); pecaS(0.0345, 0.037, 0.005, mPreto, 0.1505);      // sextavado de 60 mm e corpo Ø74; total 155 mm
+  for (const sg of [-1, 1]) sen.add(mesh(cylG(0.0032, 0.0032, 0.002, 14), I.M.latao, Math.cos(0.9 * sg) * 0.0295, 0.1532, Math.sin(0.9 * sg) * 0.0295));
+  pecaS(0.021, 0.021, 0.012, mHouse, 0.16, 40); sen.add(I.torno([[0.021, 0.164], ...I.macio([[0.0225, 0.168], [0.031, 0.1735], [0.0375, 0.181]]), [0.0385, 0.19], [0.0385, 0.236]], mHouse, 56));     // pescoço e carcaça Ø77, 112 + 9 mm (tampa com visor)
+  // etiqueta de identificação preta, na carcaça
+  { const w = 0.056, h = 0.036, a = w / 0.0388, t = canvasTex(512, 329), q = t.g; q.fillStyle = '#15171a'; q.fillRect(0, 0, 512, 329); q.fillStyle = '#f1f2ee'; q.textBaseline = 'middle'; q.font = '800 40px Arial'; q.fillText('VEGASON 61', 22, 40); q.font = '500 23px Arial'; ['4 ... 20 mA HART · 14 ... 36 V', 'range: 0,25 ... 5 m · IP66/67', 'TAG: LT-01'].forEach((x, i) => q.fillText(x, 22, 88 + i * 33)); q.font = '900 34px Arial'; q.fillText('VEGA', 22, 300); q.font = '500 19px Arial'; q.fillText('77761 Schiltach/Germany', 150, 302); t.tex.needsUpdate = true;
+    sen.add(mesh(new THREE.CylinderGeometry(0.0388, 0.0388, h, 24, 1, true, -a / 2, a), new THREE.MeshStandardMaterial({ map: t.tex, roughness: 0.55 }), 0, 0.209, 0, false)); }
   // tampa com o módulo de ajuste: sai inteira quando se abre o compartimento dos bornes
   const tampaS = new THREE.Group(); sen.add(tampaS); T3.tampaS = tampaS;
-  tampaS.add(mesh(cylG(0.0405, 0.0405, 0.041, 48), mLid, 0, 0.2555, 0));
-  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; const r = mesh(new THREE.BoxGeometry(0.004, 0.03, 0.007), mLid, 0.0415 * Math.cos(a), 0.258, 0.0415 * Math.sin(a), false); r.rotation.y = -a; tampaS.add(r); }
+  tampaS.add(I.torno([[0.0385, 0.234], [0.0408, 0.236], [0.0408, 0.266], [0.0395, 0.2705], [0.0368, 0.272], [0.0355, 0.2712], [0.0352, 0.268]], mLid, 64), mesh(cylG(0.0354, 0.0354, 0.003, 48), mPreto, 0, 0.2667, 0));
+  for (let k = 0; k < 4; k++) for (let i = -2; i <= 2; i++) { const a = k * Math.PI / 2 + 0.4 + i * 0.16, e = i % 2 ? 0 : 0.003; tampaS.add(mesh(new THREE.CapsuleGeometry(0.0019, 0.026 + e, 3, 8), mLid, Math.cos(a) * 0.0408, 0.255 + e / 2, Math.sin(a) * 0.0408)); }      // estrias da tampa, em grupos
+  { const vd = mesh(new THREE.CircleGeometry(0.0355, 48), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, transparent: true, opacity: 0.1, depthWrite: false }), 0, 0.2706, 0, false); vd.rotation.x = -Math.PI / 2; vd.renderOrder = 9; tampaS.add(vd); }          // janela
   T3.disp = canvasTex(512, 512);             // o módulo de visualização e configuração, desenhado e clicável
-  T3.dispMesh = mesh(new THREE.CircleGeometry(0.034, 48), new THREE.MeshBasicMaterial({ map: T3.disp.tex, toneMapped: false }), 0, 0.2764, 0, false); T3.dispMesh.rotation.x = -Math.PI / 2; tampaS.add(T3.dispMesh);
+  T3.dispMesh = mesh(new THREE.CircleGeometry(0.0353, 56), new THREE.MeshBasicMaterial({ map: T3.disp.tex, toneMapped: false }), 0, 0.2688, 0, false); T3.dispMesh.rotation.x = -Math.PI / 2; tampaS.add(T3.dispMesh);
   // compartimento dos bornes (aparece com a tampa fora): régua com 1 (+) e 2 (−) do laço, bornes do display externo, terra e os fios do cabo
   const comp = new THREE.Group(); comp.visible = false; sen.add(comp); const mCin = new THREE.MeshStandardMaterial({ color: 0x4c545a, roughness: 0.7 }), mBloco = new THREE.MeshStandardMaterial({ color: 0xe9ebe7, roughness: 0.5 }), mIn = I.M.usinado, fioC = (pts, cor, r = 0.0012) => { const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => V3(...q))), 40, r, 8), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.55 })); o.castShadow = true; comp.add(o); return o; };
-  comp.add(mesh(cylG(0.0355, 0.0355, 0.001, 44), mCin, 0, 0.2356, 0)); { const a = mesh(new THREE.CylinderGeometry(0.0385, 0.0385, 0.007, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0xdadfe2, roughness: 0.35, side: THREE.DoubleSide }), 0, 0.2385, 0); comp.add(a); for (let i = 0; i < 3; i++) { const t = mesh(new THREE.TorusGeometry(0.0386, 0.0006, 6, 48), mHouse, 0, 0.2365 + i * 0.002, 0); t.rotation.x = Math.PI / 2; comp.add(t); } }
+  comp.add(mesh(cylG(0.0355, 0.0355, 0.001, 44), mCin, 0, 0.2356, 0)); { const a = mesh(new THREE.CylinderGeometry(0.0385, 0.0385, 0.007, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0xf2bf00, roughness: 0.45, side: THREE.DoubleSide }), 0, 0.2385, 0); comp.add(a); for (let i = 0; i < 3; i++) { const t = mesh(new THREE.TorusGeometry(0.0386, 0.0006, 6, 48), mHouse, 0, 0.2365 + i * 0.002, 0); t.rotation.x = Math.PI / 2; comp.add(t); } }
   comp.add(mesh(new THREE.BoxGeometry(0.054, 0.0085, 0.017), mBloco, 0, 0.2402, 0)); const bx = [-0.0195, -0.0105, 0.0015, 0.0085, 0.0155, 0.0225]; bx.forEach((x, i) => { comp.add(mesh(cylG(0.0028, 0.0028, 0.002, 16), mIn, x, 0.2447, 0)); const f = mesh(new THREE.BoxGeometry(0.0042, 0.0004, 0.0007), mBlack, x, 0.2458, 0); f.rotation.y = 0.5 + i; comp.add(f); comp.add(mesh(new THREE.BoxGeometry(0.0046, 0.0045, 0.002), mCin, x, 0.2396, 0.0083)); });
   { const g = mesh(cylG(0.003, 0.003, 0.004, 6), mIn, 0.012, 0.238, -0.022); comp.add(g); }
   T3.bVega = { 1: [bx[0], 0.2462, 0], 2: [bx[1], 0.2462, 0], 5: [bx[2], 0.2462, 0], 6: [bx[3], 0.2462, 0] };
   fioC([[0.033, 0.237, 0.02], [0.02, 0.246, 0.025], [0.0, 0.247, 0.02], [bx[1], 0.2405, 0.0095]], 0x1f4fae); T3.alcaVega = new THREE.CatmullRomCurve3([[0.033, 0.237, 0.016], [0.026, 0.252, 0.03], [0.006, 0.283, 0.044], [-0.018, 0.29, 0.042], [-0.028, 0.262, 0.026], [bx[0], 0.2405, 0.0095]].map((q) => V3(...q)));
   { const o = new THREE.Mesh(new THREE.TubeGeometry(T3.alcaVega, 50, 0.0012, 8), new THREE.MeshStandardMaterial({ color: 0xc0281f, roughness: 0.55 })); o.castShadow = true; comp.add(o); }
   T3.compVega = comp;
-  sen.add(mesh(new THREE.BoxGeometry(0.024, 0.032, 0.058), mHouse, 0.046, 0.210, 0));        // saída dos prensa-cabos M20
-  for (const z of [-0.0145, 0.0145]) {
-    const n = mesh(cylG(0.0135, 0.0135, 0.008, 6), mBlack, 0.062, 0.210, z); n.rotation.z = Math.PI / 2; sen.add(n);
-    const b = mesh(cylG(0.0105, 0.0105, z > 0 ? 0.02 : 0.008, 20), mBlack, z > 0 ? 0.076 : 0.070, 0.210, z); b.rotation.z = Math.PI / 2; sen.add(b);
-    if (z > 0) T3.prensa = b;                             // prensa-cabo por onde entra o cabo do laço 4–20 mA
-  }
+  // as duas entradas M20 lado a lado (prensa-cabo e bujão pretos) e o borne de terra entre elas
+  { const sh = new THREE.Shape(), a = 0.0242, c = 0.0142, r = 0.0088; sh.absarc(a - r, c - r, r, 0, Math.PI / 2); sh.absarc(-a + r, c - r, r, Math.PI / 2, Math.PI); sh.absarc(-a + r, -c + r, r, Math.PI, Math.PI * 1.5); sh.absarc(a - r, -c + r, r, Math.PI * 1.5, Math.PI * 2); const q = new THREE.ExtrudeGeometry(sh, { depth: 0.0224, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2 }); q.translate(0, 0, 0.0288); const o = mesh(q, mHouse, 0, 0.21, 0); o.rotation.y = Math.PI / 2; sen.add(o); }
+  const pz = (r, h, n, x, z, m = mPreto, y = 0.21) => { const o = mesh(new THREE.CylinderGeometry(r, r, h, n), m, x, y, z); o.rotation.z = Math.PI / 2; sen.add(o); return o; };
+  pz(0.0128, 0.007, 6, 0.0555, -0.0145); pz(0.0118, 0.004, 24, 0.061, -0.0145); pz(0.0128, 0.007, 6, 0.0555, 0.0145); pz(0.0108, 0.01, 20, 0.064, 0.0145); T3.prensa = pz(0.0126, 0.013, 6, 0.0745, 0.0145); pz(0.0085, 0.006, 18, 0.083, 0.0145);      // T3.prensa: por onde entra o cabo do laço 4–20 mA
+  pz(0.0036, 0.006, 6, 0.054, 0, I.M.zinco, 0.197); pz(0.0052, 0.0012, 16, 0.0525, 0, I.M.zinco, 0.197);
   // luva roscada G1½ soldada no teto: a ponta do transdutor fica 50 mm para dentro do tanque
   scene.add(mesh(cylG(0.034, 0.034, FACE_Y + 0.088 - (ROOF_Y + 0.006), 40), mSteelDark, G.sx, (FACE_Y + 0.088 + ROOF_Y + 0.006) / 2, 0));
   // cabo de 2 fios e eletroduto até a coluna de comando
@@ -466,12 +468,12 @@ export function criarCena({ view, canvas, labelsEl = null, insetEl = null, reduz
   // ---------------------------------------------------------------- telas desenhadas: display do sensor e IHM do painel
   // ---------------------------------------------------------------- módulo do transmissor desenhado na tampa do sensor
   // A mesma tela do módulo da Bancada (V.tela vem de modulo.tela()). As teclas são clicáveis na própria cena.
-  const TECLAS = [['esc', 'ESC', 142], ['mais', '+', 218], ['seta', '->', 294], ['ok', 'OK', 370]], TECLA_Y = 392, TECLA_R = 33;
+  const TECLAS = [['esc', 'ESC', 125], ['mais', '+', 212], ['seta', '->', 299], ['ok', 'OK', 386]], TECLA_Y = 400, TECLA_R = 36;
   const LCD = { x: 96, y: 106, w: 320, h: 206 };
   function desenharModulo3D(V) {
     const { g, tex } = T3.disp, T = V.tela || { linhas: [] }, mono = 'ui-monospace, Consolas, monospace';
     g.clearRect(0, 0, 512, 512);
-    g.fillStyle = '#2b3138'; g.beginPath(); g.arc(256, 256, 256, 0, 7); g.fill();
+    g.fillStyle = '#141619'; g.beginPath(); g.arc(256, 256, 256, 0, 7); g.fill(); g.fillStyle = '#f7d500'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 54px Arial'; g.fillText('VEGA', 256, 62); g.fillStyle = '#3b4147'; g.beginPath(); g.roundRect(LCD.x - 14, LCD.y - 12, LCD.w + 28, LCD.h + 24, 12); g.fill();      // módulo PLICSCOM: fundo preto, marca e teclas amarelas
     const fundo = !V.ligado ? '#566158' : T.luz ? '#dfeec4' : '#b9c6b2', tinta = '#141c18';
     g.fillStyle = fundo; g.fillRect(LCD.x, LCD.y, LCD.w, LCD.h);
     if (V.ligado) {
@@ -511,7 +513,7 @@ export function criarCena({ view, canvas, labelsEl = null, insetEl = null, reduz
       }
     }
     for (const [, rot, x] of TECLAS) {
-      g.fillStyle = '#dfe3df'; g.beginPath(); g.arc(x, TECLA_Y, TECLA_R, 0, 7); g.fill();
+      { const y0 = TECLA_Y - 30; g.fillStyle = '#f7d500'; g.beginPath(); g.moveTo(x - 36, y0); g.lineTo(x + 36, y0); g.lineTo(x + 36, y0 + 34); g.quadraticCurveTo(x + 28, y0 + 62, x, y0 + 62); g.quadraticCurveTo(x - 28, y0 + 62, x - 36, y0 + 34); g.closePath(); g.fill(); }
       g.fillStyle = '#141c18'; g.font = '700 22px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(rot, x, TECLA_Y + 1);
     }
     tex.needsUpdate = true;
@@ -655,6 +657,7 @@ export function criarCena({ view, canvas, labelsEl = null, insetEl = null, reduz
 
     // rótulos
     const fromTop = camera.position.y - controls.target.y > 0.9 * camera.position.distanceTo(controls.target);
+    T3.tetoChapa.visible = !(fromTop && camera.position.y > ROOF_Y + 1.8);           // na vista de cima, o teto sai da frente para mostrar o alcance do feixe
     lb.D.show = lb.L.show = V.valido && !fromTop; lb.E.show = lb.dz.show = !fromTop;
     lb.D.pos.y = (yInd + FACE_Y) / 2; lb.L.pos.y = (G.yb + yInd) / 2;
     setText(lb.D, `D = ${fmt(V.D, 3)} m`); setText(lb.L, `L = ${fmt(V.L, 3)} m`);
@@ -694,7 +697,7 @@ export function criarCena({ view, canvas, labelsEl = null, insetEl = null, reduz
 
   // posição na página de uma tecla desenhada no visor do sensor (para os testes automáticos)
   function posTecla(nome) {
-    const k = TECLAS.find((t) => t[0] === nome), p = new THREE.Vector3((k[2] / 512 * 2 - 1) * 0.034, ((1 - TECLA_Y / 512) * 2 - 1) * 0.034, 0);
+    const k = TECLAS.find((t) => t[0] === nome), p = new THREE.Vector3((k[2] / 512 * 2 - 1) * 0.0353, ((1 - TECLA_Y / 512) * 2 - 1) * 0.0353, 0);
     T3.dispMesh.localToWorld(p); p.project(camera);
     const r = canvas.getBoundingClientRect();
     return { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height };

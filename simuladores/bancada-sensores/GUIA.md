@@ -652,7 +652,7 @@ Sem óculos também funciona: toque em **Ver sem óculos** e mova o celular para
 
 ![O menu do olhar, aos pés](guia/vr-menu.jpg)
 
-**Pelo teclado ou mouse deste PC:** ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos. A cabeça continua girando a câmera.
+**Pelo teclado ou mouse deste PC:** ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V (ou os botões esquerdo e direito do mouse juntos) dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos. A cabeça continua girando a câmera.
 
 | Botão (nos controles mais comuns) | O que faz |
 |---|---|

@@ -1,6 +1,6 @@
 {
   "name": "estacao-bombeamento-sim",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "Estação de bombeamento TQ-01 (Modbus TCP, OPC UA, OPC DA; realidade virtual) — HUB de Simuladores",
   "main": "server/server.js",
   "scripts": {

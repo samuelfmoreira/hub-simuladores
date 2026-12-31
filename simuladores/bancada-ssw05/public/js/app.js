@@ -1515,7 +1515,7 @@
   /* ================================================================
      Boot
      ================================================================ */
-  const APP_VERSION = '3.4.0.1';
+  const APP_VERSION = '3.4.0.2';
   async function checkVersion() {
     $('#app-ver').textContent = 'v' + APP_VERSION + (OFFLINE ? ' · offline' : '');
     if (OFFLINE) {

@@ -1,5 +1,5 @@
 <!-- simuladores: keyence-szv -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de keyence-szv 1.5.2.2 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de keyence-szv 1.5.2.3 -->
 # Sinais da célula do scanner SZ-V
 
 Sinais da célula do scanner de segurança SZ-V (CLP de teste e EtherNet/IP).

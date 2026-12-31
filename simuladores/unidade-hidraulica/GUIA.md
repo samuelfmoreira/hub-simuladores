@@ -321,7 +321,7 @@ Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **U
 |---|---|
 | ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
 | ← e → | vira o corpo 30° por toque (segurando, repete) |
-| V | meia-volta, sem precisar virar a cadeira |
+| V, ou botões esquerdo e direito do mouse juntos | meia-volta (180°), sem precisar virar a cadeira |
 | Espaço | clica no que está na mira |
 | Enter | próximo ponto |
 | C | abre e fecha a mesa de comandos |
@@ -419,6 +419,7 @@ Com alguém de óculos, aparece na barra da tela o botão **Ver o que o óculos 
 - O circuito de comando é um comando típico de unidade hidráulica; o da sua máquina pode ser diferente.
 - Motor, bomba e cilindro usam valores de exemplo, editáveis na aba **Dados**.
 - A rotação das engrenagens é mostrada oito vezes mais lenta para ser visível, e o aquecimento do óleo pode ser acelerado (×1, ×20, ×60).
+- **Acabamento das peças:** as medidas vêm do CAD; as cores do CAD (que serviam só para separar as peças) deram lugar ao acabamento usual de fábrica: tanque pintado de cinza, motor azul, blocos de aço usinado, corpo das válvulas fosfatizado, bobinas pretas e conexões zincadas. Não são de um fabricante específico.
 - Os componentes do painel são genéricos, sem fabricante.
 - O **CLP A1** é um módulo genérico, sem fabricante, que representa o CLP do aluno. O mapa Modbus foi criado para este simulador; não é o de um equipamento real.
 - As medidas por holding register (pressões, posição, temperatura, corrente, vazão e nível) supõem transmissores que não estão no esquema original da unidade, que só tem o manômetro. Estão ali para o aluno praticar escala e leitura analógica.

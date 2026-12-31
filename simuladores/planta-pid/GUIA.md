@@ -477,7 +477,7 @@ Precisa de um celular, um óculos tipo VR Box e o celular no **mesmo Wi-Fi** do 
 |---|---|
 | ↑ ↓ | anda para a frente e para trás, para onde a pessoa olha |
 | ← → | vira o corpo 30° |
-| V | vira de costas (meia-volta) |
+| V, ou botões esquerdo e direito do mouse juntos | vira de costas (meia-volta de 180°) |
 | Espaço | clica no que está sendo olhado |
 | Enter | próximo ponto de observação |
 | C | abre e fecha a mesa de comandos |

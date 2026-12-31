@@ -178,7 +178,7 @@ Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **U
 |---|---|
 | ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
 | ← e → | vira o corpo 30° por toque (segurando, repete) |
-| V | meia-volta, sem precisar virar a cadeira |
+| V, ou botões esquerdo e direito do mouse juntos | meia-volta (180°), sem precisar virar a cadeira |
 | Espaço | clica no que está na mira |
 | Enter | próximo ponto |
 | C | abre e fecha a mesa de comandos |

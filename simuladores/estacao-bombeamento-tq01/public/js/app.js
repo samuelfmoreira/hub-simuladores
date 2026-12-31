@@ -332,7 +332,7 @@ function bindProcess() {
   document.querySelectorAll('[data-cam]').forEach((b) => b.onclick = () => { vrTela?.sairDoEspelho(); p3d?.setCamera(b.dataset.cam); });
   // realidade virtual: janela do QR Code, espelho do óculos e a caixa que deixa (ou não) o óculos mexer na estação
   if (p3d && p3d.espelho) {
-    vrTela = ligarVR({ cena: p3d, chave: 'tq01', comandoPC: criarComandoPC({ onde: $('p3dHost') }) });   // o óculos pode ser comandado pelo teclado deste PC
+    vrTela = ligarVR({ janelaGrande: true, cena: p3d, chave: 'tq01', comandoPC: criarComandoPC({ onde: $('p3dHost') }) });   // o óculos pode ser comandado pelo teclado deste PC
     $('vrInterage').addEventListener('change', (e) => send({ tipo: 'set_vr', interage: e.target.checked }));
     mesaVR = ligarMesaTQ01({ estado: () => state });   // a mesa de comandos do óculos: inversor CFW500 e painel (aperta os botões desta tela)
     $('espMini').onclick = () => $('espBarra').classList.toggle('mini');

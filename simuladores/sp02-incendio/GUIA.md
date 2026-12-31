@@ -961,7 +961,7 @@ Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **U
 |---|---|
 | ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
 | ← e → | vira o corpo 30° por toque (segurando, repete) |
-| V | meia-volta, sem precisar virar a cadeira |
+| V, ou botões esquerdo e direito do mouse juntos | meia-volta (180°), sem precisar virar a cadeira |
 | Espaço | clica no que está na mira |
 | Enter | próximo ponto |
 | C | abre e fecha a mesa de comandos |
@@ -1006,7 +1006,7 @@ Para o óculos **só observar**, desmarque a caixa **O que o óculos pode fazer*
 
 ### 14.7 Espelho do óculos
 
-Quando alguém entra de óculos, aparece na barra do 3D o botão **Ver o que o óculos vê**. A tela do computador passa a mostrar, ao vivo, o que a pessoa está vendo: bom para a turma acompanhar pelo projetor. A faixa **Espelho do óculos** pode ser ocultada (botão **–**) e reexibida. **Sair do espelho** devolve a câmera.
+Quando alguém entra de óculos, aparece na barra do 3D o botão **Ver o que o óculos vê**. Clique nele e abre uma **janela grande**, quase do tamanho da tela, mostrando ao vivo o que a pessoa está vendo: bom para a turma acompanhar pelo projetor. **Fechar** (ou a tecla Esc) fecha a janela, e o 3D volta ao lugar e ao tamanho de sempre.
 
 ![Espelho do óculos na tela do computador](public/img/guia/vr-espelho.jpg)
 

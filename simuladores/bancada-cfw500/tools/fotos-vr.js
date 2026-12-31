@@ -5,10 +5,11 @@
 const fs = require('fs'), path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 const PASTA = path.resolve(process.argv[2] || '/tmp/fotos-pontos'), PORTA = Number(process.argv[3]) || 3053; fs.mkdirSync(PASTA, { recursive: true });
+const { poeGancho } = require('./gancho-vr');
 (async () => {
   const nav = await chromium.launch({ channel: 'chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--ignore-certificate-errors', '--disable-background-networking', '--disable-sync', '--no-first-run'] });
-  const pg = await (await nav.newContext({ viewport: { width: 1120, height: 700 }, ignoreHTTPSErrors: true })).newPage(); pg.on('pageerror', (e) => console.log('ERRO DE PÁGINA:', e.message));
-  await pg.goto(`https://127.0.0.1:${PORTA + 5000}/vr.html?comando=controle&gancho`); await pg.waitForFunction(() => window.__vr && __vr.estado().carregada, null, { timeout: 120000 });
+  const cx = await nav.newContext({ viewport: { width: 1120, height: 700 }, ignoreHTTPSErrors: true }); await poeGancho(cx); const pg = await cx.newPage(); pg.on('pageerror', (e) => console.log('ERRO DE PÁGINA:', e.message));
+  await pg.goto(`https://127.0.0.1:${PORTA + 5000}/vr.html?comando=olhar`); await pg.waitForFunction(() => window.__vr && __vr.estado().carregada, null, { timeout: 120000 });
   await pg.evaluate(async () => { await __vr.entrar('mono'); __vr.parar(true); const b = __vr.banc; b.acao('X1', { ligada: true }); b.acao('Q1', { fechado: true }); b.avanca(3); __vr.desenhar(5, 16); });
   const foto = async (nome) => { const u = await pg.evaluate(() => { __vr.desenhar(2, 16); return __vr.cena.dom.toDataURL('image/jpeg', 0.86); }); fs.writeFileSync(path.join(PASTA, nome), Buffer.from(u.split(',')[1], 'base64')); };
   const n = await pg.evaluate(() => __vr.pontos().length);

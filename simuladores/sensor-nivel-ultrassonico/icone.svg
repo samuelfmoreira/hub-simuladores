@@ -10,7 +10,7 @@
   <ellipse cx="118" cy="216" rx="84" ry="8" fill="#000" opacity=".16"/>
   <ellipse cx="262" cy="218" rx="32" ry="6" fill="#000" opacity=".15"/>
   <!-- eletroduto do sensor ao painel -->
-  <path d="M132 40 H206 V212 H246" fill="none" stroke="#6F7C86" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M142 32 H206 V212 H246" fill="none" stroke="#6F7C86" stroke-width="4" stroke-linejoin="round"/>
   <!-- tanque em corte -->
   <rect x="44" y="206" width="148" height="9" rx="2" fill="#8D969B"/>
   <rect x="50" y="62" width="136" height="146" rx="6" fill="#F4F7F9" stroke="#8E99A1" stroke-width="2"/>
@@ -24,10 +24,13 @@
   <!-- transmissor no teto: carcaça, sextavado, rosca e transdutor -->
   <rect x="113" y="62" width="10" height="12" fill="#24282D"/>
   <rect x="108" y="46" width="20" height="12" rx="2" fill="#24282D"/>
-  <rect x="104" y="24" width="28" height="24" rx="4" fill="#DFE3E6" stroke="#8E979A" stroke-width="1.2"/>
-  <rect x="103" y="18" width="30" height="9" rx="3" fill="#17324D"/>
-  <rect x="130" y="34" width="8" height="8" rx="1.5" fill="#1B2026"/>
-  <text x="118" y="41" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="8" fill="#17324D">LT-01</text>
+  <rect x="112" y="43" width="12" height="5" fill="#D9A900"/>
+  <path d="M103 20 h30 v18 q0 5 -8 6 h-14 q-8 -1 -8 -6 z" fill="#F2BF00" stroke="#B98F00" stroke-width="1"/>
+  <rect x="101" y="8" width="34" height="13" rx="2.5" fill="#F7CB1A" stroke="#B98F00" stroke-width="1"/>
+  <path d="M106 9 v11 M110 9 v11 M126 9 v11 M130 9 v11" stroke="#B98F00" stroke-width="1.4"/>
+  <rect x="106" y="24" width="24" height="12" rx="1" fill="#15171A"/>
+  <text x="118" y="33" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="7.5" fill="#F7D500">LT-01</text>
+  <rect x="132" y="27" width="5" height="10" fill="#F2BF00"/><rect x="136" y="27" width="8" height="10" rx="1.5" fill="#191B1D"/>
   <!-- coluna de comando com IHM e sinaleiros -->
   <rect x="238" y="72" width="48" height="140" rx="4" fill="url(#painel)" stroke="#8E979A" stroke-width="1.2"/>
   <rect x="238" y="206" width="48" height="8" rx="2" fill="#7C8689"/>

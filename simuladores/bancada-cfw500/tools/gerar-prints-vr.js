@@ -5,6 +5,7 @@
 const fs = require('fs'), path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 const PORTA = Number(process.argv[2]) || 3053, GUIA = path.join(__dirname, '..', 'guia'), espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const { poeGancho } = require('./gancho-vr');
 (async () => {
   const nav = await chromium.launch({ channel: 'chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--ignore-certificate-errors', '--disable-background-networking', '--disable-sync', '--no-first-run'] });
   const pc = await (await nav.newContext({ viewport: { width: 1366, height: 768 } })).newPage(); pc.on('pageerror', (e) => console.log('PC ERRO DE PÁGINA:', e.message));
@@ -14,8 +15,8 @@ const PORTA = Number(process.argv[2]) || 3053, GUIA = path.join(__dirname, '..',
   await pc.evaluate(() => document.querySelector('#btVR').click()); await pc.waitForFunction(() => document.querySelector('#vrUrl').textContent);
   const url = await pc.evaluate(() => document.querySelector('#vrUrl').textContent), sala = url.match(/s=([a-z0-9]+)/)[1];
   await pc.screenshot({ path: path.join(GUIA, 'vr-janela-qr.png') }); console.log('ok vr-janela-qr.png');
-  const abre = async (vp, escala) => { const c = await nav.newContext({ viewport: vp, deviceScaleFactor: escala, hasTouch: true, isMobile: true, ignoreHTTPSErrors: true }); const p = await c.newPage(); p.on('pageerror', (e) => console.log('CEL ERRO DE PÁGINA:', e.message));
-    await p.goto(`https://127.0.0.1:${PORTA + 5000}/vr.html?comando=olhar&s=${sala}&gancho`); await p.waitForFunction(() => window.__vr && __vr.estado().carregada && !__vr.estado().demo, null, { timeout: 120000 }); return p; };
+  const abre = async (vp, escala) => { const c = await nav.newContext({ viewport: vp, deviceScaleFactor: escala, hasTouch: true, isMobile: true, ignoreHTTPSErrors: true }); await poeGancho(c); const p = await c.newPage(); p.on('pageerror', (e) => console.log('CEL ERRO DE PÁGINA:', e.message));
+    await p.goto(`https://127.0.0.1:${PORTA + 5000}/vr.html?comando=olhar&s=${sala}`); await p.waitForFunction(() => window.__vr && __vr.estado().carregada && !__vr.estado().demo, null, { timeout: 120000 }); return p; };
   let cel = await abre({ width: 800, height: 360 }, 2);
   await cel.screenshot({ path: path.join(GUIA, 'vr-preparo.png') }); console.log('ok vr-preparo.png');
   const foto = async (nome) => { const u = await cel.evaluate(() => { __vr.desenhar(1, 16); return __vr.cena.dom.toDataURL('image/jpeg', 0.86); }); fs.writeFileSync(path.join(GUIA, nome), Buffer.from(u.split(',')[1], 'base64')); console.log('ok', nome); };

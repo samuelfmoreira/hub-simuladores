@@ -1,6 +1,7 @@
 // Núcleo da realidade virtual: comandar o óculos PELO TECLADO E PELO MOUSE DO PC. Esta tela lê as teclas e o mouse e repassa ao celular pela rede.
 // Igual para qualquer simulador do HUB (o mestre é um arquivo único). Sem dependências. O CSS (.pc-barra, .pcj) é o do tela-vr.css do simulador.
 // O mouse é opcional: só vale depois de "Usar o mouse" (o navegador prende o ponteiro; Esc solta). Mexer para o lado vira o corpo, aos saltos.
+// Os botões esquerdo e direito JUNTOS viram de costas (180 graus): de frente vira de costas, de costas volta para a frente. Pedido do Samuel em 30/12/2026.
 // Serve em Android e iPhone do mesmo jeito, porque o celular não precisa enxergar nada. Não há controle Bluetooth: foi retirado (não funcionou).
 // A câmera continua com a CABEÇA (giroscópio): daqui saem andar, virar o corpo, clicar e trocar de ponto. "Para a frente" é para onde a pessoa olha.
 // Cada pessoa escolhe as suas teclas (janela "Configurar teclas"); vai para o celular a AÇÃO ("x:frente"), não a tecla.
@@ -65,9 +66,10 @@ export function criarComandoPC({ onde, url = 'api/vr/controle', chave = 'vrPC', 
   onde.append(barra); const q = (s) => barra.querySelector(s), preso = () => document.pointerLockElement === barra;
   function dica() { q('.pc-mouse').textContent = preso() ? 'Mouse ligado (Esc solta)' : 'Usar o mouse';
     const k = (a) => (mapa[a] ? `<kbd>${nome(mapa[a])}</kbd>` : '—');
-    if (preso()) { const p = (a) => (rato[a] ? `<kbd>${nome(rato[a])}</kbd>` : '—'); q('.pc-dica').innerHTML = `${virar ? 'Vira: <kbd>mexer para o lado</kbd> · ' : ''}Frente ${p('frente')} · Trás ${p('tras')} · Clica ${p('agir')} · Próximo ponto ${p('ponto')} · Comandos ${k('mesa')}`; return; }
+    if (preso()) { const p = (a) => (rato[a] ? `<kbd>${nome(rato[a])}</kbd>` : '—'); q('.pc-dica').innerHTML = `${virar ? 'Vira: <kbd>mexer para o lado</kbd> · ' : ''}Frente ${p('frente')} · Trás ${p('tras')} · De costas <kbd>esquerdo + direito juntos</kbd> · Clica ${p('agir')} · Próximo ponto ${p('ponto')} · Comandos ${k('mesa')}`; return; }
     const p = (a) => (mapa[a] ? `<kbd>${nome(mapa[a])}</kbd>` : '—'); q('.pc-dica').innerHTML = `Frente ${p('frente')} · Trás ${p('tras')} · Vira ${p('esq')} ${p('dir')} · De costas ${p('costas')} · Clica ${p('agir')} · Comandos ${p('mesa')} · Próximo ponto ${p('ponto')}`; }
   function volta() { if (sujo || performance.now() - tEnvio > 250) manda(); const f = document.hasFocus(); barra.classList.toggle('sem', !f); if (!f) limpa(); }
+  const TOLERA = 5000; let tSumiu = 0;   // ms sem notícia do óculos (além dos 3 s do servidor) antes de encerrar o comando
   function ajusta() {
     const on = (temOculos && !parado) || manual; if (on === ligado) return;
     if (on) { ligado = true; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); manda(true); relogio = setInterval(volta, 40); }
@@ -91,15 +93,30 @@ export function criarComandoPC({ onde, url = 'api/vr/controle', chave = 'vrPC', 
 
   // ---------------------------------------------------------------- o mouse, com o ponteiro preso (ou escolhendo um botão na janela)
   const pega = () => preso() || (captura && capM); let ax = 0, ay = 0, tMove = 0, tVirou = 0;
-  window.addEventListener('mousedown', (e) => { if (!pega() || (captura && e.target.closest && e.target.closest('.pcj-fim'))) return; e.preventDefault(); e.stopImmediatePropagation(); const id = 'm' + e.button; if (captura) captura(id); else if (acaoDe(id)) aperta(id); }, true);
-  window.addEventListener('mouseup', (e) => { if (preso()) { e.preventDefault(); e.stopImmediatePropagation(); } solta('m' + e.button); }, true);
+  // esquerdo e direito juntos = meia-volta. O primeiro dos dois espera um instante (JUNTOS ms) antes de andar, para a pessoa não dar um passo ao virar
+  const JUNTOS = 90; let par = false, espera = null;
+  const largaEspera = () => { if (!espera) return null; clearTimeout(espera.t); const { id } = espera; espera = null; return id; };
+  const comecaEspera = (id) => { largaEspera(); espera = { id, t: setTimeout(() => { espera = null; if (preso() && acaoDe(id)) aperta(id); }, JUNTOS) }; };
+  function meiaVolta(e) { par = true; largaEspera(); ativos.delete('m0'); ativos.delete('m2'); ax = ay = 0; tVirou = e.timeStamp + 250; tCap = performance.now(); toque('costas'); }
+  const naCena = (e) => ligado && !captura && jan.hidden && e.target instanceof Node && onde.contains(e.target) && !barra.contains(e.target);    // com o mouse livre, vale em cima do 3D
+  window.addEventListener('mousedown', (e) => {
+    if (!captura && (e.buttons & 3) === 3 && (preso() || naCena(e))) { e.preventDefault(); e.stopImmediatePropagation(); if (!par) meiaVolta(e); return; }
+    if (!pega() || (captura && e.target.closest && e.target.closest('.pcj-fim'))) return; e.preventDefault(); e.stopImmediatePropagation(); const id = 'm' + e.button;
+    if (captura) captura(id); else if (e.button === 0 || e.button === 2) comecaEspera(id); else if (acaoDe(id)) aperta(id);
+  }, true);
+  window.addEventListener('mouseup', (e) => {
+    if (preso()) { e.preventDefault(); e.stopImmediatePropagation(); } const id = 'm' + e.button;
+    if (par) { tCap = performance.now(); if (!(e.buttons & 3)) par = false; return; }                         // só volta a andar depois de soltar os dois
+    if (espera && espera.id === id) { largaEspera(); if (preso() && acaoDe(id)) aperta(id); }                  // toque rápido: vale como antes
+    solta(id);
+  }, true);
   for (const ev of ['click', 'auxclick', 'contextmenu']) window.addEventListener(ev, (e) => { if (preso() || performance.now() - tCap < 400) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);   // o clique que serviu para configurar não aperta nada
   window.addEventListener('wheel', (e) => { if (!pega() || !e.deltaY) return; e.preventDefault(); if (performance.now() - tRoda < 500) return; tRoda = performance.now(); const id = e.deltaY > 0 ? 'r+' : 'r-'; if (captura) captura(id); else if (acaoDe(id)) toque(acaoDe(id)); }, { capture: true, passive: false });
   window.addEventListener('mousemove', (e) => {                                                          // para o lado = virar o corpo, um passo de cada vez; tremida e movimento para cima ou para baixo não contam
-    if (!preso() || !virar || !ligado) return; const t = e.timeStamp, passo = [...ativos].some((x) => x[0] === 'm') ? PASSO * 1.6 : PASSO; if (t - tMove > 450) ax = ay = 0;   /* andando com o botão apertado a mão escorrega: pede um movimento maior */ tMove = t; ax += e.movementX || 0; ay += Math.abs(e.movementY || 0);
+    if (!preso() || !virar || !ligado || par) return; const t = e.timeStamp, passo = [...ativos].some((x) => x[0] === 'm') ? PASSO * 1.6 : PASSO; if (t - tMove > 450) ax = ay = 0;   /* andando com o botão apertado a mão escorrega: pede um movimento maior */ tMove = t; ax += e.movementX || 0; ay += Math.abs(e.movementY || 0);
     if (Math.abs(ax) < passo || Math.abs(ax) < ay) return; if (t - tVirou < 220) { ax = Math.sign(ax) * passo; return; } tVirou = t; toque(ax > 0 ? 'mdir' : 'mesq'); ax = ay = 0;   // ação própria: o celular recusa se o rosto estiver virando
   }, true);
-  document.addEventListener('pointerlockchange', () => { ax = ay = 0; dica(); if (!preso()) for (const id of [...ativos]) if (id[0] === 'm') solta(id); });
+  document.addEventListener('pointerlockchange', () => { ax = ay = 0; par = false; largaEspera(); dica(); if (!preso()) for (const id of [...ativos]) if (id[0] === 'm') solta(id); });
 
   // ---------------------------------------------------------------- janela "Configurar"
   const jan = document.createElement('div'); jan.className = 'vr-fundo pcj'; jan.hidden = true; document.body.append(jan);
@@ -108,6 +125,7 @@ export function criarComandoPC({ onde, url = 'api/vr/controle', chave = 'vrPC', 
       <p class="pcj-in">A <b>cabeça</b> gira a câmera, como sempre. O PC <b>anda</b>, <b>vira o corpo</b> e <b>clica</b>. Andar para a frente é ir para onde você está olhando.</p>
       <p class="pcj-msg" role="status">${msg || 'Clique num quadrinho e aperte a tecla ou o botão do mouse que você quer.'}</p>
       <table><thead><tr><th>Ação</th><th>Tecla</th><th>Mouse</th></tr></thead><tbody>${ACOES.map(([a, t]) => `<tr><td>${t}</td><td><button data-a="${a}" data-m="k">${nome(mapa[a])}</button></td><td>${a === 'esq' || a === 'dir' ? `<span class="pcj-fixo">${virar ? 'mexer para ' + (a === 'esq' ? 'a esquerda' : 'a direita') : '—'}</span>` : `<button data-a="${a}" data-m="m">${nome(rato[a])}</button>`}</td></tr>`).join('')}</tbody></table>
+      <p class="pcj-in">No mouse, apertar o botão <b>esquerdo e o direito juntos</b> vira de costas (180°). De novo, volta para a frente.</p>
       <label class="pcj-virar"><input type="checkbox" ${virar ? 'checked' : ''}> Virar o corpo mexendo o mouse para os lados</label>
       <div class="pcj-bt"><button class="btn pcj-padrao">Voltar ao padrão</button><button class="btn go pcj-fim">Pronto</button></div></div>`;
     for (const b of jan.querySelectorAll('.pcj-fim')) b.onclick = fecha;
@@ -133,7 +151,10 @@ export function criarComandoPC({ onde, url = 'api/vr/controle', chave = 'vrPC', 
     ligar(comMouse) { manual = true; parado = false; ajusta(); window.focus(); if (comMouse) mouse(); },
     configurar: abre,
     /** avisa quantos óculos estão no modo "por este PC": o comando liga e desliga sozinho */
-    oculos(n) { const tem = n > 0; if (tem === temOculos) return; if (tem) parado = false; else manual = false; temOculos = tem; ajusta(); },
+    oculos(n) {
+      const tem = n > 0; if (tem) { clearTimeout(tSumiu); tSumiu = 0; if (temOculos) return; parado = false; temOculos = true; ajusta(); return; }
+      if (!temOculos || tSumiu) return; tSumiu = setTimeout(() => { tSumiu = 0; manual = false; temOculos = false; ajusta(); }, TOLERA);   // uma engasgada do Wi-Fi não solta o mouse nem tira a barra
+    },
     ligado: () => ligado,
   };
 }

@@ -41,9 +41,9 @@
     cont: { nome: 'Contatora tripolar, bobina 24 Vcc', pre: 'KM', w: 160, h: 200, plano: 'painel', hit: 0.0115,     // compacta: bornes a cada 24 mm
       term: [T('A1', 'A1', -60, 62, 'vermelho', 'Bobina + (24 Vcc)'), T('1', '1/L1', -36, 62, 'preto', 'Contato principal: entrada'), T('3', '3/L2', -12, 62, 'preto', 'Contato principal: entrada'), T('5', '5/L3', 12, 62, 'preto', 'Contato principal: entrada'), T('13', '13', 36, 62, 'azul', 'Contato auxiliar NA'), T('21', '21', 60, 62, 'vermelho', 'Contato auxiliar NF'),
         T('A2', 'A2', -60, -78, 'preto', 'Bobina − (0 V)'), T('2', '2/T1', -36, -78, 'preto', 'Contato principal: saída'), T('4', '4/T2', -12, -78, 'preto', 'Contato principal: saída'), T('6', '6/T3', 12, -78, 'preto', 'Contato principal: saída'), T('14', '14', 36, -78, 'azul', 'Contato auxiliar NA'), T('22', '22', 60, -78, 'vermelho', 'Contato auxiliar NF')] },
-    fonte: { nome: 'Fonte 24 Vcc 2,5 A', pre: 'U', w: 140, h: 200, plano: 'painel',
-      term: [T('L', 'L', -40, 62, 'preto', 'Entrada 100-240 Vca: fase'), T('N', 'N', 0, 62, 'azul', 'Entrada: neutro (ou outra fase)'), T('PE', 'PE', 40, 62, 'verde', 'Terra'),
-        T('P', '+24V', -30, -70, 'vermelho', 'Saída +24 Vcc'), T('M', '0V', 30, -70, 'preto', 'Saída 0 V')] },
+    fonte: { nome: 'Fonte 24 Vcc 2,5 A', pre: 'U', w: 140, h: 240, plano: 'painel',      // caixa de 126 mm de altura entre os bornes
+      term: [T('L', 'L', -40, 84, 'preto', 'Entrada 100-240 Vca: fase'), T('N', 'N', 0, 84, 'azul', 'Entrada: neutro (ou outra fase)'), T('PE', 'PE', 40, 84, 'verde', 'Terra'),
+        T('P', '+24V', -30, -96, 'vermelho', 'Saída +24 Vcc'), T('M', '0V', 30, -96, 'preto', 'Saída 0 V')] },
     gerador: { nome: 'Gerador de sinal 0-10 V / 4-20 mA', pre: 'G', w: 140, h: 190, plano: 'painel', term: [T('P', '+', -28, -65, 'vermelho', 'Saída +'), T('N', '−', 28, -65, 'preto', 'Saída −')] },
     multi: { nome: 'Multímetro digital', pre: 'P', w: 95, h: 190, plano: 'mesa', unico: true, term: [] },
     osc: { nome: 'Osciloscópio 2 canais com ponteiras diferenciais', pre: 'P', w: 300, h: 200, plano: 'mesa', unico: true, term: [] },

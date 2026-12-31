@@ -77,7 +77,7 @@ Para que serve: entrar na célula com um óculos de celular (tipo VR Box ou Card
 
 ## Realidade virtual: menu do olhar, controle e alcance do robô
 
-Menu do olhar: olhe para os seus pés; aparece um menu de seis botões; fique 1 segundo olhando um botão para escolher. Botões: Próximo ponto, Painel (mostra ou oculta o painel de informações, que começa oculto), Andar / Parar (anda para onde olha), Recentrar, Etiquetas e **Alcance** (mostra até onde o robô chega). Pelo teclado ou mouse do PC: ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos.
+Menu do olhar: olhe para os seus pés; aparece um menu de seis botões; fique 1 segundo olhando um botão para escolher. Botões: Próximo ponto, Painel (mostra ou oculta o painel de informações, que começa oculto), Andar / Parar (anda para onde olha), Recentrar, Etiquetas e **Alcance** (mostra até onde o robô chega). Pelo teclado ou mouse do PC: ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V (ou os botões esquerdo e direito do mouse juntos) dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos.
 
 ## Realidade virtual: espelho na tela do computador
 

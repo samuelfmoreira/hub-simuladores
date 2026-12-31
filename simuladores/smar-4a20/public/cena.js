@@ -8,7 +8,8 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { criarMotor, centroDaPeca } from './motor.js';
 
-import { I, V, EIXO_Y, BASE, ESC, mat, M, RAIO_X, cil, caixa, esfera, entre, tubo, flange } from './pecas.js';
+import { I, V, EIXO_Y, BASE, mat, M, RAIO_X, cil, caixa, esfera, entre, tubo, flange } from './pecas.js';
+import { criarSmar3D } from './smar3d.js';
 import { criarKit } from './clpv/kit.js';
 import { criarMultimetro3D, pontaDeProva, pinoBanana } from './clpv/multimetro.js';
 import { ambiente, plataforma, detalhesTanque, estacoes, eletrica, bombaCentrifuga, painelEletrico, fundir, fechamento } from './industria.js';
@@ -38,107 +39,17 @@ class Fluxo {
 
 const texSrgb = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
-// ------------------------------------------------------------ carcaça da linha 301 (Smar)
-/** Carcaça cilíndrica azul com visor: é a "cara" do LD301, do TT301 e do FY301. O visor fica voltado para +Z. */
-function carcaca301(tag) {
-  const g = new THREE.Group();
-  // corpo em alumínio injetado, com dois compartimentos: eletrônica e visor na frente, borneira atrás
-  const corpo = cil(0.085, 0.125, M.azulSmar, 40); corpo.rotation.x = Math.PI / 2; g.add(corpo);
-  // tampas rosqueadas, com ressaltos para o aperto e parafuso de trava
-  const tampaTras = new THREE.Group(); g.add(tampaTras);                          // sai rosqueando para dar acesso à borneira
-  for (const lado of [1, -1]) {
-    const onde = lado > 0 ? g : tampaTras;
-    const t = cil(0.094, 0.058, M.azulSmar, 40); t.rotation.x = Math.PI / 2; t.position.z = lado * 0.089; onde.add(t);
-    const chanfro = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 8, 40), M.azulSmar); chanfro.position.z = lado * 0.118; onde.add(chanfro);
-    for (let i = 0; i < 12; i++) {
-      const a = i / 12 * Math.PI * 2; if (Math.sin(a) > 0.8) continue;                 // sem ressalto no topo: ali gira a plaqueta
-      const r = caixa(0.03, 0.012, 0.046, M.azulSmar); r.position.set(Math.cos(a) * 0.097, Math.sin(a) * 0.097, lado * 0.089); r.rotation.z = a + Math.PI / 2; onde.add(r);
-    }
-    const trava = cil(0.006, 0.016, M.inox, 8); trava.position.set(0.045, -0.083, lado * 0.058); g.add(trava);
-  }
-  // tampa traseira cega, com nervura
-  const nerv = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.005, 6, 28), M.azulSmar); nerv.position.z = -0.119; tampaTras.add(nerv);
-  tampaTras.traverse(o => { if (o.isMesh) o.userData.acao = { tipo: 'tampa' }; });
-  // tampa dianteira com visor: moldura, LCD (textura em canvas) e vidro
-  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const visor = new THREE.Mesh(new THREE.CircleGeometry(0.074, 40), new THREE.MeshBasicMaterial({ map: tex }));
-  visor.position.z = 0.1195; g.add(visor);
-  const moldura = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.006, 8, 40), M.preto); moldura.position.z = 0.1195; g.add(moldura);
-  const vidro = new THREE.Mesh(new THREE.CircleGeometry(0.076, 40), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.05 }));
-  vidro.position.z = 0.1235; g.add(vidro);
-  // conexões elétricas 1/2-14 NPT dos dois lados: uma com bujão sextavado, a outra com o prensa-cabo / eletroduto
-  for (const lado of [1, -1]) {
-    const b = cil(0.03, 0.04, M.azulSmar, 20); b.rotation.z = Math.PI / 2; b.position.set(lado * 0.098, 0.022, -0.03); g.add(b);
-    const sext = cil(lado > 0 ? 0.026 : 0.021, lado > 0 ? 0.022 : 0.012, lado > 0 ? M.eletro : M.inox, 6); sext.rotation.z = Math.PI / 2; sext.position.set(lado * (lado > 0 ? 0.128 : 0.123), 0.022, -0.03); g.add(sext);
-  }
-  const terra = cil(0.007, 0.014, M.ouro, 8); terra.rotation.z = Math.PI / 2; terra.position.set(0.086, -0.035, -0.05); g.add(terra);          // aterramento externo
-  // plaqueta de TAG em inox, presa por arame
-  const tagInox = caixa(0.05, 0.024, 0.0015, M.inox); tagInox.position.set(-0.118, -0.03, -0.03); tagInox.rotation.z = 0.25; g.add(tagInox);
-  g.add(entre(V(-0.112, 0.01, -0.03), V(-0.116, -0.018, -0.03), 0.0012, M.inox));
-  // ---- topo: orifícios do ajuste local (Z e S) sob a plaqueta de identificação, como no instrumento
-  const tc = document.createElement('canvas'); tc.width = 256; tc.height = 128;
-  const t2 = tc.getContext('2d'); t2.fillStyle = '#2a5fa3'; t2.fillRect(0, 0, 256, 128);
-  t2.fillStyle = '#e8eef5'; t2.font = 'bold 44px sans-serif'; t2.textAlign = 'center'; t2.fillText('Z', 60, 120); t2.fillText('S', 196, 120);
-  const assento = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.012, 0.06), [M.azulSmar, M.azulSmar, new THREE.MeshStandardMaterial({ map: texSrgb(tc), roughness: 0.5 }), M.azulSmar, M.azulSmar, M.azulSmar]);
-  assento.position.y = 0.088; g.add(assento);
-  const furos = {};
-  for (const [c, x] of [['Z', -0.027], ['S', 0.027]]) {
-    const f = cil(0.011, 0.004, M.preto, 20); f.position.set(x, 0.0945, -0.006); f.userData.acao = { tipo: 'furo', chave: c }; g.add(f);
-    const aro = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.0022, 8, 24), M.inox); aro.rotation.x = Math.PI / 2; aro.position.copy(f.position); aro.userData.acao = f.userData.acao; g.add(aro);
-    furos[c] = x;
-  }
-  // plaqueta: gira no parafuso da ponta para descobrir os orifícios
-  const pc = document.createElement('canvas'); pc.width = 256; pc.height = 160;
-  const p2 = pc.getContext('2d'); p2.fillStyle = '#cfd4da'; p2.fillRect(0, 0, 256, 160); p2.strokeStyle = '#6d757e'; p2.lineWidth = 4; p2.strokeRect(6, 6, 244, 148);
-  p2.fillStyle = '#1b2026'; p2.textAlign = 'center'; p2.font = 'bold 40px sans-serif'; p2.fillText(tag, 128, 70); p2.font = '24px sans-serif'; p2.fillText('4-20 mA  HART', 128, 118);
-  const pivo = new THREE.Group(); pivo.position.set(-0.047, 0.0975, 0); g.add(pivo);
-  const plaqueta = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.004, 0.066), [M.inox, M.inox, new THREE.MeshStandardMaterial({ map: texSrgb(pc), metalness: 0.5, roughness: 0.45 }), M.inox, M.inox, M.inox]);
-  plaqueta.position.x = 0.047; plaqueta.castShadow = true; plaqueta.userData.acao = { tipo: 'plaqueta' }; pivo.add(plaqueta);
-  const rebite = cil(0.006, 0.008, M.escuro, 12); rebite.userData.acao = { tipo: 'plaqueta' }; pivo.add(rebite);
-  // chave magnética (chave de fenda imantada): aparece no orifício onde foi colocada
-  const chave = new THREE.Group(); chave.visible = false; chave.userData.acao = { tipo: 'chave' };
-  const hasteCh = cil(0.0055, 0.1, M.inox, 12); hasteCh.position.y = 0.05; chave.add(hasteCh);
-  const cabo = cil(0.017, 0.085, mat(0xf5a524, 0.1, 0.5), 20); cabo.position.y = 0.14; chave.add(cabo);
-  const topoCabo = esfera(0.017, mat(0xf5a524, 0.1, 0.5)); topoCabo.position.y = 0.1825; chave.add(topoCabo);
-  chave.position.set(0, 0.094, -0.006); g.add(chave);
-  g.userData.ajuste = { pivo, chave, furos, aberta: false };
-  // pescoço: a carcaça gira sobre ele e é travada por um parafuso
-  const pesc = cil(0.036, 0.08, M.inox); pesc.position.y = -0.12; g.add(pesc);
-  const porca = cil(0.05, 0.022, M.inox, 6); porca.position.y = -0.092; g.add(porca);
-  const travaG = cil(0.005, 0.014, M.escuro, 8); travaG.rotation.x = Math.PI / 2; travaG.position.set(0, -0.092, 0.05); g.add(travaG);
-  // por dentro (aparece no Raio-X): placa eletrônica atrás do visor e borneira do lado oposto
-  const ci = cil(0.07, 0.004, M.placaCi, 24); ci.rotation.x = Math.PI / 2; ci.position.z = 0.07; g.add(ci);
-  const cpu = caixa(0.03, 0.03, 0.008, M.preto); cpu.position.set(0.01, 0, 0.062); g.add(cpu);
-  // borneira, no lado oposto ao visor: bornes de alimentação (+ e −) e bornes de TESTE (medem a corrente sem abrir a malha)
-  const rosca = new THREE.Mesh(new THREE.TorusGeometry(0.081, 0.004, 6, 40), M.inox); rosca.position.z = -0.0635; g.add(rosca);
-  const isol = cil(0.074, 0.014, M.preto, 32); isol.rotation.x = Math.PI / 2; isol.position.z = -0.068; g.add(isol);
-  const tb = document.createElement('canvas'); tb.width = tb.height = 256; const b2 = tb.getContext('2d');
-  b2.fillStyle = '#16191c'; b2.beginPath(); b2.arc(128, 128, 127, 0, 7); b2.fill(); b2.fillStyle = '#e8eef5'; b2.textAlign = 'center';
-  b2.font = 'bold 40px sans-serif'; b2.fillText('+', 62, 48); b2.fillText('−', 194, 48); b2.font = 'bold 22px sans-serif'; b2.fillText('4–20 mA', 128, 118); b2.fillText('TEST', 128, 160);
-  const rotB = new THREE.Mesh(new THREE.CircleGeometry(0.072, 32), new THREE.MeshStandardMaterial({ map: texSrgb(tb), roughness: 0.7 })); rotB.rotation.y = Math.PI; rotB.position.z = -0.0755; g.add(rotB);
-  const borne = (x, y) => {
-    const b = cil(0.009, 0.01, M.ouro, 12); b.rotation.x = Math.PI / 2; b.position.set(x, y, -0.079); g.add(b);
-    const fenda = caixa(0.012, 0.002, 0.002, M.escuro); fenda.position.set(x, y, -0.0845); g.add(fenda); return b;
-  };
-  Object.assign(g.userData.ajuste, { tampaTras, tampaAberta: false, t: 0, bornes: { mais: borne(0.036, 0.03), menos: borne(-0.036, 0.03), t1: borne(0.022, -0.034), t2: borne(-0.022, -0.034) } });
-  // menos chamadas de desenho: o que não se mexe nem é clicável vira uma malha por material (a tampa traseira, outra)
-  const marcar = (o, v) => o.traverse(x => { if (x.isMesh) x.userData.dinamico = v; });
-  for (const o of [pivo, chave, tampaTras, ...Object.values(g.userData.ajuste.bornes)]) marcar(o, true);
-  g.traverse(x => { if (x.isMesh && x.userData.acao) x.userData.dinamico = true; });
-  fundir(g);
-  marcar(tampaTras, false); fundir(tampaTras);
-  tampaTras.traverse(o => { if (o.isMesh) { o.userData.acao = { tipo: 'tampa' }; o.userData.dinamico = true; } });
-  g.userData.tag = tag; g.userData.lcd = { cv, tex, ultimo: '' };
-  g.scale.setScalar(1.5);
-  return g;
-}
+// ------------------------------------------------------------ instrumentos Smar (smar3d.js), na escala real
+export const S3 = criarSmar3D(THREE, I, { pintura: M.azulSmar, celula: M.celula, placaCi: M.placaCi, ouro: M.ouro, oleo: M.oleo, inox: M.inox, preto: M.preto, vermelho: M.vermelho, azul: M.azulAr, fundir, raioX: RAIO_X,
+  vidro: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.05, depthWrite: false }) });
+const { ld301, tt301, fy301 } = S3;
+
 const SEG7 = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g', O: 'abcdef', F: 'aefg', L: 'def', ' ': '' };
 function digito7(c, x, y, w, h, ch, ponto) {
   const t = w * 0.2, m = y + h / 2, on = SEG7[ch] ?? '';
   const seg = { a: [x + t, y, w - 2 * t, t], d: [x + t, y + h - t, w - 2 * t, t], g: [x + t, m - t / 2, w - 2 * t, t],
     f: [x, y + t * 0.6, t, h / 2 - t], b: [x + w - t, y + t * 0.6, t, h / 2 - t], e: [x, m + t * 0.4, t, h / 2 - t], c: [x + w - t, m + t * 0.4, t, h / 2 - t] };
-  for (const [k, r] of Object.entries(seg)) { c.fillStyle = on.includes(k) ? '#151b13' : '#a7b394'; c.fillRect(...r); }
+  for (const [k, r] of Object.entries(seg)) { c.fillStyle = on.includes(k) ? '#12160f' : '#9aa38b'; c.fillRect(...r); }
   if (ponto) { c.fillStyle = '#151b13'; c.fillRect(x + w + 2, y + h - t, t, t); }
 }
 function desenharLcd(lcdObj, lcd) {
@@ -147,7 +58,7 @@ function desenharLcd(lcdObj, lcd) {
   lcdObj.ultimo = chave;
   const c = lcdObj.cv.getContext('2d'), L = lcdObj.cv.width;
   c.fillStyle = '#101316'; c.fillRect(0, 0, L, L);
-  c.fillStyle = lcd.apagado ? '#59614f' : '#b7c3a4'; c.beginPath(); c.roundRect(L * 0.1, L * 0.22, L * 0.8, L * 0.56, L * 0.04); c.fill();
+  c.fillStyle = lcd.apagado ? '#4c524b' : '#a3ac94'; c.beginPath(); c.arc(L / 2, L / 2, L / 2, 0, 7); c.fill();
   if (!lcd.apagado) {
     const cel = [];
     for (const ch of String(lcd.num || '')) { if (ch === '.' && cel.length) cel[cel.length - 1].p = true; else cel.push({ ch }); }
@@ -155,8 +66,8 @@ function desenharLcd(lcdObj, lcd) {
     cel.slice(-5).forEach((d, k) => digito7(c, L * 0.155 + k * L * 0.142, L * 0.3, L * 0.1, L * 0.24, d.ch, d.p));
     c.fillStyle = '#151b13'; c.textAlign = 'center'; c.font = `bold ${Math.round(L * 0.11)}px monospace`; c.fillText(lcd.alfa || '', L / 2, L * 0.71);
     c.font = `bold ${Math.round(L * 0.05)}px sans-serif`; c.textAlign = 'left';
-    c.fillText(lcd.fix ? 'Fix' : lcd.man ? 'MAN' : lcd.menu ? 'LOC' : '', L * 0.13, L * 0.285);
-    c.textAlign = 'right'; c.fillText(lcd.seta === 'cima' ? '▲' : lcd.seta === 'baixo' ? '▼' : '', L * 0.87, L * 0.285);
+    c.fillText(lcd.fix ? 'Fix' : lcd.man ? 'MAN' : lcd.menu ? 'LOC' : '', L * 0.24, L * 0.235);
+    c.textAlign = 'right'; c.fillText(lcd.seta === 'cima' ? '▲' : lcd.seta === 'baixo' ? '▼' : '', L * 0.76, L * 0.235);
   }
   lcdObj.tex.needsUpdate = true;
 }
@@ -191,74 +102,6 @@ function desenharIhm(ihm, e) {
   ihm.tex.needsUpdate = true;
 }
 
-/** LD301: carcaça + célula capacitiva entre dois flanges de processo. tipo 'dp' leva manifold de 3 vias; 'nivel' leva flange de nível. */
-function ld301(tag, tipo, giro = 0, ladoMM = 1) {
-  const g = new THREE.Group(), car = carcaca301(tag); car.rotation.y = giro; g.add(car); g.userData.carcaca = car; g.userData.ladoMM = ladoMM;
-  const y = -0.33, DX = 0.0675;                                                     // tomadas de processo a 54 mm entre centros
-  const cap = cil(0.085, 0.075, M.celula); cap.rotation.z = Math.PI / 2; cap.position.y = y; g.add(cap);      // célula capacitiva
-  // por dentro da célula (Raio-X): diafragma sensor entre duas placas fixas, no fluido de enchimento
-  const diaf = cil(0.066, 0.004, M.ouro, 28); diaf.rotation.z = Math.PI / 2; diaf.position.y = y; g.add(diaf);
-  for (const x of [-0.024, 0.024]) { const pf = cil(0.05, 0.006, M.preto, 24); pf.rotation.z = Math.PI / 2; pf.position.set(x, y, 0); g.add(pf); }
-  const oleo = cil(0.074, 0.06, M.oleo, 24); oleo.rotation.z = Math.PI / 2; oleo.position.y = y; oleo.castShadow = false; g.add(oleo);
-  g.userData.diafragma = diaf; diaf.traverse(x => { x.userData.dinamico = true; });
-  // flanges ovais de processo, com tomada 1/4 NPT embaixo e válvula de dreno/purga em cima
-  for (const lado of [-1, 1]) {
-    const f = cil(0.105, 0.05, M.aco, 32); f.rotation.z = Math.PI / 2; f.scale.set(1, 1, 0.82); f.position.set(lado * DX, y, 0); g.add(f);
-    const dreno = cil(0.012, 0.03, M.inox, 6); dreno.position.set(lado * DX, y + 0.11, 0); g.add(dreno);
-    const agulha = cil(0.005, 0.02, M.inox, 6); agulha.rotation.z = Math.PI / 2; agulha.position.set(lado * (DX + 0.02), y + 0.115, 0); g.add(agulha);
-  }
-  // quatro parafusos passantes 7/16 UNF com porcas
-  for (const [by, bz] of [[0.062, 0.058], [0.062, -0.058], [-0.062, 0.058], [-0.062, -0.058]]) {
-    const p = cil(0.011, 0.24, M.escuro, 10); p.rotation.z = Math.PI / 2; p.position.set(0, y + by, bz); g.add(p);
-    for (const lado of [-1, 1]) { const n = cil(0.019, 0.016, M.escuro, 6); n.rotation.z = Math.PI / 2; n.position.set(lado * 0.105, y + by, bz); g.add(n); }
-  }
-  if (tipo === 'dp') {                                              // manifold de 3 vias: dois bloqueios e uma equalização
-    const mf = caixa(0.3, 0.16, 0.12, M.inox); mf.position.set(0, y - 0.18, 0); g.add(mf);
-    for (const [x, cor] of [[-0.11, M.vermelho], [0.11, M.vermelho], [0, M.azulAr]]) {
-      const h = cil(0.012, 0.07, M.inox, 8); h.rotation.x = Math.PI / 2; h.position.set(x, y - 0.18, 0.095); g.add(h);
-      const t = caixa(0.07, 0.014, 0.014, cor); t.position.set(x, y - 0.18, 0.135); g.add(t);
-    }
-  } else {                                                          // flange de nível com colarinho, montado no bocal do tanque
-    const fl = cil(0.2, 0.045, M.inox, 36); fl.rotation.x = Math.PI / 2; fl.position.set(0, y, -0.2); g.add(fl);
-    const contra = cil(0.2, 0.04, M.aco, 36); contra.rotation.x = Math.PI / 2; contra.position.set(0, y, -0.25); g.add(contra);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, p = cil(0.014, 0.13, M.escuro, 6); p.rotation.x = Math.PI / 2; p.position.set(Math.cos(a) * 0.16, y + Math.sin(a) * 0.16, -0.225); g.add(p); }
-    const col = cil(0.075, 0.12, M.inox, 24); col.rotation.x = Math.PI / 2; col.position.set(0, y, -0.12); g.add(col);
-    const ext = cil(0.09, 0.08, M.aco); ext.rotation.x = Math.PI / 2; ext.position.set(0, y, -0.3); g.add(ext);
-  }
-  fundir(g);                                                          // corpo fixo: uma malha por material
-  g.userData.tag = tag; g.userData.lcd = car.userData.lcd; g.userData.ajuste = car.userData.ajuste; g.scale.setScalar(ESC);
-  return g;
-}
-/** TT301: carcaça montada direto no poço, com niple, união e a cabeça do sensor Pt100. */
-function tt301(tag, giro = 0, ladoMM = 1) {
-  const g = new THREE.Group(), car = carcaca301(tag); car.rotation.y = giro; g.add(car); g.userData.carcaca = car; g.userData.ladoMM = ladoMM;
-  g.userData.mmY = 0.2;                                               // o eletroduto sai desse lado: o multímetro fica acima dele
-  const niple = cil(0.03, 0.1, M.inox); niple.position.y = -0.2; g.add(niple);
-  const uniao = cil(0.05, 0.05, M.inox, 6); uniao.position.y = -0.25; g.add(uniao);
-  const niple2 = cil(0.028, 0.08, M.inox); niple2.position.y = -0.3; g.add(niple2);
-  fundir(g);                                                          // corpo fixo: uma malha por material
-  g.userData.tag = tag; g.userData.lcd = car.userData.lcd; g.userData.ajuste = car.userData.ajuste; g.scale.setScalar(ESC);
-  return g;
-}
-/** FY301: carcaça sobre o transdutor pneumático (piezo + carretel), com manômetros e conexões 1/4 NPT. */
-function fy301(tag, giro = 0, ladoMM = 1) {
-  const g = new THREE.Group(), car = carcaca301(tag); car.rotation.y = giro; g.add(car); g.userData.carcaca = car; g.userData.ladoMM = ladoMM;
-  const bloco = caixa(0.22, 0.15, 0.2, M.azulSmar); bloco.position.y = -0.235; g.add(bloco);
-  const basePiezo = caixa(0.24, 0.03, 0.22, M.aco); basePiezo.position.y = -0.325; g.add(basePiezo);
-  for (const [x, rot] of [[-0.06, 'IN'], [0.06, 'OUT']]) {                                                    // manômetros de alimentação e de saída (1/8 NPT)
-    const haste = cil(0.008, 0.03, M.inox, 8); haste.rotation.x = Math.PI / 2; haste.position.set(x, -0.235, 0.112); g.add(haste);
-    const m = cil(0.042, 0.026, M.inox, 24); m.rotation.x = Math.PI / 2; m.position.set(x, -0.235, 0.135); g.add(m);
-    const v = new THREE.Mesh(new THREE.CircleGeometry(0.036, 20), new THREE.MeshBasicMaterial({ color: 0xf4f4f4 })); v.position.set(x, -0.235, 0.149); v.name = rot; g.add(v);
-    const pont = caixa(0.003, 0.03, 0.002, M.vermelho); pont.position.set(x, -0.225, 0.15); pont.rotation.z = x < 0 ? -0.6 : 0.4; g.add(pont);
-  }
-  for (const [x, yy] of [[0.118, -0.21], [0.118, -0.26], [-0.118, -0.235]]) { const cn = cil(0.016, 0.02, M.ouro, 6); cn.rotation.z = Math.PI / 2; cn.position.set(x, yy, -0.03); g.add(cn); }   // entrada de ar, saída 1 e saída 2
-  const resp = cil(0.012, 0.012, M.preto, 10); resp.position.set(0, -0.345, 0.06); g.add(resp);                 // respiro
-  const sup = caixa(0.26, 0.2, 0.012, M.aco); sup.position.set(0, -0.26, -0.115); g.add(sup);                    // suporte de montagem na torre da válvula
-  fundir(g);                                                          // corpo fixo: uma malha por material
-  g.userData.tag = tag; g.userData.lcd = car.userData.lcd; g.userData.ajuste = car.userData.ajuste; g.scale.setScalar(ESC);
-  return g;
-}
-
 /** Válvula de controle globo com atuador pneumático de diafragma; a tubulação passa em X. */
 function valvulaControle(tagPos, corAtuador) {
   const g = new THREE.Group();
@@ -269,12 +112,18 @@ function valvulaControle(tagPos, corAtuador) {
   const obturador = cil(0.055, 0.05, M.inox, 24); g.add(obturador);
   const hasteInt = cil(0.013, 0.3, M.inox, 12); g.add(hasteInt);
   const membrana = cil(0.21, 0.008, M.preto, 32); membrana.position.y = vv.h - 0.135; g.add(membrana);                // diafragma do atuador
-  const pos = fy301(tagPos, Math.PI / 2, -1); pos.position.set(0, 0.47, 0.1); g.add(pos); pos.userData.ladoCam = -1;     // carcaça girada: visor de lado, borneira livre
-  const braco = caixa(0.03, 0.03, 0.14, M.escuro); braco.position.set(0, 0.44, 0.07); g.add(braco);          // suporte do ímã / sensor Hall
-  const ima = caixa(0.05, 0.018, 0.014, M.vermelho); ima.position.set(0, 0.44, 0.135); braco.add(ima); ima.position.set(0, 0, 0.06);
-  tubo([V(0.05, 0.37, 0.09), V(0.12, 0.37, 0.09), V(0.12, 0.37, -0.06), V(0.12, vv.h - 0.145, -0.06)], 0.005, M.cobre, g, { raio: 0.022 });                  // saída 1 do posicionador → câmara do atuador
-  const niple = cil(0.009, 0.03, M.ouro, 6); niple.position.set(0.12, vv.h - 0.155, -0.06); g.add(niple);
-  g.userData.mover = p => { vv.curso(p); braco.position.y = 0.435 + 0.05 * p; obturador.position.y = -0.02 + 0.05 * p; hasteInt.position.y = 0.13 + 0.05 * p; };
+  // FY301 na frente do jugo: o nariz do sensor Hall fica na altura do ímã linear, que sobe e desce com a haste
+  const zN = 0.14, yN = 0.325, pos = fy301(tagPos, Math.PI / 2, -1), yB = yN - 0.009, zn = S3.zincado; pos.position.set(0, yN + 0.2095, zN); g.add(pos); pos.userData.ladoCam = -1;     // carcaça girada: visor de lado, borneira livre
+  { const f = new THREE.Group(), c = (w, h, d, x, y, z) => { const o = caixa(w, h, d, zn); o.position.set(x, y, z); f.add(o); }; c(0.2, 0.074, 0.004, 0, yB + 0.0775, zN - 0.0305);
+    for (const sx of [-1, 1]) { c(0.004, 0.074, 0.115, sx * 0.1, yB + 0.0775, zN - 0.086); c(0.024, 0.05, 0.004, sx * 0.09, yB + 0.0775, -0.0025 + 0.0); for (const y of [0.05, 0.105]) { const q = cil(0.005, 0.004, zn, 6); q.rotation.x = Math.PI / 2; q.position.set(sx * 0.012, yB + y, zN - 0.0345); f.add(q); } }      // suporte em U preso às colunas do jugo
+    fundir(f); g.add(f); }
+  const ima = new THREE.Group(); { const c = (w, h, d, m, x, y, z) => { const o = caixa(w, h, d, m); o.position.set(x, y, z); ima.add(o); }, mp = mat(0x1d2433, 0, 0.45);          // ímã linear de 64,5 × 67 × 33 mm com a canaleta de 18 mm
+    c(0.0645, 0.067, 0.0105, mp, 0, 0, zN - 0.0635); c(0.0232, 0.067, 0.0225, mp, -0.02065, 0, zN - 0.047); c(0.0232, 0.067, 0.0225, mp, 0.02065, 0, zN - 0.047);
+    c(0.03, 0.165, 0.004, zn, 0, 0.058, zN - 0.071); c(0.03, 0.004, zN - 0.086, zn, 0, 0.1385, (zN - 0.071 + 0.015) / 2); fundir(ima); g.add(ima); }                                                          // braço preso ao acoplamento da haste
+  const sai = pos.position.clone().add(pos.userData.saida), yT = vv.h - 0.186;
+  tubo([sai, V(-0.135, sai.y, sai.z), V(-0.135, sai.y, 0), V(-0.135, yT, 0)], 0.004, M.cobre, g, { raio: 0.022 });                  // saída 1 do posicionador → câmara de baixo do atuador (ar para abrir)
+  const niple = cil(0.009, 0.026, M.ouro, 6); niple.position.set(-0.135, yT + 0.004, 0); g.add(niple);
+  g.userData.mover = p => { vv.curso(p); ima.position.y = yN - 0.025 + 0.05 * p; obturador.position.y = -0.02 + 0.05 * p; hasteInt.position.y = 0.13 + 0.05 * p; };
   g.userData.mover(0);
   g.userData.posicionador = pos;
   return g;
@@ -375,16 +224,16 @@ export class Cena {
     // placa de orifício entre flanges + tomadas de impulso até o FIT-102
     flange(V(-3.7, yA, 0), V(1, 0, 0), 0.115, M.tuboAgua, g, 0.05);
     { const pd = cil(0.084, 0.0045, M.inox, 48); pd.rotation.z = Math.PI / 2; pd.position.set(-3.7, yA, 0); g.add(pd); const pl = caixa(0.0045, 0.12, 0.032, M.inox); pl.position.set(-3.7, yA - 0.15, 0); g.add(pl); }          // placa de orifício com a orelha de identificação
-    for (const dx of [-0.09, 0.09]) { tubo([V(-3.7 + dx, yA + 0.04, 0), V(-3.7 + dx, yA + 0.48, 0), V(-3.7 + dx * 0.27, yA + 0.53, 0), V(-3.7 + dx * 0.27, yA + 0.62, 0)], 0.0068, M.inox, g, { raio: 0.03 }); const vb = I.torno([[0, 0], [0.016, 0], [0.016, 0.02], [0.021, 0.022], [0.021, 0.05], [0.016, 0.052], [0.016, 0.075], [0, 0.075]], M.inox, 6); vb.position.set(-3.7 + dx, yA + 0.09, 0); g.add(vb, entre(V(-3.7 + dx, yA + 0.126, 0), V(-3.7 + dx, yA + 0.126, 0.05), 0.005, M.inox)); const vt = cil(0.0045, 0.05, M.inox, 10); vt.rotation.z = Math.PI / 2; vt.position.set(-3.7 + dx, yA + 0.126, 0.05); g.add(vt); }
-    const fit = this.inst['FIT-102'] = ld301('FIT-102', 'dp'); fit.position.set(-3.7, yA + 0.62 + 0.59 * ESC, 0); g.add(fit);
+    for (const dx of [-0.09, 0.09]) { tubo([V(-3.7 + dx, yA + 0.04, 0), V(-3.7 + dx, yA + 0.48, 0), V(-3.7 + dx * 0.3, yA + 0.53, 0), V(-3.7 + dx * 0.3, yA + 0.615, 0)], 0.0068, M.inox, g, { raio: 0.03 }); const vb = I.torno([[0, 0], [0.016, 0], [0.016, 0.02], [0.021, 0.022], [0.021, 0.05], [0.016, 0.052], [0.016, 0.075], [0, 0.075]], M.inox, 6); vb.position.set(-3.7 + dx, yA + 0.09, 0); g.add(vb, entre(V(-3.7 + dx, yA + 0.126, 0), V(-3.7 + dx, yA + 0.126, 0.05), 0.005, M.inox)); const vt = cil(0.0045, 0.05, M.inox, 10); vt.rotation.z = Math.PI / 2; vt.position.set(-3.7 + dx, yA + 0.126, 0.05); g.add(vt); }
+    const fit = this.inst['FIT-102'] = ld301('FIT-102', 'dp'); fit.position.set(-3.7, yA + 0.765, 0.0532); g.add(fit);
     this.rotulos['FIT-102'] = this.rotulo('FIT-102', V(-3.7, yA + 1.1, 0));
     // montagem como no campo: pedestal de 2" com suporte em L e grampo U
-    const yS = yA + 0.62 + 0.25 * ESC;
-    fixo.add(entre(V(-3.9, 0, -0.12), V(-3.9, yA + 0.95, -0.12), 0.03, M.eletro));
-    const sapata = caixa(0.2, 0.012, 0.2, M.escuro); sapata.position.set(-3.9, 0.016, -0.12); fixo.add(sapata);
-    const sl = caixa(0.16, 0.1, 0.008, M.aco); sl.position.set(-3.82, yS, -0.075); fixo.add(sl);                       // aba presa ao tubo
-    const sl2 = caixa(0.008, 0.1, 0.08, M.aco); sl2.position.set(-3.745, yS, -0.035); fixo.add(sl2);                   // aba presa ao flange do transmissor
-    const gu = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.005, 6, 14, Math.PI), M.eletro); gu.rotation.x = Math.PI / 2; gu.position.set(-3.9, yS, -0.12); fixo.add(gu);
+    const yS = yA + 0.665, xP = -3.88;
+    fixo.add(entre(V(xP, 0, -0.051), V(xP, yA + 0.8, -0.051), 0.0302, M.eletro)); { const t = cil(0.0312, 0.006, M.preto, 24); t.position.set(xP, yA + 0.803, -0.051); fixo.add(t); }
+    const sapata = caixa(0.2, 0.012, 0.2, M.escuro); sapata.position.set(xP, 0.016, -0.051); fixo.add(sapata);
+    const sl = caixa(0.27, 0.075, 0.004, S3.zincado); sl.position.set(-3.785, yS, -0.0185); fixo.add(sl);                       // chapa que prende o manifold ao pedestal
+    for (const dy of [-0.018, 0.018]) { const gu = new THREE.Mesh(new THREE.TorusGeometry(0.0335, 0.0038, 8, 24, Math.PI), S3.zincado); gu.rotation.x = -Math.PI / 2; gu.position.set(xP, yS + dy, -0.051); fixo.add(gu);          // grampos U de 2"
+      for (const sx of [-1, 1]) { fixo.add(entre(V(xP + sx * 0.0335, yS + dy, -0.051), V(xP + sx * 0.0335, yS + dy, -0.01), 0.0038, S3.zincado)); const p = cil(0.0075, 0.006, S3.zincado, 6); p.rotation.x = Math.PI / 2; p.position.set(xP + sx * 0.0335, yS + dy, -0.0135); fixo.add(p); } }
     // válvula de água
     const lv = this.lv = valvulaControle('FY-104', 0x2e8b57); lv.position.set(-2.6, yA, 0); g.add(lv);
     this.inst['FY-104'] = lv.userData.posicionador;
@@ -405,14 +254,14 @@ export class Cena {
     this.rotulos['FY-105'] = this.rotulo('FY-105', V(2.7, yV + 1.12, 0));
 
     // ---- LIT-101: LD301 flangeado no fundo do costado (mede a coluna d'água)
-    const lit = this.inst['LIT-101'] = ld301('LIT-101', 'nivel', Math.PI / 2, -1); lit.position.set(0, BASE + 0.07 + 0.33 * ESC, 0.5 + 0.34 * ESC); g.add(lit);
+    const lit = this.inst['LIT-101'] = ld301('LIT-101', 'nivel', Math.PI / 2, -1); lit.position.set(0, BASE + 0.17, 0.5 + 0.082 + 0.17); g.add(lit);
     this.rotulos['LIT-101'] = this.rotulo('LIT-101', V(0, BASE + 0.43, 0.68));
 
     // ---- TIT-103: TT301 com Pt100 em poço termométrico
     const ang = 0.72, dir = V(Math.sin(ang), 0, Math.cos(ang));
     const poco = entre(dir.clone().multiplyScalar(0.2).setY(BASE + 0.95), dir.clone().multiplyScalar(0.62).setY(BASE + 0.95), 0.022, M.inox); g.add(poco);
     flange(dir.clone().multiplyScalar(0.53).setY(BASE + 0.95), dir, 0.06, M.inox, g);
-    const tit = this.inst['TIT-103'] = tt301('TIT-103', -Math.PI / 2, 1); tit.position.copy(dir.clone().multiplyScalar(0.64).setY(BASE + 0.95 + 0.35 * ESC)); tit.rotation.y = ang; g.add(tit);
+    const tit = this.inst['TIT-103'] = tt301('TIT-103', -Math.PI / 2, 1); tit.position.copy(dir.clone().multiplyScalar(0.64).setY(BASE + 0.95 + 0.16)); tit.rotation.y = ang; g.add(tit);
     this.rotulos['TIT-103'] = this.rotulo('TIT-103', dir.clone().multiplyScalar(0.7).setY(BASE + 1.3));
 
     // ---- DESCARGA: fundo → bomba B-101 → consumo
@@ -583,7 +432,7 @@ export class Cena {
     const o = this.inst[tag]; if (!o) return;
     o.updateWorldMatrix(true, false);
     const car = o.userData.carcaca || o, p = car.getWorldPosition(new THREE.Vector3()), q = car.getWorldQuaternion(new THREE.Quaternion());
-    this.alvoCam = { pos: p.clone().add(V(0.16 * (o.userData.ladoCam ?? 1), 0.27, 0.56).applyQuaternion(q)), alvo: p.clone().add(V(0, 0.02, 0)) };
+    this.alvoCam = { pos: p.clone().add(V(0.12 * (o.userData.ladoCam ?? 1), 0.19, 0.43).applyQuaternion(q)), alvo: p.clone().add(V(0, -0.02, 0)) };
   }
 
   vista(nome, imediato = false) {
@@ -642,6 +491,7 @@ export class Cena {
       this.fluxos.agua.atualizar(dt, p.qin / 20 * 2.4);
       this.fluxos.saida.atualizar(dt, p.qout / 14 * 2.2);
       this.fluxos.vapor.atualizar(dt, e.inst['FY-105'].pos / 100 * 3.2);
+      for (const t of ['FY-104', 'FY-105']) { const u = this.inst[t].userData, ar = e.inst[t].falha !== 'ar'; u.manoAr.valor(ar ? 1.4 : 0); u.manoSaida.valor(ar ? 0.2 + 0.8 * e.inst[t].pos / 100 : 0); }      // manômetros do posicionador: ar de suprimento e saída 1 (0,2 a 1 bar)
       this.fluxos.cond.atualizar(dt, p.kw / 600 * 0.9);
       this.fluxos.ladrao.atualizar(dt, p.transbordo ? 2 : 0);
       // motores
@@ -678,7 +528,7 @@ export class Cena {
       for (const [tag, o] of Object.entries(this.inst)) {
         const i = e.inst[tag]; desenharLcd(o.userData.lcd, i.lcd);
         const r = this.rotulos[tag];
-        if (o.userData.diafragma) o.userData.diafragma.position.x = (Math.min(Math.max(i.pct, 0), 100) / 100 - 0.5) * 0.02;   // o diafragma sensor deflete com a pressão
+        if (o.userData.diafragma) o.userData.diafragma.position.z = (Math.min(Math.max(i.pct, 0), 100) / 100 - 0.5) * 0.008;   // o diafragma sensor deflete com a pressão
         r.valor.textContent = `${i.mA.toFixed(2)} mA`;
         r.d.classList.toggle('falha', i.mA <= 3.65 || i.mA >= 20.95);
         r.d.classList.toggle('sel', tag === this.selecionado);
@@ -686,12 +536,12 @@ export class Cena {
         const aj = o.userData.ajuste;
         // tampa traseira: desrosqueia, sai e some; volta do mesmo jeito
         aj.t += ((aj.tampaAberta ? 1 : 0) - aj.t) * Math.min(1, dt * 4);
-        aj.tampaTras.position.z = -0.1 * aj.t; aj.tampaTras.rotation.z = aj.t * 10; aj.tampaTras.visible = aj.t < 0.97;
+        aj.tampaTras.position.z = -0.06 * aj.t; aj.tampaTras.rotation.z = aj.t * 10; aj.tampaTras.visible = aj.t < 0.97;
         aj.pivo.rotation.y += ((aj.aberta ? 2.0 : 0) - aj.pivo.rotation.y) * Math.min(1, dt * 8);
         if (i.chave && aj.aberta) {
-          if (!aj.chave.visible) aj.chave.position.y = 0.17;
+          if (!aj.chave.visible) aj.chave.position.y = 0.085;
           aj.chave.visible = true; aj.chave.position.x = aj.furos[i.chave];
-          aj.chave.position.y += (0.094 - aj.chave.position.y) * Math.min(1, dt * 10);
+          aj.chave.position.y += (0.04 - aj.chave.position.y) * Math.min(1, dt * 10);
         } else aj.chave.visible = false;
       }
       this.rotulos['LSHH-101'].d.classList.toggle('falha', p.lshh); this.rotulos['LSHH-101'].valor.textContent = p.lshh ? 'ATUADA' : '';

@@ -1,6 +1,6 @@
 {
   "name": "ssw05-simulador",
-  "version": "3.4.0.1",
+  "version": "3.4.0.2",
   "description": "Bancada didática Soft-Starter SSW05: kit didático com a soft-starter WEG SSW-05 Plus (painel 2D/3D, diagrama interativo, exercícios com verificação automática, realidade virtual no celular)",
   "main": "server.js",
   "scripts": {

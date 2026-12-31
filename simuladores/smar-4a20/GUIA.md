@@ -100,7 +100,7 @@ parafuso de aterramento externo e plaqueta de TAG em inox.
 - **TT301:** montado no poço com niple e união.
 - **FY301:** carcaça sobre o transdutor pneumático, com dois manômetros, conexões de ar, respiro, suporte na torre da válvula e o tubo de cobre da saída até o atuador.
 
-**Pintura da carcaça:** escolha na aba Instrumentos entre as opções do código de pedido (azul segurança, azul RAL 5010, cinza Munsell N 6,5, bege), para ficar igual ao instrumento que você tem na bancada.
+**Pintura da carcaça:** escolha na aba Instrumentos entre as opções do código de pedido (cinza Munsell N 6,5, que é a do catálogo e já vem escolhida, azul segurança, azul RAL 5010, bege), para ficar igual ao instrumento que você tem na bancada.
 
 ### Jumpers (no Configurador)
 
@@ -402,7 +402,7 @@ Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **U
 |---|---|
 | ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
 | ← e → | vira o corpo 30° por toque (segurando, repete) |
-| V | meia-volta, sem precisar virar a cadeira |
+| V, ou botões esquerdo e direito do mouse juntos | meia-volta (180°), sem precisar virar a cadeira |
 | Espaço | clica no que está na mira |
 | Enter | próximo ponto |
 | C | abre e fecha a mesa de comandos |
@@ -481,8 +481,8 @@ A faixa diz o ponto, o comando e se o Raio-X ou a plaqueta estão abertos lá de
 | **Calculado** | hidrostática com densidade da água pela temperatura, ΔP ∝ Q², balanço de massa e de energia |
 | **Interpretado** | árvore do TT301 (segue o padrão da linha 301), tempo de 1,4 s por opção, mensagens `PROT` e `LOCK`, valores das falhas |
 | **Simplificado** | auto setup do FY301 em ~24 s (o real leva cerca de 4 min); servo do FY301 reduzido a 1ª ordem; senha do TRIM, totalizador, PID interno, tabela de 16 pontos e HART digital não foram feitos |
-| **Visual dos instrumentos** | detalhes tirados das listas de materiais e conexões dos manuais (1/2-14 NPT, 1/4-18 NPT, parafusos 7/16 UNF, manômetros 1/8 NPT, opções de pintura). As **fotos e os desenhos dimensionais não foram lidos**: a forma exata das peças é interpretação |
-| **Escala** | 1 unidade = 1 m. Tanque, tubos e motor em medida real. As carcaças dos instrumentos foram **proporcionadas sem cota** (cerca de Ø 110 mm): os desenhos dimensionais dos manuais são imagens e não foram lidos |
+| **Visual dos instrumentos** | medidas dos desenhos dimensionais dos manuais do LD301 e do FY301 (carcaça Ø 83 × 114 mm) e aparência das fotos do fabricante: carcaça cinza, tampa com aviso em relevo, flanges de inox, manômetros e ímã linear do FY301. O **manifold de 3 vias** e os suportes não são de catálogo |
+| **Escala** | 1 unidade = 1 m. Tanque, tubos, motor e instrumentos em medida real |
 | **Tubulação, válvulas e bomba** | flanges, furação e prisioneiros pela ASME B16.5 classe 150; cotas principais da bomba pela ISO 2858 (65-40-160); face a face das válvulas pelas normas usuais. Corpos fundidos, castelos e atuadores são modelados por código, sem marca |
 | **Galpão** | cobertura, parede da frente com portão e parede da direita aparecem só para quem está **dentro** do galpão (de fora, tapariam a vista da tela do PC). São cenário: não vêm de projeto |
 | **Painel e multímetro** | botões e sinaleiros de 22 mm em tamanho real, marcas `I` e `O` conforme IEC 60417. O multímetro é genérico (não é um modelo de catálogo). A **disposição dos bornes** `+`, `−` e `TEST` na borneira e as **tomadas de medição** na porta do painel são interpretação didática |

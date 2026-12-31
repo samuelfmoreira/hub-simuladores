@@ -286,26 +286,30 @@ export function eletrica(g) {
   for (let i = 0; i < 4; i++) g.add(entre(V(-5.3, Y + 0.02, Z - 0.09 + i * 0.06), V(5.3, Y + 0.02, Z - 0.09 + i * 0.06), 0.009, M.preto));     // cabos
   // eletrodutos: do instrumento até a eletrocalha, com caixa de passagem na chegada
   const rotas = [
-    [V(-3.76, 1.93, 0), V(-3.76, 1.93, Z), V(-3.76, Y, Z)],                                        // FIT-102
-    [V(-2.6, 1.583, 0.02), V(-2.6, 1.583, -0.2), V(-2.95, 1.583, -0.2), V(-2.95, 1.583, Z), V(-2.95, Y, Z)],   // FY-104
-    [V(2.7, 2.783, 0.02), V(2.7, 2.783, -0.2), V(2.35, 2.783, -0.2), V(2.35, 2.783, Z), V(2.35, Y, Z)],        // FY-105
-    [V(0.475, 1.703, 0.541), V(0.85, 1.703, 0.541), V(0.85, 1.703, Z), V(0.85, Y, Z)],             // TIT-103
-    [V(0, 0.815, 0.555), V(-0.85, 0.815, 0.555), V(-0.85, 0.815, Z), V(-0.85, Y, Z)],             // LIT-101 (sai para trás do visor)
+    [V(-3.618, 1.8925, 0.0402), V(-3.52, 1.8925, 0.0402), V(-3.52, 2.55, 0.0402), V(-3.52, 2.55, Z), V(-3.52, Y, Z)],                                        // FIT-102
+    [V(-2.613, 1.662, 0.222), V(-2.613, 1.662, 0.31), V(-2.613, 1.33, 0.31), V(-2.9, 1.33, 0.31), V(-2.9, 1.33, Z), V(-2.9, Y, Z)],   // FY-104
+    [V(2.687, 2.862, 0.222), V(2.687, 2.862, 0.31), V(2.687, 2.53, 0.31), V(2.4, 2.53, 0.31), V(2.4, 2.53, Z), V(2.4, Y, Z)],        // FY-105
+    [V(0.4872, 1.7375, 0.5358), V(0.546, 1.7375, 0.603), V(0.85, 1.7375, 0.603), V(0.85, 1.7375, 0.4), V(0.85, 1.7375, Z), V(0.85, Y, Z)],             // TIT-103
+    [V(-0.013, 0.7975, 0.67), V(-0.013, 0.7975, 0.6), V(-0.85, 0.7975, 0.6), V(-0.85, 0.7975, Z), V(-0.85, Y, Z)],             // LIT-101 (sai para trás do visor)
     [V(1.885, 0.439, 1.42), V(1.885, 0.439, 1.22), V(1.885, 0.62, 1.22), V(1.885, 0.62, Z), V(1.885, Y, Z)],                      // motor da bomba
     [V(0.16, 3.79, 0), V(0.34, 3.79, 0), V(0.34, Y, 0), V(0.34, Y, Z)],                            // motor do agitador
     [V(-4.55, 1.95, -1.55), V(-4.55, Y, -1.55), V(-4.55, Y, Z)],                                   // painel
   ];
-  for (const r of rotas) { tubo(r, 0.012, M.eletro, g); const cxp = caixa(0.09, 0.09, 0.06, M.eletro); cxp.position.copy(r[r.length - 1]).add(V(0, -0.12, 0)); g.add(cxp); }
+  for (const r of rotas) { tubo(r, 0.012, M.eletro, g, { raio: 0.05 }); const cxp = caixa(0.09, 0.09, 0.06, M.eletro); cxp.position.copy(r[r.length - 1]).add(V(0, -0.12, 0)); g.add(cxp); }
   // ar de instrumento: coletor azul e descidas em cobre com filtro-regulador para cada posicionador
   g.add(entre(V(-3.4, 4.12, -1.5), V(3.6, 4.12, -1.5), 0.016, M.azulAr));
-  for (const [x, y] of [[-2.45, 1.52], [2.86, 2.72]]) {
-    tubo([V(x, 4.12, -1.5), V(x, y, -1.5), V(x, y, 0.03)], 0.007, M.cobre, g);
-    const fr = cil(0.03, 0.07, M.aco, 14); fr.position.set(x, y + 0.01, -0.28); g.add(fr);
-    const copo = cil(0.026, 0.07, mat(0xcfe6ff, 0, 0.1, { transparent: true, opacity: 0.5 }), 14); copo.position.set(x, y - 0.06, -0.28); g.add(copo);
-    const mn = cil(0.022, 0.012, M.inox, 12); mn.rotation.x = Math.PI / 2; mn.position.set(x, y + 0.01, -0.245); g.add(mn);
+  for (const [x, y, xe] of [[-2.78, 1.4936, -2.673], [2.52, 2.6936, 2.627]]) {
+    tubo([V(x, 4.12, -1.5), V(x, y, -1.5), V(x, y, 0.1305), V(xe, y, 0.1305)], 0.005, M.cobre, g, { raio: 0.03 });
+    const fr = filtroRegulador(); fr.rotation.y = Math.PI / 2; fr.position.set(x, y, -0.28); g.add(fr);
   }
   faixa(g, V(0.4, 4.12, -1.5), 0.016, 0.5, 'AR DE INSTRUMENTO', '#1e4fa3', '#ffffff');
 }
+
+/** Filtro-regulador de ar (o mesmo da Planta piloto PID): corpo de alumínio, botão estriado, copo com grade e dreno. O ar passa em X. */
+function filtroRegulador() {
+  const cx = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = caixa(w, h, d, m); o.position.set(x, y, z); return o; }, ci = (r, h, m, s = 28, r2 = r) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, h, s), m); o.castShadow = true; return o; }, em = (o, x, y, z) => { o.position.set(x, y, z); return o; }, emXe = (o) => { o.rotation.z = -Math.PI / 2; return o; }, vidro = mat(0xcfe6ff, 0, 0.1, { transparent: true, opacity: 0.4 }), PI = Math.PI;
+  const g = new THREE.Group(), f = new THREE.Group(); g.add(f); const al = M.aluminio; f.add(cx(0.044, 0.034, 0.044, al), em(ci(0.0195, 0.012, al, 28), 0, 0.022, 0), em(ci(0.0165, 0.022, M.preto, 24), 0, 0.038, 0), em(ci(0.0185, 0.012, M.preto, 24), 0, 0.054, 0), em(ci(0.0185, 0.008, al, 28), 0, -0.02, 0), em(ci(0.0162, 0.05, vidro, 24), 0, -0.048, 0), em(ci(0.0165, 0.01, al, 24, 0.0185), 0, -0.077, 0), em(ci(0.004, 0.012, M.ouro, 6), 0, -0.088, 0)); for (let i = 0; i < 12; i++) { const a = i * PI / 6; f.add(cx(0.0014, 0.01, 0.0014, M.preto, Math.cos(a) * 0.0187, 0.054, Math.sin(a) * 0.0187)); if (i % 2) f.add(cx(0.0022, 0.052, 0.0022, al, Math.cos(a) * 0.0182, -0.048, Math.sin(a) * 0.0182)); } for (const s of [-1, 1]) f.add(em(emXe(ci(0.0085, 0.012, M.ouro, 6)), s * 0.027, 0, 0));
+    f.add(cx(0.03, 0.05, 0.004, M.eletro, 0, 0.012, -0.024), cx(0.026, 0.004, 0.05, M.eletro, 0, 0.035, -0.046)); const mn = I.manometro(0.0175, false, { fim: 7, un: 'bar' }); mn.valor(1.4); mn.g.position.set(0, 0, 0.03); f.add(mn.g); return g; }
 
 // ============================================================ BOMBA CENTRÍFUGA
 /** Bomba de sucção axial e recalque vertical, com mancal, acoplamento com proteção e base. Origem no centro da voluta. */

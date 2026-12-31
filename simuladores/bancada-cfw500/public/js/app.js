@@ -328,7 +328,7 @@
     const cmd = querRem || querLoc ? `<tr><td>Comando do inversor</td><td class="${loc === querLoc ? 'c' : 'e'}">${loc ? 'LOCAL' : 'REMOTO'}</td><td>→ ${querRem ? 'REMOTO · bornes' : 'LOCAL · teclas da HMI'}</td></tr>` : '';
     const linha = (n, v) => { const ok = P[n] === v; return `<tr><td>${nomeP(n)} ${esc(MAPA[n].nome)}</td><td class="${ok ? 'c' : 'e'}">${fmt(n, P[n])}</td><td>→ ${esc(fmt(n, v) + (MAPA[n].opc && MAPA[n].opc[v] !== undefined ? ' · ' + MAPA[n].opc[v] : ''))}</td></tr>`; };
     const h = `<div class="tit-resp">Parâmetros desta atividade <small>(atual → ajuste)</small></div><table class="tresp">${(m.params && m.id !== 'motor' ? m.params : []).map(([n, v]) => linha(n, v)).join('') || '<tr><td colspan="3">Nenhum além do padrão de fábrica.</td></tr>'}${cmd}
-      <tr><td>Placa do motor (P0399 a P0407)</td><td class="${placaOk ? 'c' : 'e'}">${placaOk ? 'ok' : 'diferente'}</td><td>→ ${banc.tensao === 380 ? '380 V Y · 1,7 A' : '220 V Δ · 3,0 A'} · 1725 rpm</td></tr></table>`;
+      <tr><td>Placa do motor (P0399 a P0407)</td><td class="${placaOk ? 'c' : 'e'}">${placaOk ? 'ok' : 'diferente'}</td><td style="white-space:normal">→ ${banc.tensao === 380 ? '380 V Y · 1,7 A' : '220 V Δ · 3,0 A'} · 1725 rpm</td></tr></table>`;
     if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
   }
   $('#listaMissoes').onclick = (e) => {

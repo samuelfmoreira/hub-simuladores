@@ -1,0 +1,14 @@
+Cenários com a luz já calculada (sala do laboratório e chão de fábrica) e sombra de canto dos aparelhos
+======================================================================================================
+O aluno não usa esta pasta. O resultado dela já está em public/js/dados-sala.js, dados-fabrica.js e dados-oclusao.js.
+Só é preciso rodar de novo para mudar o cenário. Pede Node 20 ou mais novo, Chrome e os pacotes three, three-mesh-bvh, meshoptimizer, sharp e playwright.
+Os scripts guardam os caminhos do computador onde foram feitos: ajuste antes de usar.
+
+sala/fonte.js      modelagem da sala (three.js). cap-sala.mjs exporta a cena; faz-sala.mjs calcula a luz e grava sala.bin
+proc/fonte.js      bomba B-01, tubulação, envasadora, esteira, estoque e expedição (cap-sala.mjs proc exporta)
+cap.mjs            captura as cenas da Planta PID e do KUKA KMP 600P (simuladores do HUB)
+fabrica.mjs        monta o galpão com as peças das duas cenas; faz-fabrica.mjs calcula a luz
+faz-moveis.mjs     robô GP25 (um pedaço por junta) e robô móvel
+assa.mjs, traco.mjs  traçado de raios: luz direta, dois rebotes, luz por vértice e atlas de texturas
+cap-ocl.mjs, oclusao.mjs  sombra de canto de cada aparelho da bancada
+dados.mjs          embute os arquivos prontos em public/js

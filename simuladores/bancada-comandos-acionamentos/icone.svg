@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Quadro elétrico aberto com disjuntor, contatoras e fios, um inversor, botões de comando, um multímetro e o motor azul">
+  <defs>
+    <linearGradient id="cx" x1="0" x2="1"><stop offset="0" stop-color="#f4f6f7"/><stop offset=".6" stop-color="#d3d9dd"/><stop offset="1" stop-color="#a9b3ba"/></linearGradient>
+    <linearGradient id="pt" x1="0" x2="1"><stop offset="0" stop-color="#9aa5ad"/><stop offset=".45" stop-color="#dfe4e7"/><stop offset="1" stop-color="#f3f5f6"/></linearGradient>
+    <linearGradient id="lar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffa53a"/><stop offset="1" stop-color="#e07b12"/></linearGradient>
+    <linearGradient id="ctt" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c3cbd0"/></linearGradient>
+    <linearGradient id="pr" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#46525b"/><stop offset="1" stop-color="#1a2228"/></linearGradient>
+    <linearGradient id="mt" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5fa8e6"/><stop offset=".45" stop-color="#2069b4"/><stop offset="1" stop-color="#0f3a6b"/></linearGradient>
+    <linearGradient id="mt2" x1="0" x2="1"><stop offset="0" stop-color="#174f8c"/><stop offset=".5" stop-color="#3d8ad2"/><stop offset="1" stop-color="#123f72"/></linearGradient>
+    <linearGradient id="ac" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f7f9fa"/><stop offset=".5" stop-color="#9aa6ae"/><stop offset="1" stop-color="#5d6870"/></linearGradient>
+    <linearGradient id="mm" x1="0" x2="1"><stop offset="0" stop-color="#1c6fb8"/><stop offset=".5" stop-color="#3d9be6"/><stop offset="1" stop-color="#15558f"/></linearGradient>
+    <radialGradient id="gv" cx=".4" cy=".35"><stop offset="0" stop-color="#d8ffe0"/><stop offset=".45" stop-color="#2fe06a"/><stop offset="1" stop-color="#0c8a37"/></radialGradient>
+    <radialGradient id="rv" cx=".4" cy=".35"><stop offset="0" stop-color="#ffb9ae"/><stop offset=".5" stop-color="#e8352a"/><stop offset="1" stop-color="#96120c"/></radialGradient>
+    <radialGradient id="gl"><stop offset="0" stop-color="#4dff8a" stop-opacity=".75"/><stop offset="1" stop-color="#4dff8a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="sb"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="160" cy="222" rx="150" ry="15" fill="url(#sb)"/>
+  <!-- porta aberta com botões e sinaleiros -->
+  <path d="M20 30 78 14v196L20 196z" fill="url(#pt)" stroke="#6d7981" stroke-width="2"/><path d="M27 38 71 26v174l-44-11z" fill="none" stroke="#b7c0c6" stroke-width="1.5"/>
+  <circle cx="49" cy="58" r="21" fill="url(#gl)"/><circle cx="49" cy="58" r="10.5" fill="#6e7a82"/><circle cx="49" cy="57.5" r="8.4" fill="url(#gv)"/>
+  <circle cx="49" cy="89" r="10.5" fill="#6e7a82"/><circle cx="49" cy="88.5" r="8.4" fill="url(#rv)"/>
+  <rect x="35" y="113" width="28" height="28" rx="3" fill="#ffc400"/><circle cx="49" cy="127" r="12.5" fill="#7c0f0a"/><circle cx="49" cy="125.5" r="11.5" fill="url(#rv)"/><path d="M43 125a6 6 0 0 1 11-3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  <path d="m49 157 11 19H38z" fill="#ffc400" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/><path d="m50.500 162-4 7h4l-2 5 5.500-7h-4z" fill="#1c1c1c"/>
+  <!-- caixa e placa de montagem laranja -->
+  <rect x="78" y="12" width="150" height="198" rx="5" fill="url(#cx)" stroke="#6d7981" stroke-width="2"/><rect x="87" y="21" width="132" height="180" rx="2" fill="#5b666e"/><rect x="91" y="25" width="124" height="172" fill="url(#lar)"/>
+  <g fill="#c9d0d4" stroke="#8d989f" stroke-width="1"><rect x="93" y="27" width="11" height="168"/><rect x="202" y="27" width="11" height="168"/><rect x="104" y="73" width="98" height="10"/><rect x="104" y="131" width="98" height="10"/></g>
+  <g stroke="#8d989f" stroke-width="1.500"><path d="M95 34h7M95 42h7M95 50h7M95 58h7M95 66h7M95 88h7M95 96h7M95 104h7M95 112h7M95 120h7M95 146h7M95 154h7M95 162h7M95 170h7M95 178h7M204 34h7M204 42h7M204 50h7M204 58h7M204 66h7M204 88h7M204 96h7M204 104h7M204 112h7M204 120h7M204 146h7M204 154h7M204 162h7M204 170h7M204 178h7"/></g>
+  <g fill="url(#ac)"><rect x="106" y="47" width="94" height="6"/><rect x="106" y="104" width="94" height="6"/></g>
+  <!-- fios -->
+  <g fill="none" stroke-width="2.600" stroke-linecap="round"><path d="M118 66v13M126 66v15M134 66v13" stroke="#111"/><path d="M117 81v8M126 80v9M135 81v8M150 81v8M158 80v9M166 81v8" stroke="#111"/><path d="M178 66c0 12-9 8-9 14M190 66c0 14 8 8 13 12" stroke="#d3231a"/><path d="M118 124v12M126 124v14M134 124v12" stroke="#111"/><path d="M150 124c0 14 12 10 12 24M159 124c0 12 12 10 12 24M168 124c0 10 12 10 12 24" stroke="#1d5fc0"/></g>
+  <!-- disjuntor e fonte -->
+  <rect x="112" y="33" width="28" height="34" rx="2" fill="url(#ctt)" stroke="#7b868d"/><rect x="115" y="43" width="22" height="12" rx="1.500" fill="#2a343b"/><rect x="117" y="41" width="18" height="8" rx="2" fill="#0c5fb8"/><path d="M121 33v7M130 33v7M121 58v9M130 58v9" stroke="#a6b0b6"/>
+  <rect x="148" y="33" width="46" height="34" rx="2" fill="url(#pr)" stroke="#0f151a"/><circle cx="185" cy="41" r="6" fill="url(#gl)"/><circle cx="185" cy="41" r="2.800" fill="#5dff90"/><path d="M153 41h22M153 46h22M153 51h22M153 56h22" stroke="#6b7982" stroke-width="2"/>
+  <!-- contatoras -->
+  <g><rect x="110" y="88" width="32" height="38" rx="2.500" fill="url(#ctt)" stroke="#7b868d"/><rect x="116" y="97" width="20" height="18" rx="2" fill="url(#pr)"/><rect x="121" y="101" width="10" height="10" rx="1.500" fill="#e9eef1"/><g fill="#5c676e"><circle cx="117" cy="92.500" r="2"/><circle cx="126" cy="92.500" r="2"/><circle cx="135" cy="92.500" r="2"/><circle cx="117" cy="121" r="2"/><circle cx="126" cy="121" r="2"/><circle cx="135" cy="121" r="2"/></g></g>
+  <g transform="translate(33 0)"><rect x="110" y="88" width="32" height="38" rx="2.500" fill="url(#ctt)" stroke="#7b868d"/><rect x="116" y="97" width="20" height="18" rx="2" fill="url(#pr)"/><rect x="121" y="103" width="10" height="10" rx="1.500" fill="#e9eef1"/><g fill="#5c676e"><circle cx="117" cy="92.500" r="2"/><circle cx="126" cy="92.500" r="2"/><circle cx="135" cy="92.500" r="2"/><circle cx="117" cy="121" r="2"/><circle cx="126" cy="121" r="2"/><circle cx="135" cy="121" r="2"/></g></g>
+  <rect x="180" y="90" width="17" height="35" rx="2" fill="url(#pr)" stroke="#0f151a"/><circle cx="188.500" cy="100" r="5" fill="#e8b400"/><path d="M188.500 100v-4" stroke="#1c1c1c" stroke-width="1.600"/><rect x="184" y="111" width="9" height="6" rx="1" fill="#d3231a"/>
+  <!-- inversor -->
+  <rect x="110" y="145" width="40" height="50" rx="3" fill="url(#pr)" stroke="#0f151a"/><rect x="115" y="150" width="30" height="15" rx="1.500" fill="#b9d9a2"/><path d="M124 154h-5v7h5v-3.500h-5M127.500 154h5v7h-5zM134.700 160.300h1.400M138 154h5v7h-5z" stroke="#1f3512" stroke-width="1.700" fill="none"/><g fill="#7f8c95"><rect x="116" y="170" width="8" height="5" rx="1"/><rect x="126" y="170" width="8" height="5" rx="1"/><rect x="136" y="170" width="8" height="5" rx="1"/></g><rect x="116" y="179" width="13" height="8" rx="1.500" fill="#1fa24a"/><rect x="131" y="179" width="13" height="8" rx="1.500" fill="#d3231a"/>
+  <!-- bornes -->
+  <g stroke="#6d7981" stroke-width=".8"><g fill="#cfd6da"><rect x="156" y="150" width="7" height="34"/><rect x="163" y="150" width="7" height="34"/><rect x="170" y="150" width="7" height="34"/></g><rect x="177" y="150" width="7" height="34" fill="#4a8fe0"/><rect x="184" y="150" width="7" height="34" fill="#4a8fe0"/><rect x="191" y="150" width="7" height="34" fill="#4fae4a"/></g><g fill="#48535b"><circle cx="159.500" cy="158" r="1.900"/><circle cx="166.500" cy="158" r="1.900"/><circle cx="173.500" cy="158" r="1.900"/><circle cx="180.500" cy="158" r="1.900"/><circle cx="187.500" cy="158" r="1.900"/><circle cx="194.500" cy="158" r="1.900"/></g>
+  <!-- cabo do motor -->
+  <path d="M180 184c2 34 34 30 58 -2" fill="none" stroke="#14191d" stroke-width="7" stroke-linecap="round"/><path d="M180 184c2 33 34 29 58 -3" fill="none" stroke="#4a555d" stroke-width="2" stroke-linecap="round"/>
+  <!-- multímetro com pontas no quadro -->
+  <path d="M262 98c-6 24-44 16-50-6-4-14-16-10-22-2" fill="none" stroke="#d3231a" stroke-width="3.200" stroke-linecap="round"/><path d="M276 98c-2 34-60 34-84 24-10-4-16-8-22-4" fill="none" stroke="#111" stroke-width="3.200" stroke-linecap="round"/>
+  <g transform="rotate(5 268 58)"><rect x="240" y="14" width="56" height="88" rx="9" fill="url(#mm)" stroke="#0c355c" stroke-width="1.500"/><rect x="245" y="19" width="46" height="78" rx="6" fill="#263039"/><rect x="249" y="24" width="38" height="21" rx="2.500" fill="#c9dcb4"/><g stroke="#1a2a12" stroke-width="2.200" fill="none"><path d="M253 29h6v5.500h-6v5.500h6M263 29h6v5.500h-6v5.500h6M273 29h6v11h-6z"/></g><circle cx="268" cy="67" r="14" fill="#151b20" stroke="#5e6b75" stroke-width="1.500"/><path d="m268 67-7-9" stroke="#ffb000" stroke-width="4" stroke-linecap="round"/><circle cx="258" cy="91" r="3.400" fill="#d3231a"/><circle cx="278" cy="91" r="3.400" fill="#0b0e11" stroke="#88949c"/></g>
+  <!-- motor -->
+  <g><path d="M226 214h70l5 8h-80z" fill="#0f3a6b"/><rect x="218" y="150" width="70" height="62" rx="8" fill="url(#mt)"/><g stroke="#0d315a" stroke-width="2.600"><path d="M222 163h62M222 171h62M222 179h62M222 187h62M222 195h62M222 203h62"/></g><g stroke="#8cc4f3" stroke-width="1" opacity=".7"><path d="M222 165h62M222 173h62M222 181h62"/></g><rect x="236" y="138" width="34" height="19" rx="3" fill="url(#mt2)" stroke="#0d315a"/><rect x="241" y="143" width="24" height="9" rx="1.500" fill="#e9eef1"/>
+    <path d="M288 152c12 2 14 12 14 29s-2 28-14 30z" fill="url(#mt2)" stroke="#0d315a"/><rect x="300" y="175" width="15" height="12" rx="2" fill="url(#ac)"/><path d="M218 154c-10 3-11 13-11 27s1 26 11 29z" fill="#0f3a6b"/></g>
+</svg>

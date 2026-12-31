@@ -118,7 +118,22 @@ O botão **+ Componente**, no canto de cima da bancada, abre a lista do que dá 
 
 ![Partida direta com contatora e selo](guia/contatora-perto.png)
 
-A **contatora** é um módulo compacto (160 × 200 mm, bornes a cada 24 mm) com bobina de 24 Vcc (A1-A2), três contatos principais (1-2, 3-4, 5-6) e os auxiliares 13-14 (NA) e 21-22 (NF). A janela da frente fica verde aberta e vermelha fechada. O +24 V do inversor fornece no máximo 150 mA: uma bobina fecha, mas na segunda a tensão cai para cerca de 17 V e ela não fecha (a primeira se mantém, porque uma contatora já fechada só abre abaixo de 9,6 V). Para várias contatoras e sinaleiros, use a **fonte de 24 Vcc**. A montagem pronta "Partida direta com contatora e selo" mostra o circuito clássico: S2 (NF) desliga, S1 (NA) liga, o auxiliar 13-14 sela a bobina, H1 acende com a contatora fechada e H2, pelo NF 21-22, com ela aberta.
+A **contatora** é um minicontator montado num módulo compacto (160 × 200 mm, bornes a cada 24 mm) com bobina de 24 Vcc (A1-A2), três contatos principais (1-2, 3-4, 5-6) e os auxiliares 13-14 (NA) e 21-22 (NF). A janela da frente mostra **O** em verde com ela aberta e **I** em vermelho com ela fechada. O contato 21-22 fica no bloco auxiliar da frente. O +24 V do inversor fornece no máximo 150 mA: uma bobina fecha, mas na segunda a tensão cai para cerca de 17 V e ela não fecha (a primeira se mantém, porque uma contatora já fechada só abre abaixo de 9,6 V). Para várias contatoras e sinaleiros, use a **fonte de 24 Vcc**. A montagem pronta "Partida direta com contatora e selo" mostra o circuito clássico: S2 (NF) desliga, S1 (NA) liga, o auxiliar 13-14 sela a bobina, H1 acende com a contatora fechada e H2, pelo NF 21-22, com ela aberta.
+
+### Medidas e aparência
+
+As peças estão em **medida real** e com o acabamento do produto:
+
+| Peça | Medida (largura × altura × profundidade) |
+|---|---|
+| Inversor WEG CFW500 mecânica A | 75 × 189 × 150 mm |
+| Minicontator WEG CWC07 | 45 × 58 × 52 mm |
+| Minidisjuntor tripolar WEG MDWH-C10-3 | 54 × 79 × 65,4 mm |
+| Fonte WEG PSS24-W/2,5 | 50,7 × 126,4 × 111 mm |
+| Botões, seletoras, sinaleiros e emergência (22 mm) | cogumelo de 40 mm |
+| Multímetro (modelo genérico) | 84 × 167 × 46 mm |
+
+O bloco auxiliar da contatora, a manopla da chave geral, o gerador, o osciloscópio e a base do motor foram proporcionados, sem cota de fabricante. A lista completa, com as fontes, está em `docs/fontes.md`.
 
 ![Motor com freio de carga](guia/motor.png)
 
@@ -999,7 +1014,7 @@ Na janela do QR Code, escolha **Pelo teclado ou mouse deste PC** e clique em **U
 |---|---|
 | ↑ e ↓ | anda para a frente e para trás, na direção do olhar |
 | ← e → | vira o corpo 30° por toque (segurando, repete) |
-| V | meia-volta, sem precisar virar a cadeira |
+| V, ou botões esquerdo e direito do mouse juntos | meia-volta (180°), sem precisar virar a cadeira |
 | Espaço | clica no que está na mira |
 | Enter | próximo ponto |
 | C | abre e fecha a mesa de comandos |

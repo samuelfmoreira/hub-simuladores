@@ -25,7 +25,7 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 // [Sistema de Incêndio] Única diferença para o módulo original: a opção "extra", que acrescenta parâmetros ao endereço do QR Code.
 // Este simulador trabalha com sessões (uma por bancada), e o celular precisa saber qual sessão mostrar (&sessao=s1).
-export function ligarVR({ cena, comandoPC = null, chave = 'sim', aoEspelhar = () => {}, filtroForte = () => false, pagina = 'vr.html', extra = () => '' }) {
+export function ligarVR({ cena, comandoPC = null, chave = 'sim', aoEspelhar = () => {}, filtroForte = () => false, pagina = 'vr.html', janelaGrande = false, extra = () => '' }) {
   // ---------------------------------------------------------------- janela com o QR Code que o celular lê
   // A página do celular sai por HTTPS, numa porta própria do simulador: o giroscópio só funciona em página segura.
   const K = chave + 'vrComando';
@@ -58,10 +58,23 @@ export function ligarVR({ cena, comandoPC = null, chave = 'sim', aoEspelhar = ()
     cena.espelho(p); $('#espTxt').textContent = [p.ponto, ({ olhar: 'comando pelo olhar', pc: 'comando pelo PC' })[p.comando] || '', p.andando ? 'andando' : '', p.menu ? 'menu aberto' : '', p.mascara ? 'máscara abaixada' : '', p.modo === 'mono' ? 'sem óculos' : ''].filter(Boolean).join(' · ');
     const m = $('#espMascara'); m.hidden = !p.mascara; m.classList.toggle('arco', !!filtroForte());
   }
-  function espLiga(on) { espOn = !!on && (vrPoses.length > 0 || espOn); if (!espOn) { cena.espelho(null); espId = ''; } else vrAbre(false); aoEspelhar(espOn); espAtualiza(); }
+  function espLiga(on) { const antes = espOn; espOn = !!on && (vrPoses.length > 0 || espOn); if (!espOn) { cena.espelho(null); espId = ''; } else vrAbre(false); aoEspelhar(espOn); if (janelaGrande && espOn !== antes) espJanela(espOn); espAtualiza(); }
+  // Janela grande do espelho: a MESMA vista 3D da tela sai do lugar e ocupa quase a tela inteira enquanto o espelho está ligado. Ao fechar, volta para
+  // onde estava, do mesmo tamanho. A página atrás não se mexe: no lugar da vista fica uma vaga da mesma altura.
+  let fundo = null, vaga = null;
+  function espJanela(on) {
+    const barra = $('#espBarra'), sair = $('#espSair');
+    if (on && !fundo) {
+      const host = barra.parentElement, e = getComputedStyle(host); vaga = document.createElement('div'); vaga.className = 'esp-vaga'; vaga.style.height = host.offsetHeight + 'px'; vaga.style.margin = e.margin; host.before(vaga);
+      fundo = document.createElement('div'); fundo.className = 'esp-fundo'; fundo.setAttribute('role', 'dialog'); fundo.setAttribute('aria-label', 'O que o óculos vê'); fundo.host = host; fundo.oculto = host.hidden; host.hidden = false; fundo.innerHTML = '<div class="esp-topo"></div>'; fundo.sair = sair.textContent; sair.textContent = '✕ Fechar'; sair.title = 'Fecha a janela grande e volta ao simulador (Esc)';
+      fundo.addEventListener('wheel', (ev) => ev.preventDefault(), { passive: false }); host.before(fundo); fundo.firstChild.append(barra); host.classList.add('esp-grande'); document.body.classList.add('esp-aberto');
+    } else if (!on && fundo) {
+      const host = fundo.host; host.classList.remove('esp-grande'); document.body.classList.remove('esp-aberto'); host.append(barra); sair.textContent = fundo.sair; sair.title = ''; host.hidden = fundo.oculto; fundo.remove(); vaga.remove(); fundo = vaga = null;
+    }
+  }
   $('#btEspelho').onclick = () => espLiga(!espOn); $('#vrEspelho').onclick = () => espLiga(true); $('#espSair').onclick = () => espLiga(false); $('#espQual').onchange = (e) => { espId = e.target.value; espAtualiza(); };
   $('#vrFundo').addEventListener('pointerdown', (e) => { if (e.target === $('#vrFundo')) vrAbre(false); });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#vrFundo').hidden) vrAbre(false); });
+  window.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('#vrFundo').hidden) vrAbre(false); else if (fundo) espLiga(false); });
 
   return {
     /** entregue aqui a lista de poses que chega no evento "v" da corrente de eventos */

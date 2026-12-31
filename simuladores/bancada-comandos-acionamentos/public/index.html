@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>/* [HUB] Restaurar original: o HUB abre esta tela com ?hubRestaurar=1 e ela apaga o que guardou neste navegador */
+try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { localStorage.clear(); sessionStorage.clear(); u.searchParams.delete('hubRestaurar'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) { /* sem armazenamento */ }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratório de Comandos e Acionamentos</title>
+<meta name="claude:search" content="Laboratório de Comandos e Acionamentos: bancada elétrica em 3D que abre direto no uso livre. A pessoa liga fios de borne a borne, energiza e mede. A montagem vira painel elétrico em 3D e diagrama.">
+<meta name="description" content="Bancada elétrica em 3D: comandos, inversor, soft-starter e CLP. Monte com fios, energize, meça com osciloscópio e veja o painel e o diagrama.">
+<!--ICO--><link rel="icon" href="marca.svg"><!--/ICO-->
+<!--CSS--><link rel="stylesheet" href="css/estilo.css"><link rel="stylesheet" href="css/lab.css"><link rel="stylesheet" href="css/inicio.css"><link rel="stylesheet" href="css/ladder.css"><!--/CSS-->
+</head>
+<body>
+<div id="inicio"></div>
+<div id="app" hidden>
+<header class="topo">
+  <button class="botao volta" id="btVolta" title="Voltar à página de início">‹ <span>Início</span></button>
+  <div class="marca"><svg class="motorzinho" viewBox="14 14 220 176" aria-hidden="true"><path class="caixa" fill="#ffb000" d="M84 22h56a7 7 0 0 1 7 7v27H77V29a7 7 0 0 1 7-7z"/><path fill="#fff" fill-rule="evenodd" d="M70 62h86a6 6 0 0 1 6 6v84a6 6 0 0 1-6 6H70a6 6 0 0 1-6-6V68a6 6 0 0 1 6-6zM80 78v8h66v-8zM80 95v8h66v-8zM80 112v8h66v-8zM80 129v8h66v-8z"/><path fill="#fff" d="M57 60v100H44c-13 0-22-14-22-50s9-50 22-50zM169 66h9a10 10 0 0 1 10 10v68a10 10 0 0 1-10 10h-9zM195 99h27a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-27zM72 164h28l6 18H62zM126 164h28l10 18h-44z"/></svg><b id="labNome">Laboratório</b><span id="labSub"></span></div>
+  <nav class="telas" id="telas"><button data-t="bancada" class="l">Bancada</button><button data-t="osc">Osciloscópio</button><button data-t="painel">Painel elétrico</button><button data-t="diagrama">Diagrama</button><button data-t="clp" title="Programar o CLP em Ladder">CLP · Ladder</button><button data-divide title="Mostra a bancada ao lado da outra tela" id="btDivide">Dividir</button></nav>
+  <div class="chips"><button class="chip" id="chRede" title="Ligar ou desligar a chave geral">Rede desligada</button><div class="chip num" id="chA">0,0 A</div><div class="chip num" id="chRpm">0 rpm</div></div>
+  <button class="botao bt-partida" id="btnCorrente" aria-pressed="false" title="Gráfico da partida do motor: corrente e rotação ao vivo"><canvas width="44" height="18" aria-hidden="true"></canvas><span>Gráfico de partida</span></button>
+  <button class="botao" id="btExibir" aria-haspopup="true" aria-expanded="false">Exibir</button>
+  <details class="mais"><summary class="botao">Mais</summary><div><button class="botao" data-rvb>Realidade virtual</button><button class="botao" id="btnCampo">Campo girante</button><button class="botao" id="btnVitrine">Componentes de perto</button><button class="botao" id="btnPecas">Motor por dentro</button><button class="botao" id="btnSom">Som e vibração</button><button class="botao" id="btnCine">Imagem de cinema</button><button class="botao" id="btnAjuda">Como usar</button></div></details>
+</header>
+<main class="corpo">
+  <section class="lado">
+    <div class="uso" id="uso" role="group" aria-label="Como usar a bancada"><button data-uso="aula" aria-pressed="true">Seguir uma aula</button><button data-uso="livre" aria-pressed="false">Uso livre</button></div>
+    <nav class="abas" id="abas"><button data-aba="aula" class="ativa">Aula</button><button data-aba="livre" hidden>Montagem</button><button data-aba="aparelho">Componente</button><button data-aba="parametros" id="abaParam">Parâmetros</button><button data-aba="medicoes">Medir</button><button data-aba="bancada">Bancada</button><button class="ocultar" id="btnOcultar" title="Ocultar este painel" aria-label="Ocultar este painel">«</button></nav>
+    <div class="painel" id="aba-aula"></div>
+    <div class="painel" id="aba-livre" hidden></div>
+    <div class="painel" id="aba-aparelho" hidden>
+      <div id="apQual"></div>
+      <div id="apCara"></div>
+      <div id="apCfw" hidden><div class="inv" aria-label="Frente do inversor CFW500">
+        <div class="inv-grade" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="inv-hmi">
+          <canvas id="hmiLcd" width="648" height="400"></canvas>
+          <div class="teclado" id="teclado">
+            <button class="tc tc-back" data-t="esc" title="Volta um nível sem gravar">BACK<br>ESC</button>
+            <div class="tc-setas"><button class="tc tc-up" data-t="up" aria-label="Incrementa">▲</button><button class="tc tc-down" data-t="down" aria-label="Decrementa">▼</button></div>
+            <button class="tc tc-enter" data-t="enter" title="Entra no nível seguinte e grava">MENU<br>ENTER</button>
+            <button class="tc tc-red tc-giro" data-t="giro" aria-label="Sentido de giro" title="Sentido de giro">↻</button>
+            <button class="tc tc-red tc-locrem" data-t="locrem" title="Local / Remoto">LOC<br>REM</button>
+            <button class="tc tc-red tc-jog" data-t="jog" title="JOG (enquanto apertada)">JOG</button>
+            <button class="tc tc-stop" data-t="o" aria-label="Para (O)" title="Para / reset de falha"></button>
+            <button class="tc tc-start" data-t="i" aria-label="Gira (I)" title="Gira">I</button>
+          </div>
+        </div>
+        <div class="inv-marca" aria-hidden="true"><span class="fab">WEG</span><span class="mod">CFW500<small>VECTOR INVERTER</small></span></div>
+      </div>
+      <div class="aviso" id="hmiMsg" hidden></div>
+      <div class="bloco" id="invSituacao"></div><table class="leit" id="invLeituras"></table></div>
+      <div id="apOutro"></div>
+    </div>
+    <div class="painel" id="aba-parametros" hidden>
+      <div class="linha"><input type="search" id="pBusca" placeholder="Buscar: 133, rampa, DI1…" aria-label="Buscar parâmetro">
+        <select id="pGrupo" aria-label="Grupo de parâmetros"><option value="SIM">Com efeito na bancada</option><option value="PARAM">Todos (PARAM)</option><option>MODIF</option><option>READ</option><option>BASIC</option><option>MOTOR</option><option>I/O</option><option>NET</option><option>HMI</option><option>SPLC</option><option>STARTUP</option></select></div>
+      <p class="dica"><span id="pQual"></span> Clique no valor para alterar. Valem as recusas do inversor real: desenergizado, <i>cfg</i> com o motor girando, senha.</p>
+      <table class="tparam"><tbody id="pCorpo"></tbody></table>
+    </div>
+    <div class="painel" id="aba-medicoes" hidden>
+      <div class="ins-qual" id="insQual" role="tablist" aria-label="Instrumento"></div>
+      <div id="insCara"></div>
+      <section data-ins="multi"><div class="aviso-ins" id="mmAviso" hidden></div><div class="seg lug" id="lug-multi"></div><div class="bloco" id="mmPontas"></div><details class="ins-lista"><summary>Visor, chave e teclas em lista</summary><canvas id="mmLcd" class="lcdi" width="633" height="429"></canvas><div class="insg" id="mmModos"></div><div class="insg tec" id="mmTeclas"></div></details></section>
+      <section data-ins="alic" hidden><div class="aviso-ins" id="alAviso" hidden></div><div class="seg lug" id="lug-alic"></div><div class="bloco" id="alInfo"></div><details class="ins-lista"><summary>Visor, chave e teclas em lista</summary><canvas id="alLcd" class="lcdi" width="550" height="397"></canvas><div class="insg" id="alModos"></div><div class="insg tec" id="alTeclas"></div></details></section>
+      <section data-ins="fasi" hidden><div class="fa-leds" id="faLeds"></div><div class="seg lug" id="lug-fasi"></div><div class="bloco" id="faInfo"></div></section>
+      <section data-ins="osc" hidden><button class="botao destaque" id="btAbreOsc">Abrir em tela cheia</button><p class="dica">Gire os botões com o mouse ou o dedo. As pontas e as garras estão na tela cheia.</p><div class="bloco" id="oscPt"></div></section>
+      <h3>Motor em foco</h3><table class="leit" id="tabMotor"></table>
+    </div>
+    <div class="painel" id="aba-bancada" hidden>
+      <h3>Rede da bancada</h3><div class="seg" id="bRede"></div>
+      <h3>Fios</h3>
+      <div class="linha"><label class="cl">Cor do próximo fio <select id="bCor"><option value="auto">automática (pela função do borne)</option><option>preto</option><option>vermelho</option><option>azul</option><option>verde</option><option>amarelo</option><option>branco</option><option>laranja</option></select></label></div>
+      <label class="ck"><input type="checkbox" id="bPresilha"> Prender com presilha onde eu soltar o fio</label>
+      <div class="linha"><button class="botao perigo" id="bLimpar">Remover todos os fios</button></div>
+      <h3>Tamanho da bancada</h3><div class="tam" id="bPainel"></div>
+      <h3>Defeitos para treinar</h3><p class="dica">O simulador põe um defeito escondido na montagem que está na bancada. Ache com o multímetro, o alicate e o diagrama.</p>
+      <div class="linha"><button class="botao" id="bSorteia">Sortear um defeito</button><button class="botao" id="bMostra">Mostrar</button><button class="botao" id="bConserta">Consertar</button></div><div id="bDefeito"></div>
+      <h3>Tempo das proteções térmicas</h3><div class="seg" id="bAcel"><button data-ac="1">Real</button><button data-ac="10">10 × mais rápido</button><button data-ac="60">60 ×</button></div>
+      <h3>Etiqueta</h3><label class="ck"><input type="checkbox" id="bRotMotor"> Etiqueta do motor sobre a bancada (rpm e corrente)</label>
+      <h3>Recomeçar</h3><div class="linha"><button class="botao" id="bLivre">Ir para o uso livre</button></div><div class="linha"><button class="botao perigo" id="bZerar">Apagar a montagem do uso livre</button></div>
+      <h3>Acontecimentos</h3><ul class="eventos" id="bEventos"></ul>
+    </div>
+  </section>
+  <section class="palco" id="palco">
+  <section class="cena">
+    <div id="cena3d"></div>
+    <div class="vistas" id="vistas"><button class="bt-vr" id="btVR" data-rvb>Realidade virtual</button><button class="bt-vr" id="btEspelho" hidden title="Abre uma janela grande com o que a pessoa de óculos está vendo">Ver o que o óculos vê</button><button data-vista="montagem">Montagem</button><button data-vista="geral">Tudo</button><button data-vista="comp" title="Aproxima do componente selecionado">Selecionado</button><button data-vista="motor">Motor</button><button data-vista="caixa" title="Caixa de ligação do motor, vista de cima">Fechamento</button><button data-vista="inversor">Inversor</button><button data-vista="soft">Soft-starter</button><button data-vista="multimetro">Multímetro</button><button data-vista="alicate">Alicate</button><button data-vista="fasimetro">Fasímetro</button><button data-vista="osciloscopio">Osciloscópio</button></div>
+    <div class="modo" id="modo" hidden></div>
+    <div class="alerta" id="alerta" hidden></div>
+    <div class="ferr" id="ferr"><div class="cores" id="corProx" title="Cor do próximo fio"></div><button class="botao" id="btnTam" aria-expanded="false" title="Escolher o tamanho da bancada">Tamanho</button><button class="botao destaque" id="btnPaleta" aria-expanded="false">+ Componente</button></div>
+    <div class="paleta" id="paleta" hidden></div>
+    <div class="tam caixa-tam" id="caixaTam" hidden></div>
+    <div class="barraSel" id="barraSel" hidden></div>
+    <div class="barraMotor" id="barraMotor" hidden>
+      <div class="bm-peca" id="bmPeca" hidden></div>
+      <div class="bm-linha bm-topo" title="Arraste por aqui para mover a janela; duplo clique volta ao lugar"><b class="bm-tit">Motor aberto</b><span class="bm-vivo" id="bmVivo"></span><button class="botao" data-m="min" id="bmMin" title="Diminuir a janela: fica só esta linha">–</button><button class="botao" data-m="pers" id="bmBtnPers" title="Escolha o que aparece: peças, partes do campo, carcaça transparente">Personalizar</button><button class="botao" data-m="fechar" title="Monta o motor de volta e sai (Esc)">Fechar</button></div>
+      <div class="bm-linha"><div class="seg"><button data-m="t" data-v="0">Montado</button><button data-m="t" data-v="0.5">Meio aberto</button><button data-m="t" data-v="1">Explodido</button></div><input type="range" id="bmT" min="0" max="100" step="1" value="0" aria-label="Vista explodida"></div>
+      <div class="bm-linha bm-ck"><label class="ck"><input type="checkbox" data-mc="numeros"> Números das peças</label><label class="ck" title="Mostra o campo girando no entreferro, as bobinas na cor de cada fase e a corrente induzida nas barras da gaiola"><input type="checkbox" data-mc="campo"> Campo magnético</label><label class="ck" title="Corta a carcaça, as tampas e o estator ao meio; o rotor fica inteiro"><input type="checkbox" data-mc="corte"> Corte</label><span>Câmera lenta</span><div class="seg"><button data-m="lento" data-v="1" title="Velocidade real: a tela não acompanha e aparece o efeito estroboscópico">1/1</button><button data-m="lento" data-v="6">1/6</button><button data-m="lento" data-v="30">1/30</button><button data-m="lento" data-v="100">1/100</button></div></div>
+      <div class="bm-pers" id="bmPers" hidden>
+        <div class="bm-linha"><span>Prontos</span><button class="botao" data-pre="pecas">Só as peças</button><button class="botao" data-pre="campo">Peças + campo</button><button class="botao" data-pre="eletrica">Só a parte elétrica</button><button class="botao" data-pre="gira">Só o que gira</button><button class="botao" data-pre="tudo">Mostrar tudo</button></div>
+        <div class="bm-linha"><span>Peças</span><div class="bm-chips" id="bmGrupos"></div></div>
+        <div class="bm-linha bm-ck"><span>Campo</span><label class="ck"><input type="checkbox" data-mc="faixa"> Polos N/S no entreferro</label><label class="ck"><input type="checkbox" data-mc="bobinas"> Bobinas por fase</label><label class="ck"><input type="checkbox" data-mc="barras"> Corrente nas barras</label><label class="ck"><input type="checkbox" data-mc="letras"> Letras N e S</label><label class="ck" title="Setas amarelas atravessando o entreferro: saem do rotor no polo N e entram no polo S"><input type="checkbox" data-mc="setas"> Setas do fluxo</label></div>
+        <div class="bm-linha bm-ck"><span>Vista</span><label class="ck" title="Deixa carcaça, tampas e núcleo do estator transparentes para ver o campo e o rotor sem cortar"><input type="checkbox" data-mc="fantasma"> Carcaça transparente</label><label class="ck" title="Desmarque para congelar o giro e olhar com calma"><input type="checkbox" data-mc="gira"> Peças girando</label></div>
+      </div>
+      <div class="bm-leg" id="bmLeg" hidden><i style="background:#ff5a5f"></i>polo N · fase U<i style="background:#4f9dff"></i>polo S · fase W<i style="background:#f5c542"></i>fase V<i style="background:#ff9f43"></i><i style="background:#35d0ff"></i>corrente induzida nas barras<i style="background:#ffc400"></i>setas: fluxo saindo do rotor (N) e entrando (S)</div>
+    </div>
+    <div class="rotulo" id="rotMotor"></div>
+  </section>
+  <div class="esp-barra" id="espBarra" hidden><i></i><b>Espelho do óculos</b><span id="espTxt"></span><select id="espQual" hidden title="Qual óculos mostrar"></select><button class="botao" id="espSair" title="Fecha a janela grande e volta ao simulador (Esc)">✕ Fechar</button></div>
+  <button class="mostrar" id="btnMostrar" hidden title="Mostrar o painel lateral">» Painel</button>
+  <div class="toast" id="toast" hidden></div>
+  <div class="automon" id="auto" hidden><div class="auto-t"><b id="autoN"></b><span id="autoT"></span></div><i id="autoB"></i><div class="auto-b"><button class="botao" data-am="pausa">Pausar</button><span class="seg jk" role="group" aria-label="Velocidade"><button data-av="1" class="ativa">1×</button><button data-av="2">2×</button><button data-av="4">4×</button></span><button class="botao" data-am="fim">Concluir</button><button class="botao pos" data-am="denovo">Montar de novo</button><button class="botao pos" data-am="antes" id="autoAntes">Voltar à bancada de antes</button><button class="botao pos" data-am="fecha">Fechar</button></div></div>
+  <section class="outra" id="telaOsc" hidden></section>
+  <section class="outra" id="telaPainel" hidden><div id="painel3d"></div><div class="vistas pn" id="pnVistas"><button class="bt-vr" data-rvb>Realidade virtual</button><button data-p="fechada">Porta fechada</button><button data-p="aberta">Porta aberta</button><button data-p="perto">Componentes</button><button data-p="bornes">Bornes</button><button data-p="costas">Porta por dentro</button><button data-p="instr">Instrumentos</button><button data-p="processo">Processo</button><button data-p="bomba">Bomba B-01</button><button data-p="envase">Envase</button><button data-pl="tampas">Tampas das canaletas</button><button data-pl="fios">Fios</button></div><div class="pn-info"><span id="pnInfo"></span><span id="pnProc"></span></div><div class="pn-le" id="pnLe" hidden></div><div class="modo" id="pnModo" hidden></div><div class="ferr" id="pnFerr"><div class="cores" id="pnCor" title="Cor do próximo fio"></div><button class="botao" id="pnArr" hidden title="Volta para a arrumação automática do quadro">Arrumar sozinho</button><button class="botao" id="pnDef" title="Põe um defeito escondido na montagem">Defeito</button><button class="botao destaque" id="pnMais">+ Componente</button></div><div class="barraSel" id="pnSel" hidden></div></section>
+  <section class="outra lad" id="telaClp" hidden></section>
+  <section class="outra diag" id="telaDiagrama" hidden><div class="dg-modo seg" id="dgModo" role="tablist"><button data-dgm="ver" class="ativa" role="tab">Diagrama da bancada</button><button data-dgm="des" role="tab">Desenhar e montar</button></div><div class="dg-barra" id="dgBarra"><button class="botao destaque" id="dgMonta" title="Desmonta tudo e mostra a montagem, componente por componente e fio por fio">Ver a montagem</button><button class="botao" id="dgMontaP">Ver no painel</button><span id="dgInfo">vermelho = com tensão agora</span><button class="botao" id="dgMenos">−</button><button class="botao" id="dgCabe">Ajustar</button><button class="botao" id="dgMais">+</button><button class="botao" id="dgSvg">Baixar SVG</button><button class="botao" id="dgImp">Imprimir</button><button class="botao" id="dgLista">Lista de fios</button></div><div class="dg-area" id="dgArea"></div><div class="ds" id="dsArea" hidden></div></section>
+  </section>
+</main>
+<div class="vr-fundo" id="vrFundo" hidden>
+  <div class="vr-janela" role="dialog" aria-modal="true" aria-label="Realidade virtual no celular">
+    <button class="vr-x" id="vrFechar" title="Fechar" aria-label="Fechar">×</button>
+    <h2>Realidade virtual no celular</h2>
+    <div class="vr-cols">
+      <div class="vr-qr">
+        <div id="vrQr" aria-label="QR Code com o endereço da realidade virtual"></div>
+        <div class="vr-url" id="vrUrl"></div>
+        <label id="vrLabIp">Endereço deste PC na rede<select id="vrIp"></select></label>
+        <fieldset class="vr-comando"><legend>Como a pessoa vai comandar</legend><label><input type="radio" name="vrComando" value="olhar"> Pelo olhar, sem nada na mão</label><label><input type="radio" name="vrComando" value="pc"> Pelo teclado ou mouse deste PC</label></fieldset>
+        <button class="botao destaque" id="vrPC" hidden title="As teclas deste PC passam a andar, virar e clicar no óculos. O mouse continua livre.">Usar só o teclado</button>
+        <button class="botao destaque" id="vrPCm" hidden title="Além das teclas, o mouse anda, vira e clica no óculos. Esc devolve o mouse.">Usar o teclado e o mouse</button>
+        <button class="botao" id="vrPCconf" hidden title="Escolher as teclas e os botões do mouse">Configurar teclas e mouse</button>
+        <div class="vr-ligados" id="vrLigados">Nenhum celular ligado ainda</div>
+        <button class="botao destaque" id="vrEspelho" disabled>Ver nesta tela o que o óculos vê</button>
+      </div>
+      <ol class="vr-passos">
+        <li>Ligue o celular no <b>mesmo Wi-Fi</b> deste computador e escolha ao lado <b>como a pessoa vai comandar</b>. Depois aponte a câmera do celular para o <b>QR Code</b> e abra o endereço.</li>
+        <li>O celular vai avisar que <b>a conexão não é particular</b>. É esperado: o simulador roda na sua rede, com um certificado próprio. Toque em <b>Avançado</b> e depois em <b>Continuar</b>. No iPhone: <b>Mostrar detalhes</b> e <b>visitar este site</b>.</li>
+        <li>Toque em <b>Entrar com o óculos</b>, deite o celular e encaixe no óculos. A bancada é <b>esta mesma</b>: o que a pessoa ligar, apertar ou medir de óculos acontece aqui, e o que você mudar aqui aparece para ela.</li>
+        <li><b>Pelo olhar:</b> pare a mira sobre um borne, um botão ou uma chave: o anel enche e aciona. Para ligar um fio, um borne e depois o outro. Olhando para os pés aparece o menu (outro lugar, andar, multímetro, alicate, ir para o painel).</li>
+        <li><b>Por este PC:</b> clique em <b>Usar só o teclado</b> ou <b>Usar o teclado e o mouse</b>. ↑ e ↓ andam, ← e → viram o corpo, Espaço aciona o que está na mira, Enter troca de lugar. <b>V</b>, ou os <b>botões esquerdo e direito do mouse juntos</b>, vira de costas; de novo, volta para a frente.</li>
+        <li><b>Mesa de comandos:</b> chaves, botões, inversor, soft-starter, CLP e instrumentos dentro do óculos. Pelo PC, tecla <b>C</b>. Pelo olhar, baixar um pouco a cabeça e olhar <b>Comandos</b>.</li>
+      </ol>
+    </div>
+    <p class="vr-erro" id="vrErro" hidden></p>
+    <p class="quieto">Sem óculos também funciona (botão "Ver sem óculos" no celular). <a id="vrPrev" href="vr.html" target="_blank" rel="noopener">Abrir a prévia neste computador</a> · <a href="#" id="vrOutras">Meta Quest ou só nesta tela</a></p>
+  </div>
+</div>
+<div class="dicaT" id="dicaT" hidden></div>
+<section class="campo mp" id="pecas" hidden></section>
+<section class="campo" id="campo" hidden aria-label="Campo magnético girante">
+  <header class="cg-topo">
+    <div class="cg-tit"><b>Campo magnético girante</b><span>Motor de indução de 4 polos em corte: estator, entreferro e rotor de gaiola</span></div>
+    <div class="seg cg-seg"><button data-fonte="demo">Demonstração</button><button data-fonte="banc">Motor da bancada (ao vivo)</button></div>
+    <button class="botao" id="cgPopup" title="Alterna entre a janela flutuante sobre a bancada e a tela cheia">Janela flutuante</button>
+    <button class="botao" id="cgFechar">Voltar à bancada</button>
+  </header>
+  <div class="cg-corpo">
+    <div class="cg-esq">
+      <div class="cg-palco"><canvas id="cgMotor3d"></canvas><canvas id="cgMotor" hidden></canvas><div class="cg-sobre" id="cgSobre"></div></div>
+      <div class="cg-linha"><span>Visual</span><div class="seg"><button data-vis="3d" title="Arraste para girar, roda do mouse para aproximar, duplo clique para voltar">3D</button><button data-vis="frente">3D de frente</button><button data-vis="2d">Corte 2D</button></div></div>
+      <div class="cg-linha"><span>Ponto de vista</span><div class="seg"><button data-ref="estator">Parado no estator</button><button data-ref="campo">Girando com o campo</button><button data-ref="rotor">Girando com o rotor</button></div></div>
+      <div class="cg-linha"><span>Câmera lenta</span><div class="seg"><button data-lento="300">1/300</button><button data-lento="60">1/60</button><button data-lento="15">1/15</button><button data-lento="3">1/3</button></div></div>
+      <div class="cg-leg"><i style="background:#ff5a5f"></i>fase U · polo N<i style="background:#f5c542"></i>fase V<i style="background:#4f9dff"></i>fase W · polo S<i style="background:#ff9f43"></i><i style="background:#35d0ff"></i>corrente induzida nas barras<i style="background:#7dffb0"></i>conjugado<i style="background:#ffc400"></i>setas: sentido do fluxo e da corrente em cada ranhura (para fora = saindo, para dentro = entrando)</div>
+    </div>
+    <div class="cg-dir">
+      <div class="cg-origem" id="cgOrigem"></div>
+      <div class="cg-nums" id="cgNum"></div>
+      <div class="aviso" id="cgAviso" hidden></div>
+      <div class="cg-demo" id="cgDemo">
+        <label class="rg">Frequência do estator <output id="cgFv"></output><input type="range" id="cgF" min="0" max="90" step="0.5" value="60"></label>
+        <label class="rg">Carga no eixo <output id="cgCv"></output><input type="range" id="cgC" min="0" max="250" step="5" value="100"></label>
+        <div class="cg-linha"><label class="ck"><input type="checkbox" id="cgVf" checked> Manter V/f (como o inversor faz)</label><label class="ck"><input type="checkbox" id="cgTrava"> Rotor travado</label><button class="botao" id="cgSent">Sentido: horário</button></div>
+        <div class="cg-linha cg-pre"><span>Situações</span><button class="botao" data-pre="60,0,0">Vazio 60 Hz</button><button class="botao" data-pre="60,100,0">Nominal 60 Hz</button><button class="botao" data-pre="30,100,0">Nominal 30 Hz</button><button class="botao" data-pre="10,100,0">Nominal 10 Hz</button><button class="botao" data-pre="60,100,1">Rotor travado</button><button class="botao" data-pre="90,60,0">90 Hz</button></div>
+      </div>
+      <canvas id="cgOndas"></canvas>
+      <h3>Memorial de cálculo (valores do instante)</h3>
+      <table class="cg-mem"><thead><tr><th>Grandeza e fórmula</th><th>Conta</th><th>Resultado</th></tr></thead><tbody id="cgMem"></tbody></table>
+      <p class="dica" id="cgPlaca"></p>
+      <h3>O mesmo conjugado em outras frequências (V/f constante)</h3>
+      <table class="cg-tab"><tbody id="cgTab"></tbody></table>
+      <p class="dica">Como ler: o campo do estator gira a ns = 120·f/p. O rotor só recebe corrente (e conjugado) se girar mais devagar que o campo, porque é a diferença de velocidade que faz o fluxo “cortar” as barras. Essa diferença é o escorregamento. Mudando a frequência, o inversor muda a velocidade do campo; o rotor acompanha, sempre o mesmo tanto atrás para a mesma carga.</p>
+    </div>
+  </div>
+</section>
+<div class="janela" id="janela" hidden><div class="jcx"><button class="fechar" id="jFechar" aria-label="Fechar">×</button><div id="jCorpo"></div></div></div>
+</div>
+<!--JS-->
+<script src="js/three.min.js"></script>
+<script src="core/malha.js"></script><script src="core/maquina.js"></script><script src="core/motordemo.js"></script><script src="core/params.js"></script><script src="core/hmi.js"></script><script src="core/cfw500.js"></script><script src="core/ssw05.js"></script><script src="core/componentes.js"></script><script src="core/seguranca.js"></script><script src="core/forca.js"></script><script src="core/osciloscopio.js"></script><script src="core/instrumentos.js"></script><script src="core/ajustes.js"></script><script src="core/clp.js"></script><script src="core/extras.js"></script><script src="core/bancada.js"></script><script src="core/defeitos.js"></script>
+<script src="js/lcd.js"></script><script src="js/tato.js"></script><script src="js/osc-tela.js"></script><script src="js/osc-minipa.js"></script><script src="js/infla.js"></script><script src="js/dados-oclusao.js"></script><script src="js/oclusao.js"></script><script src="js/pecas3d.js"></script><script src="js/cenario.js"></script><script src="js/dados-sala.js"></script><script src="js/dados-fabrica.js"></script><script src="js/ambiente.js"></script><script src="js/aparelhos.js"></script><script src="js/aparelhos2.js"></script><script src="js/aparelhos3.js"></script><script src="js/aparelhos4.js"></script><script src="js/instrumentos3d.js"></script><script src="js/motorcad.js"></script><script src="js/pecas.js"></script><script src="js/cena.js"></script><script src="js/campo.js"></script><script src="js/exibir.js"></script><script src="js/corrente.js"></script><script src="js/diagrama.js"></script><script src="core/projeto.js"></script><script src="core/leitor.js"></script><script src="js/pdfjs.js"></script><script src="js/importa.js"></script><script src="js/desenho.js"></script><script src="js/painel-mexe.js"></script><script src="js/painel3d.js"></script><script src="js/qrcode.js"></script><script src="js/rv.js"></script><script src="js/vitrine.js"></script><script src="js/cara.js"></script>
+<script src="curso/base.js"></script><script src="curso/comandos.js"></script><script src="curso/comandos2.js"></script><script src="curso/clp.js"></script><script src="curso/acionamentos.js"></script><script src="js/aula.js"></script><script src="js/marca.js"></script><script src="js/cinema.js"></script><script src="js/ladder.js"></script><script src="js/vr-eco.js"></script><script src="js/tela-vr.js"></script><script src="js/vr-mesa.js"></script><script src="js/app.js"></script><script src="js/inicio.js"></script>
+<!--/JS-->
+</body>
+</html>

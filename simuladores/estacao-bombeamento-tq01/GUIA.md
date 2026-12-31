@@ -36,7 +36,7 @@ Uma bomba **B-01**, acionada por um inversor, tira água de um reservatório e e
 
 | Elemento | Sinal | Canal / variável |
 |---|---|---|
-| LT-01, nível do tanque | transmissor ultrassônico 0–3,5 m, 4–20 mA | EA0 → `LT01_Bruto` (contagem do A/D, 0–32767) |
+| LT-01, nível do tanque | transmissor ultrassônico VEGASON 61, calibrado em 0–3,5 m, 4–20 mA | EA0 → `LT01_Bruto` (contagem do A/D, 0–32767) |
 | Referência do inversor | 0–10 V = 0–60 Hz na AI1 do CFW500 | SA0 ← `Ref_Bruto` (contagem do D/A, 0–32767) |
 | LSHH-01 / LSLL-01 | boias, contato NA, 2,8 m e 0,3 m | ED07 / ED08 |
 | S1 liga, S2 desliga (NF), S3 reset, S4 auto/manual, S0 emergência (NF) | botoeiras de 22 mm | ED00–ED04 |
@@ -373,7 +373,7 @@ Serve em qualquer celular, Android ou iPhone, e não precisa parear nada. O PC l
 |---|---|---|
 | Andar para a frente / para trás | ↑ / ↓ | botão direito / botão esquerdo (segurar) |
 | Virar o corpo para os lados | ← → (cada toque vira 30°; segurando, continua) | mexer o mouse para o lado |
-| Virar de costas | V (ou End) | botão lateral, se o mouse tiver |
+| Virar de costas (180°) | V (ou End) | esquerdo e direito juntos (ou o botão lateral, se tiver) |
 | Clicar no que está na mira | Espaço | apertar a rodinha |
 | Próximo ponto / ponto anterior | Enter / Backspace | girar a rodinha |
 | Andar mais rápido | Shift (segurar) | — |
@@ -385,7 +385,7 @@ Serve em qualquer celular, Android ou iPhone, e não precisa parear nada. O PC l
 
 **O mouse não atrapalha o rosto.** Ele nunca mexe na direção do olhar: só gira o corpo, aos passos de 30°. Movimento pequeno da mão não conta, e enquanto o rosto estiver virando o mouse não vira nada. Se preferir, desmarque *Virar o corpo mexendo o mouse para os lados* em **Configurar**.
 
-**Está sentado e quer ir para o outro lado?** Aperte **V** e você vira de costas na cena. A tecla V fica logo acima da barra de espaço: dá para achar pelo tato.
+**Está sentado e quer ir para o outro lado?** Aperte **V**, ou os botões esquerdo e direito do mouse juntos, e você vira de costas na cena. De novo, volta para a frente. A tecla V fica logo acima da barra de espaço: dá para achar pelo tato.
 
 **Para trocar os comandos:** clique em **Configurar**, clique no quadrinho da ação e aperte a tecla ou o botão. Se ele já tiver dono, os dois trocam de lugar. A escolha fica guardada neste PC.
 
@@ -444,7 +444,7 @@ No ponto da HV-01 os olhos ficam a 1,45 m (como quem se inclina sobre a válvula
 
 ### Espelho do óculos
 
-Quando alguém entra de óculos, aparece na tela do PC o botão **Ver o que o óculos vê**. A vista 3D passa a mostrar, ao vivo, o que a pessoa está vendo: bom para a turma acompanhar pelo projetor. A faixa *Espelho do óculos* diz o ponto e o comando; o **–** recolhe a faixa e **Sair do espelho** devolve a câmera.
+Quando alguém entra de óculos, aparece na tela do PC o botão **Ver o que o óculos vê**. Clique nele e abre uma **janela grande**, quase do tamanho da tela, mostrando ao vivo o que a pessoa está vendo: bom para a turma acompanhar pelo projetor. No alto aparecem o ponto e o comando. **Fechar** (ou a tecla Esc) fecha a janela, e o 3D volta ao lugar e ao tamanho de sempre.
 
 ![Espelho do óculos na tela do PC](guia/vr-espelho.jpg)
 

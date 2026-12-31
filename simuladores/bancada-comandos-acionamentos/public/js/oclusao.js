@@ -1,0 +1,13 @@
+/* Laboratório de Acionamentos - sombra de canto dos aparelhos: rasgos, poços de parafuso, vãos entre bornes e encostos ficam mais escuros, como na peça real.
+ * O cálculo por traçado de raios foi feito antes, em tools/cenario/oclusao.mjs; aqui cada vértice só recebe o valor pronto (0 = livre). Sem o dado, a peça aparece como antes. */
+(function (g) {
+  'use strict';
+  const SIM = g.SIM = g.SIM || {}; let mapa = null, pronto = false;
+  /** identidade da peça: quantos vértices por material e o centro, com folga para o arredondamento de cada navegador */
+  SIM.chaveOcl = (gr) => { let k = '', n = 0; const s = [0, 0, 0]; for (const m of gr.children) { const p = m.geometry.attributes.position; k += p.count.toString(36) + '.'; n += p.count; for (let i = 0; i < p.count; i += 7) { s[0] += p.array[i * 3]; s[1] += p.array[i * 3 + 1]; s[2] += p.array[i * 3 + 2]; } } return k + s.map((v) => Math.round(v / n * 2e5)).join(','); };
+  const abre = () => { mapa = new Map(); const D = SIM.OCLUSAO; if (!D || !SIM.infla) return; const b = atob(D.d), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); const S = SIM.infla(u); let o = 0; for (const [k, n] of D.k) { mapa.set(k, [o, n, S]); o += n; } SIM.OCLUSAO = null; };
+  /** liga a sombra de canto em todos os materiais: quem não tem o atributo fica com 0, sem mudar nada */
+  const liga = (T) => { pronto = true; const C = T.ShaderChunk; C.color_pars_vertex += '\nattribute float oclu; varying float vOcl;'; C.color_vertex += '\nvOcl = oclu;'; C.color_pars_fragment += '\nvarying float vOcl;'; C.color_fragment += '\ndiffuseColor.rgb *= 1.0 - 0.62 * vOcl;'; C.aomap_fragment += '\n#ifdef STANDARD\nreflectedLight.indirectSpecular *= 1.0 - 0.92 * vOcl; reflectedLight.directSpecular *= 1.0 - 0.6 * vOcl; reflectedLight.indirectDiffuse *= 1.0 - 0.45 * vOcl;\n#endif'; };
+  SIM.oclusaoPrepara = (T) => { if (!pronto) liga(T); };
+  SIM.oclusao = function (T, gr) { if (!mapa) abre(); if (!mapa.size) return; let r = null; const k = SIM.chaveOcl(gr); r = mapa.get(k); if (!r) { const [a, c] = [k.slice(0, k.lastIndexOf('.') + 1), k.slice(k.lastIndexOf('.') + 1).split(',').map(Number)]; for (let d = 0; d < 27 && !r; d++) r = mapa.get(a + [c[0] + d % 3 - 1, c[1] + Math.floor(d / 3) % 3 - 1, c[2] + Math.floor(d / 9) - 1].join(',')); } if (!r) return; let o = r[0]; for (const m of gr.children) { const n = m.geometry.attributes.position.count, A = new Uint8Array(n); let an = 0; for (let i = 0; i < n; i++) { an = (an + r[2][o + i]) & 15; A[i] = an * 17; } o += n; m.geometry.setAttribute('oclu', new T.BufferAttribute(A, 1, true)); } };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

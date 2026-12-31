@@ -53,9 +53,9 @@ $('#rgExplodir').addEventListener('input', e => { cena.explodirMotor(Number(e.ta
 $('#chkPecas').addEventListener('change', e => { cena.mostrarPecas = e.target.checked; });
 $('#chkGirar').addEventListener('change', e => { cena.girarBancada = e.target.checked; });
 // pintura da carcaça: as opções são as do código de pedido da Smar
-const TINTAS = { azulSeg: ['#1d5fae', '#3b82d6', '#143f78'], ral5010: ['#0e4c8a', '#2a6fb5', '#082f57'], cinza: ['#9c9fa3', '#c4c7ca', '#6e7175'], bege: ['#cfc3a2', '#e6dcc0', '#9c916f'] };
+const TINTAS = { azulSeg: ['#1d5fae', '#3b82d6', '#143f78'], ral5010: ['#0e4c8a', '#2a6fb5', '#082f57'], cinza: ['#85898b', '#b4b8ba', '#696e70'], bege: ['#cfc3a2', '#e6dcc0', '#9c916f'] };
 function pintar(k) {
-  const t = TINTAS[k] || TINTAS.azulSeg; cena.pintura(t[0]);
+  const t = TINTAS[k] || TINTAS.cinza; cena.pintura(t[0]);
   const r = document.documentElement.style; r.setProperty('--tinta', t[0]); r.setProperty('--tinta-clara', t[1]); r.setProperty('--tinta-escura', t[2]);
   try { localStorage.setItem('smar4a20.pintura', k); } catch { /* sem armazenamento */ }
 }
@@ -150,36 +150,40 @@ function digito7(x, y, i) {
 }
 function svgFrontal(tipo) {
   const base = {
-    LD301: `<rect x="170" y="280" width="40" height="24" fill="#b9c0c8"/><rect x="118" y="302" width="144" height="30" rx="3" fill="#8d949c"/>
-            ${[132, 160, 220, 248].map(x => `<circle cx="${x}" cy="317" r="6" fill="#3a4047"/>`).join('')}<rect x="183" y="302" width="14" height="30" fill="#c9ced4"/>`,
-    TT301: `<rect x="170" y="280" width="40" height="18" fill="#b9c0c8"/><rect x="177" y="298" width="26" height="34" fill="#c9ced4"/><rect x="172" y="306" width="36" height="8" fill="#8d949c"/>`,
-    FY301: `<rect x="104" y="284" width="172" height="48" rx="5" fill="url(#gAzul)"/><circle cx="150" cy="308" r="17" fill="#e9edf0" stroke="#59626c" stroke-width="3"/><circle cx="230" cy="308" r="17" fill="#e9edf0" stroke="#59626c" stroke-width="3"/>
-            <line x1="150" y1="308" x2="160" y2="298" stroke="#c0392b" stroke-width="2" id="pontIn"/><line x1="230" y1="308" x2="222" y2="296" stroke="#c0392b" stroke-width="2" id="pontOut"/>`,
+    LD301: `<rect x="140" y="272" width="100" height="22" rx="4" fill="url(#gAzul)"/><rect x="160" y="294" width="60" height="42" fill="#c9ccca"/><rect x="181" y="294" width="18" height="42" fill="#f1f2f0"/>
+            ${[118, 222].map(x => `<rect x="${x}" y="290" width="40" height="46" rx="5" fill="#9b9a95" stroke="#5f605c"/><circle cx="${x + 20}" cy="318" r="7" fill="#1c1e1f"/>`).join('')}${[298, 326].map(y => `<rect x="106" y="${y}" width="168" height="5" fill="#c9cbca"/>${[104, 266].map(x => `<rect x="${x}" y="${y - 4}" width="10" height="13" rx="1.5" fill="#d9dbda" stroke="#7b7e7d"/>`).join('')}`).join('')}`,
+    TT301: `<rect x="140" y="272" width="100" height="22" rx="4" fill="url(#gAzul)"/><rect x="177" y="294" width="26" height="42" fill="#c9ced4"/><rect x="169" y="302" width="42" height="12" fill="#aab0b6"/><rect x="172" y="318" width="36" height="9" fill="#aab0b6"/>`,
+    FY301: `<rect x="112" y="274" width="156" height="62" rx="8" fill="url(#gAzul)"/><line x1="112" x2="268" y1="282" y2="282" stroke="#0005"/>${[150, 230].map(x => `<circle cx="${x}" cy="308" r="22" fill="#e9edf0" stroke="#8b9299" stroke-width="4"/>`).join('')}
+            <line x1="150" y1="308" x2="162" y2="296" stroke="#14171a" stroke-width="2" id="pontIn"/><line x1="230" y1="308" x2="222" y2="296" stroke="#14171a" stroke-width="2" id="pontOut"/>`,
   }[tipo];
   return `<svg viewBox="0 -46 380 382" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <radialGradient id="gAzul" cx="35%" cy="30%" r="90%"><stop offset="0" style="stop-color:var(--tinta-clara,#3b82d6)"/><stop offset="1" style="stop-color:var(--tinta-escura,#143f78)"/></radialGradient>
+    <radialGradient id="gAzul" cx="35%" cy="30%" r="90%"><stop offset="0" style="stop-color:var(--tinta-clara,#b4b8ba)"/><stop offset="1" style="stop-color:var(--tinta-escura,#696e70)"/></radialGradient>
     <linearGradient id="gAco" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e3e7eb"/><stop offset="1" stop-color="#9aa2ab"/></linearGradient>
   </defs>
   ${base}
   <rect x="44" y="140" width="34" height="50" rx="5" fill="url(#gAzul)"/><rect x="302" y="140" width="34" height="50" rx="5" fill="url(#gAzul)"/>
-  ${Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<rect x="${190 + Math.cos(a) * 118 - 9}" y="${165 + Math.sin(a) * 118 - 9}" width="18" height="18" rx="4" style="fill:var(--tinta-escura,#174b8c)" transform="rotate(${a * 180 / Math.PI} ${190 + Math.cos(a) * 118} ${165 + Math.sin(a) * 118})"/>`; }).join('')}
-  <circle cx="190" cy="165" r="118" fill="url(#gAzul)"/>
-  <circle cx="190" cy="165" r="99" fill="#0e1114" stroke="#0a2c57" stroke-width="4"/>
-  <rect x="120" y="16" width="140" height="34" rx="4" style="fill:var(--tinta,#1d5fae)" stroke="#0008"/>
+  ${Array.from({ length: 24 }, (_, i) => { const a = (i + 0.5) / 24 * Math.PI * 2; return `<rect x="${190 + Math.cos(a) * 118 - 5}" y="${165 + Math.sin(a) * 118 - 9}" width="10" height="18" rx="3" style="fill:var(--tinta-escura,#696e70)" transform="rotate(${a * 180 / Math.PI} ${190 + Math.cos(a) * 118} ${165 + Math.sin(a) * 118})"/>`; }).join('')}
+  <circle cx="190" cy="165" r="119" fill="url(#gAzul)"/><circle cx="190" cy="165" r="112" fill="none" stroke="#0003" stroke-width="1.5"/>
+  <path id="avCima" d="M 97 165 A 93 93 0 0 1 283 165" fill="none"/><path id="avBaixo" d="M 89 165 A 101 101 0 0 0 291 165" fill="none"/>
+  <text style="font:700 9.6px Arial;letter-spacing:.6px" fill="#fff8" transform="translate(.8 .8)"><textPath href="#avCima" startOffset="50%" text-anchor="middle">CAUTION - IN EXPLOSIVE ATMOSPHERE</textPath></text><text style="font:700 9.6px Arial;letter-spacing:.6px" fill="#0009"><textPath href="#avCima" startOffset="50%" text-anchor="middle">CAUTION - IN EXPLOSIVE ATMOSPHERE</textPath></text>
+  <text style="font:700 9.6px Arial;letter-spacing:.6px" fill="#0009"><textPath href="#avBaixo" startOffset="50%" text-anchor="middle">CUIDADO - EM ATMOSFERA EXPLOSIVA</textPath></text>
+  ${[79, 278].map(x => `<rect x="${x - 8}" y="153" width="27" height="24" rx="4" style="fill:var(--tinta-clara,#b4b8ba)" stroke="#0005"/>`).join('')}
+  <circle cx="190" cy="165" r="86" style="fill:var(--tinta-escura,#696e70)"/><circle cx="190" cy="165" r="81" fill="#0e1114"/>
+  <rect x="120" y="16" width="140" height="34" rx="4" style="fill:var(--tinta,#85898b)" stroke="#0008"/>
   ${[['Z', 148], ['S', 232]].map(([c, x]) => `<g class="furo" data-chave="${c}"><circle cx="${x}" cy="33" r="15" fill="transparent"/><circle class="aro" cx="${x}" cy="33" r="9" fill="#0d1013" stroke="#c9ced4" stroke-width="2.5"/>
     <text x="${x}" y="10" text-anchor="middle" style="font:700 12px sans-serif" fill="#dfe6ee">${c}</text></g>`).join('')}
   <g id="plaq"><rect x="120" y="16" width="140" height="34" rx="4" fill="url(#gAco)" stroke="#6d757e"/>
     <circle cx="127" cy="33" r="3.5" fill="#59626c"/><text x="194" y="38" text-anchor="middle" style="font:700 13px sans-serif" fill="#2a3138">${tipo} · plaqueta</text></g>
-  ${[['Z', 148], ['S', 232]].map(([c, x]) => `<g class="chave-mag" data-de="${c}" visibility="hidden"><rect x="${x - 3}" y="-8" width="6" height="40" fill="#c9ced4"/><rect x="${x - 10}" y="-44" width="20" height="38" rx="5" fill="#f5a524"/></g>`).join('')}
+  ${[['Z', 148], ['S', 232]].map(([c, x]) => `<g class="chave-mag" data-de="${c}" visibility="hidden"><rect x="${x - 3}" y="-44" width="6" height="26" fill="#c9ced4"/><rect x="${x - 7}" y="-20" width="14" height="52" rx="4" fill="#17191b" stroke="#5b6166"/></g>`).join('')}
   <g id="lcd">
-    <rect x="110" y="106" width="160" height="112" rx="8" fill="#b7c3a4"/>
-    <text id="lcdFix" x="120" y="122" style="font:700 10px sans-serif" fill="#141a12"></text>
-    <text id="lcdSeta" x="258" y="124" text-anchor="end" style="font:700 13px sans-serif" fill="#141a12"></text>
+    <circle class="vidro" cx="190" cy="165" r="76" fill="#a3ac94"/>
+    <text id="lcdFix" x="150" y="118" style="font:700 10px sans-serif" fill="#141a12"></text>
+    <text id="lcdSeta" x="232" y="119" text-anchor="end" style="font:700 13px sans-serif" fill="#141a12"></text>
     <g class="seg7">${[0, 1, 2, 3, 4].map(i => digito7(124 + i * 28, 130, i)).join('')}</g>
-    <text id="lcdAlfa" x="190" y="205" text-anchor="middle" style="font:700 21px ui-monospace,Consolas,monospace;letter-spacing:2px" fill="#141a12"></text>
+    <text id="lcdAlfa" x="190" y="207" text-anchor="middle" style="font:700 21px ui-monospace,Consolas,monospace;letter-spacing:2px" fill="#141a12"></text>
   </g>
-  <text id="frontalTag" x="190" y="246" text-anchor="middle" style="font:600 12px ui-monospace,Consolas,monospace" fill="#8fa3b8"></text>
+  <text id="frontalTag" x="372" y="-30" text-anchor="end" style="font:600 12px ui-monospace,Consolas,monospace" fill="#8fa3b8"></text>
 </svg>`;
 }
 let frontalTipo = '';
@@ -188,7 +192,7 @@ function desenharFrontal(i) {
   if (frontalTipo !== i.tipo) { el.innerHTML = svgFrontal(i.tipo); frontalTipo = i.tipo; ligarFuros(); }
   const lcd = i.lcd;
   el.querySelector('#lcd').classList.toggle('lcd-off', !!lcd.apagado);
-  el.querySelector('#lcd rect').setAttribute('fill', lcd.apagado ? '#7f8872' : '#b7c3a4');
+  el.querySelector('#lcd .vidro').setAttribute('fill', lcd.apagado ? '#565d53' : '#a3ac94');
   // dígitos de 7 segmentos (alinhados à direita)
   const cel = [];
   for (const ch of String(lcd.num || '')) { if (ch === '.' && cel.length) cel[cel.length - 1].p = true; else cel.push({ ch }); }

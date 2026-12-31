@@ -52,6 +52,7 @@
       if (!P.grupo.parent) (GIRA[id] ? rotor : raiz).add(P.grupo);
       const m = new T.Mesh(geo, P.mat); m.userData.id = id; P.grupo.add(m); P.caixa.union(geo.boundingBox); malhas.push(m);
     });
+    for (const id of ['01', '10', '14', '16', '20', '25']) if (partes[id]) { const m = partes[id].mat; m.color.setHex(0x2a5a7c); m.roughness = 0.46; m.metalness = 0.12; }     // W22 IR3 Premium: azul RAL 5009 (catálogo WEG 50025536)
     for (const id in partes) { const c = partes[id].mat.color; if (c.r + c.g + c.b < 0.12) c.setRGB(0.09, 0.1, 0.115); }     // em preto puro as peças escuras somem no fundo
     return { raiz, rotor, partes, malhas, GIRA, INTEIRO };
   };

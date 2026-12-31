@@ -2,6 +2,59 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.105.0
+**Simulador novo: Laboratório de Comandos e Acionamentos**
+
+Laboratório de Comandos e Acionamentos (1.13.0)
+- Bancada elétrica em 3D que abre direto, pronta para montar: comandos elétricos, inversor WEG CFW500, soft-starter WEG SSW-05 e CLP S7-1200 virtual com Ladder.
+- Dez montagens já ligadas fio por fio (partida direta, reversão, estrela-triângulo, compensadora, sequencial, Dahlander, soft-starter, inversor por teclas e por potenciômetro, relé de segurança) e três com CLP.
+- Mede com multímetro, alicate, fasímetro e osciloscópio. A montagem vira painel elétrico numa fábrica em 3D e diagrama de força e comando.
+- Realidade virtual igual à dos outros simuladores: o celular entra na mesma bancada da tela, com comando pelo olhar ou pelo teclado e mouse do PC, mesa de comandos, giro de 180° com os dois botões do mouse e espelho do óculos em janela grande. De óculos dá para ligar fio, acionar e medir, na bancada e no painel.
+- Cartão com ícone novo.
+
+## 1.104.0
+**Espelho do óculos em janela grande e meia-volta com os dois botões do mouse**
+
+Sistema de Incêndio (2.4.0) e Estação de bombeamento (0.21.0)
+- **Ver o que o óculos vê** agora abre uma janela grande, quase do tamanho da tela. **Fechar** (ou Esc) fecha a janela e o 3D volta ao mesmo lugar e tamanho. A tela normal do simulador não mudou.
+
+Todos os simuladores com realidade virtual
+- **Botões esquerdo e direito do mouse juntos = 180°.** De frente, vira de costas; de costas, volta para a frente. Serve para quem está sentado e não tem como girar a cadeira.
+- Funciona com o mouse preso (**Usar o mouse**), com o mouse livre em cima do 3D e na prévia aberta no próprio computador. A tecla V continua igual.
+- Cada botão sozinho continua andando: direito para a frente, esquerdo para trás.
+- A ajuda da tela, a janela Configurar e os guias explicam o novo comando.
+- Uma falha rápida do Wi-Fi do celular não solta mais o mouse do PC: o comando espera 5 segundos o óculos voltar.
+
+## 1.103.0
+**Bancada CFW500 com componentes em medida real**
+
+Bancada didática WEG CFW500 (1.13.0)
+- Todos os componentes foram refeitos um por um, com medida de catálogo, cantos arredondados, parafusos, etiquetas e reflexo de metal e plástico: inversor CFW500, chave geral, minidisjuntor MDWH-C10-3, minicontator CWC07, fonte PSS24-W/2,5, botões, seletoras, emergência, sinaleiros, potenciômetro, gerador, multímetro e osciloscópio.
+- Bornes de segurança de 4 mm com o contato de latão no fundo e pinos banana com pega estriada.
+- Motor W22 IR3 Premium na cor do catálogo (azul RAL 5009), placa em inox, acoplamento de garras, freio a disco e mancal.
+- Moldura do painel em perfil de alumínio, mesa com borda e luz nova.
+- Na lista de missões, os dados da placa do motor não ficam mais cortados.
+- Guia com as figuras refeitas (inclusive as do óculos) e a tabela de medidas. As fontes estão em docs/fontes.md.
+
+## 1.102.0
+**Realismo: instrumentos com a aparência do fabricante e processo com cara de fábrica**
+
+Instrumentação 4–20 mA Smar (1.8.0)
+- LD301, TT301 e FY301 refeitos pelos desenhos dimensionais dos manuais e pelas fotos do fabricante, em tamanho real: carcaça cinza Munsell N 6,5, tampa com o aviso em relevo, visor redondo, flanges de inox, manômetros e ímã linear do FY301.
+- Manifold de 3 vias, bocal flangeado do tanque, pedestal com grampo U e filtro-regulador de ar. Os manômetros do posicionador marcam o suprimento e a saída 1 ao vivo.
+- O frontal da aba Instrumentos acompanha o novo visual. As outras pinturas do catálogo continuam na lista.
+
+Sensor ultrassônico VEGA (1.7.0)
+- VEGASON 61 com o invólucro amarelo, a etiqueta preta e o módulo de quatro teclas amarelas, como no produto.
+- O teto do tanque agora aparece, em corte: o sensor está montado na chapa e a frente fica aberta para mostrar o feixe.
+
+Unidade hidráulica (1.5.0)
+- As cores de separação do CAD deram lugar a acabamento de fábrica: tanque cinza, motor azul, blocos de aço usinado, válvulas fosfatizadas, bobinas pretas e conexões zincadas.
+- Luz corrigida (estava estourada), parede de alvenaria, piso de concreto, linha de ar, tomada industrial, tambor de óleo e avisos.
+
+Estação de bombeamento (0.20.1.1)
+- O LT-01 passou a ser o VEGASON 61, em tamanho real, com o nível no visor.
+
 ## 1.101.0
 **Bancada CFW500 e robô KUKA KR AGILUS: correções pedidas em aula**
 

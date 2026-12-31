@@ -3,7 +3,7 @@
 //
 //   - a CABEÇA (giroscópio) gira a câmera, sempre. Teclado e mouse do PC só andam, viram o CORPO e clicam;
 //   - o rosto manda: enquanto a cabeça vira (mais de 35 graus por segundo), o mouse não gira o corpo;
-//   - sentado na cadeira: V dá meia-volta com o corpo; ← e → viram 30 graus por toque e repetem segurando;
+//   - sentado na cadeira: V (ou os botões esquerdo e direito do mouse juntos) dá meia-volta com o corpo; ← e → viram 30 graus por toque e repetem segurando;
 //   - comandando pelo PC, olhar não aciona nada: só o clique (Espaço ou rodinha do mouse);
 //   - a mesa de comandos (mesa.js): os botões do equipamento dentro do óculos. Tecla C abre e fecha.
 // O controle Bluetooth da VR Box foi retirado em 25/12/2026: o Samuel testou e não funcionou. Não recoloque.
@@ -60,7 +60,12 @@ export function criarNucleo(op) {
     if (/^Arrow|Space/.test(e.code)) e.preventDefault();
   });
   window.addEventListener('keyup', (e) => ativos.delete('k:' + e.code));
-  window.addEventListener('blur', () => { if (!pc()) limpar(); });
+  // prévia no computador: botões esquerdo e direito do mouse juntos = meia-volta (na tela do PC do simulador quem lê o mouse é o comando-pc.js)
+  let par = false, tPar = -1e9;
+  window.addEventListener('mousedown', (e) => { if ((e.buttons & 3) !== 3 || !op.modo()) return; e.preventDefault(); if (!par) { par = true; novos.push('x:costas'); } tPar = performance.now(); }, true);
+  window.addEventListener('mouseup', (e) => { if (par) { tPar = performance.now(); if (!(e.buttons & 3)) par = false; } }, true);
+  for (const t of ['click', 'auxclick', 'contextmenu']) window.addEventListener(t, (e) => { if (op.modo() && (t === 'contextmenu' || performance.now() - tPar < 400)) { e.preventDefault(); if (performance.now() - tPar < 400) e.stopImmediatePropagation(); } }, true);
+  window.addEventListener('blur', () => { par = false; if (!pc()) limpar(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) limpar(); });
 
   // ---------------------------------------------------------------- a mesa e o canal com a tela do PC (reconecta sozinho)

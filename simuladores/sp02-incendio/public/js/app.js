@@ -471,7 +471,7 @@ async function setupProcessViews() {
     pref = 'pid';
   }
   // realidade virtual: o QR Code leva o celular à sessão desta tela; o espelho mostra aqui o que o óculos vê
-  vrTela = ligarVR({ comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'incendioPC' }), cena: views.p3d && views.p3d.espelho ? views.p3d : { espelho() {} }, chave: 'incendio', extra: () => `&sessao=${encodeURIComponent(sessionId || '')}`, aoEspelhar: (on) => { if (on) { setView('p3d'); $('espBarra').classList.remove('mini'); } } }); ligarMesaVR();
+  vrTela = ligarVR({ janelaGrande: true, comandoPC: criarComandoPC({ onde: document.querySelector('#espBarra').parentElement, chave: 'incendioPC' }), cena: views.p3d && views.p3d.espelho ? views.p3d : { espelho() {} }, chave: 'incendio', extra: () => `&sessao=${encodeURIComponent(sessionId || '')}`, aoEspelhar: (on) => { if (on) { setView('p3d'); $('espBarra').classList.remove('mini'); } } }); ligarMesaVR();
   $('vrInterage').addEventListener('change', (e) => api(`sessions/${sessionId}/config`, 'POST', { vrInterage: e.target.checked }).catch((er) => toast(er.message)));
   $('espOcultar').addEventListener('click', () => { const mini = $('espBarra').classList.toggle('mini'); $('espOcultar').textContent = mini ? 'Espelho ▸' : '–'; $('espOcultar').title = mini ? 'Mostrar a faixa do espelho' : 'Ocultar esta faixa (o espelho continua)'; });
   setView(pref);

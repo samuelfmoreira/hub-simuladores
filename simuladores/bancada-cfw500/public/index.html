@@ -229,7 +229,7 @@ try { var u = new URL(location.href); if (u.searchParams.has('hubRestaurar')) { 
 <script type="module">
   import * as THREE from './vendor/three/three.module.min.js';
   window.THREE = THREE;
-  for (const s of ['core/params.js', 'core/hmi.js', 'core/cfw500.js', 'core/bancada.js', 'core/missoes.js', 'js/lcd.js', 'js/cena.js', 'js/campo.js', 'js/motorcad.js', 'js/pecas.js', 'js/exibir.js', 'js/corrente.js', 'js/vr-eco.js', 'js/tela-vr.js', 'js/vr-mesa.js', 'js/app.js']) {
+  for (const s of ['core/params.js', 'core/hmi.js', 'core/cfw500.js', 'core/bancada.js', 'core/missoes.js', 'js/lcd.js', 'js/pecas3d.js', 'js/cena.js', 'js/campo.js', 'js/motorcad.js', 'js/pecas.js', 'js/exibir.js', 'js/corrente.js', 'js/vr-eco.js', 'js/tela-vr.js', 'js/vr-mesa.js', 'js/app.js']) {
     await new Promise((ok, erro) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = erro; document.body.appendChild(e); });
   }
 </script>

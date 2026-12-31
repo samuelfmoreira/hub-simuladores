@@ -1,6 +1,6 @@
 {
   "name": "sim-valvula-controle",
-  "version": "1.3.0.1",
+  "version": "1.3.0.2",
   "description": "Valvula de controle globo com atuador pneumatico de diafragma e posicionador eletropneumatico 4-20 mA",
   "main": "server.js",
   "scripts": {

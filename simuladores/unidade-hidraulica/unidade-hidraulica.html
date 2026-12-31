@@ -56,7 +56,7 @@ button,input,select{font:inherit;color:inherit}
 <header class="top">
   <span class="mark" aria-hidden="true"></span>
   <h1>Unidade hidráulica de potência</h1>
-  <span class="sub">Simulador 3D com painel de comando elétrico, CLP por Modbus TCP e realidade virtual · v1.4.0</span>
+  <span class="sub">Simulador 3D com painel de comando elétrico, CLP por Modbus TCP e realidade virtual · v1.5.0.1</span>
   <span class="sp"></span>
   <button class="ghost" id="btnColL" aria-pressed="true" title="Mostrar ou ocultar o painel de comando">Painel</button>
   <button class="ghost" id="btnColR" aria-pressed="true" title="Mostrar ou ocultar os diagramas e os instrumentos">Diagramas</button>
@@ -4547,7 +4547,7 @@ try {
 }
 renderer.setPixelRatio(VRM ? VRM.pixelRatio || 1 : Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .86;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .8;
 renderer.shadowMap.enabled = !(VRM && VRM.leve); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -4562,8 +4562,8 @@ controls.enableDamping = true; controls.dampingFactor = .09; controls.enabled = 
 controls.minDistance = .12; controls.maxDistance = 6; controls.maxPolarAngle = Math.PI * .495;
 controls.target.set(.32, .42, -.1);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x7c8794, .5));
-const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+scene.add(new THREE.HemisphereLight(0xe9f0f7, 0x5d646b, .28));
+const sun = new THREE.DirectionalLight(0xfff4e4, 1.55);
 sun.position.set(-1.6, 3.4, 2.4); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = .012;
 Object.assign(sun.shadow.camera, { left: -2, right: 2.2, top: 2, bottom: -1.6, near: .5, far: 9 });
@@ -4572,7 +4572,7 @@ sun.target.position.set(.3, 0, 0); scene.add(sun, sun.target);
 /* ---------- materiais ---------- */
 const XR = [];                                   // materiais que ficam transparentes no raio-X
 function M(color, r = .5, m = 0, x) {
-  const mt = new THREE.MeshStandardMaterial({ color, roughness: r, metalness: m });
+  const mt = new THREE.MeshStandardMaterial({ color, roughness: r, metalness: m, envMapIntensity: m > .5 ? .95 : .55 });
   if (x != null) { mt.userData.xray = x; XR.push(mt); }
   return mt;
 }
@@ -4591,6 +4591,8 @@ function mk(geo, mat, parent, p = [0, 0, 0], r) {
   m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+/** bloco usinado: arestas quebradas (chanfro c) */
+function rbox(w, h, d, c = .0015) { const a = w / 2 - c, b = h / 2 - c, q = new THREE.Shape(); q.moveTo(-a, -b); q.lineTo(a, -b); q.lineTo(a, b); q.lineTo(-a, b); q.closePath(); const g = new THREE.ExtrudeGeometry(q, { depth: d - 2 * c, bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelSegments: 2 }); g.translate(0, 0, -d / 2 + c); return g; }
 const cyl = (r, h, s = 28, r2) => new THREE.CylinderGeometry(r2 ?? r, r, h, s);
 const AXX = [0, 0, -Math.PI / 2];                // deita um cilindro ao longo de X
 const AXZ = [Math.PI / 2, 0, 0];                 // deita um cilindro ao longo de Z
@@ -4665,25 +4667,29 @@ const PREDIO = new THREE.Group();               // o resto da sala, só para que
 /* ---------- piso da oficina ---------- */
 {
   const t = texCanvas(1024, 1024, (g, w, h) => {
-    g.fillStyle = '#737b83'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#5f676c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { const x = Math.random() * w, y = Math.random() * h, r = 60 + Math.random() * 190, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${Math.random() < .5 ? '30,34,38' : '150,156,160'},.10)`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }      // concreto polido, com manchas
     for (let i = 0; i < 9000; i++) { const v = 95 + Math.random() * 60 | 0; g.fillStyle = `rgba(${v},${v + 4},${v + 8},.16)`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); }
     g.strokeStyle = 'rgba(40,46,52,.35)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h);
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7);
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: t, roughness: .82, metalness: .05 }));
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: t, roughness: .46, metalness: .05, envMapIntensity: .5 }));
   fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
   // paredes da oficina com a faixa azul (só aparecem vistas de dentro)
-  const wall = new THREE.MeshStandardMaterial({ color: 0xe4e7ea, roughness: .9 }), band = new THREE.MeshStandardMaterial({ color: 0x1f58b0, roughness: .8 });
+  // alvenaria de blocos pintada: relevo das juntas e manchas leves de uso
+  const blocos = (cor, rep) => { const W = 1024, H = 512, bump = texCanvas(W, H, (g) => { g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, W, H); for (let i = 0; i < 26000; i++) { const v = 170 + Math.random() * 60 | 0; g.fillStyle = `rgba(${v},${v},${v},.35)`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); } g.strokeStyle = '#3c3c3c'; g.lineWidth = 7; for (let r = 0; r < 4; r++) { g.beginPath(); g.moveTo(0, r * 128 + 2); g.lineTo(W, r * 128 + 2); g.stroke(); for (let c = 0; c < 4; c++) { const x = c * 256 + (r % 2 ? 128 : 0) + 2; g.beginPath(); g.moveTo(x, r * 128); g.lineTo(x, r * 128 + 128); g.stroke(); } } });
+    const map = texCanvas(W, H, (g) => { g.fillStyle = cor; g.fillRect(0, 0, W, H); for (let r = 0; r < 4; r++) for (let c = -1; c < 4; c++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .035})`; g.fillRect(c * 256 + (r % 2 ? 128 : 0), r * 128, 256, 128); } g.strokeStyle = 'rgba(40,45,50,.22)'; g.lineWidth = 3; for (let r = 0; r < 4; r++) { g.beginPath(); g.moveTo(0, r * 128 + 2); g.lineTo(W, r * 128 + 2); g.stroke(); for (let c = 0; c < 4; c++) { const x = c * 256 + (r % 2 ? 128 : 0) + 2; g.beginPath(); g.moveTo(x, r * 128); g.lineTo(x, r * 128 + 128); g.stroke(); } } });
+    for (const q of [bump, map]) { q.wrapS = q.wrapT = THREE.RepeatWrapping; q.repeat.set(...rep); } return new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: .004, roughness: .85, envMapIntensity: .3 }); };
+  const wall = blocos('#aeb4b6', [5.6, 4]), wallL = blocos('#aeb4b6', [3.75, 4]), band = new THREE.MeshStandardMaterial({ color: 0x1b467c, roughness: .6, envMapIntensity: .4 }), barra = new THREE.MeshStandardMaterial({ color: 0x59636b, roughness: .55, envMapIntensity: .4 });
   const wl = (w, h, m, p, ry) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(...p); o.rotation.y = ry; o.receiveShadow = true; scene.add(o); };
-  wl(9, 3.2, wall, [.4, 1.6, -1.25], 0); wl(9, .26, band, [.4, 1.02, -1.248], 0); wl(6, 3.2, wall, [-2.4, 1.6, .6], Math.PI / 2); wl(6, .26, band, [-2.398, 1.02, .6], Math.PI / 2);
+  wl(9, 3.2, wall, [.4, 1.6, -1.25], 0); wl(9, 1.0, barra, [.4, .5, -1.249], 0); wl(9, .07, band, [.4, 1.03, -1.248], 0); wl(6, 3.2, wallL, [-2.4, 1.6, .6], Math.PI / 2); wl(6, 1.0, barra, [-2.399, .5, .6], Math.PI / 2); wl(6, .07, band, [-2.398, 1.03, .6], Math.PI / 2);
   // o resto da sala (duas paredes, porta, teto e luminárias) só existe para quem está DENTRO: no óculos e no espelho do óculos.
   // Na tela do PC a câmera olha por esses lados, então ali o grupo fica invisível e as vistas não mudam.
   {
     const P = PREDIO; P.visible = false; scene.add(P);
     const X0 = -2.4, X1 = 4.9, Z0 = -1.25, Z1 = 3.6, H = 3.2, pl = (w, h, m, p, r) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(...p); o.rotation.set(...r); o.receiveShadow = true; P.add(o); return o; };
     const bx = (w, h, d, m, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(...p); P.add(o); return o; };
-    pl(Z1 - Z0, H, wall, [X1, H / 2, (Z0 + Z1) / 2], [0, -Math.PI / 2, 0]); pl(Z1 - Z0, .26, band, [X1 - .002, 1.02, (Z0 + Z1) / 2], [0, -Math.PI / 2, 0]);     // parede da direita
-    pl(X1 - X0, H, wall, [(X0 + X1) / 2, H / 2, Z1], [0, Math.PI, 0]); pl(X1 - X0, .26, band, [(X0 + X1) / 2, 1.02, Z1 - .002], [0, Math.PI, 0]);             // parede da frente
+    pl(Z1 - Z0, H, wall, [X1, H / 2, (Z0 + Z1) / 2], [0, -Math.PI / 2, 0]); pl(Z1 - Z0, 1.0, barra, [X1 - .001, .5, (Z0 + Z1) / 2], [0, -Math.PI / 2, 0]); pl(Z1 - Z0, .07, band, [X1 - .002, 1.03, (Z0 + Z1) / 2], [0, -Math.PI / 2, 0]);     // parede da direita
+    pl(X1 - X0, H, wall, [(X0 + X1) / 2, H / 2, Z1], [0, Math.PI, 0]); pl(X1 - X0, 1.0, barra, [(X0 + X1) / 2, .5, Z1 - .001], [0, Math.PI, 0]); pl(X1 - X0, .07, band, [(X0 + X1) / 2, 1.03, Z1 - .002], [0, Math.PI, 0]);             // parede da frente
     pl(X1 - X0, Z1 - Z0, new THREE.MeshStandardMaterial({ color: 0xd9dde1, roughness: .95 }), [(X0 + X1) / 2, H, (Z0 + Z1) / 2], [Math.PI / 2, 0, 0]);          // teto
     const rod = new THREE.MeshStandardMaterial({ color: 0x3a4047, roughness: .8 });                                                                              // rodapé nas quatro paredes
     bx(X1 - X0, .09, .015, rod, [(X0 + X1) / 2, .045, Z0 + .008]); bx(X1 - X0, .09, .015, rod, [(X0 + X1) / 2, .045, Z1 - .008]); bx(.015, .09, Z1 - Z0, rod, [X0 + .008, .045, (Z0 + Z1) / 2]); bx(.015, .09, Z1 - Z0, rod, [X1 - .008, .045, (Z0 + Z1) / 2]);
@@ -4789,7 +4795,13 @@ const PREDIO = new THREE.Group();               // o resto da sala, só para que
         g.strokeStyle = '#9aa3ab'; g.lineWidth = 4 * u; g.strokeRect(2 * u, 2 * u, w - 4 * u, h - 4 * u); }, 768);
     }
   }
-  const ym = new THREE.MeshStandardMaterial({ color: 0xe9b90c, roughness: .7 });   // faixa de segurança
+  { const bb = new THREE.Box3(); for (const o of [...PREDIO.children]) { bb.setFromObject(o); if (bb.isEmpty() || bb.min.y > 2.9 || bb.max.y > 3.1) continue; if (bb.max.z < -.28 || (bb.max.x < -2.2 && bb.max.z < 3.4)) scene.add(o); }          // o que está encostado na parede do fundo e na da esquerda não tapa a vista: aparece também na tela do PC
+    const cz = new THREE.MeshStandardMaterial({ color: 0x9aa1a6, roughness: .4, metalness: .8, envMapIntensity: .9 }), vd = new THREE.MeshStandardMaterial({ color: 0x1d4f9c, roughness: .45, metalness: .2, envMapIntensity: .5 }), pt = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: .6 });
+    const cz3 = (r, h, m, p, rot) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 18), m); o.position.set(...p); if (rot) o.rotation.set(...rot); o.castShadow = o.receiveShadow = true; scene.add(o); return o; };
+    cz3(.02, 7.3, vd, [1.25, 2.52, -1.19], [0, 0, Math.PI / 2]); for (const x of [-1.9, -.5, .9, 2.3, 3.7]) { const a = new THREE.Mesh(new THREE.BoxGeometry(.03, .06, .05), cz); a.position.set(x, 2.52, -1.225); scene.add(a); }                                   // linha de ar comprimido (azul, NBR 6493) nos suportes
+    cz3(.012, 1.2, vd, [2.1, 1.92, -1.19]); { const f = new THREE.Mesh(new THREE.BoxGeometry(.06, .09, .06), pt); f.position.set(2.1, 1.3, -1.18); scene.add(f); }
+    for (const x of [-2.05]) { cz3(.0125, 1.7, cz, [x, 2.3, -1.225]); const c = new THREE.Mesh(new THREE.BoxGeometry(.1, .14, .06), new THREE.MeshStandardMaterial({ color: 0xc9cdcf, roughness: .5 })); c.position.set(x, 1.4, -1.22); scene.add(c); const tm = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .03, 20), new THREE.MeshStandardMaterial({ color: 0xb3221b, roughness: .5 })); tm.rotation.x = Math.PI / 2; tm.position.set(x, 1.4, -1.18); scene.add(tm); } }          // tomada industrial 3P+T com o eletroduto
+  const ym = new THREE.MeshStandardMaterial({ color: 0xd9a800, roughness: .6, envMapIntensity: .4 });   // faixa de segurança
   const fx = [[.42, 1.02, 2.5, .03], [.42, -.92, 2.5, .03], [-.83, .05, .03, 1.97], [1.67, .05, .03, 1.97]];
   for (const [x, z, w, d] of fx) { const s = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ym); s.rotation.x = -Math.PI / 2; s.position.set(x, .0012, z); s.receiveShadow = true; scene.add(s); }
 }
@@ -4808,7 +4820,7 @@ const steelM = () => M(0x8a9097, .4, .75), darkM = () => M(0x17191c, .55, .3), b
 /* ---------- 1. tanque ---------- */
 {
   const g = G('tank');
-  const paint = M(0xd3d7db, .48, .3, .10); R3.tankMat = paint;
+  const paint = M(0xaab0b2, .42, .12, .10); /* chapa pintada de cinza claro (RAL 7035) */ R3.tankMat = paint;
   mk(box(TK.L, TK.H, TK.W), paint, g, [0, TK.y0 + TK.H / 2, 0]).renderOrder = 3;
   const st = steelM();
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {            // pés
@@ -4819,21 +4831,21 @@ const steelM = () => M(0x8a9097, .4, .75), darkM = () => M(0x17191c, .55, .3), b
   R3.oil = mk(box(TK.L - .012, 1, TK.W - .012), new THREE.MeshPhysicalMaterial({ color: 0xd89a14, roughness: .12, transparent: true, opacity: .6, depthWrite: false }), g);
   R3.oil.castShadow = false; R3.oil.renderOrder = 1;
   mk(box(.004, .15, TK.W - .07), M(0x9aa0a6, .5, .6), g, [-.11, TK.y0 + .081, .03]);          // chicana
-  mk(cyl(.011, .012, 6), M(0x2f45cf, .4, .4), g, [.25, TK.y0 + .028, zf + .006], AXZ);         // bujão de dreno
+  mk(cyl(.011, .012, 6), M(0xb9bec2, .35, .9), g, [.25, TK.y0 + .028, zf + .006], AXZ);         // bujão de dreno
   plate(labelTex(['UNIDADE HIDRÁULICA', 'HPU-40 · 40 L'], { w: 256, h: 160, size: [24, 30], bg: '#f1f1ee' }), .062, .04, g, [-.215, TK.y0 + .135, zf + .0008]);
   plate(labelTex(['EXEMPLO DIDÁTICO', 'Motor 2,2 kW · 380 V · 1750 rpm', 'Bomba de engrenagens 6 cm³/rot', 'Pressão máxima 120 bar', 'Óleo ISO VG 46 · 40 L'],
     { w: 512, h: 340, size: [30, 24, 24, 24, 24], bg: '#f1f1ee', align: 'left' }), .115, .076, g, [.165, TK.y0 + .165, zf + .0008]);
-  // olhais de içamento (rosa no CAD)
+  // olhais de içamento, soldados e pintados com o tanque
   const sh = new THREE.Shape(), w = .017, h = .052;
   sh.moveTo(-w, 0); sh.lineTo(-w, h - .008); sh.quadraticCurveTo(-w, h, -w + .008, h); sh.lineTo(w - .008, h); sh.quadraticCurveTo(w, h, w, h - .008);
   sh.lineTo(w, 0); sh.lineTo(.006, 0); sh.lineTo(.006, h - .02); sh.absarc(0, h - .02, .006, 0, Math.PI, false); sh.lineTo(-.006, 0); sh.lineTo(-w, 0);
-  const lug = new THREE.ExtrudeGeometry(sh, { depth: .006, bevelEnabled: false }), lugM = M(0xe3a3d3, .5, .25);
+  const lug = new THREE.ExtrudeGeometry(sh, { depth: .006, bevelEnabled: false }), lugM = paint;
   for (const sx of [-1, 1]) for (const sz of [0, 1]) mk(lug, lugM, g, [sx * (TK.L / 2 - .028), Y0 - .046, sz ? zf : -zf - .006]);
   anchor('tank', g, [-.22, TK.y0 + .06, zf]);
 
   // tampa do tanque com parafusos
   const lid = G('tank', [0, .04, 0]);
-  mk(box(TK.L + .03, .006, TK.W + .03), M(0xdfe2e5, .5, .3, .12), lid, [0, Y0 - .003, 0]).renderOrder = 3;
+  mk(box(TK.L + .03, .006, TK.W + .03), M(0xb4babc, .4, .14, .12), lid, [0, Y0 - .003, 0]).renderOrder = 3;
   const bg = cyl(.0055, .004, 6), bm = darkM(), pos = [];
   for (let i = 0; i <= 6; i++) { const x = -.3 + i * .1; pos.push([x, zf + .006], [x, -zf - .006]); }
   for (let i = 0; i <= 2; i++) { const z = -.12 + i * .12; pos.push([TK.L / 2 + .006, z], [-TK.L / 2 - .006, z]); }
@@ -4845,7 +4857,7 @@ const steelM = () => M(0x8a9097, .4, .75), darkM = () => M(0x17191c, .55, .3), b
   const g = G('cover', [0, 0, .14]), c = [.03, TK.y0 + .118];
   mk(cyl(.094, .006, 48), M(0x141619, .85, 0), g, [c[0], c[1], zf + .003], AXZ);
   const pts = [[0, .016], [.03, .0155], [.06, .012], [.078, .006], [.084, 0]].map(p => new THREE.Vector2(...p));
-  const dm = M(0xe6dc9a, .42, .25); dm.side = THREE.DoubleSide;
+  const dm = M(0x9ea4a7, .36, .8); /* tampa de alumínio repuxado */ dm.side = THREE.DoubleSide;
   mk(new THREE.LatheGeometry(pts, 48), dm, g, [c[0], c[1], zf + .006], AXZ);
   mk(cyl(.006, .006, 6), steelM(), g, [c[0], c[1], zf + .024], AXZ);
   anchor('cover', g, [c[0], c[1] - .06, zf + .02]);
@@ -4854,7 +4866,7 @@ const steelM = () => M(0x8a9097, .4, .75), darkM = () => M(0x17191c, .55, .3), b
 /* ---------- 12. visor de nível com termômetro ---------- */
 {
   const g = G('level', [0, 0, .09]), x = .262, yc = TK.y0 + .155;
-  mk(box(.03, .115, .012), M(0x2440c8, .4, .3), g, [x, yc, zf + .006]);
+  mk(rbox(.03, .115, .012, .003), M(0x16181b, .5, .05), g, [x, yc, zf + .006]);
   mk(box(.016, .09, .003), M(0xf4f6f8, .4, 0), g, [x, yc, zf + .0125]);
   R3.levelCol = mk(box(.007, 1, .002), M(0xd89a14, .3, 0), g, [x - .003, yc, zf + .0145]);
   R3.thermCol = mk(box(.0022, 1, .002), M(0xd21f1f, .3, 0), g, [x + .0045, yc, zf + .0145]);
@@ -4881,9 +4893,9 @@ const PUMPX = .105, PORT_Y = AX - .0185;
 /* ---------- 2. motor elétrico ---------- */
 {
   const g = G('motor', [0, .2, 0]);
-  const blk = M(0x1b1d20, .6, .4, .16);
+  const blk = M(0x1b4468, .42, .25, .16); /* carcaça de ferro fundido pintada de azul (RAL 5009) */
   mk(cyl(.068, .17, 40), blk, g, [-.065, AX, 0], AXX);
-  const fins = new THREE.InstancedMesh(box(.16, .013, .0035), M(0x1b1d20, .6, .4, .1), 32); fins.castShadow = true;
+  const fins = new THREE.InstancedMesh(box(.16, .013, .0035), M(0x1b4468, .42, .25, .1), 32); fins.castShadow = true;
   const mx = new THREE.Matrix4(), q = new THREE.Quaternion(); let n = 0;
   for (let k = 0; k < 32; k++) {
     const a = k / 32 * Math.PI * 2; if (Math.abs(a) < .32 || Math.abs(a - Math.PI * 2) < .32) continue;   // sem aletas sob a caixa de ligação
@@ -4891,14 +4903,14 @@ const PUMPX = .105, PORT_Y = AX - .0185;
     mx.compose(V3(-.065, AX + .073 * Math.cos(a), .073 * Math.sin(a)), q, V3(1, 1, 1)); fins.setMatrixAt(n++, mx);
   }
   fins.count = n; g.add(fins);
-  mk(cyl(.072, .012, 40), M(0x25282c, .5, .5), g, [.014, AX, 0], AXX);                 // tampa dianteira
-  mk(cyl(.073, .04, 40), M(0xe9eaec, .45, .2, .2), g, [-.17, AX, 0], AXX);            // tampa defletora (branca no CAD)
-  mk(box(.085, .045, .085), M(0xe9e2b0, .5, .1), g, [-.07, AX + .09, 0]);             // caixa de ligação
-  mk(box(.07, .004, .07), M(0xdcd49a, .5, .1), g, [-.07, AX + .1145, 0]);
+  mk(cyl(.072, .012, 40), M(0x1b4468, .42, .25), g, [.014, AX, 0], AXX);                 // tampa dianteira
+  mk(cyl(.073, .04, 40), M(0x1b4468, .42, .25, .2), g, [-.17, AX, 0], AXX);            // tampa defletora (branca no CAD)
+  mk(rbox(.085, .045, .085, .004), M(0x1b4468, .42, .25), g, [-.07, AX + .09, 0]);             // caixa de ligação
+  mk(rbox(.074, .005, .074, .001), M(0x1f4c74, .42, .25), g, [-.07, AX + .1145, 0]);
   mk(cyl(.009, .018, 12), M(0x50555b, .5, .4), g, [-.07, AX + .092, -.05], AXZ);      // prensa-cabo
   DEVPT.motor = [-.07, AX + .092, -.062];
   for (const x of [-.125, -.02]) { mk(box(.03, .012, .16), blk, g, [x, Y0 + .006, 0]); mk(box(.03, .022, .09), blk, g, [x, Y0 + .02, 0]); }
-  mk(new THREE.TorusGeometry(.012, .0035, 10, 24), M(0xd9c21e, .35, .8), g, [.0, AX + .078, 0], [0, Math.PI / 2, 0]);  // olhal
+  mk(new THREE.TorusGeometry(.012, .0035, 10, 24), M(0xb9bec2, .35, .9), g, [.0, AX + .078, 0], [0, Math.PI / 2, 0]);  // olhal
   plate(labelTex(['MOTOR 3~  2,2 kW', '380 V  4,9 A  1750 rpm'], { w: 300, h: 120, size: [26, 24], bg: '#c9ccd0' }), .06, .024, g, [-.06, AX + .02, .0705]);
   // rotor e ventilador (visíveis no raio-X)
   const rot = new THREE.Group(); rot.position.set(0, AX, 0); g.add(rot);
@@ -4966,10 +4978,10 @@ const COOLX = -.283;
   const mats = [frame, new THREE.MeshStandardMaterial({ map: grille, roughness: .55, metalness: .5 }), frame, frame, frame, frame];
   mats[1].userData.xray = .35; XR.push(mats[1]);
   mk(box(.03, .19, .23), mats, g, [COOLX, yc, 0]);                                      // colmeia e grade
-  mk(box(.078, .2, .236), M(0x1f35d8, .4, .35, .18), g, [-.229, yc, 0]);                // carenagem azul
+  mk(rbox(.078, .2, .236, .002), M(0x22262a, .5, .3, .18), g, [-.229, yc, 0]);                // carenagem azul
   plate(labelTex(['TROCADOR AR-ÓLEO'], { w: 256, h: 64, size: 22, bg: '#111', fg: '#ddd', border: null }), .05, .012, g, [-.229, yc + .1006, .02], [-Math.PI / 2, 0, 0]);
   for (const sz of [-1, 1]) {
-    mk(box(.11, .02, .026), M(0xf2f2f2, .5, .1), g, [-.245, Y0 + .01, sz * .1]);        // suportes
+    mk(box(.11, .02, .026), M(0x8f969b, .45, .75), g, [-.245, Y0 + .01, sz * .1]);        // suportes
     mk(box(.032, .19, .012), M(0xaab0b6, .4, .7), g, [COOLX, yc, sz * .121]);           // coletores
   }
   mk(box(.022, .032, .024), darkM(), g, [-.225, Y0 + .15, .13]);                        // conector elétrico do ventilador
@@ -4985,12 +4997,12 @@ const COOLX = -.283;
 
 /* ---------- 11. bocal de enchimento e respiro ---------- */
 {
-  const g = G('filler', [0, .13, 0]), x = -.1, z = .14, bl = M(0x2b3fd6, .4, .2);
+  const g = G('filler', [0, .13, 0]), x = -.1, z = .14, bl = M(0x191b1e, .5, .05);
   mk(cyl(.03, .008, 24), steelM(), g, [x, Y0 + .004, z]);
   mk(cyl(.022, .02, 24), bl, g, [x, Y0 + .018, z]);
   R3.fillCap = new THREE.Group(); R3.fillCap.position.set(x, Y0 + .04, z); g.add(R3.fillCap);        // tampa que abre para abastecer
-  mk(cyl(.033, .028, 8), bl, R3.fillCap, [0, 0, 0]);
-  mk(cyl(.024, .008, 8, .016), bl, R3.fillCap, [0, .018, 0]);
+  mk(cyl(.033, .028, 40), bl, R3.fillCap, [0, 0, 0]); for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; mk(box(.0025, .026, .004), bl, R3.fillCap, [.0332 * Math.cos(a), 0, .0332 * Math.sin(a)], [0, -a, 0]); }
+  mk(cyl(.033, .008, 40, .02), bl, R3.fillCap, [0, .018, 0]);
   mk(cyl(.019, .004, 20), M(0x0c0d0f, .9, 0), g, [x, Y0 + .0285, z]);                               // boca do bocal
   mk(cyl(.02, .07, 20), M(0xb7bcc2, .5, .5), g, [x, Y0 - .04, z]);                      // cesto-filtro interno
   anchor('filler', g, [x, Y0 + .075, z]);
@@ -4998,13 +5010,13 @@ const COOLX = -.283;
 }
 
 /* ---------- 13. blocos manifold ---------- */
-const BLK = { x: .225, z: -.06, top: Y0 + .15 };           // bloco da direcional (salmão no CAD)
-const BL2 = { x: .235, z: .135, top: Y0 + .085 };          // bloco do alívio (amarelo no CAD)
+const BLK = { x: .225, z: -.06, top: Y0 + .15 };           // bloco da direcional (aço usinado e fosfatizado)
+const BL2 = { x: .235, z: .135, top: Y0 + .085 };          // bloco do alívio (aço usinado e fosfatizado)
 function stamp(txt, parent, p, r, s = .016) { plate(labelTex([txt], { w: 64, h: 64, size: 46, bg: 'rgba(0,0,0,0)', fg: '#1b1b1b', border: null }), s, s, parent, p, r).material.transparent = true; }
 {
   const g = G('manifold', [0, .1, -.05]);
-  mk(box(.13, .15, .1), M(0xe0605a, .4, .5, .15), g, [BLK.x, Y0 + .075, BLK.z]).renderOrder = 3;
-  mk(box(.13, .07, .06), M(0xf07aa0, .4, .45, .15), g, [BLK.x, Y0 + .035, .02]).renderOrder = 3;
+  mk(rbox(.13, .15, .1, .002), M(0x7b8287, .4, .82, .15), g, [BLK.x, Y0 + .075, BLK.z]).renderOrder = 3;
+  mk(rbox(.13, .07, .06, .002), M(0x7b8287, .4, .82, .15), g, [BLK.x, Y0 + .035, .02]).renderOrder = 3;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) mk(cyl(.006, .004, 12), darkM(), g, [BLK.x + sx * .05, Y0 + .072, .02 + sz * .018]);
   for (const [x, y] of [[.19, .04], [.26, .04]]) mk(cyl(.009, .004, 6), steelM(), g, [x, Y0 + y, .0505], AXZ);   // bujões
   stamp('P', g, [.1595, Y0 + .105, -.075], [0, -Math.PI / 2, 0]); stamp('A', g, [.2905, Y0 + .12, -.035], [0, Math.PI / 2, 0]);
@@ -5012,31 +5024,31 @@ function stamp(txt, parent, p, r, s = .016) { plate(labelTex([txt], { w: 64, h: 
   for (const z of [-.035, -.09]) mk(cyl(.011, .012, 6), steelM(), g, [.296, Y0 + .095, z], AXX);                 // niples A e B
   mk(cyl(.011, .012, 6), steelM(), g, [.215, Y0 + .035, -.116], AXZ);                                            // niple T
   mk(cyl(.012, .012, 6), brassM(), g, [.154, Y0 + .135, -.075], AXX);                                            // niple P
-  mk(cyl(.011, .012, 6), M(0xd6456b, .4, .5), g, [.255, Y0 + .11, -.004], AXZ);                                  // saída para o bloco do alívio
+  mk(cyl(.011, .012, 6), M(0xb9bec2, .35, .9), g, [.255, Y0 + .11, -.004], AXZ);                                  // saída para o bloco do alívio
   anchor('manifold', g, [.17, Y0 + .1, -.005]);
 
   const g2 = G('manifold', [0, .1, .13]);
-  mk(box(.11, .085, .11), M(0xe8d44d, .35, .6, .15), g2, [BL2.x, Y0 + .0425, BL2.z]).renderOrder = 3;
+  mk(rbox(.11, .085, .11, .002), M(0x7b8287, .4, .82, .15), g2, [BL2.x, Y0 + .0425, BL2.z]).renderOrder = 3;
   stamp('G', g2, [.2, Y0 + .05, .1905], [0, 0, 0]); stamp('O', g2, [.225, Y0 + .03, .1905], [0, 0, 0]);
   for (const [x, y] of [[.25, .055], [.27, .025]]) mk(cyl(.008, .004, 6), steelM(), g2, [x, Y0 + y, .1905], AXZ);
-  mk(cyl(.012, .03, 6), M(0xe07a1f, .4, .6), g2, [.215, Y0 + .035, .065], AXZ);                                  // niple T entre os blocos (laranja no CAD)
+  mk(cyl(.012, .03, 6), M(0xb9bec2, .35, .9), g2, [.215, Y0 + .035, .065], AXZ);                                  // niple T entre os blocos (zincado)
 }
 
 /* ---------- válvulas com solenoide (corpo NG6) ---------- */
 const COILT = labelTex(['BOBINA 24 Vcc', '30 W · ED 100 % · IP 65'], { w: 380, h: 140, size: [34, 26], bg: '#e9e9e4' });
 function solValve(g, pos, axis, coils, tags) {
   const root = new THREE.Group(); root.position.set(...pos); if (axis === 'x') root.rotation.y = Math.PI / 2; g.add(root);
-  mk(box(.046, .046, .072), M(0x18a7a7, .4, .4, .2), root, [0, .023, 0]).renderOrder = 3;
+  mk(rbox(.046, .046, .072, .0016), M(0x3c4146, .5, .45, .2), root, [0, .023, 0]).renderOrder = 3;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) mk(cyl(.004, .004, 10), darkM(), root, [sx * .016, .047, sz * .026]);
   const out = { leds: {}, root }, K = m => { m.userData.keep = true; return m; };   // keep: peças que continuam inteiras no corte do raio-X
   [-1, 1].forEach((s, i) => {
     if (coils[i]) {
       mk(cyl(.0105, .072, 16), steelM(), root, [0, .025, s * .072], AXZ);
       mk(cyl(.0225, .046, 24), darkM(), root, [0, .025, s * .063], AXZ);
-      mk(box(.04, .022, .046), darkM(), root, [0, .04, s * .063]);
+      mk(rbox(.04, .022, .046, .002), darkM(), root, [0, .04, s * .063]);
       mk(cyl(.013, .012, 14), M(0x0d0e10, .7, .2), root, [0, .025, s * .096], AXZ);
       mk(cyl(.004, .006, 8), steelM(), root, [0, .025, s * .104], AXZ);
-      K(mk(box(.027, .03, .027), M(0xe8e9ea, .5, .1), root, [0, .066, s * .063]));                               // conector DIN
+      K(mk(rbox(.027, .03, .027, .002), M(0x6d7276, .55, 0), root, [0, .066, s * .063]));                               // conector DIN
       K(mk(cyl(.0065, .012, 10), M(0x50555b, .5, .3), root, [0, .087, s * .063]));
       K(mk(cyl(.0028, .002, 8), M(0xaeb4ba, .3, .9), root, [0, .0812, s * .063 + .008]));
       for (const sx of [-1, 1]) plate(COILT, .038, .014, root, [sx * .0203, .041, s * .063], [0, sx * Math.PI / 2, 0]);
@@ -5095,7 +5107,7 @@ function solValve(g, pos, axis, coils, tags) {
 /* ---------- 4. válvula de alívio (módulo cobre no CAD) e 9. válvula de ventagem ---------- */
 {
   const g = G('relief', [0, .18, .13]), c = [.225, BL2.top + .025, .125];
-  mk(box(.07, .05, .07), M(0xc8742e, .35, .7, .2), g, c).renderOrder = 3;
+  mk(rbox(.07, .05, .07, .0018), M(0x3c4146, .5, .45, .2), g, c).renderOrder = 3;
   mk(cyl(.011, .012, 6), steelM(), g, [c[0], c[1], c[2] + .041], AXZ);                 // contraporca
   mk(cyl(.006, .03, 12), steelM(), g, [c[0], c[1], c[2] + .05], AXZ);
   R3.knob = mk(cyl(.014, .018, 16), M(0x15171a, .7, .2), g, [c[0], c[1], c[2] + .068], AXZ);
@@ -5134,7 +5146,7 @@ const VC = { stroke: 4, flows: [], side: 1 };
     for (let i = -256; i < 512; i += 32) { x.beginPath(); x.moveTo(i, 256); x.lineTo(i + 256, 0); x.stroke(); }
   }); hatch.wrapS = hatch.wrapT = THREE.RepeatWrapping;
   const mHatch = new THREE.MeshStandardMaterial({ map: hatch, roughness: .55, metalness: .25 });
-  const mWall = M(0x6f7880, .5, .6), mTeal = M(0x18a7a7, .4, .4), mSteel = M(0xdfe3e7, .22, .9), mSteelD = M(0x9aa1a8, .3, .85), mBlack = M(0x17191c, .55, .3), mTubeCut = M(0xd3d8dd, .4, .5);
+  const mWall = M(0x6f7880, .5, .6), mTeal = M(0x3c4146, .5, .45), mSteel = M(0xdfe3e7, .22, .9), mSteelD = M(0x9aa1a8, .3, .85), mBlack = M(0x17191c, .55, .3), mTubeCut = M(0xd3d8dd, .4, .5);
   const wind = texCanvas(256, 128, x => {                           // enrolamento em corte: fios de cobre, um ao lado do outro
     x.fillStyle = '#3a1d0c'; x.fillRect(0, 0, 256, 128);
     for (let r = 0; r < 8; r++) for (let c = 0; c < 33; c++) { x.fillStyle = (r + c) % 2 ? '#d98a3a' : '#c8742a'; x.beginPath(); x.arc(c * 8 + (r % 2 ? 4 : 0), r * 16 + 8, 3.6, 0, 7); x.fill(); x.fillStyle = '#f1b46a'; x.beginPath(); x.arc(c * 8 + (r % 2 ? 4 : 0) - 1, r * 16 + 7, 1.2, 0, 7); x.fill(); }
@@ -5319,8 +5331,8 @@ function ferrule(curve, t, r, len, off, parent) {
   flow('ret', cR, .0115, 'R');
   // mangueira branca entre os blocos (pressão para a válvula de alívio)
   const cJ = spline([[.255, yL(.11), -.01], [.257, yL(.113), .025], [.285, yL(.118), .09], [.292, yL(.128), .15], [.28, yL(.125), .176], [.275, yL(.1), .176], [.275, yL(.085), .176]]);
-  tube(cJ, .009, M(0xeeeeea, .6, 0), g);
-  nut(cJ, 0, .012, .022, M(0xd6456b, .4, .5), g); nut(cJ, 1, .012, .03, M(0xd6456b, .4, .5), g);
+  tube(cJ, .009, M(0x17191c, .6, 0), g);
+  nut(cJ, 0, .012, .022, M(0xb9bec2, .35, .9), g); nut(cJ, 1, .012, .03, M(0xb9bec2, .35, .9), g);
   ferrule(cJ, 0, .0108, .026, .022, g); ferrule(cJ, 1, .0108, .026, .03, g);
   flow('Pj', cJ, .0122);
   // tubo de retorno dentro do tanque

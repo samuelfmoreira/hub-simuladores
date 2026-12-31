@@ -1,0 +1,15 @@
+// ferramentas comuns: ler captura, juntar, simplificar
+import fs from 'fs'; import { MeshoptSimplifier } from 'meshoptimizer';
+await MeshoptSimplifier.ready;
+const f32 = (s) => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }, u32 = (s) => { const b = Buffer.from(s, 'base64'); return new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+export function le(arq) { const d = JSON.parse(fs.readFileSync(arq)); for (const m of d.malhas) { m.pos = f32(m.pos); m.nor = m.nor && f32(m.nor); m.uv = m.uv && f32(m.uv); m.ix = u32(m.ix); const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (const i of m.ix) for (let k = 0; k < 3; k++) { const v = m.pos[i * 3 + k]; if (v < mn[k]) mn[k] = v; if (v > mx[k]) mx[k] = v; } m.mn = mn; m.mx = mx; } return d; }
+/** solda vértices iguais (posição, normal arredondada e uv) e simplifica até o erro dado em metros */
+export function simplifica(m, erro, comUV) {
+  const chave = new Map(), P = [], N = [], U = [], ix = new Uint32Array(m.ix.length); const q = (v, k) => Math.round(v * k);
+  for (let i = 0; i < m.ix.length; i++) { const a = m.ix[i], p = [m.pos[a * 3], m.pos[a * 3 + 1], m.pos[a * 3 + 2]], n = m.nor ? [m.nor[a * 3], m.nor[a * 3 + 1], m.nor[a * 3 + 2]] : [0, 1, 0], u = comUV && m.uv ? [m.uv[a * 2], m.uv[a * 2 + 1]] : [0, 0]; const k = q(p[0], 5000) + ',' + q(p[1], 5000) + ',' + q(p[2], 5000) + ',' + q(n[0], 6) + ',' + q(n[1], 6) + ',' + q(n[2], 6) + (comUV ? ',' + q(u[0], 2000) + ',' + q(u[1], 2000) : ''); let j = chave.get(k); if (j === undefined) { j = P.length / 3; chave.set(k, j); P.push(...p); N.push(...n); U.push(...u); } ix[i] = j; }
+  let I = ix, pos = new Float32Array(P); if (erro > 0 && I.length > 36) { const attr = new Float32Array(N), r = comUV ? MeshoptSimplifier.simplify(I, pos, 3, 0, erro, ['ErrorAbsolute', 'LockBorder']) : MeshoptSimplifier.simplifyWithAttributes(I, pos, 3, attr, 3, [0.0025, 0.0025, 0.0025], null, 0, erro, ['ErrorAbsolute']); I = r[0]; }
+  const usa = new Map(), p2 = [], n2 = [], u2 = [], o = new Uint32Array(I.length); for (let i = 0; i < I.length; i++) { let j = usa.get(I[i]); if (j === undefined) { j = p2.length / 3; usa.set(I[i], j); const a = I[i]; p2.push(P[a * 3], P[a * 3 + 1], P[a * 3 + 2]); n2.push(N[a * 3], N[a * 3 + 1], N[a * 3 + 2]); u2.push(U[a * 2], U[a * 2 + 1]); } o[i] = j; }
+  return { ...m, pos: new Float32Array(p2), nor: new Float32Array(n2), uv: new Float32Array(u2), ix: o, nv: p2.length / 3, ni: o.length };
+}
+/** gira em Y (rad) em torno da origem e desloca */
+export function leva(m, g, [dx, dy, dz], piv = [0, 0]) { const c = Math.cos(g), s = Math.sin(g), P = m.pos, N = m.nor; for (let i = 0; i < m.nv; i++) { const x = P[i * 3] - piv[0], z = P[i * 3 + 2] - piv[1]; P[i * 3] = c * x + s * z + piv[0] + dx; P[i * 3 + 1] += dy; P[i * 3 + 2] = -s * x + c * z + piv[1] + dz; if (N) { const a = N[i * 3], b = N[i * 3 + 2]; N[i * 3] = c * a + s * b; N[i * 3 + 2] = -s * a + c * b; } } return m; }

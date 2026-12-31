@@ -1,5 +1,5 @@
 <!-- simuladores: sp02-incendio -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sp02-incendio 2.3.0 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sp02-incendio 2.4.0 -->
 # Ficha técnica do pressostato KP (texto do PDF)
 
 Ficha técnica

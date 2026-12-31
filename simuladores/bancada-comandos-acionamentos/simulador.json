@@ -1,0 +1,47 @@
+{
+  "id": "bancada-comandos-acionamentos",
+  "nome": "Laboratório de Comandos e Acionamentos",
+  "fabricante": "Didático · WEG, Siemens, SICK e Minipa",
+  "tipo": "Bancada 3D: comandos, inversor, soft-starter e CLP",
+  "versao": "1.13.0",
+  "descricao": "Bancada elétrica em 3D que abre pronta para montar: o aluno põe os componentes, liga fio por fio, de borne a borne, energiza e mede. Tem contatoras, relés, proteções, botões, segurança de máquinas, sensores, inversor WEG CFW500, soft-starter WEG SSW-05, CLP S7-1200 virtual com Ladder e motores trifásico, monofásico e Dahlander. Mede com multímetro, alicate, fasímetro e osciloscópio Minipa. A montagem vira painel elétrico 3D dentro de uma fábrica e diagrama de força e comando, sorteia defeitos para diagnóstico e compara as partidas no gráfico de corrente. Realidade virtual na bancada e no painel: o celular no óculos entra na mesma bancada da tela, liga fio, aciona e mede, comandando pelo olhar ou pelo teclado e mouse do PC, com mesa de comandos e espelho do óculos em janela grande. Sem rede industrial: o CLP é virtual.",
+  "protocolos": [],
+  "papel": "Bancada de ligação com CLP virtual (Ladder na tela, sem rede)",
+  "iniciar": {
+    "comando": "node",
+    "args": [
+      "server.js"
+    ]
+  },
+  "web": {
+    "porta": 3500,
+    "caminho": "/"
+  },
+  "rede": {
+    "precisaIp": false,
+    "portas": [
+      {
+        "proto": "tcp",
+        "porta": 8500,
+        "uso": "Realidade virtual no celular (HTTPS, porta da tela + 5000)"
+      }
+    ],
+    "descricaoIp": "sem rede: o CLP é virtual, na tela"
+  },
+  "variaveis": {},
+  "arquivos": {
+    "guia": "GUIA.md",
+    "eds": []
+  },
+  "preservarAoAtualizar": [
+    "data/"
+  ],
+  "aprender": [
+    "laboratorio",
+    "diagnostico"
+  ],
+  "cor": "#E08A1E",
+  "icone": "icone.svg",
+  "ordem": 95,
+  "pacote": "sim-bancada-comandos-acionamentos"
+}

@@ -6,6 +6,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/CSS2DRenderer.js';
 import { GLTFLoader } from 'three/addons/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 import { criarGalpao } from './galpao3d.js';
+import { criarVegason61 } from './vegason3d.js';
 import { texConcreto, texEscovado, texOndas, texBrilho, tubo, flange, suporteDePiso, sextavado, fundir } from './p3d-util.js';
 
 const fmt = (v, d = 1) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -265,15 +266,13 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
   regua.position.set(glassX + Math.cos(th) * 0.13, Y0 + TQ.h / 2, glassZ - Math.sin(th) * 0.13);
   tank.add(regua);
   const reguaFundo = box(0.17, TQ.h + 0.02, 0.006, M.galv); reguaFundo.rotation.y = th; reguaFundo.position.copy(regua.position).addScaledVector(V(Math.sin(th), 0, Math.cos(th)), -0.005); tank.add(reguaFundo);
-  // LT-01: transmissor de nível ultrassônico no bocal do teto (flange, corpo e cabeçote com prensa-cabo)
+  // LT-01: transmissor de nível ultrassônico VEGASON 61 no bocal do teto
   const LTp = { x: 0.2, z: -0.2 }, yLT = hTeto(Math.hypot(LTp.x, LTp.z));
   const lt01 = new THREE.Group(); lt01.position.set(LTp.x, yLT, LTp.z);
   const ltBocal = cyl(0.05, 0.16, M.inoxV, 20); ltBocal.position.y = 0.05; lt01.add(ltBocal);
   lt01.add(flange(V(0, 0.13, 0), up, 0.05, { flange: M.inoxV, parafuso: M.parafuso, junta: M.junta }, { n: 4, esp: 0.012 }));
-  const ltCorpo = cyl(0.036, 0.1, M.steel, 20); ltCorpo.position.y = 0.2; lt01.add(ltCorpo);
-  const ltCab = cyl(0.055, 0.1, mat(0xe8c23a, { roughness: 0.45, metalness: 0.2 }), 24); ltCab.rotation.x = Math.PI / 2; ltCab.position.y = 0.3; lt01.add(ltCab);
-  const ltTampa = cyl(0.05, 0.012, M.dark, 24); ltTampa.rotation.x = Math.PI / 2; ltTampa.position.set(0, 0.3, 0.056); lt01.add(ltTampa);
-  const ltPrensa = cyl(0.012, 0.04, M.black, 10); ltPrensa.rotation.z = Math.PI / 2; ltPrensa.position.set(0.07, 0.3, 0); lt01.add(ltPrensa);
+  const ltReduz = cyl(0.034, 0.02, M.inoxV, 40); ltReduz.position.y = 0.148; lt01.add(ltReduz);                 // luva roscada G 1½ do flange
+  const ltVega = criarVegason61(THREE, { tag: 'LT-01' }); ltVega.g.position.y = 0.158 - 0.088; lt01.add(ltVega.g);    // VEGASON 61, na escala real
   tank.add(lt01);
   // boca de visita e respiro
   const BVp = { x: 0.12, z: 0.43 }, yBV = hTeto(Math.hypot(BVp.x, BVp.z));
@@ -546,7 +545,7 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
   const xLT = TQ.x + 0.63, zLT = TQ.z - 0.63, yEL = TOPO + 0.62;
   eletroduto([[PNL.x, 0.03, PNL.z + PNL.d / 2 - 0.02], [PNL.x, 0.03, -3.4], [xLT, 0.03, -3.4], [xLT, 0.03, zLT], [xLT, yEL, zLT]]);
   condulete(xLT, yEL + 0.03, zLT);
-  const flexLT = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(xLT, yEL + 0.05, zLT), V(xLT - 0.12, yEL + 0.12, zLT + 0.12), V(TQ.x + LTp.x + 0.2, yLT + 0.38, TQ.z + LTp.z - 0.06), V(TQ.x + LTp.x + 0.09, yLT + 0.3, TQ.z + LTp.z)]), 24, 0.009, 8), M.borracha); add(flexLT);
+  const flexLT = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(xLT, yEL + 0.05, zLT), V(xLT - 0.12, yEL + 0.12, zLT + 0.12), V(TQ.x + LTp.x + 0.2, yLT + 0.38, TQ.z + LTp.z - 0.06), V(TQ.x + LTp.x + 0.15, yLT + 0.29, TQ.z + LTp.z + 0.012), V(TQ.x + LTp.x + 0.084, yLT + 0.28, TQ.z + LTp.z + 0.0145)]), 32, 0.0045, 8), M.borracha); add(flexLT);
   [1.2, 2.4, 3.3].forEach((y) => { const s = box(0.03, 0.02, 0.1, M.galv); s.position.set(TQ.x + 0.6, y, TQ.z - 0.6); s.rotation.y = -Math.PI / 4; add(s); });
   const xLS = TQ.x + Math.sin(BA) * (TQ.r + 0.2), zLS = TQ.z + Math.cos(BA) * (TQ.r + 0.2);
   eletroduto([[PNL.x + 0.2, 0.03, PNL.z + PNL.d / 2 - 0.02], [PNL.x + 0.2, 0.03, -3.2], [xLS, 0.03, -3.2], [xLS, 0.03, zLS], [xLS, Y0 + 2.8 - 0.1, zLS]]);
@@ -623,7 +622,7 @@ export function createProcess3D(host, { onAction } = {}, vr = null) {
     q1Knob.rotation.z = s.quadro.q1 ? -Math.PI / 2 : 0;   // vertical = 0 (desligado), horizontal = I (ligado)
     sucFlow.speed = s.qIn / 12; disFlow.speed = s.qIn / 12; outFlow.speed = s.qOut / 8;
     jet.visible = s.qOut > 0.3; const esc = 0.5 + 0.5 * Math.min(1, s.qOut / 12); jet.scale.set(esc, 0.3, esc); jet.position.y = 0.15;
-    const m = s.sensores['LT-01'];
+    const m = s.sensores['LT-01']; ltVega.mostrar(m.st === 'fioRompido' ? '' : `${fmt(s.h, 2)} m`);
     tqLabel.sub.innerHTML = `${fmt(s.h, 2)} m · ${Math.round(s.h / 3 * 100)} %<br>LT-01 ${m.st === 'ok' ? `${fmt(m.sinal, 2)} mA · bruto ${m.raw}` : m.st === 'fioRompido' ? 'FIO ROMPIDO · 0 mA' : m.st}`;
     tqLabel.el.className = `p3d-tag big warn ${m.st !== 'ok' ? 'on' : ''}`;
     lshhLabel.sub.textContent = 'nível muito alto'; lshhLabel.o.visible = !!s.di[7];

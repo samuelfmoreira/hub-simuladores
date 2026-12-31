@@ -440,7 +440,7 @@ Sem óculos: o botão **Ver sem óculos** mostra a cena em tela cheia. No comput
 
 ![Menu do olhar, com seis botões](guia/vr-menu.jpg)
 
-**Pelo teclado ou mouse deste PC:** ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos. A cabeça continua girando a câmera.
+**Pelo teclado ou mouse deste PC:** ↑ ↓ andam na direção do olhar, ← → viram o corpo 30° por toque, V (ou os botões esquerdo e direito do mouse juntos) dá meia-volta, Espaço clica no que está na mira, Enter troca de ponto e C abre a mesa de comandos. A cabeça continua girando a câmera.
 
 ### Pontos de observação, painel e alcance
 

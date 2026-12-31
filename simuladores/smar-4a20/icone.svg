@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Instrumentação 4 a 20 mA: transmissor azul com visor em 12,00 mA e chave magnética no orifício Z, tanque de aquecimento com nível e serpentina, válvula de controle com posicionador e a escala da malha de 4 a 20 mA">
   <defs>
-    <radialGradient id="smAzul" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="#69A9F2"/><stop offset=".45" stop-color="#2468C4"/><stop offset="1" stop-color="#0F326A"/></radialGradient>
-    <linearGradient id="smAzulV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4F93E6"/><stop offset="1" stop-color="#143F82"/></linearGradient>
+    <radialGradient id="smAzul" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="#D3D7D9"/><stop offset=".45" stop-color="#8F9496"/><stop offset="1" stop-color="#4C5153"/></radialGradient>
+    <linearGradient id="smAzulV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C3C7C9"/><stop offset="1" stop-color="#5E6365"/></linearGradient>
     <linearGradient id="smInox" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7F8A94"/><stop offset=".3" stop-color="#F4F7F9"/><stop offset=".55" stop-color="#C5CDD3"/><stop offset="1" stop-color="#6E7982"/></linearGradient>
     <linearGradient id="smInoxV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F7F9"/><stop offset=".5" stop-color="#BCC5CC"/><stop offset="1" stop-color="#77828B"/></linearGradient>
     <linearGradient id="smTanque" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8F9AA4"/><stop offset=".22" stop-color="#EEF2F5"/><stop offset=".5" stop-color="#CBD3D9"/><stop offset=".85" stop-color="#9AA5AE"/><stop offset="1" stop-color="#6E7982"/></linearGradient>
@@ -26,7 +26,7 @@
   <path d="M22 26V38M38 26V38" stroke="#5E6972" stroke-width="2.200"/>
   <ellipse cx="30" cy="20" rx="19" ry="8" fill="url(#smAtuador)" stroke="#9A6C05" stroke-width="1.100"/>
   <path d="M11 20h38" stroke="#9A6C05" stroke-width="1.200"/><ellipse cx="30" cy="12.500" rx="5" ry="3" fill="#E9B325" stroke="#9A6C05" stroke-width="1"/>
-  <rect x="39" y="27" width="13" height="12" rx="2.500" fill="url(#smAzulV)" stroke="#0F326A" stroke-width="1"/><circle cx="45.500" cy="33" r="3.200" fill="#0B1118"/><circle cx="45.500" cy="33" r="2" fill="#C3CFA6"/>
+  <rect x="39" y="27" width="13" height="12" rx="2.500" fill="url(#smAzulV)" stroke="#4C5153" stroke-width="1"/><circle cx="45.500" cy="33" r="3.200" fill="#0B1118"/><circle cx="45.500" cy="33" r="2" fill="#C3CFA6"/>
 
   <!-- tanque de aquecimento com nível e serpentina de vapor -->
   <rect x="30" y="188" width="7" height="24" fill="#5E6972"/><rect x="79" y="188" width="7" height="24" fill="#5E6972"/>
@@ -65,12 +65,12 @@
   <g fill="#AEB7BE"><circle cx="189" cy="185" r="1.200"/><circle cx="189" cy="197" r="1.200"/><circle cx="239" cy="185" r="1.200"/><circle cx="239" cy="197" r="1.200"/></g>
 
   <!-- transmissor: carcaça azul -->
-  <rect x="134" y="88" width="22" height="32" rx="5" fill="url(#smAzulV)" stroke="#0F326A" stroke-width="1"/>
-  <rect x="272" y="88" width="22" height="32" rx="5" fill="url(#smAzulV)" stroke="#0F326A" stroke-width="1"/>
+  <rect x="134" y="88" width="22" height="32" rx="5" fill="url(#smAzulV)" stroke="#4C5153" stroke-width="1"/>
+  <rect x="272" y="88" width="22" height="32" rx="5" fill="url(#smAzulV)" stroke="#4C5153" stroke-width="1"/>
   <rect x="124" y="95" width="13" height="18" rx="3" fill="url(#smInoxV)" stroke="#5E6972" stroke-width="1"/>
   <path d="M128 95v18M132 95v18" stroke="#7F8A94" stroke-width="1"/>
   <path d="M294 96l8 4v8l-8 4z" fill="url(#smInoxV)" stroke="#5E6972" stroke-width="1"/>
-  <g fill="#1B4E9E">
+  <g fill="#6E7375">
     <g transform="rotate(30 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g><g transform="rotate(60 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g>
     <g transform="rotate(120 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g><g transform="rotate(150 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g>
     <g transform="rotate(210 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g><g transform="rotate(240 214 104)"><rect x="207" y="33" width="14" height="10" rx="2.500"/></g>

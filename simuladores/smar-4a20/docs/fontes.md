@@ -47,14 +47,20 @@ Não foi possível abrir: o manual do TT301 (tt301mp.pdf) e o catálogo FY300 (f
 | Peso | LD301 3,15 kg; FY301 2,7 kg | manuais |
 | Motor | altura de eixo 100 mm, comprimento 400 mm, rolamentos 6206 e 6205, eixo Ø 28 mm | medido no desenho STEP |
 
+## 3D dos instrumentos (versão 1.8.0)
+
+| Instrumento | Conferido com o fabricante | Fonte |
+|---|---|---|
+| Carcaça da linha 301 | Ø 83 × 114 mm, 97 mm do topo à base; cinza Munsell N 6,5; tampa com duas nervuras e aviso em relevo; furos Z e S sob a plaqueta | figuras 1.1 do manual LD301MP e fotos em smar.com.br |
+| LD301 | flanges de 72,5 mm, Y = 54 mm entre as tomadas, Z = 69,6 mm; versão flangeada com tubo de 96 mm e flange de 1" classe 150 | figuras 1.1 (a) e (b) do manual LD301MP |
+| FY301 | 260 mm de altura, bloco de 55 mm, três manômetros, conexões 1/4" NPT, ímã linear de 64,5 × 67 × 33 mm com canaleta de 18 mm | figura 1.5 do manual FY301MP |
+
 ## Valores de exemplo (não vêm de catálogo)
 
 | Item | Valor | Observação |
 |---|---|---|
 | Fonte da malha e carga | 24 Vcc e 250 Ω | valores usuais de exemplo |
-| Forma da carcaça, das tampas e dos flanges | — | interpretação: as fotos e os desenhos dos manuais são imagens e não foram lidos |
-| Distância entre tomadas do LD301 | 54 mm | padrão de mercado; não confirmado no texto do manual |
-| Carcaça dos instrumentos | cerca de Ø 110 mm | proporcionada sem cota: os desenhos dimensionais são imagens |
+| Manifold de 3 vias, bocal do tanque, suportes e niples | — | proporcionados; não são de um catálogo |
 | Tanque TQ-101 | Ø 1,0 m, ladrão a 2,6 m | processo inventado para a aula |
 | Vazões | 20 m³/h de entrada, 14 m³/h de consumo | idem |
 | Vapor | 600 kW com a TV-105 toda aberta | idem |
