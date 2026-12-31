@@ -12,3 +12,6 @@ faz-moveis.mjs     robô GP25 (um pedaço por junta) e robô móvel
 assa.mjs, traco.mjs  traçado de raios: luz direta, dois rebotes, luz por vértice e atlas de texturas
 cap-ocl.mjs, oclusao.mjs  sombra de canto de cada aparelho da bancada
 dados.mjs          embute os arquivos prontos em public/js
+
+galeria/           cenas dos processos industriais: galeria.mjs <nome> calcula a luz e bin2js.mjs grava public/cenas/<nome>.js
+../varre-fios.mjs  varredura: monta tudo e procura cabo que atravessa ou passa na frente de aparelho (precisa do Playwright)

@@ -1,6 +1,6 @@
 {
   "name": "sim-bancada-comandos-acionamentos",
-  "version": "1.13.0",
+  "version": "1.14.0.1",
   "description": "Laboratório de Comandos e Acionamentos: bancada elétrica 3D com inversor, soft-starter, CLP e realidade virtual (HUB de Simuladores)",
   "main": "server.js",
   "private": true,

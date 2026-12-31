@@ -1,0 +1,2 @@
+// node bin2js.mjs nome... : g_<nome>.bin -> lab/public/cenas/<nome>.js
+import fs from 'fs'; const D = process.env.SAI || '/home/claude/lab/public/cenas/'; for (const n of process.argv.slice(2)) { const s = `/* cena do processo "${n}" com a luz já calculada (tools/cenario) */\n(globalThis.SIM = globalThis.SIM || {}).CENARIOS = SIM.CENARIOS || {}; SIM.CENARIOS.p_${n} = '${fs.readFileSync(`g_${n}.bin`).toString('base64')}';\n`; fs.writeFileSync(D + n + '.js', s); console.log(n, (s.length / 1e6).toFixed(2), 'MB'); }

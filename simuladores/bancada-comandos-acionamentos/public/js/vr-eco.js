@@ -6,6 +6,7 @@
  *   óculos → PC    a = [id, estado]  ação num componente      u = [comando do 3D, apertado, botão do mouse]
  *                  f = [a, b, cor]   fio novo                  rf = id  fio tirado        cf = [id, cor]
  *                  t = 'bancada' | 'painel'                   porta = 0 | 1              px, dz = próximo passo, defeito       pede = 1  mande tudo
+ * Processo industrial aberto: PC → óculos  k = o que mudou na planta (nível, pressão, peças na esteira, posição do robô).
  * O servidor só repassa (src/vr-par.js). Este arquivo é carregado pelos dois lados: a tela (lado 'pc') e vr.html (lado 'vr'). */
 (function (g) {
   'use strict';
@@ -17,21 +18,29 @@
   const hmiFoto = (d) => { const h = d.hmi; return h ? { modo: h.modo, menu: h.menu, i: h.i, idx: { ...h.idx }, val: h.val } : null; };
   function hmiPoe(d, f) { const h = d.hmi; if (!h || !f) return; if (f.modo === 'off') { h.modo = 'off'; return; } h.menu = f.menu; h.idx = { ...f.idx }; if (f.modo === 'par' || f.modo === 'edit') { h._montaLista(); h.i = Math.max(0, Math.min(h.lista.length - 1, f.i)); if (!h.lista.length) return; } h.val = f.val; h.modo = f.modo; }
 
-  /** o estado de um componente em partes: s = o que o aluno mexe e o que ele mostra · c e d = por dentro · P = parâmetros · h = HMI · r = memória do CLP */
+  /** o visor dos instrumentos configuráveis (VEGASON 61, LD301, TR66) vai pronto do PC: o menu em que a pessoa está só existe lá */
+  const telaInst = (c) => { try { return SIM.ehConfig && SIM.ehConfig(c.tipo) && SIM.instTela ? copia(SIM.instTela(c)) : null; } catch (e) { return null; } };
+  /** a conta da planta continua rodando no óculos; o PC só puxa de volta o que se afastou. Diferença pequena é o atraso da rede: corrige aos poucos, para a peça não andar aos trancos. Valor estragado não entra */
+  function segue(o, n) { for (const k in n) { const a = o[k], b = n[k]; if (b === null && typeof a === 'number') continue; if (Number.isFinite(a) && typeof b === 'number' && !Number.isInteger(b)) { const d = b - a; o[k] = Math.abs(d) < 0.06 * Math.max(1, Math.abs(b)) ? a + d * 0.2 : b; } else if (Array.isArray(b) && Array.isArray(a) && a.length === b.length) b.forEach((v, i) => { if (v && typeof v === 'object' && a[i] && typeof a[i] === 'object') segue(a[i], v); else a[i] = v; }); else o[k] = b; } }
+  SIM.ecoProc = function (banc, guarda, tudo) { const q = banc.proc; if (!q) return null; const o = {}; let n = 0; for (const k in q.s) { const t = J(q.s[k] === undefined ? null : q.s[k]); if (guarda[k] === t && !tudo) continue; guarda[k] = t; o[k] = JSON.parse(t); n++; } return n ? { id: q.id, s: o } : null; };
+  SIM.ecoProcAplica = function (banc, k) { if (k && banc.proc && banc.proc.id === k.id) segue(banc.proc.s, k.s); };
+
+  /** o estado de um componente em partes: s = o que o aluno mexe e o que ele mostra · c e d = por dentro · P = parâmetros · h = HMI · r = memória do CLP · i = visor do instrumento */
   SIM.ecoRetrato = function (c) {
     const q = { s: c.st, c: simples(c, FORA_C) }, d = c.dev; if (d) { q.d = simples(d, FORA_D); for (const k of OBJ_D) if (k in d && typeof d[k] !== 'function') q.d[k] = d[k]; if (d.P) q.P = d.P; if (d.hmi) q.h = { h: hmiFoto(d) }; }
-    if (c.tipo === 'clp') { const r = SIM.clpDe(c); q.r = { M: r.M.map(Number).join(''), T: r.T, C: r.C }; } return q;
+    if (c.tipo === 'clp') { const r = SIM.clpDe(c); q.r = { M: r.M.map(Number).join(''), Q: r.Q.map(Number).join(''), T: r.T, C: r.C, A: r.A, I: r.pids.map((z) => (z ? z.i : 0)) }; } const v = telaInst(c); if (v) q.i = { t: v }; return q;
   };
   const difere = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) > 1e-3 * Math.max(1, Math.abs(b)) : J(a) !== J(b));
   /** aplica num componente daqui o que veio do PC. Devolve true se algo que muda o circuito mudou */
   SIM.ecoAplica = function (c, q) {
     let m = false; const d = c.dev;
-    if (q.s) for (const k in q.s) if (difere(c.st[k], q.s[k])) { c.st[k] = q.s[k]; m = true; }
+    if (q.s) for (const k in q.s) if (difere(c.st[k], q.s[k])) { c.st[k] = q.s[k]; m = true; if (k === 'cfg') { c.el = c.modulo = null; c.mAel = undefined; } }
     if (q.c) for (const k in q.c) c[k] = q.c[k];
     if (d && q.d) for (const k in q.d) if (difere(d[k], q.d[k])) { d[k] = q.d[k]; if (typeof q.d[k] !== 'number') m = true; }
     if (d && d.P && q.P) for (const k in q.P) d.P[k] = q.P[k];
     if (d && q.h) hmiPoe(d, q.h.h);
-    if (c.tipo === 'clp' && (q.r || (q.s && 'prog' in q.s))) { const r = SIM.clpDe(c); if (q.r) { if (q.r.M) [...q.r.M].forEach((v, i) => { r.M[i] = v === '1'; }); for (const k of ['T', 'C']) if (q.r[k]) q.r[k].forEach((v, i) => { if (r[k][i]) Object.assign(r[k][i], v); }); } m = true; }
+    if (q.i) c.telaPC = q.i.t;
+    if (c.tipo === 'clp' && (q.r || (q.s && 'prog' in q.s))) { const r = SIM.clpDe(c); if (q.r) { for (const k of ['M', 'Q']) if (q.r[k]) [...q.r[k]].forEach((v, i) => { r[k][i] = v === '1'; });/* a saída vai junto: o selo do Ladder se mantém por ela */ for (const k of ['T', 'C']) if (q.r[k]) q.r[k].forEach((v, i) => { if (r[k][i]) Object.assign(r[k][i], v); }); if (q.r.A) Object.assign(r.A, q.r.A); if (q.r.I) q.r.I.forEach((v, i) => { if (r.pids[i]) r.pids[i].i = v; }); } m = true; }
     return m;
   };
   /** só o que mudou desde o último envio. guarda = { id: { 's.ap': 'true', ... } } */
@@ -42,7 +51,7 @@
   };
 
   /** o que só muda quando a montagem muda */
-  SIM.ecoAssina = function (banc) { const P = SIM.PAINEIS[banc.painel]; return { q: J([banc.painel, P.w, P.h, banc.comps.map((c) => [c.id, c.tipo, c.cor || ''])]), p: J(banc.comps.map((c) => [c.x, c.y, c.pn || 0, c.pp || 0])), f: J(banc.fios.map((f) => [f.id, f.a, f.b, f.cor, f.cn || 0, (f.pinos || []).length])) }; };
+  SIM.ecoAssina = function (banc) { const P = SIM.PAINEIS[banc.painel]; return { q: J([banc.painel, P.w, P.h, banc.comps.map((c) => [c.id, c.tipo, c.cor || '']), (banc.proc && banc.proc.id) || '']), p: J(banc.comps.map((c) => [c.x, c.y, c.pn || 0, c.pp || 0])), f: J(banc.fios.map((f) => [f.id, f.a, f.b, f.cor, f.cn || 0, (f.pinos || []).length])) }; };
 
   /**
    * Liga um lado ao outro.
@@ -65,10 +74,10 @@
   /** lado PC: publica a montagem quando ela muda, manda o estado que mudou e executa o que o óculos pediu.
    *  X = { banc, cena, geral() → objeto g, faz(c) → comandos da tela (t, porta, px, dz), mudou(), aoGente(n), aoPoses(l), sala, id } */
   SIM.ecoPC = function (X) {
-    const { banc, cena } = X; let nVR = 0, sig = {}, guarda = {}, gAnt = '', vez = 0, tempo = null, eco = null;
-    const publica = () => { sig = SIM.ecoAssina(banc); guarda = {}; const e = SIM.ecoMudou(banc, guarda, true), gg = X.geral(); gAnt = J(gg); eco.publica({ sig, t: Date.now(), b: copia(banc.salvar()), e, g: gg }); };
+    const { banc, cena } = X; let nVR = 0, sig = {}, guarda = {}, gProc = {}, cheio = 0, gAnt = '', vez = 0, tempo = null, eco = null;
+    const publica = () => { sig = SIM.ecoAssina(banc); guarda = {}; gProc = {}; cheio = 9; const e = SIM.ecoMudou(banc, guarda, true), gg = X.geral(), k = SIM.ecoProc(banc, gProc, true); gAnt = J(gg); eco.publica({ sig, t: Date.now(), b: copia(banc.salvar()), e, g: gg, k }); };
     const igual = (a, b) => a.q === b.q && a.p === b.p && a.f === b.f;
-    function passo() { if (!nVR) return; if (!igual(SIM.ecoAssina(banc), sig)) return publica(); if (eco.ocupado()) return;   /* rede lenta: não empilha */ const L = banc.comps, um = ++vez % 3 === 0 && L.length ? L[(vez / 3) % L.length].id : '', e = SIM.ecoMudou(banc, guarda, um), gg = X.geral(), gt = J(gg); if (e) eco.envia({ e }); if (gt !== gAnt) { gAnt = gt; eco.envia({ g: gg }); } }
+    function passo() { if (!nVR) return; if (!igual(SIM.ecoAssina(banc), sig)) return publica(); if (eco.ocupado()) return;   /* rede lenta: não empilha */ const L = banc.comps, um = cheio > 0 && --cheio % 3 === 0 ? true : ++vez % 3 === 0 && L.length ? L[(vez / 3) % L.length].id : ''/* no primeiro segundo e pouco o óculos ainda está energizando a montagem que recebeu: vai tudo mais três vezes. Depois, um componente inteiro por vez */, e = SIM.ecoMudou(banc, guarda, um), gg = X.geral(), gt = J(gg); const k = SIM.ecoProc(banc, gProc); if (e || k) eco.envia({ ...(e ? { e } : {}), ...(k ? { k } : {}) }); if (gt !== gAnt) { gAnt = gt; eco.envia({ g: gg }); } }
     function comando(c) {
       if (c.pede) return publica(); if (c.a) { if (banc.comp(c.a[0])) banc.acao(c.a[0], c.a[1]); } else if (c.u) { const u = c.u[0]; if (banc.comp(u.id)) cena.acionar(u, !!c.u[1], { button: c.u[2] || 0 }); }
       else if (c.f) { if (banc.addFio(c.f[0], c.f[1], c.f[2])) { cena.sincFios(); X.mudou(); } } else if (c.rf) { banc.removerFio(c.rf); cena.sincFios(); X.mudou(); } else if (c.cf) { banc.corFio(c.cf[0], c.cf[1]); cena.sincFios(); } else X.faz(c);
@@ -80,7 +89,7 @@
   /** lado ÓCULOS: recebe a montagem e o estado; manda ao PC o que a pessoa fez.
    *  X = { banc, cena, sala, id, geral(g), recebeu(), aoGente(n), aoLigar(v) } */
   SIM.ecoVR = function (X) {
-    const { banc, cena } = X, tMexi = {}, espera = {}; let sig = {}, mudo = false; const agora = () => performance.now();
+    const { banc, cena } = X, tMexi = {}, espera = {}; let sig = {}, mudo = false; if (SIM.instTela) { const tela0 = SIM.instTela; SIM.instTela = (c) => c.telaPC || tela0(c); } const agora = () => performance.now();
     const LOCAL = /^(lcd|osctela|clpabre|aljk|mmjk)$/, acao0 = banc.acao.bind(banc), add0 = banc.addFio.bind(banc), rem0 = banc.removerFio.bind(banc), cor0 = banc.corFio.bind(banc), manda = (c) => { if (!mudo) eco.envia(c); };
     // o que se faz aqui vale na hora (a imagem não espera a rede) e vai para o PC
     banc.acao = (id, st) => { const r = acao0(id, st); if (typeof r !== 'string') { tMexi[id] = agora(); manda({ a: [id, copia(st)] }); } return r; };
@@ -94,10 +103,10 @@
       try {
         if (s.q !== S.q || !sig.q) { cena.cancela(); banc.carregar(b); cena.reconstruir(); X.recebeu(true); }
         else { if (s.p !== S.p) { b.comps.forEach((q) => { const c = banc.comp(q.id); c.x = q.x; c.y = q.y; if (q.pn) c.pn = q.pn; else delete c.pn; if (q.pp) c.pp = q.pp; else delete c.pp; }); cena.reposiciona(); } if (s.f !== S.f) { banc.fios = b.fios; banc.seq = 1 + b.fios.reduce((m, f) => Math.max(m, f.id), 0); banc._limpaPontas(); banc.sujo = true; cena.sincFios(true); } X.recebeu(false); }
-        estado(pub.e || {}, true); X.geral(pub.g || {});
+        estado(pub.e || {}, true); SIM.ecoProcAplica(banc, pub.k); X.geral(pub.g || {});
       } finally { mudo = false; } sig = s;
     }
-    const eco = SIM.vrEco({ lado: 'vr', sala: X.sala, id: X.id, aoEstado: montagem, aoComando(c, quem) { if (quem.lado !== 'pc') return; if (c.e) estado(c.e); if (c.g) X.geral(c.g); }, aoGente: X.aoGente, aoLigar: X.aoLigar });
+    const eco = SIM.vrEco({ lado: 'vr', sala: X.sala, id: X.id, aoEstado: montagem, aoComando(c, quem) { if (quem.lado !== 'pc') return; if (c.e) estado(c.e); if (c.k) SIM.ecoProcAplica(banc, c.k); if (c.g) X.geral(c.g); }, aoGente: X.aoGente, aoLigar: X.aoLigar });
     eco.liga(); const tempo = setInterval(() => { for (const id in espera) if (agora() - (tMexi[id] || -9e9) >= 700) { const q = espera[id]; delete espera[id]; estado({ [id]: q }); } }, 200);
     return { envia: (c) => eco.envia(c), aciona, pronto: () => !!sig.q, ligado: eco.ligado, semEco(fn) { const a = mudo; mudo = true; try { fn(); } finally { mudo = a; } }, fecha() { clearInterval(tempo); eco.fecha(); } };
   };

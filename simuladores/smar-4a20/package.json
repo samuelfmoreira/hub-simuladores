@@ -1,6 +1,6 @@
 {
   "name": "sim-smar-4a20",
-  "version": "1.8.0.1",
+  "version": "1.8.0.2",
   "description": "Simulador de instrumentação analógica 4–20 mA (Smar LD301, TT301 e FY301) com processo 3D e troca de dados com o CLP via Modbus TCP",
   "main": "server.js",
   "private": true,

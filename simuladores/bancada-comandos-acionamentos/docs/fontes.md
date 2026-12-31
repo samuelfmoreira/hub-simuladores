@@ -80,4 +80,21 @@ O processo de envase é um exemplo didático: vazão nominal de 4,4 m³/h, press
 - **SIMATIC S7-1200, CPU 1214C DC/DC/Rly (6ES7 214-1HG40-0XB0)**: 110 × 100 × 75 mm, 14 DI de 24 Vcc (comum 1M), 10 DQ a relé de 2 A em dois grupos (1L e 2L), alimentação 20,4 a 28,8 Vcc. Disposição dos bornes, LEDs e textos da frente conforme o manual do sistema S7-1200 (Siemens). Modelo e editor Ladder tomados da Bancada de sensores do HUB (CPU 1212C), ampliados.
 - **Minipa MO-1102E** (lançamento, versão 1.12.1): página do produto e foto em https://www.minipa.com.br/categoria/osciloscopios/subcategoria/osciloscopios-digitais/mo-1102e/produto , consultada em 30/12/2026. De lá: 100 MHz, 1 GSa/s, 2 canais, tela de 7", 64 k pontos, 34 medidas, FFT, filtros digitais, passa/falha, 306 × 138 × 124 mm, 2,5 kg. A posição, o tamanho e a cor de cada tecla, botão e conector foram medidos na foto do produto (0,397 mm por ponto). O manual da Minipa (MO-1102E-1104-BR.pdf) está num visualizador que não entrega o texto; a estrutura dos menus veio do manual da série UNI-T UTD2000CEX (UTD2102CEX), que tem o mesmo painel, as mesmas dimensões e as mesmas especificações: https://asset.conrad.com/media10/add/160267/c1/-/en/003400003ML01/bedienungsanleitung-3400003-uni-t-utd2102cex-digital-oszilloskop-100-mhz-64-kpts-1-st.pdf . Que o MO-1102E tem origem nessa série é dedução por essas coincidências, não informação da Minipa.
 - **Sensores SICK IME18, CM30 e WTB12**: formato do corpo e ligação de 3 fios (marrom, azul, preto) de catálogo; dimensões proporcionadas.
-- **Relé de estado sólido, relé de interface, válvula 5/2 e pressostato**: modelos genéricos com valores típicos (entrada do SSR 3 a 32 Vcc, bobina de válvula 24 Vcc 1,2 W, bobina de relé 24 Vcc 17 mA).
+- **Relé de estado sólido de 25 A, válvula 5/2 e pressostato**: modelos genéricos com valores típicos (entrada do SSR 3 a 32 Vcc, bobina de válvula 24 Vcc 1,2 W).
+
+## Relés de interface (versão 1.13.0)
+
+- **Finder série 38 (38.51 e 38.81)**: https://cdn.findernet.com/app/uploads/S38PT.pdf , consultado em 31/12/2026. Contato 1 reversível 6 A 250 Vca; bobina 24 Vcc de 19,2 a 28,8 V, 10,4 mA; 5/6 ms; 60 mil ciclos em AC1. Estado sólido 9024: 6 A 24 Vcc, bloqueio 33 V, 0,001 mA, 0,4 V, 0,2/0,6 ms. Estado sólido 8240: 2 A 240 Vca, mínimo 35 mA, 1,5 mA, 1,6 V, 12/12 ms. Entrada do estado sólido: 16,8 a 30 V, 10,5 mA, solta em 10 V.
+- **Forma, cores, impressão e nome dos bornes**: foto do produto em https://www.findernet.com (tipo 38.51), usada só como referência para desenhar; nenhuma imagem do fabricante vai no pacote. Tamanho 88,4 × 72,1 × 6,2 mm.
+
+## Versão 1.14: sinais analógicos e instrumentos
+
+| Dado | Valor usado | De onde |
+|---|---|---|
+| SM 1234, 4 AI e 2 AQ | 280 Ω em corrente, 24 Vcc 60 mA, saída com 1000 Ω ou mais em tensão e até 600 Ω em corrente, 45 x 100 x 75 mm | folha Siemens 6ES7234-4HE32-0XB0 |
+| CPU 1214C, AI0 e AI1 | 0 a 10 V, 100 kΩ | manual de sistema do S7-1200 |
+| VEGASON 61 | dois fios, 14 a 36 Vcc, até 5 m, zona morta de 0,25 m | folha VEGA 34584-EN, manuais 28775-EN e 51852-PT |
+| Smar LD301 | dois fios, 12 a 45 Vcc, faixa 4 (-100 a 2500 kPa), ajuste local por chave magnética | manual da linha 301 |
+| Omnigrad S TR66 | PT100, 100 Ω a 0 °C, transmissor de cabeçote | documentação reunida no simulador sensor-temperatura-tr66 do HUB |
+| YRC1000 | EXESP e SAFF em dois canais | manual Yaskawa; posição dos bornes didática |
+| Reserva de sinal dos sensores | sinal 1 na distância nominal, lei do quadrado | Bancada de sensores do HUB (modelo didático) |

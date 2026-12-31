@@ -52,7 +52,7 @@
       const K = junta(); K.torno([[7.5, 0], [7.5, 2.4], [6.6, 3.2], [0, 3.2]], M.cromoAc, 0, 0, 0, 28); K.poe(gBloco(4.4, 15, 6.4, 1.6, 0.8), M.pretoBr, 0, 0, 3); K.caixa(1, 5, 0.3, M.branco, 0, 4.2, 9.4); const kn = new T.Group(); kn.add(ctlG(K.fecha(), c.id, 'clprun')); P3.poe(gr, kn, 86, 4, 0.2);
       ctl(poe(gr, new T.Mesh(new T.BoxGeometry(0.022, 0.022, 0.012), invis), 0.086, 0.004, 0.005), c.id, 'clprun');
       const bt = junta(); bt.bloco(22, 12, 3.2, azulT, 0, 0, 0, 2.4, 0.8); const be = new T.Group(); be.add(ctlG(bt.fecha(), c.id, 'clpabre')); P3.poe(gr, be, 86, -24, 0.2); P3.poe(gr, etiqueta(20, 10, (x) => { x.clearRect(-11, -6, 22, 12); escr(x, 'LADDER', 3.3, 0, 0.2, '#ffffff', 800); }, 0, 1, 16, tr), 86, -24, 3.5);
-      const b = {}; ['Lp', 'M', 'PE'].forEach((t, i) => { b[t] = [-47.3 + i * 4.3, 51, 49, 1]; }); b['1M'] = [-47.3 + 5 * 4.3, 51, 49, 1]; for (let i = 0; i < NI; i++) b[`I${i >> 3}${i & 7}`] = [-47.3 + (6 + i) * 4.3, 51, 49, 1];
+      const b = {}; ['Lp', 'M', 'PE'].forEach((t, i) => { b[t] = [-47.3 + i * 4.3, 51, 49, 1]; }); b['1M'] = [-47.3 + 5 * 4.3, 51, 49, 1]; for (let i = 0; i < NI; i++) b[`I${i >> 3}${i & 7}`] = [-47.3 + (6 + i) * 4.3, 51, 49, 1]; ['2M', 'AI0', 'AI1'].forEach((t, i) => { b[t] = [-47.3 + (20 + i) * 4.3, 51, 49, 1]; });
       ['1L', 'Q00', 'Q01', 'Q02', 'Q03', 'Q04', '2L', 'Q05', 'Q06', 'Q07', 'Q10', 'Q11'].forEach((t, i) => { b[t] = [-25.3 + i * 4.3, -51, 49, -1]; });
       let fase = 0;
       return { gr, w: W, h: 100, p: 77, bornes: b, upd: (s, q) => { const rt = SIM.clpDe(q || c), on = !!s.on; fase += 0.016; brilha(run, on ? 1 : 0); run.emissive.setHex(s.run ? 0x2bff62 : 0xffb020); run.color.setHex(on ? (s.run ? 0x1f7a34 : 0x7a5a10) : 0x1a2a1c); brilha(err, 0); brilha(mnt, 0); brilha(lnk, 0);

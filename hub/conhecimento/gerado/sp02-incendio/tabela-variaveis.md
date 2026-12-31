@@ -1,5 +1,5 @@
 <!-- simuladores: sp02-incendio -->
-<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sp02-incendio 2.4.0 -->
+<!-- gerado por hub/tools/gerar-conhecimento.js a partir de sp02-incendio 2.4.0.1 -->
 # Tabela de variáveis (E/S) do sistema de incêndio
 
 Tabela de variáveis do CLP do sistema de incêndio (situação-problema 02).

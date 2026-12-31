@@ -1,6 +1,6 @@
 {
   "name": "sim-unidade-hidraulica",
-  "version": "1.5.0.1",
+  "version": "1.5.0.2",
   "description": "Unidade hidráulica com painel de comando elétrico - simulador do HUB de simuladores, mestre Modbus TCP",
   "main": "server.js",
   "private": true,

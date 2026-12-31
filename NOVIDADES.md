@@ -2,6 +2,24 @@
 
 As notas de cada versão aparecem no HUB quando a atualização é oferecida. Escreva a seção da versão nova antes do push.
 
+## 1.106.0
+**Andar pelo mouse no óculos, corrigido, e oito processos industriais no Laboratório de Comandos e Acionamentos**
+
+Inversor CFW500 em rede EtherNet/IP (1.3.1)
+- **Corrigido: andar de óculos.** Ao apertar para a frente ou para trás, no mouse ou no teclado, a pessoa era jogada direto na parede do galpão. Agora anda na velocidade certa.
+- A animação da esteira na tela do PC usava o mesmo tempo errado e foi corrigida junto.
+
+Realidade virtual de todos os simuladores
+- **O mouse não para mais de andar quando o ponteiro se solta** (Esc, troca de janela). Os botões continuam andando em cima do 3D e o clique prende o mouse de novo.
+- A barra do PC mostra o que está indo para o óculos: "andando para a frente", "andando para trás", "clicando".
+- Andar nunca fica sem botão do mouse, mesmo com uma configuração antiga guardada no navegador.
+
+Laboratório de Comandos e Acionamentos (1.14.0.1)
+- **Oito processos industriais em 3D** que obedecem ao circuito do quadro: caixa d'água com boias, duas esteiras, prensa bimanual, rede de água com pressão constante, nível do tanque, célula de solda com robôs e forno.
+- CLP com sinais analógicos (módulo SM 1234), comparador, escala e PID. VEGASON 61, Smar LD301 e TR66 para instalar e configurar. Relés de interface Finder.
+- Realidade virtual dentro da planta: o óculos entra no processo aberto no PC, perto do tanque, da bomba, do instrumento e dos robôs. A mesa de comandos ganhou as páginas Processo, VEGASON e LD301.
+- Continua abrindo direto na bancada, com as montagens prontas.
+
 ## 1.105.0
 **Simulador novo: Laboratório de Comandos e Acionamentos**
 

@@ -14,7 +14,7 @@
 
   // ================================================================ minidisjuntor MDW: curva B (3 a 5 x In) e curva C (5 a 10 x In); usado o meio da faixa
   SIM.CURVA = { B: [4, '3 a 5'], C: [7.5, '5 a 10'] }; const curva = (s) => SIM.CURVA[s.cv] || SIM.CURVA.C;
-  const desarma = (c, B, m) => { c.st.fechado = false; c.st.disp = true; B.sujo = true; B.evento(`${c.id} desarmou: ${m}.`); B.avisa(`${c.id} desarmou: ${m}.`); };
+  const desarma = (c, B, m) => { c.st.fechado = false; c.st.disp = true; c.mag = /curto/.test(m); B.sujo = true; B.evento(`${c.id} desarmou: ${m}.`); B.avisa(`${c.id} desarmou: ${m}.`); };
   for (const k of ['disj', 'disj2', 'disj1']) { const s0 = TIPOS[k].st0; Object.assign(TIPOS[k], { st0: () => Object.assign(s0(), { cv: 'C' }),
     pos(c, B, dt) { const I = Math.max(0, ...c.e.map(Iel)), n = c.st.in, x = I / n; c.i = I; if (c.st.fechado && x > curva(c.st)[0]) return desarma(c, B, `curto-circuito (${Math.round(I)} A, atuação magnética)`); c.th = (c.th || 0) + (x * x - (c.th || 0)) * dt * B.acelTermico / 60; if (c.th > 1.69 && c.st.fechado) { c.th = 1.3; desarma(c, B, `sobrecarga (${br(I)} A em um ${c.st.cv || 'C'}${n})`); } } }); }
 

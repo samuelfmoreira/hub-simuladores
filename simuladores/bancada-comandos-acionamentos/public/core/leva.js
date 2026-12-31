@@ -1,0 +1,23 @@
+/* Laboratório de Acionamentos - leva a montagem para outro aparelho dentro do endereço (o que vai no QR Code). Não passa por servidor nenhum: o texto
+ * guarda os componentes, os fios, os ajustes, o programa do CLP e a planta. Vale na web, no HUB e em qualquer hospedagem. */
+(function (g) {
+  'use strict';
+  const SIM = g.SIM = g.SIM || {}, IG = JSON.stringify, FORA = /^(multi|alic|osc|fasi)$/, red = (k, v) => (typeof v === 'number' ? +v.toFixed(4) : v);
+  /** só o que mudou em relação ao aparelho novo */
+  function dif(a, b) { const o = {}; let n = 0; for (const k in a) if (IG(a[k], red) !== IG(b && b[k], red)) { o[k] = a[k]; n++; } return n ? o : 0; }
+  const pecas = (s) => s.comps.map((c) => c.id + ':' + c.tipo).sort().join(), fios = (s) => s.fios.map((f) => f.a + '>' + f.b).sort().join();
+  /** texto curto da montagem */
+  SIM.levaTexto = (B) => { const s = B.salvar(), nova = (tipo) => new SIM.Bancada({ salvo: { painel: 'normal', comps: [{ id: 'X1', tipo: 'rede', x: 0, y: 0 }, { id: 'Z', tipo, x: 0, y: 0 }], fios: [] } }).salvar().comps[1], base = {}, B0 = (t) => base[t] || (base[t] = nova(t)); let pronto = null;
+    if (s.proc) { const q = new SIM.Bancada({ pecas: 'X1 |' }); if (!SIM.procMonta(q, s.proc.id)) { const z = q.salvar(); if (pecas(z) === pecas(s) && fios(z) === fios(s)) pronto = z; } }
+    const pr = s.proc && SIM.PROCESSOS[s.proc.id].prog, PG = pr && (() => { const q = new SIM.Bancada({ pecas: 'X1 |' }); SIM.procMonta(q, s.proc.id); return IG(q.comp('CLP1').st.prog); })(); if (PG) for (const c of s.comps) if (c.tipo === 'clp' && IG(c.st.prog) === PG && !pronto) { c.st = { ...c.st, prog: '=' }; }
+    const de = (c) => (pronto ? pronto.comps.find((q) => q.id === c.id) : B0(c.tipo)) || {}, C = s.comps.map((c) => { const b = de(c), l = [c.id, c.tipo, +c.x.toFixed(3), +c.y.toFixed(3), c.cor || 0, FORA.test(c.tipo) ? 0 : dif(c.st, b.st), c.dev ? dif(c.dev, b.dev) : 0, c.pn || 0, c.pp || 0]; while (!l[l.length - 1]) l.pop(); return pronto && l.length < 6 && b.x === c.x && b.y === c.y ? null : l; }).filter(Boolean), cores = [...new Set(s.fios.map((f) => f.cor))];
+    return IG({ v: 1, p: s.painel === 'normal' ? undefined : s.painel, m: s.med, q: s.proc && s.proc.id, d: pronto ? 1 : undefined, c: C, k: pronto ? undefined : cores.join(), f: pronto ? undefined : s.fios.map((f) => `${f.a}>${f.b}>${cores.indexOf(f.cor)}`).join() }, red); };
+  /** devolve o texto ao formato de Bancada.carregar(); null se não servir */
+  SIM.levaLe = (t) => { let o; try { o = JSON.parse(t); } catch (_) { return null; } if (!o || o.v !== 1 || !Array.isArray(o.c)) return null; const monta = (l, b = {}) => ({ ...b, id: String(l[0]), tipo: String(l[1]), x: +l[2], y: +l[3], cor: l[4] || b.cor || '', st: Object.assign({}, b.st, l[5] || {}), dev: l[6] ? Object.assign({}, b.dev, l[6]) : b.dev, pn: l[7] || undefined, pp: l[8] || undefined }); let s;
+    if (o.d) { const q = new SIM.Bancada({ pecas: 'X1 |' }); if (SIM.procMonta(q, o.q)) return null; s = JSON.parse(IG(q.salvar())); for (const l of o.c) { const i = s.comps.findIndex((c) => c.id === l[0]); if (i >= 0 && s.comps[i].tipo === l[1]) s.comps[i] = monta(l, s.comps[i]); } } else { const cores = String(o.k || '').split(','); s = { v: 1, comps: o.c.filter((l) => Array.isArray(l) && SIM.TIPOS[l[1]] && /^[A-Z][A-Z0-9]{0,5}$/.test(l[0])).map((l) => monta(l)), fios: String(o.f || '').split(',').filter(Boolean).map((f, i) => { const [a, b, c] = f.split('>'); return { id: i + 1, a, b, cor: /^[a-z-]{1,14}$/i.test(cores[+c] || '') ? cores[+c] : 'preto' }; }), proc: o.q && SIM.PROCESSOS[o.q] ? { id: o.q, s: {} } : undefined }; }
+    for (const c of s.comps) if (c.tipo === 'clp' && c.st.prog === '=') { const q = new SIM.Bancada({ pecas: 'X1 |' }); SIM.procMonta(q, o.q); c.st.prog = JSON.parse(IG(q.comp('CLP1').st.prog)); } s.painel = o.p || 'normal'; s.med = o.m; return s; };
+  const b64 = (u) => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, un64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)), passa = async (u, S) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer());
+  SIM.levaCodigo = async (B) => b64(await passa(new TextEncoder().encode(SIM.levaTexto(B)), new CompressionStream('deflate-raw')));
+  SIM.levaAbre = async (c) => { if (!/^[\w-]{4,6000}$/.test(c || '')) return null; try { return SIM.levaLe(new TextDecoder().decode(await passa(un64(c), new DecompressionStream('deflate-raw')))); } catch (_) { return null; } };
+  if (typeof module !== 'undefined') module.exports = SIM;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

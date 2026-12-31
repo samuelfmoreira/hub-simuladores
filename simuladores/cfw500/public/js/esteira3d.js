@@ -124,7 +124,7 @@ export function iniciarEsteira(container, vr = null) {
   const ro = new ResizeObserver(() => redimensionar(container));
   ro.observe(container);
   redimensionar(container);
-  renderer.setAnimationLoop(animar);
+  renderer.setAnimationLoop(laco);
 }
 
 function redimensionar(container) {
@@ -574,6 +574,8 @@ function passo(dt) {
   if (predio) { const p = esp ? esp.p : camera.position; predio.visible = !!vrOp || (p.x > GAL.x0 && p.x < GAL.x1 && p.z > GAL.z0 && p.z < GAL.z1 && p.y < GAL.h); }   // paredes da frente, laterais e teto só para quem está dentro
 }
 
+// o three.js passa o relógio (milissegundos) para quem ele chama: não pode cair no dtFixo, senão a pessoa de óculos anda quilômetros por quadro e para na parede
+const laco = () => animar();
 function animar(dtFixo) {
   const dt = typeof dtFixo === 'number' ? dtFixo : Math.min(0.05, relogio.getDelta());
   passo(dt);
@@ -743,7 +745,7 @@ export const cenaVR = {
   /** a cena acabou de carregar (motor incluído)? */
   pronto: () => carregou,
   /** pausa ou retoma o laço de desenho, e avança n quadros de ms milissegundos (só para teste e foto) */
-  parar(sim) { parado = !!sim; renderer.setAnimationLoop(sim ? null : animar); },
+  parar(sim) { parado = !!sim; renderer.setAnimationLoop(sim ? null : laco); },
   desenhar(n = 1, ms = 16) { for (let i = 0; i < n; i++) animar(ms / 1000); },
   camPose: () => ({ p: camera.position.toArray(), q: camera.quaternion.toArray(), fov: camera.fov }),
   /** o mesmo three.js da cena, para o vr.js criar câmeras, painel e etiquetas; pontos de planta [x, z] (metros) viram Vector3 */

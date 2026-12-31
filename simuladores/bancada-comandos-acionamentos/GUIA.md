@@ -1,6 +1,6 @@
 # Laboratório de Comandos e Acionamentos
 
-Uma bancada elétrica em 3D que abre pronta para montar: comandos elétricos, inversor WEG CFW500, soft-starter WEG SSW-05 e CLP S7-1200 virtual. Você põe os componentes, liga os fios de borne a borne, energiza e mede. A mesma montagem vira painel elétrico e diagrama.
+Uma bancada elétrica em 3D que abre pronta para montar: comandos elétricos, inversor WEG CFW500, soft-starter WEG SSW-05, CLP S7-1200 virtual e oito processos industriais. Você põe os componentes, liga os fios de borne a borne, energiza e mede. A mesma montagem vira painel elétrico e diagrama.
 
 ![A bancada ao abrir](guia/abre.jpg)
 
@@ -21,6 +21,7 @@ Uma bancada elétrica em 3D que abre pronta para montar: comandos elétricos, in
 | Soft-starter, inversor pelas teclas, inversor pelo potenciômetro | com os fios ligados e a placa do motor gravada no inversor |
 | Emergência com relé de segurança | CP-D com dois canais e rearme |
 | CLP: partida direta, reversão, estrela-triângulo | fios ligados e programa gravado |
+| **Processos industriais em 3D** (botão amarelo) | oito plantas com o quadro ligado e programado |
 
 A montagem fica guardada neste navegador. Se você trocar, **Trazer de volta** recupera a anterior. Para abrir outros circuitos, use **Diagrama → Desenhar e montar → Diagrama pronto**.
 
@@ -143,7 +144,7 @@ Para a leitura sair boa: nome ao lado de cada símbolo, números nos bornes (1-2
 
 > O simulador ensina a lógica e a ligação. O projeto de segurança de uma máquina real exige apreciação de risco, NR-12, manual do fabricante e profissional habilitado.
 
-## CLP e Ladder (versão 1.12)
+## CLP e Ladder
 
 ![O CLP na bancada](guia/clp.jpg)
 
@@ -197,14 +198,40 @@ Endereços: I0.0 a I1.5, Q0.0 a Q1.1, M0.0 a M3.7, T1 a T8 e C1 a C8. Até 32 ne
 |---|---|
 | Sensor indutivo M18, capacitivo M30 e fotoelétrico difuso (SICK) | marrom no +24 V, azul no 0 V, preto na entrada. Toque no alvo para aproximar ou afastar. Na aba Componente dá para trocar entre PNP e NPN |
 | Pressostato | toque no manômetro: a pressão sobe e o contato muda |
-| Relé de interface 24 Vcc | bobina A1-A2 na saída do CLP; contato 11-12-14 na carga |
+| Relé de interface mecânico ou de estado sólido | A1(+) e A2 na saída do CLP; 11 e 14 na carga (veja a seção seguinte) |
 | Relé de estado sólido | 3(+) e 4(−) em 24 Vcc; a fase da carga passa por 1 e 2. Desligado, ainda deixa passar a fuga do circuito de proteção: o multímetro mostra |
 | Válvula solenoide com cilindro | 24 Vcc em A1-A2 e a haste avança |
 | Botão iluminado | contato 13-14 para a entrada e LED X1-X2 para uma saída |
 
 ![Válvula com cilindro](guia/valvula.jpg)
 
-## Osciloscópio Minipa MO-1102E (versão 1.12.1)
+### Relés de interface: mecânico e de estado sólido
+
+![Os dois relés e o interior de cada um](guia/reles.jpg)
+
+São os relés de trilho Finder da série 38, com 6,2 mm de largura. A base azul é a mesma; muda o relé de encaixe. Na bancada ele fica de lado, para a impressão e o interior ficarem à vista. No painel elétrico vai no trilho, de frente, como na instalação.
+
+| | Mecânico | Estado sólido CC | Estado sólido CA |
+|---|---|---|---|
+| Carga | 6 A em 250 Vca | 6 A em 24 Vcc | 2 A em 240 Vca |
+| Liga em | 5 ms | 0,2 ms | até 12 ms, no zero da senoide |
+| Fuga desligado | não tem | 0,001 mA | até 1,5 mA |
+| Queda ligado | quase zero | 0,4 V | 1,6 V |
+| Carga mínima | 12 V e 10 mA | 1 mA | 35 mA |
+| Desgaste | 60 mil manobras a 6 A | não tem contato | não tem contato |
+| Contato NF | tem (12) | não tem | não tem |
+
+O que dá para fazer:
+
+- **Ver por dentro**: toque no corpo preto do relé. No mecânico a bobina puxa a armadura e a lâmina muda de contato. No de estado sólido o LED acende e a luz liga a saída.
+- **Puxar a trava**: toque na peça preta de cima. O relé solta da base e o LED continua mostrando a tensão em A1-A2.
+- **Trocar o relé de encaixe**: na aba Componente, sem mexer nos fios.
+- **Errar e ver o que acontece**: polaridade trocada em A1-A2, saída CA em carga de corrente contínua (liga e não desliga), saída CC na rede (queima em curto), curto na carga (o contato solda).
+- **Diagnóstico**: o botão **Defeito** também sorteia bobina aberta, contato soldado e saída em curto.
+
+Cuidado com a tensão que engana: sem carga, o multímetro lê 220 V na saída do relé de estado sólido desligado.
+
+## Osciloscópio Minipa MO-1102E
 
 ![O MO-1102E na mesa](guia/osc-minipa-3d.jpg)
 
@@ -245,9 +272,9 @@ CH1 ÷ CH2 com tensão no canal 1 e corrente no canal 2 dá a impedância em ohm
 
 **Três fases com dois canais:** CH1 em L1 e CH2 em L2; guarde o CH2 em REF A e leve a ponta para L3. Ficam as três na tela.
 
-## Imagem de cinema (versão 1.12)
+## Imagem de cinema
 
-A bancada 3D passou a ser desenhada com sombra de contato (os aparelhos e os cabos escurecem onde encostam), brilho em volta de LED e sinaleiro aceso, a luz do sinaleiro batendo na placa em volta, faísca quando uma contatora ou um disjuntor abre com o motor ligado, e clarão com fumaça quando a proteção geral desarma por curto. As placas dos módulos ganharam grão de pintura, etiqueta de patrimônio e aviso de tensão.
+A bancada 3D passou a ser desenhada com sombra de contato (os aparelhos e os cabos escurecem onde encostam), brilho em volta de LED e sinaleiro aceso, a luz do sinaleiro batendo na placa em volta, um risco de faísca quando a contatora abre com o motor puxando corrente (armar ou desarmar um disjuntor sem defeito não solta faísca: o arco fica preso na câmara dele), faísca no disjuntor que desarma por curto e clarão com fumaça quando a proteção geral desarma por curto. As placas dos módulos ganharam grão de pintura, etiqueta de patrimônio e aviso de tensão.
 
 Em **Mais → Imagem de cinema** dá para desligar. Se o computador ficar lento (menos de 18 quadros por segundo), a bancada volta sozinha para a imagem padrão e avisa.
 
@@ -350,6 +377,73 @@ A tela **Diagrama** desenha força e comando. Vermelho é o que está com tensã
 
 ![Diagrama](guia/diagrama.jpg)
 
+## Cabos da bancada
+
+Cada cabo procura sozinho um caminho pelos vãos entre os módulos. Ele não atravessa aparelho e não passa na frente do CLP, da fonte, do inversor, de botão nem de sinaleiro. Vale também para o cabo que você arrasta ou prende com a mão: se soltar em cima de um aparelho, ele vai para o lado. Nas montagens muito cheias o cabo pode passar sobre a placa de outro módulo, mas nunca sobre o aparelho.
+
+## Processos industriais
+
+Oito plantas em 3D em volta do quadro. A planta só obedece ao circuito: se um fio está errado, ela responde errado.
+
+Para abrir: aba **Montagem** → **Processos industriais em 3D**, ou o botão **Processos** na tela **Painel elétrico**. O quadro já vem ligado e programado, com a chave geral desligada. Ligue a chave geral e os disjuntores em **Comandos do quadro** e aperte o botão de partida.
+
+![Galeria de processos](guia/processos.jpg)
+
+| Nº | Processo | O que tem no quadro |
+|---|---|---|
+| 1 | Caixa d'água com duas boias | contatora, relé térmico, boias |
+| 2 | Esteira que para na peça | contatora, sensor SICK, relé de interface |
+| 3 | Esteira que separa peças | CLP, inversor, três sensores, cilindro |
+| 4 | Prensa hidráulica bimanual | relés CP-D e CS-D, eletroválvula, pressostato |
+| 5 | Rede de água com pressão constante | CLP com PID, inversor, Smar LD301 |
+| 6 | Nível do tanque TQ-01 | CLP com PID, inversor, VEGASON 61 |
+| 7 | Célula de solda com robôs | relés CP-D e CPLS-D, cortina, porta, robô, CLP |
+| 8 | Forno de aquecimento H-101 | soft-starter, CLP, PT100, queimador intertravado |
+
+![Célula de solda](guia/proc-robo.jpg)
+
+A aba **Processo** mostra as leituras da planta, os comandos do quadro, o que dá para mexer (consumo, torneiras, porta, emergência) e os desafios. Em **Quadro e diagrama**:
+
+- **Ver o quadro se montar**: os componentes e os fios entram um a um.
+- **Ver o diagrama**: a força e o comando do que está montado.
+- **Desenhar e montar**: mexa no desenho e mande montar. A planta continua ligada ao quadro novo.
+- **Sensores do zero**: devolve os sensores ao ajuste de fábrica, para você instalar e configurar.
+
+As plantas ficam na pasta `cenas`, ao lado da tela. O arquivo `laboratorio.html` sozinho funciona, mas sem as plantas.
+
+### Sinais analógicos no CLP
+
+| Endereço | Onde liga | Sinal |
+|---|---|---|
+| IW64, IW66 | AI0 e AI1 da CPU, comum 2M | 0 a 10 V, 100 kΩ |
+| IW96 a IW102 | entradas 0 a 3 do SM 1234 | 4 a 20 mA (280 Ω) ou 0 a 10 V |
+| QW96, QW98 | saídas 0 e 1 do SM 1234 | 0 a 10 V ou 0 a 20 mA |
+| MD20 a MD48 | memória | número real |
+
+O fundo de escala é 27648. Fio partido em 4 a 20 mA entrega 32767. No Ladder há **comparador**, **escala**, **MOVE**, **PID** e **saída analógica**.
+
+O inversor usa os dois sentidos: a saída do módulo manda a rotação para a AI1, e a AO1 devolve a rotação real para o IW64.
+
+### Instalar e configurar os instrumentos
+
+Tudo na aba **Componente**, com o instrumento alimentado.
+
+**VEGASON 61**
+
+1. Toque no bocal do tanque. O **A** é o certo; o **B** fica no jato e o **C** ao lado da escada.
+2. **OK**, **OK**, **OK**: chega em Calibrar mín. **OK** abre a porcentagem e **OK** de novo abre a distância.
+3. **+** muda o número, **▸** anda, **OK** grava. Vazio: 3,300 m. Cheio: 0,300 m.
+
+**Smar LD301**
+
+1. Segure a chave no furo **Z**: as opções passam sozinhas. Solte na que quer.
+2. Toque no **S** para entrar ou gravar. Em ▲ e ▼, segure o S.
+3. Com a linha sem pressão: **TRIM → ZTRIM**. Depois **CONF → RANGE → URV** no fim da faixa.
+
+**TR66 (PT100)**: no Configurador HART, escolha o sensor, a ligação e a faixa, e toque em **Enviar**.
+
+**Sensores de presença**: gire o parafuso de sensibilidade ou mude a distância. A barra mostra a força do sinal e a linha é o ponto em que a saída muda.
+
 ## Realidade virtual no celular
 
 O celular no óculos simples (tipo VR Box) entra na **mesma bancada** que está na tela do PC, ou no mesmo painel elétrico. O que a pessoa liga, aperta ou mede de óculos acontece no PC, e o que você muda no PC aparece para ela.
@@ -377,7 +471,7 @@ O celular no óculos simples (tipo VR Box) entra na **mesma bancada** que está 
 
 | Botão do menu | O que faz |
 |---|---|
-| Outro lugar | muda o ponto de onde você olha |
+| Outro lugar | muda o ponto de onde você olha. Com um processo aberto, leva para dentro da planta: tanque, bomba, instrumento, robô |
 | Andar / Parar | anda para onde você olha |
 | Multímetro | pega as pontas: olhe para o primeiro borne e depois para o segundo |
 | Alicate | olhe para o fio que quer medir |
@@ -397,13 +491,19 @@ Clique em **Usar só o teclado** ou **Usar o teclado e o mouse**. A cabeça de q
 | Enter | próximo ponto | |
 | C | abre e fecha a mesa de comandos | |
 
-Os dois botões do mouse juntos também funcionam com o mouse solto, em cima do 3D. **Esc** devolve o mouse. **Configurar** troca teclas e botões.
+**Esc** devolve o mouse. Com ele solto, os botões continuam andando em cima do 3D, e o clique prende o mouse de novo. A barra mostra o que está indo para o óculos ("andando para a frente"). **Configurar** troca teclas e botões.
+
+### Dentro da planta
+
+Abra um processo no PC: a pessoa de óculos vai junto para o quadro e, por **Outro lugar**, entra na planta. O que ela aperta no quadro mexe na planta das duas telas.
+
+![Dentro da planta, de óculos](guia/rv-planta.jpg)
 
 ### Mesa de comandos
 
 ![Mesa de comandos](guia/rv-mesa.jpg)
 
-Um quadro na altura das mãos com o que há na bancada naquele momento: chaves e botões, o display e as teclas do inversor, os ajustes da soft-starter, o CLP, a chave do multímetro e do alicate, e a troca entre bancada e painel. Pelo PC, tecla **C**. Pelo olhar, baixe um pouco a cabeça e fique olhando **Comandos**.
+Um quadro na altura das mãos com o que há na bancada naquele momento: chaves e botões, o display e as teclas do inversor, os ajustes da soft-starter, o CLP, a chave do multímetro e do alicate, e a troca entre bancada e painel. Com um processo aberto entram a página **Processo** (leituras, consumo, porta, emergência) e a frente do **VEGASON 61** e do **LD301**. Pelo PC, tecla **C**. Pelo olhar, baixe um pouco a cabeça e fique olhando **Comandos**.
 
 ### Ver o que o óculos vê
 
@@ -481,10 +581,18 @@ Aba **Bancada → Sortear um defeito**: fio partido, bobina aberta, contato que 
 | Aquecimento, desgaste e arco de contato | não são simulados |
 
 As fontes estão em `docs/fontes.md`.
-- **CLP**: os bornes, as tensões, os LEDs e o comportamento em STOP e sem alimentação seguem o manual do S7-1200. O programa é um Ladder simplificado, **não é o TIA Portal**: uma saída por network, sem blocos de função, sem analógicas, sem comparadores e sem PROFINET. A chave RUN/STOP na placa não existe no aparelho real.
+- **Relés de interface**: medidas, bornes, tensões, tempos, fuga e queda são do catálogo Finder das séries 34 e 38, e a forma foi conferida na foto do fabricante. O interior é um desenho didático. O contato que solda, a saída que queima em curto e o diodo que conduz com a saída CC invertida são o comportamento típico desses componentes, não um dado do catálogo.
+- **CLP**: os bornes, as tensões, os LEDs e o comportamento em STOP e sem alimentação seguem o manual do S7-1200. O programa é um Ladder simplificado, **não é o TIA Portal**: uma saída por network, sem blocos de função e sem PROFINET. Escala, PID e saída analógica são versões simplificadas do SCALE_X, do PID_Compact e do NORM_X. A chave RUN/STOP na placa não existe no aparelho real.
 - **Osciloscópio**: o painel segue a foto do MO-1102E em minipa.com.br. Os menus seguem o manual da família de origem do aparelho, porque o PDF do manual da Minipa não pôde ser lido daqui (ver docs/fontes.md): pode haver diferença de nome em algum item. Não estão simulados: disparo por pulso, rampa, vídeo e alternado, base de tempo estendida, filtros digitais passa-alta, passa-banda e rejeita-banda (só o passa-baixa), gravador de quadros, janelas da FFT (o espectro é o das harmônicas da rede) e pendrive. As pontas são diferenciais, para medir entre dois bornes quaisquer sem curto pelo terra.
 - **Sensores, relé de estado sólido e válvula**: valores elétricos típicos de catálogo; o alcance do sensor é ligado ou desligado (alvo perto ou longe), sem ajuste fino de distância.
 
+
+- **Plantas da galeria**: as máquinas vêm dos simuladores do HUB. O motor é sempre o W22 de 1 cv da bancada, e vazões, pressões e tempos foram escolhidos para ele. O tanque anda 20 a 60 vezes mais depressa e o forno 10 vezes, para a aula não esperar.
+- **VEGASON 61**: menus, nomes e parâmetros seguem os manuais 28775-EN e 51852-PT. A regra do primeiro eco, as alturas da curva e o efeito dos bocais são modelo didático.
+- **Smar LD301**: a árvore de ajuste local segue o manual da linha 301. O tempo entre as opções é aproximado.
+- **TR66**: o Configurador HART é uma tela didática, não é o programa do fabricante.
+- **SM 1234**: 280 Ω, 27648 e 32767 seguem a folha do módulo. Não são simulados o filtro da entrada e a faixa ±10 V negativa.
+- **Controlador do robô**: os nomes EXESP e SAFF são da Yaskawa; a posição dos bornes na placa é didática.
 
 ## Abrir fora do HUB
 
@@ -499,6 +607,7 @@ As fontes estão em `docs/fontes.md`.
 | A chave geral desarma | leia o aviso: curto ou tensão errada num borne. Corrija e gire de novo |
 | Imagem pesada | feche outras abas 3D e use a tela **Bancada** sem dividir |
 | O celular não abre o endereço da realidade virtual | confira o Wi-Fi, escolha outro endereço na lista da janela e libere a porta 8500 no firewall (`INSTALAR.bat`). Possível causa: a rede da escola isola os aparelhos entre si |
+| A janela diz que a realidade virtual não iniciou | a porta 8500 está em uso por outro programa. Feche a outra janela do laboratório e inicie de novo |
 | No óculos, a imagem não acompanha a cabeça | a página foi aberta por `http://`: use o QR Code. No iPhone, permita o acesso ao movimento |
 | Vejo duas imagens que não fecham | ajuste a distância entre as lentes |
 | No celular aparece "A tela do PC fechou" | deixe o laboratório aberto no PC. Se você abriu outra aba, leia o QR Code dela |

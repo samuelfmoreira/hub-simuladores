@@ -30,7 +30,7 @@
     if (quer !== s.fechado) { c.tm = (c.tm || 0) + dt; if (c.tm >= (quer ? 0.012 : 0.009)) { c.tm = 0; if (B.defeito('preso', c.id) && !quer) return; s.fechado = quer; B.sujo = true; if (quer) c.manobras = (c.manobras || 0) + 1; B.evento(`${c.id} ${quer ? 'fechou (bobina energizada)' : 'abriu'}.`); } } else c.tm = 0;
   }
   const brilhoVca = (c, B, a, b) => { const u = B.vca(c.id + '.' + a, c.id + '.' + b); c.st.brilho = u < 60 ? 0 : Math.min(1, (u - 60) / 150); c.st.aceso = u > 150; };
-  const desarma = (c, B, m, k = 'fechado') => { c.st[k] = false; c.st.disp = true; B.sujo = true; B.evento(`${c.id} desarmou: ${m}.`); B.avisa(`${c.id} desarmou: ${m}.`); };
+  const desarma = (c, B, m, k = 'fechado') => { c.st[k] = false; c.st.disp = true; c.mag = /curto/.test(m); B.sujo = true; B.evento(`${c.id} desarmou: ${m}.`); B.avisa(`${c.id} desarmou: ${m}.`); };
 
   const TIPOS = {
     rede: { nome: 'Alimentação trifásica', pre: 'X', w: 240, h: 250, plano: 'painel', unico: true, st0: () => ({ ligada: false, desarmada: false, tensao: 220 }),

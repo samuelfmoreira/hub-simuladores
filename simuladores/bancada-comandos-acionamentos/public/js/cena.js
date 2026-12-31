@@ -9,7 +9,8 @@
    *  ouve o mouse: a página do celular chama atualiza(dt) e desenha ela mesma, um olho de cada vez. */
   SIM.criaCena = function (el, banc, cb, vr) {
     const T = THREE, V3 = T.Vector3, TIPOS = SIM.TIPOS;
-    const renderer = new T.WebGLRenderer({ antialias: !(vr && vr.leve), preserveDrawingBuffer: !vr });      // no celular, guardar o desenho custa caro e só serve para foto da tela do PC
+    const rvCel = !vr && /[?&]rv=|\/vr\.html/.test(location.pathname + location.search) && matchMedia('(pointer: coarse)').matches;      // celular que veio pelo QR Code: poupa memória e fôlego para os dois olhos
+    const renderer = new T.WebGLRenderer({ antialias: !(vr && vr.leve), preserveDrawingBuffer: !vr && !rvCel, powerPreference: 'high-performance' });      // no celular, guardar o desenho custa caro e só serve para foto da tela do PC
     renderer.setPixelRatio(vr ? vr.pixelRatio || 1 : Math.min(g.devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !(vr && vr.leve); renderer.shadowMap.type = T.PCFSoftShadowMap;
     if (SIM.oclusaoPrepara && !(vr && vr.leve)) SIM.oclusaoPrepara(T);
     if (!vr && SIM.cinemaPrepara) SIM.cinemaPrepara(T);
@@ -18,7 +19,7 @@
     el.appendChild(renderer.domElement); const dom = renderer.domElement; renderer.domElement.dataset.gl = '1'; dom.style.touchAction = 'none'; dom.style.display = 'block';
     const scene = new T.Scene(); scene.background = new T.Color(0xe9ece8); const neblina = new T.Fog(0xe9ece8, 7, 16); scene.fog = neblina;
     const cam = new T.PerspectiveCamera(42, 1, 0.02, 40);
-    let cine = null; try { cine = !vr && SIM.criaCinema ? SIM.criaCinema(T, renderer, scene, cam) : null; } catch (e) { cine = null; } const prefCine = (() => { try { return localStorage.getItem('lab/cinema'); } catch (e) { return null; } })(); if (cine && prefCine === '0') cine.on = false;
+    let cine = null; try { cine = !vr && SIM.criaCinema ? SIM.criaCinema(T, renderer, scene, cam) : null; } catch (e) { cine = null; } const prefCine = (() => { try { return localStorage.getItem('lab/cinema'); } catch (e) { return null; } })(); if (cine && (prefCine === '0' || (rvCel && prefCine !== '1'))) cine.on = false;
     // reflexo de estúdio: um ambiente com luminárias, para o metal e o plástico refletirem (no celular, as luzes simples de sempre)
     const LZ = vr && vr.leve ? { h: 2.1, s: 2.3, l: 0.7 } : { h: 0.42, s: 1.95, l: 0.25 };
     if (!(vr && vr.leve)) { const es = new T.Scene(), ee = (w, h, x, y, z, k, cor = 0xffffff) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(cor).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
@@ -153,7 +154,7 @@
       emergs: (x, d) => linhas(x, d, [['33', '34', 0], ['11', '12', 1], ['21', '22', 1]]), cabo: (x, d) => linhas(x, d, [['33', '34', 0], ['11', '12', 1], ['21', '22', 1]]), porta: (x, d) => { linhas(x, d, [['33', '34', 0], ['11', '12', 1], ['21', '22', 1]]); txt(x, 'contatos com a porta fechada', 4.8, 0, 120.5, '#59646e', 400); }, trava: (x, d) => { linhas(x, d, [['11', '12', 1], ['21', '22', 1], ['33', '34', 0], ['41', '42', 1]]); x.strokeStyle = '#1c2530'; x.lineWidth = 1.2; x.strokeRect(-86, 74, 16, 12); x.beginPath(); x.moveTo(-86, 86); x.lineTo(-70, 74); x.moveTo(-78, 71); x.lineTo(-78, 74); x.moveTo(-78, 86); x.lineTo(-78, 98); x.stroke(); txt(x, 'SOLENOIDE', 4.8, -78, 141, '#3a4753'); txt(x, 'TRAVA', 4.8, 10, 141, '#3a4753'); txt(x, 'PORTA', 4.8, 82, 141, '#3a4753'); },
       torre: (x) => { for (const [X, c] of [[-28, '#1f9a48'], [0, '#f08a00'], [28, '#d3201f']]) { x.fillStyle = c; x.fillRect(X - 8, 150, 16, 4); } }, eletrodo: (x) => txt(x, 'clique no tanque: muda o nível', 5, 0, 104, '#59646e', 400), cortina: (x) => txt(x, 'clique entre as barras: a mão corta os feixes', 5.4, 0, 158, '#59646e', 400),
 cpd: (x) => { txt(x, 'CANAL 2 (−)', 5, 34, -75.5, '#3a4753'); txt(x, 'CANAL 1 (+)', 5, -34, 72, '#3a4753'); }, csd: () => 0 });
-    const FAB0 = (c) => { const m = MOD[c.tipo], a = AP[c.tipo](c), k = m[2] || 1, d = TIPOS[c.tipo], val = placaVal(c), gr = baseModulo(c, (x) => { const red = /^(bot|chave|chave3|emerg|sinal|lamp|pot)$/.test(c.tipo); if (a.w && a.h) peSombra(x, m[0], -m[1] + 1.5, (red ? 29 : a.w - 3) * k, (red ? 29 : a.h - 3) * k, 6, 0.55, red); if (!SEM_TRACO.has(c.tipo)) traços(x, d, a.w * k, a.h * k, m[1]); if (/^(cont|ka)/.test(c.tipo)) { const X = d.term.find((t) => t.id === 'A1').x; x.fillStyle = '#eceee9'; x.fillRect(X - 9, -13, 18, 27); x.strokeStyle = '#1c2530'; x.lineWidth = 1.1; x.strokeRect(X - 7, -12, 14, 25); txt(x, 'BOB.', 4.4, X, -3); txt(x, /2$/.test(c.tipo) ? '220~' : '24V⎓', 4.4, X, 5, /2$/.test(c.tipo) ? '#0b3f8a' : '#c62828'); } if (SERIG[c.tipo]) SERIG[c.tipo](x, d, c); if (m[3]) m[3](x); });
+    const FAB0 = (c) => { const m = MOD[c.tipo], a0 = AP[c.tipo](c), a = a0.lado ? a0.lado() : a0, k = m[2] || 1, d = TIPOS[c.tipo], val = placaVal(c), gr = baseModulo(c, (x) => { const red = /^(bot|chave|chave3|emerg|sinal|lamp|pot)$/.test(c.tipo); if (a.w && a.h && !a.deLado) peSombra(x, m[0], -m[1] + 1.5, (red ? 29 : a.w - 3) * k, (red ? 29 : a.h - 3) * k, 6, 0.55, red); if (!SEM_TRACO.has(c.tipo)) traços(x, d, a.w * k, a.h * k, m[1]); if (/^(cont|ka)/.test(c.tipo)) { const X = d.term.find((t) => t.id === 'A1').x; x.fillStyle = '#eceee9'; x.fillRect(X - 9, -13, 18, 27); x.strokeStyle = '#1c2530'; x.lineWidth = 1.1; x.strokeRect(X - 7, -12, 14, 25); txt(x, 'BOB.', 4.4, X, -3); txt(x, /2$/.test(c.tipo) ? '220~' : '24V⎓', 4.4, X, 5, /2$/.test(c.tipo) ? '#0b3f8a' : '#c62828'); } if (SERIG[c.tipo]) SERIG[c.tipo](x, d, c); if (m[3]) m[3](x, c); });
       a.gr.scale.setScalar(k); P3.poe(gr, a.gr, m[0], m[1], 12); a.gr.userData.x0 = m[0] / 1000; if (val) gr.add(val.m); return { gr, ap: a, tk: a.tk, lcd: a.lcd, upd: (s, q) => { a.upd(s, q || c); if (val) val.upd(s); } }; };
     /** etiqueta com o valor escolhido (resistor, indutor, capacitor, ajustes) */
     function placaVal(c) { if (!SIM.TXV[c.tipo]) return null; const car = ['res', 'ind', 'cap'].includes(c.tipo), k = tela(192, 56), m = ctl(new T.Mesh(new T.PlaneGeometry(/^t[ry]$/.test(c.tipo) ? 0.04 : 0.048, /^t[ry]$/.test(c.tipo) ? 0.0117 : 0.014), new T.MeshStandardMaterial({ map: k.t, roughness: 0.5 })), c.id, car ? 'val' : 'aj', /^t[ry]$/.test(c.tipo) ? { k: 'aj2' } : undefined); P3.poe(new T.Group(), m, 0, 0, 0); const P = { res: [0, -20], ind: [0, -22], cap: [0, -36], rt: [48, -4], dmotor: [58, 14], tr: [39, 62], ty: [39, 62] }[c.tipo]; m.position.set(P[0] / 1000, P[1] / 1000, 0.0124); let u = ''; return { m, upd: (s) => { const t = SIM.TXV[c.tipo](s); if (t === u) return; u = t; k.x.fillStyle = '#15202a'; k.x.beginPath(); k.x.fillRect(0, 0, 192, 56); k.x.fillStyle = '#ffd400'; k.x.font = '700 36px Arial'; k.x.textAlign = 'center'; k.x.textBaseline = 'middle'; k.x.fillText(t, 96, 30); k.t.needsUpdate = true; } }; }
@@ -333,15 +334,21 @@ cpd: (x) => { txt(x, 'CANAL 2 (−)', 5, 34, -75.5, '#3a4753'); txt(x, 'CANAL 1 
     // deita na mesa, encosta no painel e contorna o inversor, o disjuntor e o motor. Arrastar um ponto do fio leva o cabo
     // junto; ao soltar, o ponto fica preso numa presilha, que pode ser movida de novo ou retirada.
     const RC = 0.0026, FOLGA = (d, fr, sb = 0.03) => d * 1.10 + sb * fr, GRAV = 9.8 / (120 * 120);
-    let caixas = [], placas = [];
+    let caixas = [], placas = [], versao = '';
+    /** volume de verdade do aparelho, medido na malha 3D, em relação ao centro do módulo. Peça rasa (menos de 1 cm) não conta */
+    function medeCaixa(v, a) {
+      const q = v.gr.quaternion.clone(), L = [], p = v.gr.position; v.gr.quaternion.identity(); v.gr.updateMatrixWorld(true); a.gr.traverse((o) => { if (!o.isMesh || !o.visible || !o.geometry.attributes.position) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || m.visible === false || (m.transparent && m.opacity < 0.06) || m === invis) return; const b = new T.Box3().setFromObject(o); if (!b.isEmpty()) L.push(b); }); v.gr.quaternion.copy(q); v.gr.updateMatrixWorld(true);
+      const J = []; for (let b of L) { b = b.clone().expandByScalar(0.0015); for (let k = 0; k < J.length;) { if (J[k].max.x > b.min.x && J[k].min.x < b.max.x && J[k].max.y > b.min.y && J[k].min.y < b.max.y) { b.union(J[k]); J.splice(k, 1); k = 0; } else k++; } J.push(b); }        // peças que se encostam viram um corpo só; chave solta ao lado vira outro
+      return J.filter((b) => b.max.z - p.z > 0.01).map((b) => ({ x0: b.min.x - p.x, x1: b.max.x - p.x, y0: b.min.y - p.y, y1: b.max.y - p.y, z1: b.max.z - p.z })); }
     function atualizaCaixas() {                                  // volumes que o cabo não atravessa
       caixas = []; placas = [];
       for (const c of banc.comps) {
-        const y = MESA_Y + c.y, d = TIPOS[c.tipo]; if (d.plano === 'painel') placas.push({ x0: c.x - d.w / 2000, x1: c.x + d.w / 2000, y0: y - d.h / 2000, y1: y + d.h / 2000 });
-        const v = vistas[c.id], a = v && v.ap, m = MOD[c.tipo];
-        if (a && a.p > 45 && !a.porta) { const k = m[2] || 1; caixas.push({ x0: c.x + (m[0] - a.w * k / 2) / 1000 - 0.003, x1: c.x + (m[0] + a.w * k / 2) / 1000 + 0.003, y0: y + (m[1] - a.h * k / 2) / 1000 - 0.002, y1: y + (m[1] + a.h * k / 2) / 1000 + 0.002, z0: -1, z1: a.p * k / 1000 + 0.014, modo: 'frente' }); }
+        const y = MESA_Y + c.y, d = TIPOS[c.tipo]; if (d.plano === 'painel') placas.push({ modo: 'placa', x0: c.x - d.w / 2000, x1: c.x + d.w / 2000, y0: y - d.h / 2000, y1: y + d.h / 2000 });
+        const v = vistas[c.id], a = v && v.ap;
+        if (a && d.plano === 'painel') { for (const k of v.cx || (v.cx = medeCaixa(v, a))) caixas.push({ x0: c.x + k.x0 - 0.001, x1: c.x + k.x1 + 0.001, y0: y + k.y0 - 0.001, y1: y + k.y1 + 0.001, z0: -1, z1: k.z1 + 0.002, modo: 'frente' }); }
         else if (TIPOS[c.tipo].maq) caixas.push({ x0: c.x - 0.245, x1: c.x + 0.235, y0: MESA_Y, y1: MESA_Y + 0.205, z0: c.y - 0.092, z1: c.y + 0.092, modo: 'volta' });
       }
+      versao = caixas.concat(placas).map((b) => (b.x0 * 1000 | 0) + ',' + (b.y0 * 1000 | 0) + ',' + (b.x1 * 1000 | 0) + ',' + (b.y1 * 1000 | 0)).join() + '|';
     }
     const FACE = -0.002, HP = 0.0066, noPainel = (p, f = 0) => Math.abs(p.x) < PW / 2 - f && p.y > MESA_Y + f && p.y < MESA_Y + PH - f;   // face da chapa perfurada e altura do cabo na presilha
     /** o cabo passa por cima da moldura de alumínio (10,5 mm à frente da chapa) e nunca vai para trás do painel. Perto da moldura o limite cai aos poucos, para ele descer em curva */
@@ -349,8 +356,26 @@ cpd: (x) => { txt(x, 'CANAL 2 (−)', 5, 34, -75.5, '#3a4753'); txt(x, 'CANAL 1 
       if (p.z >= 0.016 + r || p.z < -0.6 || p.y < MESA_Y - 0.3 || p.y > MESA_Y + PH + 0.06 || Math.abs(p.x) > PW / 2 + 0.045) return; const y = p.y - MESA_Y;
       const m = Math.min(y - 0.0225, PH + 0.0175 - y, PW / 2 - 0.0025 - Math.abs(p.x)), placa = noPainel(p) && placas.some((b) => p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1), lim = placa ? 0.016 : FACE + (0.0128 - FACE) * Math.max(0, Math.min(1, (0.03 - m) / 0.026)); if (p.z < lim + r) p.z = lim + r;
     }
-    function colide(p) {
-naFrente(p, RC);
+    // ---- caminho do cabo: ele dá a volta nos aparelhos em vez de passar por cima deles (a frente do CLP, do inversor e do disjuntor fica sempre livre)
+    const cruza = (ax, ay, bx, by, x0, y0, x1, y1) => { let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay; for (const [p, q] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]) { if (Math.abs(p) < 1e-9) { if (q <= 0) return false; } else { const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } } } return t1 - t0 > 1e-6; };
+    /** menor caminho de A até B sem cruzar aparelho (quinas das caixas com folga m). Devolve { L, lado } ou null se não precisar ou não houver passagem */
+    function rota(A, B, m, tudo) {
+      const O = [], T3 = tudo ? caixas.concat(placas) : caixas; T3.forEach((b, i) => { if (b.modo === 'volta') return; const o = [b.x0 - m, b.y0 - m, b.x1 + m, b.y1 + m, i, m], dentro = (p) => p.x > o[0] && p.x < o[2] && p.y > o[1] && p.y < o[3]; if (dentro(A) || dentro(B)) { const k = Math.min(m, 0.004); o[0] = b.x0 - k; o[1] = b.y0 - k; o[2] = b.x1 + k; o[3] = b.y1 + k; o[5] = k; if (dentro(A) || dentro(B)) return; } O.push(o); });
+      const livre = (a, b) => O.every((o) => !cruza(a[0], a[1], b[0], b[1], o[0], o[1], o[2], o[3])), a = [A.x, A.y], b = [B.x, B.y]; let L = [a, b]; if (!livre(a, b)) {
+        const e = 0.0006, Q = [a, b]; for (const o of O) for (const [x, y] of [[o[0] - e, o[1] - e], [o[2] + e, o[1] - e], [o[0] - e, o[3] + e], [o[2] + e, o[3] + e]]) if (Math.abs(x) < PW / 2 - 0.004 && y > MESA_Y + 0.012 && y < MESA_Y + PH - 0.004 && !O.some((z) => x > z[0] && x < z[2] && y > z[1] && y < z[3])) Q.push([x, y]);
+        const D = Q.map(() => Infinity), P = Q.map(() => -1), F = Q.map(() => false); D[0] = 0; for (;;) { let u = -1; for (let k = 0; k < Q.length; k++) if (!F[k] && D[k] < Infinity && (u < 0 || D[k] < D[u])) u = k; if (u < 0 || u === 1) break; F[u] = true; for (let k = 1; k < Q.length; k++) if (!F[k]) { const w = D[u] + Math.hypot(Q[k][0] - Q[u][0], Q[k][1] - Q[u][1]) + 0.004; if (w < D[k] && livre(Q[u], Q[k])) { D[k] = w; P[k] = u; } } }
+        if (D[1] === Infinity) return null; L = []; for (let k = 1; k >= 0; k = P[k]) L.unshift(Q[k]); }
+      // em cada altura do cabo, para que lado de cada aparelho ele sai: o mesmo lado em que o caminho está naquele ponto
+      let c = 0; const T0 = [0]; for (let k = 0; k + 1 < L.length; k++) T0.push(c += Math.hypot(L[k + 1][0] - L[k][0], L[k + 1][1] - L[k][1])); const lado = []; for (let z = 0, k = 0; z < 48; z++) { const t = c * z / 47; while (k < L.length - 2 && t > T0[k + 1]) k++; const f = (t - T0[k]) / (T0[k + 1] - T0[k] || 1), X = L[k][0] + (L[k + 1][0] - L[k][0]) * f, Y = L[k][1] + (L[k + 1][1] - L[k][1]) * f, q = {}; for (const o of O) { const hw = (o[2] - o[0]) / 2, hh = (o[3] - o[1]) / 2, x = X - (o[0] + o[2]) / 2, y = Y - (o[1] + o[3]) / 2, ex = Math.abs(x) - hw, ey = Math.abs(y) - hh; if (Math.max(ex, ey) < 0.35) q[o[4]] = { d: ex > ey ? (x < 0 ? 0 : 1) : y < 0 ? 2 : 3, m: o[5] }; } lado.push(q); }
+      return { L, lado, c };
+    }
+        /** põe o ponto do lado combinado da caixa */
+    const foraDe = (p, b, q, r) => { if (q.d === 0) p.x = b.x0 - q.m - r; else if (q.d === 1) p.x = b.x1 + q.m + r; else if (q.d === 2) p.y = b.y0 - q.m - r; else p.y = b.y1 + q.m + r; };
+    /** ponto preso ou arrastado com a mão nunca fica dentro nem na frente de um aparelho: vai para o lado mais perto */
+    function aoLado(p) { if (p.z > 0.3) return; for (let n = 0; n < 3; n++) { let m = false; for (const b of caixas) { if (b.modo !== 'frente' || p.x <= b.x0 - 0.006 || p.x >= b.x1 + 0.006 || p.y <= b.y0 - 0.006 || p.y >= b.y1 + 0.006) continue; const d = [p.x - b.x0, b.x1 - p.x, p.y - b.y0, b.y1 - p.y]; foraDe(p, b, { d: d.indexOf(Math.min(...d)), m: 0.0065 }, 0); m = true; } if (!m) break; } }
+    function colide(p, lado) {
+      naFrente(p, RC);
+      if (lado) for (const i in lado) { const b = i < caixas.length ? caixas[i] : placas[i - caixas.length], q = lado[i]; if (b && p.x > b.x0 - q.m && p.x < b.x1 + q.m && p.y > b.y0 - q.m && p.y < b.y1 + q.m && p.z < 0.42) foraDe(p, b, q, 0); }
       for (const b of caixas) if (p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1 && p.z > b.z0 && p.z < b.z1 + RC) {
         if (b.modo === 'frente') p.z = b.z1 + RC;
         else { const dc = b.y1 + RC - p.y, df = b.z1 + RC - p.z, dt = p.z - (b.z0 - RC); if (dc <= df && dc <= dt) p.y = b.y1 + RC; else if (df <= dt) p.z = b.z1 + RC; else p.z = b.z0 - RC; }
@@ -369,12 +394,19 @@ naFrente(p, RC);
       for (let k = 0; k < c.n; k++) { const t = k / (c.n - 1), q = a1.clone().lerp(b1, t); q.y -= Math.sin(Math.PI * t) * d * 0.2; q.z += Math.sin(Math.PI * t) * 0.04; c.nos.push(q); c.ant.push(q.clone()); }
       return c;
     }
+    /** primeiro tenta passar pelos vãos entre os módulos; se a volta ficar comprida demais, desvia só dos aparelhos */
+    const melhor = (A, B, m) => { const r = rota(A, B, m, true); let q = null; for (const k of [m, 0.0065, 0.0045, 0.003]) if ((q = rota(A, B, k))) break; return r && (!q || r.c < q.c * 1.35 + 0.08) ? r : q; };
+    /** rota de cada trecho do cabo; refaz só quando uma ponta ou um aparelho muda de lugar */
+    function acha(c, ks, fx) { if (c.pausaRota) { c.pausaRota--; if (c.rt) return; } const k0 = versao + ks.map((k) => { const p = fx.get(k); return `${k},${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(2)}`; }).join(';'); if (k0 === c.kRota) return; const novo = c.kRota === undefined; c.kRota = k0; c.ks = ks; c.pausaRota = novo ? 0 : 6; c.rt = ks.slice(1).map((k, m) => { const A = fx.get(ks[m]), B = fx.get(k); return (A.z < 0.16 && noPainel(A, -0.03)) || (B.z < 0.16 && noPainel(B, -0.03)) ? melhor(A, B, 0.0065 + 0.0056 * ((c.ordem || 0) % 5)) : null; });
+      // cabo que tem de trocar de lado sai da posição antiga já na rota nova
+      c.rt.forEach((r, m) => { if (!r) return; const lj = r.L.map((q) => q.map((n) => Math.round(n * 50))).join(';'), ig = c.lj && c.lj[m] === lj; (c.lj || (c.lj = []))[m] = lj; if (ig || r.L.length < 3) return; const j = ks[m], n = ks[m + 1] - j, A = fx.get(ks[m]), B = fx.get(ks[m + 1]); let q = 0, soma = 0, t = 0; const T0 = []; for (let i = 0; i + 1 < r.L.length; i++) T0.push(Math.hypot(r.L[i + 1][0] - r.L[i][0], r.L[i + 1][1] - r.L[i][1])); for (let k = 1; k < n; k++) { t = r.c * k / n; while (q < T0.length - 1 && t > soma + T0[q]) soma += T0[q++]; const f = Math.min(1, (t - soma) / (T0[q] || 1)), p = c.nos[j + k]; p.set(r.L[q][0] + (r.L[q + 1][0] - r.L[q][0]) * f, r.L[q][1] + (r.L[q + 1][1] - r.L[q][1]) * f, A.z + (B.z - A.z) * k / n + 0.02 * Math.sin(Math.PI * k / n)); c.ant[j + k].copy(p); } }); }
+    const ladoDe = (c, k) => { if (!c.rt) return null; let m = 0; while (m < c.rt.length - 1 && k > c.ks[m + 1]) m++; const r = c.rt[m]; return r && r.lado[Math.round((k - c.ks[m]) / ((c.ks[m + 1] - c.ks[m]) || 1) * 47)]; };
     const dA = new V3(), dB = new V3(); function passoCorda(c) {
       const e = c.pontas(); if (!e || !c.n) return null; const N = c.n, fx = c.fixos();
       fx.set(0, e.a.clone().addScaledVector(e.na, 0.034)); fx.set(N - 1, e.b.clone().addScaledVector(e.nb, 0.034));
-      const ks = [...fx.keys()].sort((x, y) => x - y);
+      const ks = [...fx.keys()].sort((x, y) => x - y); { if (c.semRota && c.ordem !== undefined && amK.has(c.ordem)) c.rt = null; else acha(c, ks, fx); }
       for (const k of ks) { c.nos[k].copy(fx.get(k)); c.ant[k].copy(fx.get(k)); }
-      for (let m = 0; m + 1 < ks.length; m++) { const j = ks[m], k = ks[m + 1], l = (FOLGA(fx.get(j).distanceTo(fx.get(k)), (k - j) / (N - 1), c.sobra) + (j ? 0.005 : 0) + (k < N - 1 ? 0.005 : 0)) / (k - j); for (let q = j; q < k; q++) c.seg[q] = l; }   // folga de 10 % em cada trecho
+      for (let m = 0; m + 1 < ks.length; m++) { const j = ks[m], k = ks[m + 1], l = (FOLGA(Math.max(fx.get(j).distanceTo(fx.get(k)), (c.rt && c.rt[m] && c.rt[m].c) || 0), (k - j) / (N - 1), c.sobra) + (j ? 0.005 : 0) + (k < N - 1 ? 0.005 : 0)) / (k - j); for (let q = j; q < k; q++) c.seg[q] = l; }   // folga de 10 % em cada trecho
       for (let sub = 0; sub < 2; sub++) {
         for (let k = 0; k < N; k++) if (!fx.has(k)) { const p = c.nos[k], a = c.ant[k], vx = (p.x - a.x) * 0.93, vy = (p.y - a.y) * 0.93, vz = (p.z - a.z) * 0.93; a.copy(p); p.x += vx; p.y += vy - GRAV; p.z += vz; }
         for (let it = 0; it < 10; it++) {
@@ -389,21 +421,28 @@ naFrente(p, RC);
             const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, mn = l * c.dobra; if (d >= mn) continue; const g = (mn - d) / d * 0.6, wp = fp ? 0 : fq ? 1 : 0.5, wq = fq ? 0 : fp ? 1 : 0.5;
             p.x -= dx * g * wp; p.y -= dy * g * wp; p.z -= dz * g * wp; q.x += dx * g * wq; q.y += dy * g * wq; q.z += dz * g * wq;
           }
-          for (let k = 0; k < N; k++) if (!fx.has(k) && colide(c.nos[k])) { const p = c.nos[k], a = c.ant[k]; a.x += (p.x - a.x) * 0.35; a.z += (p.z - a.z) * 0.35; }       // atrito no tampo da mesa
+          for (let k = 0; k < N; k++) if (it % 3 === 0 && !fx.has(k) && colide(c.nos[k], ladoDe(c, k))) { const p = c.nos[k], a = c.ant[k]; a.x += (p.x - a.x) * 0.35; a.z += (p.z - a.z) * 0.35; }       // atrito no tampo da mesa
           if (c.afasta) for (let k = c.afasta.k - 1; k <= c.afasta.k + 1; k++) if (k > 0 && k < N - 1 && !fx.has(k) && c.nos[k].z < c.afasta.z) c.nos[k].z = c.afasta.z;
         }
       }
       return e;
     }
+    /** última conferência, já na curva desenhada: nenhum pedaço de cabo dentro nem na frente de aparelho */
+    function confere(c, cv) {
+      const N = Math.max(12, Math.min(160, Math.ceil(cv.getLength() / 0.011))), S = cv.getSpacedPoints(N), W = S.map((p) => p.clone()); let mexeu = false;
+      const poe = (k) => { const ld = ladoDe(c, k / N * (c.n - 1)); if (S[k].z > 0.42) return; if (!ld) { for (const b of caixas) { const p = S[k]; if (b.modo === 'frente' && p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1 && p.z < b.z1 + c.raio) { p.z = b.z1 + c.raio; mexeu = true; } } return; } for (const i in ld) { const b = i < caixas.length ? caixas[i] : null, p = S[k], m = Math.min(ld[i].m, RC + 0.0022); if (b && p.x > b.x0 - m && p.x < b.x1 + m && p.y > b.y0 - m && p.y < b.y1 + m) { foraDe(p, b, { d: ld[i].d, m }, 0); mexeu = true; } } };
+      for (let n = 0; n < 3; n++) { for (let k = 2; k < N - 1; k++) poe(k); if (!mexeu) return cv; if (n < 2) { for (let k = 0; k <= N; k++) W[k].copy(S[k]); for (let k = 2; k < N - 1; k++) S[k].multiplyScalar(2).add(W[k - 1]).add(W[k + 1]).multiplyScalar(0.25); } }
+      return new T.CatmullRomCurve3(S, false, 'centripetal');
+    }
     /** o desenho alisa os nós (menos os presos), para o cabo fazer curva contínua em vez de quinas */
     function desenhaCorda(c, e) {
       const N = c.n, fx = c.fixos(), V = c.vis && c.vis.length === N ? c.vis : (c.vis = c.nos.map(() => new V3())), W = c.vi2 && c.vi2.length === N ? c.vi2 : (c.vi2 = c.nos.map(() => new V3())); for (let k = 0; k < N; k++) V[k].copy(c.nos[k]);
       for (let s = 0; s < 3; s++) { for (let k = 0; k < N; k++) { W[k].copy(V[k]); if (k && k < N - 1 && !fx.has(k)) W[k].multiplyScalar(2).add(V[k - 1]).add(V[k + 1]).multiplyScalar(0.25); } for (let k = 0; k < N; k++) V[k].copy(W[k]); }
-      const sobe = (v) => { naFrente(v, c.raio); if (v.z > -0.1 && v.z < 0.79 && Math.abs(v.x) < PW / 2 + 0.12 && v.y < MESA_Y + c.raio) v.y = MESA_Y + c.raio; return v; }; for (let k = 1; k < N - 1; k++) if (!fx.has(k)) sobe(V[k]);
+      const sobe = (v, k) => { naFrente(v, c.raio); const ld = k !== undefined && ladoDe(c, k); if (ld) for (const i in ld) { const b = i < caixas.length ? caixas[i] : placas[i - caixas.length], q = { d: ld[i].d, m: Math.max(0.003, ld[i].m - 0.002) }; if (b && v.x > b.x0 - q.m && v.x < b.x1 + q.m && v.y > b.y0 - q.m && v.y < b.y1 + q.m && v.z < 0.42) foraDe(v, b, q, 0); } if (v.z > -0.1 && v.z < 0.79 && Math.abs(v.x) < PW / 2 + 0.12 && v.y < MESA_Y + c.raio) v.y = MESA_Y + c.raio; return v; }; for (let k = 1; k < N - 1; k++) if (!fx.has(k)) sobe(V[k], k);
       let P = [e.a, ...V, e.b]; if (c.liso) {        // cabo com capa de alívio: sai reto da capa e só então faz a curva, larga
         const arco = (L, n) => { let m = 1, d = 0; const mx2 = Math.max(1, Math.floor(N / 2) - 1); while (m < mx2 && d < 0.085) { d += L[m].distanceTo(L[m - 1]); m++; } const A = L[0], B = L[m], k = A.distanceTo(B) * 1.25, tB = L[Math.min(N - 1, m + 1)].clone().sub(L[m - 1]).normalize().multiplyScalar(k), R = []; for (let q = 0; q < 8; q++) { const t = q / 8, t2 = t * t, t3 = t2 * t, v = A.clone().multiplyScalar(2 * t3 - 3 * t2 + 1).addScaledVector(n, (t3 - 2 * t2 + t) * k).addScaledVector(B, 3 * t2 - 2 * t3).addScaledVector(tB, t3 - t2); R.push(sobe(v)); } return { R, m }; };
         const I = arco(V, e.na), F = arco([...V].reverse(), e.nb); P = [e.a, e.a.clone().addScaledVector(e.na, 0.017), ...I.R, ...V.slice(I.m, N - F.m), ...F.R.reverse(), e.b.clone().addScaledVector(e.nb, 0.017), e.b];
-      } const cv = new T.CatmullRomCurve3(P, false, 'centripetal'); c.mesh.geometry.dispose(); c.mesh.geometry = new T.TubeGeometry(cv, c.liso ? Math.min(360, Math.max(40, Math.round(cv.getLength() / 0.005))) : c.n * 4, c.raio, c.liso ? 10 : 8, false); c.curva = cv; if (c.capa) c.capa(cv);
+      } let cv = new T.CatmullRomCurve3(P, false, 'centripetal'); cv = confere(c, cv); c.mesh.geometry.dispose(); c.mesh.geometry = new T.TubeGeometry(cv, c.liso ? Math.min(360, Math.max(40, Math.round(cv.getLength() / 0.005))) : c.n * 4, c.raio, c.liso ? 10 : 8, false); c.curva = cv; if (c.capa) c.capa(cv);
     }
     function assenta(c, passos) { atualizaCaixas(); let e = null; for (let k = 0; k < passos; k++) e = passoCorda(c); if (e) desenhaCorda(c, e); }
     const nosPresos = (f, c, extra) => { const m = new Map(); for (const pn of f.pinos || []) m.set(Math.max(2, Math.min(c.n - 3, Math.round(pn.t * (c.n - 1)))), new V3(pn.x, pn.y, pn.z)); if (extra) m.set(extra.k, extra.p); return m; };
@@ -434,11 +473,11 @@ naFrente(p, RC);
       const a = posT(f.a), b = posT(f.b); if (!a || !b) return;
       const m = mat(CORES[f.cor] || CORES.azul, { roughness: 0.5 }), old = fiosV[f.id]; if (old) tiraFio(f.id);
       const v = { gr: new T.Group(), arrasto: null, presilhas: [] };
-      v.corda = criaCorda(RC, m, () => { const A = posT(f.a), B = posT(f.b); return A && B ? (amK.has(f.id) ? puxando(amK.get(f.id), A, B) : { a: A.p, na: A.n, b: B.p, nb: B.n }) : null; }, () => nosPresos(f, v.corda, v.arrasto));
+      v.corda = criaCorda(RC, m, () => { const A = posT(f.a), B = posT(f.b); return A && B ? (amK.has(f.id) ? puxando(amK.get(f.id), A, B) : { a: A.p, na: A.n, b: B.p, nb: B.n }) : null; }, () => nosPresos(f, v.corda, v.arrasto)); v.corda.ordem = f.id; if (amK.has(f.id)) v.corda.semRota = true;
       v.tubo = v.corda.mesh; v.pa = pino(m); v.pb = pino(m); poePino(v.pa, a.p, a.n); poePino(v.pb, b.p, b.n);
       v.pick = new T.Mesh(new T.BufferGeometry(), invis); v.pick.userData = { kind: 'fio', id: f.id };              // alvo mais gordo: o fio tem 5 mm, o dedo não
       v.gr.add(v.tubo, v.pick, v.pa, v.pb); gFios.add(v.gr); fiosV[f.id] = v;
-      if (f.pinos) f.pinos = f.pinos.filter((pn) => pn.pr); if (f.pinos && f.pinos.length) { atualizaCaixas(); f.pinos.forEach(assentaPino); } if (!solto) assenta(v.corda, 150); fazPick(v); fazPresilhas(f);
+      if (f.pinos) f.pinos = f.pinos.filter((pn) => pn.pr); if (f.pinos && f.pinos.length) { atualizaCaixas(); f.pinos.forEach(assentaPino); } if (!solto) assenta(v.corda, 80); fazPick(v); fazPresilhas(f);
     }
     /** de perto, os fios ficam quase transparentes para não tapar o aparelho */
     function fioFraco(v, fr) { v.fraco = fr; const t = v.tubo; if (!v.m0) v.m0 = t.material; if (fr && !v.m1) { v.m1 = v.m0.clone(); v.m1.transparent = true; v.m1.opacity = 0.16; v.m1.depthWrite = false; } t.material = fr ? v.m1 : v.m0; t.castShadow = !fr; }
@@ -803,7 +842,7 @@ naFrente(p, RC);
     /** no óculos, o comando passa antes por quem avisa a tela do PC (cb.aciona, em js/vr-eco.js) */
     function acionar(u, baixo, ev) { return cb.aciona ? cb.aciona(u, baixo, ev, () => aciona1(u, baixo, ev)) : aciona1(u, baixo, ev); }
     function aciona1(u, baixo, ev) {
-      const c = banc.comp(u.id); if (!c) return; if (/^(btn|tecla|reset|faon|prensa)$/.test(u.tipo)) SIM.tato.botao(baixo); else if (!baixo && /^(geral|alav|sel|sel3|emerg|gav|porta|puxa|azul|cad|clprun)$/.test(u.tipo)) SIM.tato.estalo(); else if (!baixo && /^(teste|rearme|teclaR|dip|medtela|germodo|osctec|mmjk)$/.test(u.tipo)) SIM.tato.desce();
+      const c = banc.comp(u.id); if (!c) return; if (/^(btn|tecla|reset|faon|prensa)$/.test(u.tipo)) SIM.tato.botao(baixo); else if (!baixo && /^(geral|alav|sel|sel3|emerg|gav|porta|puxa|azul|cad|clprun|rclip)$/.test(u.tipo)) SIM.tato.estalo(); else if (!baixo && /^(teste|rearme|teclaR|dip|medtela|germodo|osctec|mmjk)$/.test(u.tipo)) SIM.tato.desce();
       if (u.tipo === 'btn') banc.acao(c.id, { ap: baixo }); else if (u.tipo === 'prensa') { if (baixo) { const vivo = banc.acao(c.id, { man: true }); if (typeof vivo === 'string') cb.toast && cb.toast(vivo); else if (cb.toast) cb.toast(redeLigada() ? `${c.id} empurrada à mão COM A REDE LIGADA. Na prática, só faça isso com a força desligada e bloqueada.` : `${c.id} empurrada à mão: confira os contatos com o multímetro.`); } else banc.acao(c.id, { man: false }); } else if (u.tipo === 'faon') banc.acao(c.id, { on: baixo });
       else if (u.tipo === 'algat') { if (!!c.gat !== !!baixo) { c.gat = !!baixo; if (baixo) SIM.tato.mola(); } }
       else if (u.tipo === 'mmtec' || u.tipo === 'altec') return SIM.dedo(banc, c, u.tipo, u.k, baixo);
@@ -824,6 +863,7 @@ naFrente(p, RC);
         else if (u.tipo === 'medtela') banc.acao(c.id, { tela: ((c.st.tela || 0) + 1) % 4 });
         else if (SIM.dial(c, u) && /^(aj|trim|carga|osck)$/.test(u.tipo)) { sel = { comp: c.id }; marcaSel(); if (SIM.dial(c, u).passos) SIM.giraRoda(banc, c, u, ev && (ev.button === 2 || ev.shiftKey) ? -1 : 1); if (cb.toast) cb.toast(`${SIM.textoDial(c, u)}. Segure e arraste, ou use a rodinha.`); }
         else if (u.tipo === 'sel') banc.acao(c.id, { on: !c.st.on });
+        else if (u.tipo === 'rcorte') banc.acao(c.id, { corte: !c.st.corte }); else if (u.tipo === 'rclip') { banc.acao(c.id, { fora: !c.st.fora }); if (cb.toast) cb.toast(c.st.fora ? `${c.id}: relé de encaixe solto da base. O LED continua mostrando a tensão em A1-A2.` : `${c.id}: relé de encaixe preso pela trava.`); }
         else if (u.tipo === 'clprun') { banc.acao(c.id, { run: !c.st.run }); cb.toast && cb.toast(`${c.id}: CPU em ${c.st.run ? 'RUN' : 'STOP'}`); } else if (u.tipo === 'clpabre') { banc.sel.clp = c.id; cb.abreClp && cb.abreClp(c.id); }
         else if (u.tipo === 'porta') { const r = banc.acao(c.id, { on: !c.st.on }); if (cb.toast) cb.toast(r || (c.st.on ? `${c.id}: porta ABERTA` : `${c.id}: porta fechada`)); }
         else if (u.tipo === 'puxa') { banc.acao(c.id, { ap: true }); if (cb.toast) cb.toast('Cabo puxado: emergência acionada. Rearme no botão azul.'); } else if (u.tipo === 'azul') { banc.acao(c.id, { ap: false }); if (cb.toast) cb.toast(`${c.id}: rearmado.`); }
@@ -848,7 +888,7 @@ naFrente(p, RC);
     const girar = { pode: (u, c0) => !!SIM.dial(c0 || (u && banc.comp(u.id)), u), ini: (u, c0) => SIM.giraIni(c0 || banc.comp(u.id), u),
       anda(q, dx, dy, ev) { if (!q) return; const d = SIM.dial(q.c, q.u); if (!d) return; const n = (d.z - d.a) / d.p, curso = d.passos ? Math.max(140, Math.min(340, n * 30)) : 260; if (SIM.giraAnda(banc, q, (d.vert ? -dy : dx - dy) / curso * (ev && ev.shiftKey ? 0.15 : 1))) cb.mudou && cb.mudou(); mostraAj(SIM.textoDial(q.c, q.u), ev.clientX, ev.clientY, true); },
       roda(u, ev, c0) { const c = c0 || banc.comp(u.id); if (SIM.giraRoda(banc, c, u, ev.deltaY < 0 ? 1 : -1, ev.shiftKey)) cb.mudou && cb.mudou(); mostraAj(SIM.textoDial(c, u), ev.clientX, ev.clientY); }, fim() { mostraAj(''); if (cb.ajustou) cb.ajustou(); }, texto: (u, c0) => SIM.textoDial(c0 || banc.comp(u.id), u) };
-    const DICA = { aljk: 'Borne do alicate: clique para pegar a ponteira', algat: 'Alavanca da garra: segure e leve o alicate até o fio; solte para fechar', mmjk: 'Borne do multímetro: clique para pegar a ponteira ou trocar de borne', prensa: 'Segure para empurrar a contatora à mão', gav: 'Clique para abrir a gaveta do fusível', teclaR: 'Tecla R: rearma ou testa', cad: 'Clique para tirar o cadeado', teste: 'Teste do disparo' };
+    const DICA = { aljk: 'Borne do alicate: clique para pegar a ponteira', algat: 'Alavanca da garra: segure e leve o alicate até o fio; solte para fechar', mmjk: 'Borne do multímetro: clique para pegar a ponteira ou trocar de borne', prensa: 'Segure para empurrar a contatora à mão', gav: 'Clique para abrir a gaveta do fusível', teclaR: 'Tecla R: rearma ou testa', cad: 'Clique para tirar o cadeado', teste: 'Teste do disparo', rcorte: 'Relé de encaixe: toque para ver por dentro', rclip: 'Trava: toque para soltar ou prender o relé de encaixe' };
     const APERTA = /^(btn|tecla|reset|faon|mmtec|altec|prensa|algat)$/;
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
     dom.addEventListener('pointerdown', (ev) => {
@@ -897,7 +937,7 @@ naFrente(p, RC);
           else { let dm = 1e9; v.corda.nos.forEach((q, n) => { const d2 = q.distanceToSquared(gesto.h.point); if (d2 < dm) { dm = d2; k = n; } }); k = Math.max(2, Math.min(v.corda.n - 3, k)); }
           v.arrasto = { k, p: v.corda.nos[k].clone() }; gesto.fioId = id; cancela(); sel = null; marcaSel();
         }
-        raio(ev); let q = noPlano(new V3(0, 0, 1), new V3(0, 0, FACE + HP)); v.arrasto.em = !!q && noPainel(q, 0.004); if (!v.arrasto.em) { q = noPlano(new V3(0, 1, 0), new V3(0, MESA_Y + HP, 0)); v.arrasto.em = !!q && q.z > 0.02 && q.z < 0.77 && Math.abs(q.x) < PW / 2; } if (!v.arrasto.em) q = noPlano(cam.getWorldDirection(new V3()), v.corda.nos[v.arrasto.k]); if (q) { atualizaCaixas(); colide(q); v.arrasto.p.copy(q); }
+        raio(ev); let q = noPlano(new V3(0, 0, 1), new V3(0, 0, FACE + HP)); v.arrasto.em = !!q && noPainel(q, 0.004); if (!v.arrasto.em) { q = noPlano(new V3(0, 1, 0), new V3(0, MESA_Y + HP, 0)); v.arrasto.em = !!q && q.z > 0.02 && q.z < 0.77 && Math.abs(q.x) < PW / 2; } if (!v.arrasto.em) q = noPlano(cam.getWorldDirection(new V3()), v.corda.nos[v.arrasto.k]); if (q) { atualizaCaixas(); aoLado(q); colide(q); v.arrasto.p.copy(q); }
         acorda(id, 200); dom.style.cursor = 'grabbing';
       } else if (gesto.tipo === 'ctl' && gesto.u.tipo === 'algat') { gesto.tipo = 'corpo'; gesto.inst = true; gesto.c = banc.comp(gesto.u.id);        // alavanca apertada e mão andando: leva o alicate com a garra aberta
       } else if (gesto.tipo === 'ctl' && gesto.gira) girar.anda(gesto.gira, dx, dy, ev);
@@ -985,11 +1025,11 @@ naFrente(p, RC);
     let guia = []; const anGuia = [0, 1, 2, 3].map(() => { const m = new T.Mesh(new T.TorusGeometry(0.0145, 0.0028, 8, 28), new T.MeshBasicMaterial({ color: 0xffb000, depthTest: false, transparent: true })); m.renderOrder = 12; m.visible = false; scene.add(m); return m; }), linGuia = new T.Line(new T.BufferGeometry().setFromPoints([new V3(), new V3()]), new T.LineDashedMaterial({ color: 0xffb000, dashSize: 0.02, gapSize: 0.012, depthTest: false, transparent: true })); linGuia.renderOrder = 11; linGuia.visible = false; linGuia.frustumCulled = false; scene.add(linGuia);
     function desenhaGuia() { const k = 1 + 0.22 * Math.sin(perfNow() / 160); anGuia.forEach((m, n) => { const r = guia[n]; if (!r || !termos[r]) { m.visible = false; return; } anelEm(m, r); m.scale.setScalar(k); }); const a = guia[0] && posT(guia[0]), b = guia[1] && posT(guia[1]); linGuia.visible = !!(a && b); if (a && b) { linGuia.geometry.setFromPoints([a.p.clone().addScaledVector(a.n, 0.03), b.p.clone().addScaledVector(b.n, 0.03)]); linGuia.computeLineDistances(); } }
     let parado = false, rvF = null, fxT = 0, fxM = 16, fxN = 0; const fxE = {}, fxP = new V3();
-    /** efeitos: luz dos sinaleiros na placa, faísca quando um contato manobra com a rede ligada, clarão e fumaça quando a proteção desarma */
+    /** efeitos: luz dos sinaleiros na placa, faísca só quando faz sentido (curto no disjuntor, contatora que abre sob carga), clarão e fumaça quando a proteção desarma */
     function efeitos(dt) { const L = [], r = banc.porTipo('rede'), viva = !!(r && r.st.ligada && !r.st.desarmada), I = banc.iLinha || 0;
       for (const c of banc.comps) { const v = vistas[c.id]; if (!v) continue; const s = c.st, a = fxE[c.id] || (fxE[c.id] = {}), o = v.ap ? v.ap.gr : v.gr, em = (f, cor) => { o.getWorldPosition(fxP); fxP.z += 0.07; cine.faisca(fxP, f, cor); };
         if ((s.brilho || 0) > 0.12 && /^(sinal|lamp|botl|inc)$/.test(c.tipo)) L.push({ o, cor: c.tipo === 'inc' ? 0xffc27a : CORES[c.cor] || 0xffffff, i: Math.min(1.3, s.brilho) * (c.tipo === 'inc' ? 1.5 : 0.42) });
-        if (/^(cont|ka|disj|dmotor|ri$|dr$)/.test(c.tipo)) { if (a.f !== undefined && a.f !== !!s.fechado && viva) em(s.fechado ? 0.06 : /^(cont|disj|dmotor)/.test(c.tipo) && I > 0.4 ? Math.min(0.5, 0.16 + I / 20) : 0.05); a.f = !!s.fechado; }
+        if (/^(cont|disj|dmotor)/.test(c.tipo)) { if (c.tipo[0] !== 'c') { if (s.disp && c.mag && a.p === false) em(0.45); a.p = !!s.disp; } else { if (a.f && !s.fechado && a.I > 0.4) em(Math.min(0.14, 0.05 + a.I / 60)); a.f = !!s.fechado; a.I = I; } }        // o arco do disjuntor fica preso na câmara: só escapa num curto. Contatora: só um risco ao abrir com o motor puxando corrente
         if (c.tipo === 'rede') { if (s.desarmada && a.d === false) em(1, [5, 6, 10]); a.d = !!s.desarmada; }
         if (c.tipo === 'inc') { if (s.queimada && a.q === false) em(0.5, [9, 7, 4]); a.q = !!s.queimada; }
         if (s.q && s.q.join) { const k = s.q.join(''); if (a.k !== undefined && k !== a.k && /1/.test(k)) em(0.6, [9, 6, 2]); a.k = k; } }

@@ -18,7 +18,8 @@
       ['KT1', 4, 'img/mc8.jpg', 'Regule tempo, falta de fase, tensão e nível na frente do relé.', 'WEG RTW, RPW, RPW-SS e RNW.'],
       ['S0', 4, 'img/mc9.jpg', 'Ligue o relé de segurança em dois canais e provoque o defeito que ele tem que pegar.', 'WEG CP-D, CS-D e CPLS-D, cortina de luz e chaves SICK.'],
       ['P1', 4, 'img/mc10.jpg', 'Aprenda o que cada posição da chave faz e quando o instrumento engana.', 'Minipa ET-2517A, ET-3367C e MFA-862.'],
-      ['CLP1', 6, 'img/mc11.jpg', 'Leve os botões para as entradas, as contatoras para as saídas e escreva o Ladder: selo, reversão e estrela-triângulo.', 'SIMATIC S7-1200 CPU 1214C, editor Ladder com monitoração e sensores SICK.']] },
+      ['CLP1', 6, 'img/mc11.jpg', 'Leve os botões para as entradas, as contatoras para as saídas e escreva o Ladder: selo, reversão e estrela-triângulo.', 'SIMATIC S7-1200 CPU 1214C, editor Ladder com monitoração e sensores SICK.'],
+      ['TQ1', 8, 'img/mc12.jpg', 'Oito plantas em 3D, do comando com boias ao forno com PT100: ligue, instale os sensores, programe e ponha para produzir.', 'VEGASON 61, Smar LD301, TR66, robôs, prensa, inversor, soft-starter e CLP.']] },
     acionamentos: { frase: 'A soft-starter SSW-05 e o inversor CFW500 com os bornes, os parâmetros e as falhas de verdade.', m: [
       ['M1', 7, 'img/ma1.jpg', 'O mesmo motor partindo direto, pela soft-starter e pelo inversor. Compare as três correntes.', 'Gráfico de partida ao vivo e osciloscópio.'],
       ['SS1', 5, 'img/ma2.jpg', 'Ajuste pedestal e rampa nos trimpots, use os relés e leia as falhas nos LEDs.', 'WEG SSW-05 Plus, contatora e botoeiras.'],
@@ -105,7 +106,7 @@
   ini.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.zera) return fazZera(d.zera); if (d.ir) return document.getElementById(d.ir).scrollIntoView({ behavior: 'smooth' }); if (d.mod) return abreModulo(d.mod); if (d.verAula) return b.classList.contains('esta') ? null : pagina(d.verAula); if (d.irInicio) return inicio(d.irInicio); if (d.lab) { if (d.zero) { const q = passo(d.lab); delete q[d.aula]; grava(`acionamentos/v1/${d.lab}/passo`, JSON.stringify(q)); } abrir(d.lab, d.aula || '', d.acao || ''); } });
   SIM.marcaEnd = marca;
   SIM.guardaUltimo = (lab, aula) => { grava('acionamentos/v1/ultimo', JSON.stringify({ lab, aula })); marca(`#${aula}`); };
-  const h = decodeURIComponent(location.hash.slice(1)), pg = h.startsWith('aula-') && labDe(h.slice(5)) ? h.slice(5) : '', H = h.split('/'), lab = H[0] === 'livre' ? labLivre() : SIM.CURSOS[H[0]] ? H[0] : labDe(H[0]);
+  const h = decodeURIComponent(location.hash.slice(1)) || (/[?&]rv=/.test(location.search) ? 'livre' : ''), pg = h.startsWith('aula-') && labDe(h.slice(5)) ? h.slice(5) : '', H = h.split('/'), lab = H[0] === 'livre' ? labLivre() : SIM.CURSOS[H[0]] ? H[0] : labDe(H[0]);
   // no HUB o cartão abre direto na bancada, no uso livre, sem a página de início nem as aulas (elas fazem parte do curso). Com ?curso=1 volta a página de início
   SIM.DIRETO = !new URLSearchParams(location.search).has('curso'); if (SIM.DIRETO) abrir('comandos', ''); else if (pg) pagina(pg); else if (lab) abrir(lab, H[1] || (lab === H[0] || H[0] === 'livre' ? '' : H[0])); else inicio();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

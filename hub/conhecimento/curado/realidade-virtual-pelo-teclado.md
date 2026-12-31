@@ -14,6 +14,8 @@ A cabeça gira a câmera. As setas ↑ e ↓ andam, **Espaço** clica no que est
 
 Clique em **Usar o teclado e o mouse**. O botão direito anda para a frente, o esquerdo anda para trás, mexer o mouse para o lado vira o corpo, **apertar o esquerdo e o direito juntos vira de costas (180°)**, apertar a rodinha clica no que está na mira e girar a rodinha troca de ponto. **Esc** devolve o mouse ao PC. O mouse não mexe na direção do olhar: enquanto o rosto vira, ele não gira nada.
 
+**O mouse parou de andar?** O ponteiro se soltou (Esc ou troca de janela). Clique em cima do 3D, na tela do PC: ele anda e prende de novo. A barra em cima do 3D mostra o que está indo para o óculos. De frente para uma bancada ou parede a pessoa não avança: ande para trás ou troque de ponto.
+
 ## Estou sentado: como viro de costas no óculos?
 
 Aperte **V**, ou os botões esquerdo e direito do mouse ao mesmo tempo: o corpo dá meia-volta (180°). De novo, volta para a frente. A seta ↑ anda para onde você ficou olhando. As setas ← e → viram 30° por toque; segurando, continuam virando.

@@ -5,7 +5,7 @@
 (function (g) {
   'use strict';
   const SIM = g.SIM = g.SIM || {}, { TIPOS } = SIM, G = 10, BL = SIM.DIAG_BL, EL = SIM.DIAG_EL;
-  const NOMES = { bob: 'Bobina', bobt: 'Bobina com tempo', na: 'Contato NA', nf: 'Contato NF', lamp: 'Lâmpada', sir: 'Sirene', fus: 'Fusível', dj: 'Polo', fte: 'Entrada da fonte', tra: 'Primário', ele: 'Alimentação', di: 'Entrada', dix: 'Entrada digital', trn: 'Saída a transistor', oss: 'Saída OSSD', elet: 'Eletrodo', res: 'Resistor', ind: 'Indutor', cap: 'Capacitor', volt: 'Voltímetro', amp: 'Amperímetro' };
+  const NOMES = { bob: 'Bobina', bobt: 'Bobina com tempo', na: 'Contato NA', nf: 'Contato NF', lamp: 'Lâmpada', sir: 'Sirene', fus: 'Fusível', dj: 'Polo', fte: 'Entrada da fonte', tra: 'Primário', ele: 'Alimentação', di: 'Entrada', dix: 'Entrada digital', trn: 'Saída a transistor', oss: 'Saída OSSD', elet: 'Eletrodo', res: 'Resistor', ind: 'Indutor', cap: 'Capacitor', volt: 'Voltímetro', cxa: 'Sinal analógico', tx: 'Transmissor de 4 a 20 mA', amp: 'Amperímetro' };
   const REDE = ['L1', 'L2', 'L3', 'N', 'PE'], noDes = (t) => !!TIPOS[t] && !['multi', 'alic', 'osc', 'fasi', 'rede'].includes(t), solto = (q) => q.tipo === 'rede' || q.tipo === 'ref';        // 'ref' = "este fio vai no borne tal", k = 'T.Q1.4'
   const altF = (t) => ({ cfw: 120, ssw: 120, atrafo: 100, rt: 50, medidor: 60 }[t] || (/^motor/.test(t) ? 100 : 60));
   /** símbolos que um tipo oferece: [{ k, nome, pinos }] */

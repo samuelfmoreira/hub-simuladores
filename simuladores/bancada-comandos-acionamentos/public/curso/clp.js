@@ -1,7 +1,7 @@
 /* Laboratório de Comandos Elétricos - módulo 11: CLP e Ladder. O mesmo comando que foi feito com fios passa a ser um programa no S7-1200. */
 (function (g) {
   'use strict';
-  const SIM = g.SIM, { L, F, A, P, M, H } = SIM.curso, CUR = SIM.CURSOS.comandos, AU = CUR.aulas, m = CUR.modulos.length, MT = SIM.CLP.MONTAGENS, PRG = SIM.CLP.PRG;
+  const SIM = g.SIM, { L, F, T, A, P, M, H } = SIM.curso, CUR = SIM.CURSOS.comandos, AU = CUR.aulas, m = CUR.modulos.length, MT = SIM.CLP.MONTAGENS, PRG = SIM.CLP.PRG;
   const aula = (id, t, s, min, pecas, pas, o) => AU.push({ m, id, t, s, min, pecas, pas, ...o }), clp = (b) => b.comp('CLP1'), rt = (b) => SIM.clpDe(clp(b));
   /** o programa do aluno passa na prova? (qualquer Ladder que faça o que se pede serve, não precisa ser igual ao pronto) */
   const passa = (prova) => (b) => (clp(b).st.prog || []).length > 0 && !SIM.clpTesta(clp(b).st.prog, prova), grava = (id) => [(b) => { SIM.clpPrograma(b, 'CLP1', PRG(id)); }, 0.3];
@@ -51,6 +51,24 @@
     P('O motor demora 8 s para acelerar com a carga nova. O que mudar?', ['Trocar o relé de tempo', 'O PT do TON da estrela: toque no bloco e ponha um valor maior', 'Refazer a ligação das contatoras'], 1, 'A troca para o triângulo deve acontecer perto da rotação nominal. No CLP, é só mudar o PT.'),
   ], { base: MT['clp-yd'].fios, res: ['TON: atraso para ligar', 'O tempo é um número do programa'] });
 
-  CUR.modulos.push(['CLP e Ladder', 'S7-1200: entradas, saídas, selo, intertravamento e temporizador']);
+  const dois = [{ I: { 'I0.0': 0 }, Q: { 'Q0.0': 0, 'Q0.1': 0 } }, { I: { 'I0.0': 1 }, Q: { 'Q0.0': 1, 'Q0.1': 1 } }, { I: { 'I0.0': 0 }, Q: { 'Q0.0': 0, 'Q0.1': 0 } }], gDois = [(b) => { SIM.clpPrograma(b, 'CLP1', ['Q0.0', 'Q0.1'].map((q) => ({ itens: [{ t: 'na', e: 'I0.0' }], out: { t: 'bobina', e: q } }))); }, 0.3], KI = (b, n) => b.comp('KI' + n).st;
+  aula('clp-interface', 'Relé de interface: mecânico e estado sólido', 'O CLP comanda 24 V e a carga trabalha em 220 V', 15, 'X1 Q1:disj2 G1:fonte CLP1:clp | S1:bot.verde KI1:ri KI2:rie E1:inc E2:inc |', [
+    L('Para que serve', 'A saída do CLP tem corrente limitada e é cara de trocar. O **relé de interface** fica entre ela e a carga: do lado do CLP são 24 Vcc e 10 mA; do outro lado, a tensão e a corrente da carga. Os dois lados não se tocam. Se a carga der problema, troca-se um relé de encaixe de 6 mm, não o CLP.', { tab: [['Tipo', 'Como liga'], ['Mecânico (KI1)', 'a bobina puxa a armadura e a lâmina muda do NF 12 para o NA 14'], ['Estado sólido (KI2)', 'um LED interno acende e a luz liga um semicondutor: nada se mexe']] }),
+    F('Comando em 24 V', 'O +24 V vai ao comum 1L. Q0.0 comanda KI1 e Q0.1 comanda KI2. O A2 dos dois vai no 0 V. Atenção à polaridade: A1 é o +.', 'G1.P>CLP1.1L:vermelho CLP1.Q00>KI1.A1:azul KI1.A2>G1.M:preto CLP1.Q01>KI2.A1:azul KI2.A2>G1.M:preto'),
+    F('Carga em 220 V', 'Uma fase entra no 11 de cada relé e sai pelo 14 para a lâmpada. A volta das lâmpadas é a outra fase.', 'Q1.2>KI1.11:preto KI1.14>E1.1:preto E1.2>Q1.4:preto Q1.2>KI2.11:preto KI2.14>E2.1:preto E2.2>Q1.4:preto'), liga(),
+    A('Programe as duas saídas', 'Em **CLP · Ladder**, dois networks: %I0.0 liga %Q0.0 e %I0.0 liga %Q0.1. O mesmo botão comanda os dois relés.', gDois, passa(dois), { tela: 'clp' }),
+    A('Compare os dois', 'Segure S1 e solte. As duas lâmpadas acendem juntas. O mecânico dá um estalo; o de estado sólido não faz barulho.', 'S1+ 0.6 S1- 0.4', (b, q) => { if (KI(b, 1).fechado && KI(b, 2).fechado) q.a = 1; return !!q.a && !KI(b, 1).fechado && !KI(b, 2).fechado; }),
+    A('Veja por dentro', 'Toque no corpo preto de **KI1** e de **KI2** para deixar a tampa transparente e aperte S1. Num, a lâmina se mexe; no outro, só passa luz.', [(b) => { b.acao('KI1', { corte: true }); b.acao('KI2', { corte: true }); }, 0.2, (b) => b.acao('S1', { ap: true }), 0.6, (b) => b.acao('S1', { ap: false }), 0.4], (b, q) => { if (KI(b, 1).corte && KI(b, 2).corte && KI(b, 2).fechado) q.a = 1; return !!q.a; }),
+    T('Tire a lâmpada do relé sólido', 'Solte o fio que vai do 14 de KI2 até E2, como quem troca uma lâmpada queimada.', 'KI2.14>E2.1'),
+    M('A tensão que engana', 'Com KI2 **desligado** e sem carga, meça entre o 14 dele e a outra fase, em V~.', 'V', 'KI2.14', 'Q1.4', [190, 230], { ex: 'O relé está desligado e o multímetro mostra 220 V. O circuito de proteção da saída deixa passar até 1,5 mA, e isso basta para o multímetro. Com a carga ligada, a tensão some.' }),
+    M('No mecânico não acontece', 'Agora meça em KI1, entre o 14 e a outra fase.', 'V', 'KI1.14', 'Q1.4', [0, 12], { ex: 'O contato aberto é ar: não há fuga.' }),
+    F('Ligue a lâmpada de volta', 'O 14 de KI2 volta para E2.', 'KI2.14>E2.1:preto'),
+    A('Relé fora da base', 'Puxe a trava preta de **KI1** e segure S1. O LED acende, mas E1 não. O LED fica na base: ele mostra que chegou 24 V, não que o contato fechou.', [(b) => { b.acao('KI1', { fora: true, corte: false }); }, 0.2, (b) => b.acao('S1', { ap: true }), 0.6, (b) => b.acao('S1', { ap: false }), 0.4], (b, q) => { if (KI(b, 1).fora && KI(b, 1).led > 0.5 && KI(b, 2).fechado) q.a = 1; return !!q.a; }),
+    A('Prenda de novo', 'Toque na trava para encaixar KI1 e teste com S1.', [(b) => { b.acao('KI1', { fora: false }); }, 0.2, (b) => b.acao('S1', { ap: true }), 0.6, (b) => b.acao('S1', { ap: false }), 0.4], (b, q) => { if (!KI(b, 1).fora && KI(b, 1).fechado) q.a = 1; return !!q.a && !KI(b, 1).fechado; }),
+    P('Uma válvula de 24 Vcc liga e desliga 5 vezes por segundo, o dia todo. Qual relé de encaixe?', ['Mecânico, porque aguenta 6 A', 'Estado sólido CC', 'Estado sólido CA'], 1, 'Cinco manobras por segundo são 18 mil por hora: um contato mecânico gastaria em poucos dias. A saída CA não serve, porque em corrente contínua o triac liga e não desliga mais.'),
+    P('Um sinaleiro LED de 220 V fica aceso fraco com o relé de estado sólido CA desligado. Por quê?', ['O relé está queimado', 'A fuga da saída, perto de 1,5 mA, é suficiente para o LED', 'O CLP não desligou a saída'], 1, 'Carga muito pequena não combina com saída CA de estado sólido: ela pede pelo menos 35 mA. Use o mecânico ou ponha uma resistência em paralelo com a carga.'),
+  ], { base: `${FONTE} ${CPU} G1.M>CLP1.1M:preto G1.P>S1.13:vermelho S1.14>CLP1.I00:azul`, res: ['LED da base: chegou 24 V. Não garante que a saída ligou', 'Mecânico: qualquer carga até 6 A, mas o contato gasta', 'Estado sólido: silencioso e sem desgaste, com fuga, queda e tipo certo de carga (CA ou CC)'] });
+
+  CUR.modulos.push(['CLP e Ladder', 'S7-1200: entradas, saídas, selo, intertravamento, temporizador e relé de interface']);
   if (typeof module !== 'undefined') module.exports = SIM;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
